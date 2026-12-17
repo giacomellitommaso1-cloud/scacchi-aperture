@@ -10,6 +10,342 @@ Formato di ogni compito:
   - ...
 ```
 
+## Regole comuni a tutti i compiti
+- Oltre ai criteri elencati vale sempre la **definizione di finito** di `CLAUDE.md`: test automatici che passano, `npm run validate` al 100% se il compito tocca contenuti scacchistici, approvazione del `code-reviewer` e, se il compito tocca l'interfaccia, del `qa-tester` su telefono, tablet e PC, senza errori nella console.
+- Riferimenti: `docs/SPEC.md` (regole tecniche e numeri), `docs/DESIGN.md` (schermate), `docs/VISION.md` (prodotto).
+- **Dati di prova sintetici** (frequenze o valutazioni inventate per collaudare un algoritmo) sono ammessi **solo** dentro i file di test, marcati come tali, e non finiscono mai in `public/data/` o `data/manual/`.
+- Ogni nuova libreria va registrata in `docs/LICENSES.md` da chi la installa.
+- I compiti segnati "risposta Qn" aspettano la risposta dell'utente alla domanda n della Fase 0.
+- Se un compito supera mezza giornata di lavoro di un agente, il director lo divide prima di assegnarlo.
+
 ## Versione 1
 
+### A. Fondamenta
+
+- [ ] V1-001 Struttura del progetto — responsabile: frontend-dev — dipende da: —
+  Criteri di accettazione:
+  - `package.json` con le versioni fissate di SPEC 1.2 e gli script `build`, `test`, `test:e2e`, `validate`, `lighthouse`, `dev`, `preview`, `typecheck`; `build`, `test`, `test:e2e` e `validate` escono con codice 0 (in questo compito `validate` può solo stampare "0 contenuti controllati").
+  - Vite con `base: '/scacchi-aperture/'`, Preact + TypeScript in modalità strict, cartelle di SPEC 2.
+  - Pagina minima in italiano che registra `performance.mark('app-pronta')`.
+  - Playwright 1.63.0 configurato con i viewport telefono 390×844 (tocco), telefono piccolo 360×740, tablet 820×1180 e PC 1440×900; un test apre la pagina su tutti e verifica zero errori in console.
+  - Test dei confini tra moduli (`src/architettura.test.ts`) con la tabella di SPEC 2.
+  - File `LICENSE` (GPL-3.0), `.gitignore` (`.cache/`, `.env`, `reports/`, `dist/`, `node_modules/`), `docs/LICENSES.md` con ogni dipendenza installata.
+
+- [ ] V1-002 Lighthouse e dimensione della build — responsabile: release-engineer — dipende da: V1-001
+  Criteri di accettazione:
+  - `npm run lighthouse` gira in questo ambiente (Chromium in `/opt/pw-browsers`, `--headless --no-sandbox`), 3 esecuzioni, stampa in modo leggibile i punteggi mobile e salva i rapporti in `reports/lighthouse/`; esce con errore se prestazioni o accessibilità sono sotto 90.
+  - Dopo la build viene scritto `reports/build-size.json` (byte gzip per file); un test fallisce se si superano i budget di SPEC 5 (primo caricamento ≤ 150 KB, pezzo di una schermata ≤ 50 KB).
+  - Esito sulla pagina minima riportato nel riassunto.
+
+### B. Nucleo scacchistico e modello dei dati
+
+- [ ] V1-003 `core/chess`: chiave della posizione e notazione — responsabile: data-engineer — dipende da: V1-001
+  Criteri di accettazione:
+  - `positionKey(fen)` con la casa en passant solo se la presa è legale; conversione dell'arrocco da UCI Chess960 (re prende torre) a UCI standard; UCI ↔ SAN; SAN nella notazione scelta con la risposta Q11; conteggio del materiale.
+  - Test unitari: arrocchi dei due lati e dei due colori, en passant legale e non legale, promozione con e senza cattura, suffissi di scacco e matto. Le posizioni di test si ottengono giocando sequenze di mosse con chess.js.
+
+- [ ] V1-004 `core/chess`: fatti statici e controlli dei principi — responsabile: data-engineer — dipende da: V1-003
+  Criteri di accettazione:
+  - Funzioni pure `sviluppo`, `centro`, `sicurezzaRe`, `stessoPezzo`, `donnaPresto`, `pezziIndifesi`, `torriCollegate` e attacchi/difese (SPEC 3.9), senza DOM.
+  - Test unitari per ciascuna, compresi posizione iniziale, arrocco ed en passant.
+
+- [ ] V1-005 `core/model`: tipi, schemi e parametri — responsabile: data-engineer — dipende da: V1-001
+  Criteri di accettazione:
+  - Tipi TypeScript e validatori di schema per tutti i formati di SPEC 3 (fonti, aperture, posizioni, valutazioni, alberi, proposte, spiegazioni, fatti, puzzle, lezioni, principi, manifest, backup).
+  - Un dato senza `src`, o una valutazione senza `depth`, viene rifiutato (test).
+  - Tutti i parametri di SPEC 3.3 in `src/core/params.ts`, aggiornati con le risposte Q2-Q6; test sui valori predefiniti.
+
+- [ ] V1-006 Principi dell'apertura (bozza) — responsabile: coach-writer — dipende da: V1-004
+  Criteri di accettazione:
+  - `data/manual/principi.json`: un testo breve e originale per ogni controllo di SPEC 3.9, stato `bozza`, fonte `team-text`.
+  - Copia leggibile nella sezione "Principi dell'apertura" di `docs/CORSO_DA_APPROVARE.md`, perché l'utente la approvi.
+  - Ogni principio punta a una funzione di controllo esistente; nessun giudizio scacchistico che non sia verificabile da quella funzione.
+
+- [ ] V1-007 `validate`: struttura e primi controlli — responsabile: chess-validator — dipende da: V1-005
+  Criteri di accettazione:
+  - `npm run validate` esegue i controlli V1 (schema e manifest), V2 (fonti), V3 (posizioni e mosse legali) e V11 (segreti e dimensioni) di SPEC 6; rapporto in `reports/validate.json` con totali e scarti per tipo; esce con errore se non è al 100%.
+  - Test con file volutamente rotti (mossa illegale, fonte mancante, profondità < 18, stringa `lip_`): ognuno è scartato con il motivo giusto.
+
+### C. Pipeline dei dati
+
+- [ ] V1-008 `scripts/lib`: rete, cache e archivi — responsabile: data-engineer — dipende da: V1-005
+  Criteri di accettazione:
+  - Client HTTP: una richiesta alla volta per host, pausa di almeno 1 s per le API di Lichess, su 429 attesa di 60 s e poi raddoppio (massimo 10 minuti, 5 tentativi), cache su disco delle risposte 200 e 404, opzione `--solo-cache`.
+  - Token (se previsto dalla risposta Q1) letto da `LICHESS_TOKEN`, usato solo per l'host dell'explorer, mai scritto su disco, nei log o nei metadati.
+  - Lettore zstd in streaming (zlib di Node) a righe, con arresto anticipato e conteggio dei byte letti.
+  - Registro delle fonti (`sources.json`) e riepiloghi in `reports/data/`.
+  - Test con un server HTTP locale finto: coda, 429, cache, assenza del token nei file scritti.
+
+- [ ] V1-009 `scripts/lib`: Stockfish in Node — responsabile: data-engineer — dipende da: V1-001
+  Criteri di accettazione:
+  - Pool di processi `stockfish` 19.0.2 full single-thread (`Threads 1`, `Hash 64`, `ucinewgame`, `go nodes`, MultiPV) che restituisce una `Evaluation` con profondità, nodi e linee (arrocco in UCI standard).
+  - Test: due analisi della posizione iniziale con gli stessi parametri danno risultati identici.
+
+- [ ] V1-010 Misure di fattibilità — responsabile: data-engineer — dipende da: V1-008, risposta Q1
+  Criteri di accettazione:
+  - Con la fonte scelta in Q1: velocità di download e partite per MB sui primi 200 MB del mese più recente, distribuzione per livello e cadenza (piano archivi); oppure velocità reale dell'explorer su 100 richieste (piano token).
+  - Dimensioni dell'archivio puzzle e dell'archivio valutazioni (richiesta HEAD); quota di `OpeningTags` riconosciuti su un campione di puzzle.
+  - Esiti in `reports/data/fattibilita.json` e una voce in `docs/DECISIONS.md` con la stima del tempo della pipeline completa.
+
+- [ ] V1-011 `data:aperture` — responsabile: data-engineer — dipende da: V1-003, V1-005, V1-008
+  Criteri di accettazione:
+  - Indice delle aperture da `chess-openings` a un commit fissato: ogni riga rigiocata con chess.js, con chiave EPD, mosse UCI, famiglia e prima mossa; numero di righe uguale all'archivio, zero scarti.
+  - Fonte registrata (commit, data, licenza CC0-1.0).
+  - Due esecuzioni producono file identici (stesso hash).
+
+- [ ] V1-012 Glossario dei nomi italiani (bozza) — responsabile: coach-writer — dipende da: V1-011
+  Criteri di accettazione:
+  - `data/manual/nomi-it.tsv` con la forma italiana più conosciuta solo dove esiste; dove non esiste, nessuna voce (resta il nome inglese). Fonte `team-text`, stato bozza.
+  - Ogni voce corrisponde esattamente a un nome dell'archivio (controllo V10).
+  - Copia leggibile nella sezione "Nomi italiani delle aperture" di `docs/CORSO_DA_APPROVARE.md`.
+
+- [ ] V1-013 `data:frequenze`: lettura della fonte — responsabile: data-engineer — dipende da: V1-010, V1-011
+  Criteri di accettazione:
+  - Piano archivi (default): lettura in streaming del mese più recente della finestra, stessi filtri e cadenze dell'explorer (SPEC 4.3 B), livello = fascia della media dei rating; estratto compatto in `.cache/`; arresto a 2 milioni di partite per livello o a fine file (massimo 3 mesi). Piano token: client dell'explorer con i parametri di SPEC 4.3 A.
+  - Riepilogo con byte letti, partite lette e tenute per livello e cadenza, ETag/Last-Modified nella fonte.
+  - Test del lettore PGN su partite prese dall'archivio (non scritte a mano); prima esecuzione con un limite ridotto.
+
+- [ ] V1-014 `data:frequenze`: conteggio — responsabile: data-engineer — dipende da: V1-013
+  Criteri di accettazione:
+  - Statistiche per posizione e livello con trasposizioni unite, regola della sequenza "madre" con almeno 20 partite, mosse salvate come `storedMovesPerLevel`.
+  - Test: somma delle partite delle mosse + `otherGames` = partite della posizione; conteggi identici rieseguendo.
+
+- [ ] V1-015 `core/repertoire`: copertura e regole delle mosse — responsabile: trainer-dev — dipende da: V1-003, V1-005, risposte Q4-Q5
+  Criteri di accettazione:
+  - `reach` e copertura; inclusione delle mosse dell'avversario (frequente + utile: solida, vantaggio, tattica, trappola) secondo la risposta Q4; esclusioni con motivo; foglie con motivo; regola della mia mossa (punizione, scelta, identità, migliore) e tolleranza (SPEC 3.6.1-3.6.3).
+  - Test unitari per ogni regola e ogni motivo di foglia (dati sintetici solo nei test).
+
+- [ ] V1-016 `core/repertoire`: metriche e proposte — responsabile: trainer-dev — dipende da: V1-015
+  Criteri di accettazione:
+  - Solidità, popolarità, carico di teoria, copertura alla mossa 5, indici S e T, idoneità, classificazione "sistema" / "classica e tattica", scelta delle proposte e fatti per pro e contro (SPEC 3.6.4).
+  - Test: classificazione e casi di parità deterministici; messaggio "nessun sistema adatto trovato nei dati" quando manca.
+
+- [ ] V1-017 `data:grafo` — responsabile: data-engineer — dipende da: V1-014, V1-016
+  Criteri di accettazione:
+  - Insieme delle posizioni da analizzare C1-C4 (SPEC 4.4) con tetto di 30.000 e riduzione documentata; riepilogo con i conteggi per gruppo.
+
+- [ ] V1-018 `data:valutazioni` — responsabile: data-engineer — dipende da: V1-009, V1-017
+  Criteri di accettazione:
+  - Archivio delle valutazioni letto una volta in streaming (solo le chiavi dell'insieme), poi cloud eval (al massimo 500 posizioni), poi Stockfish in Node; profondità ≥ 18 e almeno 3 linee dove muovo io; `threat` dove previsto.
+  - Ogni valutazione ha fonte e profondità; riepilogo con la quota per fonte e le posizioni rimaste senza analisi.
+  - Esecuzione ripartibile dalla cache.
+
+- [ ] V1-019 `core/explain`: markup e verifica dei fatti — responsabile: data-engineer — dipende da: V1-004, V1-005
+  Criteri di accettazione:
+  - Parser del markup `[[l:...]]` e `[[f:n]]`; verifica di ogni tipo di fatto di SPEC 3.8; regola dei giudizi con `data/manual/lessico-giudizi.json`; conteggio delle frasi.
+  - Lo stesso codice gira in Node e nel browser.
+  - Test: mossa illegale nel markup, fatto falso, frase con giudizio senza fatto → rifiutati.
+
+- [ ] V1-020 `core/explain`: modelli di frase automatici — responsabile: data-engineer — dipende da: V1-019
+  Criteri di accettazione:
+  - Modelli in italiano per `mossa`, `errore-avversario`, `confutazione`, `piano`, `pro`, `contro`, `puzzle`, `fuori-repertorio`, in versione base e approfondita, con varianti scelte con hash deterministico.
+  - Ogni testo generato nei test passa la verifica di V1-019; un fatto mancante produce "analisi non disponibile", mai un testo di riempimento.
+
+- [ ] V1-021 `validate`: aperture, repertori, spiegazioni e piani — responsabile: chess-validator — dipende da: V1-007, V1-016, V1-019
+  Criteri di accettazione:
+  - Controlli V4, V5 (ricostruzione di ogni albero con `core/repertoire`), V6, V8 e V10 di SPEC 6.
+  - Test con file rotti per ciascun controllo.
+
+- [ ] V1-022 `data:repertori` e `data:piani` — responsabile: data-engineer — dipende da: V1-016, V1-018
+  Criteri di accettazione:
+  - Alberi per ogni chiave candidata e livello, metriche, almeno 2 proposte per colore e livello (per il Nero, per ogni prima mossa principale del Bianco).
+  - Schede "obiettivo e piani" dall'insieme di riferimento scelto con Q1; "Scheda non ancora disponibile" dove mancano i dati.
+
+- [ ] V1-023 Lotto ridotto ma reale: spiegazioni, schede dei fatti e bundle — responsabile: data-engineer — dipende da: V1-020, V1-021, V1-022
+  Criteri di accettazione:
+  - Pipeline intera su un lotto ridotto (livello 2, due proposte per colore) → `public/data/` con manifest, fonti, aperture, posizioni, alberi e piani.
+  - Schede dei fatti per il coach-writer in `reports/schede/`.
+  - `npm run validate` al 100% sul lotto; budget dei dati rispettati.
+
+- [ ] V1-024 Caricamento dei dati nell'app (`src/data`) — responsabile: data-engineer — dipende da: V1-005, V1-023
+  Criteri di accettazione:
+  - `fetch` + `DecompressionStream` (lettura diretta se il file non è gzip), secchi FNV-1a, cache in memoria, errore gestito ("Dati non ancora scaricati").
+  - Test unitari sui file del lotto ridotto.
+
+- [ ] V1-025 Pipeline completa (tutti i livelli) — responsabile: data-engineer — dipende da: V1-023
+  Criteri di accettazione:
+  - `npm run data:tutto` produce i dati di tutti e 5 i livelli entro i budget di SPEC 5 (≤ 25 MB compressi, ogni file ≤ 5 MB).
+  - `npm run validate` al 100%; riepiloghi in `reports/data/` con fonti, conteggi e tempi.
+  - Una voce in `docs/REPORT.md` (sezione fonti) con archivi, date e parametri usati.
+
+### D. Scacchiera e motore
+
+- [ ] V1-026 Scacchiera: mosse e aspetto — responsabile: board-dev — dipende da: V1-001, V1-003
+  Criteri di accettazione:
+  - Chessground + chess.js: mosse con tocco (casella di partenza e casella di arrivo) e con trascinamento; solo mosse legali; promozione con scelta del pezzo; arrocco ed en passant; orientamento; ultima mossa evidenziata; pezzi cburnett (licenza in `docs/LICENSES.md`); colori di DESIGN 4.6.
+  - Ridimensionamento da 360 px al PC senza scorrimento orizzontale; lato multiplo di 8 px.
+  - Test unitari della logica e pagina di prova usata dagli e2e su telefono (tocco), tablet e PC.
+
+- [ ] V1-027 Scacchiera: frecce, linee, tastiera e suoni — responsabile: board-dev — dipende da: V1-026
+  Criteri di accettazione:
+  - Frecce verdi piene e rosse tratteggiate, cerchi; animazione di una linea di mosse (400 ms per mossa) interrompibile; "movimento ridotto" rispettato.
+  - Mosse da tastiera (es. `e2e4`) e navigazione come DESIGN 7.
+  - Suoni sintetizzati con Web Audio, attivabili e disattivabili.
+
+- [ ] V1-028 Motore nel browser — responsabile: board-dev — dipende da: V1-001, V1-005
+  Criteri di accettazione:
+  - `scripts/copy-engine.mjs` (eseguito prima di build e dev); Web Worker con Stockfish lite single-thread; coda UCI; `go movetime 2000` con profondità massima 18; limite totale 5 s; annullamento; risultato in formato `Evaluation` con profondità.
+  - Test e2e: l'interfaccia resta reattiva durante l'analisi; con tempo scaduto o profondità < 10 il risultato è "analisi non disponibile".
+
+### E. Motore di allenamento e archiviazione
+
+- [ ] V1-029 `core/srs`: pianificazione dei ripassi — responsabile: trainer-dev — dipende da: V1-005, risposta Q6
+  Criteri di accettazione:
+  - Adattatore `Scheduler` su ts-fsrs 5.4.2: voti Good, Hard, Again; ritenzione 0,9; intervallo massimo 365 giorni; fuzz spento.
+  - Coda del giorno: scadute entro la mezzanotte locale, limiti di ripassi e posizioni nuove da Q6 (modificabili); ordine per scadenza e poi `reach`; una scheda sbagliata torna dopo 3 posizioni.
+  - Test con date e fusi orari (mezzanotte, cambio dell'ora legale, UTC e ora locale).
+
+- [ ] V1-030 `storage`: IndexedDB — responsabile: trainer-dev — dipende da: V1-005, V1-029
+  Criteri di accettazione:
+  - Schema v1 di SPEC 3.13 con `idb`: `createdAt`, `updatedAt`, `deleted`; registro dei ripassi solo in aggiunta; migrazioni; `persist()` secondo SPEC con lo stato salvato.
+  - Archiviazione piena o non disponibile gestita con un errore chiaro; test con fake-indexeddb.
+
+- [ ] V1-031 Backup e promemoria — responsabile: trainer-dev — dipende da: V1-030
+  Criteri di accettazione:
+  - Esportazione JSON (SPEC 3.14) con SHA-256; importazione con i 6 passi, anteprima e una sola transazione.
+  - Test: file non JSON, hash sbagliato, versione futura, record non validi → i dati esistenti restano intatti.
+  - Promemoria dovuto dopo 7 giorni dall'ultimo backup, se c'è almeno un ripasso.
+
+- [ ] V1-032 `trainer`: sessione di allenamento — responsabile: trainer-dev — dipende da: V1-015, V1-024, V1-028, V1-029, V1-030
+  Criteri di accettazione:
+  - Sessioni "impara" e "ripassa": l'app gioca la mossa dell'avversario secondo le frequenze della fascia (con un seme fisso nei test); voti come SPEC 3.13; suggerimento e salta.
+  - Errore: confutazione precalcolata se esiste, altrimenti motore nel browser con spiegazione dal vivo verificata (SPEC 3.10); mossa entro la tolleranza ma diversa dal repertorio: nessuna confutazione e messaggio dedicato.
+  - Ricarica a metà sessione senza perdita di progressi (test).
+
+- [ ] V1-033 `trainer`: fuori repertorio e statistiche — responsabile: trainer-dev — dipende da: V1-032, V1-004, V1-006
+  Criteri di accettazione:
+  - Avversario fuori repertorio: controlli dei principi calcolati + suggerimento del motore, al massimo N mosse, nessuna penalità nella ripetizione.
+  - Statistiche: linee imparate, da ripassare, posizioni nuove, errori frequenti degli ultimi 30 giorni, dati per il grafico delle ultime 4 settimane.
+
+### F. Guscio dell'app e componenti
+
+- [ ] V1-034 Guscio: router, navigazione e temi — responsabile: frontend-dev — dipende da: V1-001, risposta Q10
+  Criteri di accettazione:
+  - Router con `#`; barra inferiore su telefono, barra laterale stretta su tablet e larga su PC (DESIGN 3); temi chiaro, scuro e automatico con i colori di DESIGN 4.1; testi in italiano.
+  - Uso completo da tastiera; aree di tocco ≥ 44 px; nessuno scorrimento orizzontale a 360 px.
+
+- [ ] V1-035 Componenti condivisi e pannello spiegazioni — responsabile: frontend-dev — dipende da: V1-034, V1-019, V1-026
+  Criteri di accettazione:
+  - Pulsanti, schede, chip, segmentato, stepper, stati vuoto, caricamento ed errore (DESIGN 3.12, 4.4-4.9).
+  - Pannello spiegazioni: interruttore base/approfondita; chip delle linee in notazione (Q11) che animano la scacchiera; "Analisi non disponibile"; scheda a scorrimento su telefono, colonna su PC.
+  - Barra di valutazione orizzontale e verticale, con "n/d" quando manca il dato.
+
+- [ ] V1-036 PWA e funzionamento offline — responsabile: frontend-dev — dipende da: V1-034, V1-028
+  Criteri di accettazione:
+  - `vite-plugin-pwa`: manifest (nome, icone 192 e 512, `start_url` e `scope` sotto `/scacchi-aperture/`), precache di app, motore e dati dopo l'evento `load`, avviso "Nuova versione pronta".
+  - Test e2e: dopo il primo caricamento l'app funziona offline, compresi i dati; manifest e service worker validi.
+
+- [ ] V1-037 Primo avvio — responsabile: frontend-dev — dipende da: V1-035, V1-030, V1-036
+  Criteri di accettazione:
+  - Benvenuto, scelta del livello (5 schede), colore, invito a installare (solo se c'è `beforeinstallprompt`), richiesta di archiviazione persistente con lo stato reale; "Più tardi" sempre disponibile; arrivo in Oggi.
+  - Dopo una ricarica il primo avvio non ricompare (test).
+
+- [ ] V1-038 Impostazioni e Crediti — responsabile: frontend-dev — dipende da: V1-035, V1-031
+  Criteri di accettazione:
+  - Tutte le sezioni di DESIGN 3.11 (livello con conferma, tolleranza, profondità, tema, stile scacchiera, spiegazione predefinita, suoni, esporta/importa backup con anteprima, promemoria, persistenza, crediti, versione); ogni modifica vale subito e resta dopo una ricarica.
+  - Pagina "Crediti e licenze" generata da `data/manual/crediti.json`; test e2e: i nomi delle fonti (Lichess, Stockfish) compaiono solo in questa pagina.
+
+### G. Schermate
+
+- [ ] V1-039 Esplora e Scheda apertura — responsabile: frontend-dev — dipende da: V1-024, V1-035
+  Criteri di accettazione:
+  - Ricerca per nome italiano, nome inglese e codice ECO; chip della prima mossa; pagine da 30 con "Mostra altre"; nome italiano con l'inglese accanto; stato vuoto della ricerca.
+  - Scheda apertura con "Obiettivo e piani" oppure "Scheda non ancora disponibile per questa apertura".
+
+- [ ] V1-040 Posizione (Esplora) — responsabile: frontend-dev — dipende da: V1-039, V1-027
+  Criteri di accettazione:
+  - Mosse più giocate alla fascia del livello, con barra di frequenza o "Poche partite"; valutazione; pannello spiegazioni; tocco su una mossa per giocarla; indietro, avanti, gira; "Aggiungi al repertorio".
+  - Posizione senza dati: "Analisi non disponibile", nessun contenuto riempitivo.
+
+- [ ] V1-041 Repertorio: proposte e scelta — responsabile: frontend-dev — dipende da: V1-040, V1-016, V1-030
+  Criteri di accettazione:
+  - Segmentato Bianco/Nero; proposte del livello con indicatori a 5 punti, pro e contro, "Obiettivo e piani"; "Scegli questo repertorio" crea il repertorio e le schede di ripasso.
+
+- [ ] V1-042 Repertorio: albero delle linee — responsabile: frontend-dev — dipende da: V1-041
+  Criteri di accettazione:
+  - Albero indentato con lo stato di ogni nodo (nuova, in studio, imparata), frequenze e motivo delle foglie; "Cambia mossa" mostra solo le mosse entro la tolleranza e ricalcola l'albero.
+
+- [ ] V1-043 Allenamento — responsabile: frontend-dev — dipende da: V1-032, V1-033, V1-035
+  Criteri di accettazione:
+  - Flussi: mossa giusta; errore (mossa annullata, confutazione con frecce rosse tratteggiate animata, "Perché non funziona", "Vedi la mossa giusta", freccia verde, "Perché sì"); suggerimento; salta; avversario fuori repertorio; fine sessione con riepilogo; barra di navigazione nascosta e "Esci".
+  - Test e2e su tre viewport con risposte giuste e sbagliate apposta e ricarica a metà sessione.
+
+- [ ] V1-044 Oggi e Statistiche — responsabile: frontend-dev — dipende da: V1-043, V1-031
+  Criteri di accettazione:
+  - Oggi: coda del giorno con stima del tempo, "Inizia ripasso", "Impara nuove linee", progressi, promemoria del backup, stati "nessun repertorio" e "Hai finito per oggi".
+  - Statistiche: tre numeri, grafico delle 4 settimane con tabella per i lettori di schermo, errori frequenti con "Allena questa", filtro per colore.
+
+### H. Spiegazioni scritte dal coach
+
+- [ ] V1-045 Spiegazioni di prova per il tono — responsabile: coach-writer — dipende da: V1-023, risposta Q8
+  Criteri di accettazione:
+  - 3 spiegazioni (base e approfondita) su mosse del lotto ridotto, scritte dalle schede dei fatti; `npm run validate` al 100%.
+  - Il director le mostra all'utente per un parere; il resto del lavoro non si ferma.
+
+- [ ] V1-046 Spiegazioni: proposte del livello 1 — responsabile: coach-writer — dipende da: V1-025, V1-045, risposta Q7
+- [ ] V1-047 Spiegazioni: proposte del livello 2 — responsabile: coach-writer — dipende da: V1-046
+- [ ] V1-048 Spiegazioni: proposte del livello 3 — responsabile: coach-writer — dipende da: V1-047
+- [ ] V1-049 Spiegazioni: linee principali delle 10 famiglie più giocate ai livelli 2-3 — responsabile: coach-writer — dipende da: V1-048
+  Criteri di accettazione (V1-046 → V1-049):
+  - Linea principale di un albero = il percorso che segue sempre la mossa dell'avversario con `reach` più alto, fino alla foglia. Spiegazione del coach per ogni mossa della linea principale e per ogni errore dell'avversario incluso come "utile" lungo quella linea.
+  - Base 2-4 frasi, approfondita 4-8; solo fatti della scheda; ogni mossa citata in `[[l:...]]` e ogni giudizio con `[[f:n]]`; nessun nome di fonte.
+  - `npm run validate` al 100% (V6). Se un lotto supera mezza giornata, il director lo divide per proposta.
+
+### I. Puzzle
+
+- [ ] V1-050 `data:puzzle` — responsabile: data-engineer — dipende da: V1-008, V1-011
+  Criteri di accettazione:
+  - Archivio puzzle letto in streaming (mai salvato intero); filtro di qualità, collegamento alle famiglie tramite `OpeningTags`, selezione e file di SPEC 3.11; quota di tag riconosciuti riportata.
+  - Posizione mostrata = posizione dopo la prima mossa; fonte con data ed ETag.
+
+- [ ] V1-051 `validate`: puzzle — responsabile: chess-validator — dipende da: V1-050, V1-007
+  Criteri di accettazione:
+  - Controllo V7 di SPEC 6 (mosse legali, posizione mostrata, difficoltà ricalcolata, famiglie esistenti; con `--profondo` riga uguale all'archivio); test con file rotti.
+
+- [ ] V1-052 Puzzle: modulo e schermata — responsabile: puzzle-dev — dipende da: V1-050, V1-035, V1-030, V1-020
+  Criteri di accettazione:
+  - Filtri per apertura ("Le mie aperture" in cima) e difficoltà (Facile, Medio, Difficile da SPEC 3.11); risoluzione mossa per mossa (nei matti in 1 vale ogni matto); un secondo tentativo, poi "Vedi la soluzione" con le mosse animate e la spiegazione automatica; serie da 5 con "Ancora 5"; tentativi salvati.
+  - Test di risoluzione con promozione e scacco matto; stato "Nessun puzzle con questi filtri".
+
+### J. Corso di fondamenti
+
+- [ ] V1-053 Corso: testi del modulo Basi — responsabile: coach-writer — dipende da: V1-005, V1-050
+- [ ] V1-054 Corso: testi del modulo Tattica — responsabile: coach-writer — dipende da: V1-053
+- [ ] V1-055 Corso: testi del modulo Principi — responsabile: coach-writer — dipende da: V1-054, V1-006
+  Criteri di accettazione (V1-053 → V1-055):
+  - Testi originali e brevi in `docs/CORSO_DA_APPROVARE.md` e lezioni in `data/manual/corso/*.json` con stato `bozza`.
+  - Esempi: per Basi, posizioni che mostrano regole verificabili con chess.js; per Tattica e Principi, posizioni dai puzzle o dai dati delle aperture. Esercizi dai puzzle del tema e del livello.
+
+- [ ] V1-056 `validate`: corso — responsabile: chess-validator — dipende da: V1-053, V1-051
+  Criteri di accettazione:
+  - Controllo V9 di SPEC 6: nel bundle di produzione solo lezioni approvate; esempi validi e controlli veri con chess.js; esercizi con puzzle esistenti del tema dichiarato. Test con file rotti.
+
+- [ ] V1-057 Corso: modulo e schermata — responsabile: puzzle-dev — dipende da: V1-053, V1-035, V1-030, V1-052
+  Criteri di accettazione:
+  - Indice dei 3 moduli con avanzamento; lezione a passi (concetto, esempio interattivo con "Riprova", esercizi); progressi salvati; con `VITE_CORSO_BOZZE=1` si vedono anche le bozze.
+
+### K. Rifinitura e pubblicazione
+
+- [ ] V1-058 Prestazioni e budget — responsabile: frontend-dev — dipende da: V1-044, V1-052, V1-057
+  Criteri di accettazione:
+  - `npm run lighthouse`: prestazioni e accessibilità ≥ 90 su mobile.
+  - Avvio a caldo ≤ 1,5 s e apertura di una posizione ≤ 300 ms con CPU rallentata 4 volte (test e2e); test di dimensione della build verde.
+
+- [ ] V1-059 Revisione del design — responsabile: ux-designer — dipende da: V1-058
+  Criteri di accettazione:
+  - Confronto degli screenshot di tutte le schermate con i controlli di DESIGN 8; differenze importanti corrette dal frontend-dev e ricontrollate.
+
+- [ ] V1-060 Pubblicazione su GitHub Pages — responsabile: release-engineer — dipende da: V1-058
+  Criteri di accettazione:
+  - Workflow GitHub Actions che pubblica solo dal ramo `main` (cioè dopo che l'utente unisce la pull request); percorso `/scacchi-aperture/` corretto; istruzioni per l'utente in `docs/DEPLOY.md` (compreso l'eventuale passo da fare una volta nelle impostazioni del repository).
+
+- [ ] V1-061 Collaudo finale completo — responsabile: qa-tester — dipende da: tutti i compiti precedenti
+  Criteri di accettazione:
+  - Tutti i percorsi di DESIGN 2 su telefono, tablet e PC, offline compreso; rapporto senza problemi bloccanti o importanti aperti.
+
+- [ ] V1-062 Riepilogo e pull request — responsabile: director — dipende da: V1-061
+  Criteri di accettazione:
+  - Esito di `build`, `test`, `test:e2e`, `validate`, `lighthouse` mostrato nella conversazione; `docs/REPORT.md` scritto in linguaggio semplice; pull request verso `main` aperta e **non unita**.
+
 ## Versione 2 (non iniziare finché l'utente non la avvia)
+Da `docs/VISION.md`, punto 4: serie di giorni consecutivi e obiettivi giornalieri · "linea del giorno" · sfida a tempo · mappa degli errori più frequenti · "indovina la mossa" dalle partite dei Maestri. I compiti si scrivono quando l'utente avvia la seconda fase.
