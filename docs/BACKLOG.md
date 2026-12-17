@@ -32,7 +32,7 @@ Formato di ogni compito:
   - Test dei confini tra moduli (`src/architettura.test.ts`) con la tabella di SPEC 2.
   - File `LICENSE` (GPL-3.0), `.gitignore` (`.cache/`, `.env`, `reports/`, `dist/`, `node_modules/`), `docs/LICENSES.md` con ogni dipendenza installata.
 
-- [~] V1-002 Lighthouse e dimensione della build — responsabile: release-engineer — dipende da: V1-001
+- [x] V1-002 Lighthouse e dimensione della build — responsabile: release-engineer — dipende da: V1-001
   Criteri di accettazione:
   - `npm run lighthouse` gira in questo ambiente (Chromium in `/opt/pw-browsers`, `--headless --no-sandbox`), 3 esecuzioni, stampa in modo leggibile i punteggi mobile e salva i rapporti in `reports/lighthouse/`; esce con errore se prestazioni o accessibilità sono sotto 90.
   - Dopo la build viene scritto `reports/build-size.json` (byte gzip per file); un test fallisce se si superano i budget di SPEC 5 (primo caricamento ≤ 150 KB, pezzo di una schermata ≤ 50 KB).
@@ -40,7 +40,7 @@ Formato di ogni compito:
 
 ### B. Nucleo scacchistico e modello dei dati
 
-- [ ] V1-003 `core/chess`: chiave della posizione e notazione — responsabile: data-engineer — dipende da: V1-001
+- [~] V1-003 `core/chess`: chiave della posizione e notazione — responsabile: data-engineer — dipende da: V1-001
   Criteri di accettazione:
   - `positionKey(fen)` con la casa en passant solo se la presa è legale; conversione dell'arrocco da UCI Chess960 (re prende torre) a UCI standard; UCI ↔ SAN; SAN nelle due notazioni scelte dall'utente (simboli dei pezzi, default, e lettere internazionali), con resa robusta dei simboli su Android come da SPEC; conteggio del materiale.
   - Test unitari: arrocchi dei due lati e dei due colori, en passant legale e non legale, promozione con e senza cattura, suffissi di scacco e matto. Le posizioni di test si ottengono giocando sequenze di mosse con chess.js.
@@ -50,7 +50,7 @@ Formato di ogni compito:
   - Funzioni pure `sviluppo`, `centro`, `sicurezzaRe`, `stessoPezzo`, `donnaPresto`, `pezziIndifesi`, `torriCollegate` e attacchi/difese (SPEC 3.9), senza DOM.
   - Test unitari per ciascuna, compresi posizione iniziale, arrocco ed en passant.
 
-- [ ] V1-005 `core/model`: tipi, schemi e parametri — responsabile: data-engineer — dipende da: V1-001
+- [~] V1-005 `core/model`: tipi, schemi e parametri — responsabile: data-engineer — dipende da: V1-001
   Criteri di accettazione:
   - Tipi TypeScript e validatori di schema per tutti i formati di SPEC 3 (fonti, aperture, posizioni, valutazioni, alberi, proposte, spiegazioni, fatti, puzzle, lezioni, principi, manifest, backup).
   - Un dato senza `src`, o una valutazione senza `depth`, viene rifiutato (test).
