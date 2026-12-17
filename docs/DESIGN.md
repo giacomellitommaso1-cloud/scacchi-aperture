@@ -1,8 +1,10 @@
-# DESIGN — Scacchi Aperture (prima versione)
+# DESIGN — Scacchi Aperture (prima versione, revisione 2)
 
-Documento dell'ux-designer. Descrive come appare e come si usa l'app. Non contiene contenuti scacchistici: ogni testo tra parentesi quadre, per esempio «[spiegazione base dai dati]», è un **segnaposto** che a runtime viene riempito solo da dati verificati (REGOLA N.1). I nomi di aperture sono usati solo come etichette d'esempio.
+Documento dell'ux-designer. Descrive come appare e come si usa l'app. Non contiene contenuti scacchistici: ogni testo tra parentesi quadre, per esempio «[spiegazione base dai dati]», è un **segnaposto** che a runtime viene riempito solo da dati verificati (REGOLA N.1). I nomi di aperture e le mosse negli esempi sono solo etichette di forma (es. «♘f3») e non hanno valore scacchistico.
 
-Nome visualizzato provvisorio: **«Scacchi Aperture»** (da confermare, vedi decisioni all'utente).
+Nome: **«Scacchi Aperture»**. Colore principale: **verde bosco**. Scacchiera predefinita: verde chiaro e verde. L'utente ha lasciato al team piena autonomia sul design della prima versione: lo guarderà e deciderà cosa cambiare. Per questo ogni scelta qui sotto ha il suo motivo e si cambia in un solo punto (i «token» di 4.0).
+
+Novità della revisione 2: notazione a simboli (3.11, 4.10), impostazioni più semplici (3.11), «Piano di oggi» (3.2), «Analisi più forte» (3.11), fasce Lichess nel primo avvio (3.1), design system rafforzato (sez. 4), galleria dei componenti (sez. 9), criteri di qualità visiva con gravità (sez. 8).
 
 ---
 
@@ -10,144 +12,171 @@ Nome visualizzato provvisorio: **«Scacchi Aperture»** (da confermare, vedi dec
 
 1. **La scacchiera è il centro.** Tutto il resto le sta intorno e non la copre mai.
 2. **Un'azione principale per schermata**, sempre un solo pulsante pieno (primario).
-3. **Sessioni brevi.** Ogni sessione di allenamento ha una fine chiara (coda finita, riepilogo). Nessun feed infinito, nessuna lista senza fine: elenchi lunghi sono paginati o ricercabili.
-4. **Calma e serietà con calore.** Il principiante si sente accolto (linguaggio semplice, incoraggiamento, progressi visibili); il 2000 trova densità di informazione, numeri precisi, nessuna infantilizzazione. Si ottiene con un livello di dettaglio **scelto dall'utente** (base/approfondita), non con due grafiche diverse.
-5. **Onestà dei dati.** Dove manca un dato si vede «Analisi non disponibile», mai un riempitivo. Le fonti non compaiono mai nell'interfaccia, tranne in «Crediti e licenze».
-6. **Offline per natura.** Nessuna schermata mostra spinner per la rete: i dati sono già nell'app. Gli stati di caricamento riguardano solo l'apertura di file locali e il motore.
+3. **Sessioni brevi, mai obblighi.** Ogni sessione ha una fine chiara. Nessun feed infinito, nessuna «serie da non perdere», nessun senso di colpa: l'app propone, l'utente decide.
+4. **Calma e serietà con calore.** Il 1000 si sente accolto (parole semplici, incoraggiamento, progressi visibili); il 2000 trova densità, numeri precisi, nessuna infantilizzazione. Si ottiene con un livello di dettaglio **scelto dall'utente** (Base/Approfondita), non con due grafiche.
+5. **Onestà dei dati.** Dove manca un dato si legge «Analisi non disponibile», mai un riempitivo. Le fonti non compaiono mai nell'interfaccia, tranne in «Crediti e licenze».
+6. **Offline per natura.** Nessuna schermata mostra spinner per la rete: i dati sono già nell'app. Gli stati di attesa riguardano solo file locali e il motore.
+7. **Poche impostazioni in vista.** Le regole interne sono del team, non dell'utente. Le regolazioni da esperti stanno in «Avanzate», chiuse.
+8. **Rifinito nei dettagli.** Allineamenti sulla griglia da 4 px, raggi e ombre coerenti, nessun elemento «quasi allineato».
 
 ---
 
 ## 2. Percorsi principali
 
 ### P1. Primo avvio
-1. Schermata di benvenuto (una frase + «Inizia»).
-2. Scelta del livello: 5 fasce a scheda singola (vedi 3.1). Una sola scelta, modificabile poi da Impostazioni.
-3. Scelta del colore da studiare per primo: «Bianco», «Nero», «Entrambi».
-4. Invito a installare l'app (solo se il browser lo permette) e richiesta di archiviazione persistente, spiegate in una frase ciascuna, con «Più tardi» sempre disponibile. Su browser dove non è possibile, il passo si salta.
-5. Arrivo alla Home con un invito: «Scegli il tuo primo repertorio» (porta a P3).
+1. Benvenuto (una frase + «Inizia»).
+2. Scelta del livello: 5 schede (3.1). Le fasce sono rating Lichess; nessuna conversione con altri siti. Una sola scelta, modificabile poi.
+3. Colore da studiare per primo: «Bianco», «Nero», «Entrambi».
+4. Invito a installare l'app e richiesta di archiviazione persistente (una frase ciascuno, «Più tardi» sempre disponibile; si salta dove non è possibile).
+5. Arrivo a Oggi con l'invito «Scegli il tuo primo repertorio» (porta a P3).
+
+Il motore completo non viene proposto qui: è un'opzione facoltativa in Impostazioni (P9).
 
 ### P2. Esplorare un'apertura
-Esplora → (cerca per nome **oppure** tocca prima mossa 1.e4 / 1.d4 / ...) → elenco aperture → scheda apertura → schermata Posizione: mosse più giocate alla fascia, valutazione, spiegazione. Da qualsiasi posizione: «Aggiungi al repertorio».
+Esplora → cerca per nome **oppure** tocca una prima mossa → elenco aperture → scheda apertura → Posizione: mosse più giocate alla fascia, valutazione, spiegazione. Da ogni posizione: «Aggiungi al repertorio».
 
 ### P3. Costruire il repertorio
-Repertorio → scegli colore (Bianco/Nero) → «Proposte per il tuo livello» (almeno un sistema e una scelta classica e tattica, con pro e contro) → apri proposta → leggi «Obiettivo e piani» → «Scegli questo repertorio» → albero delle linee, dove in ogni posizione c'è una sola mia mossa.
+Repertorio → colore (Bianco/Nero) → «Proposte per il tuo livello» (almeno un sistema e una scelta classica e tattica, con pro e contro) → proposta → «Obiettivo e piani» → «Scegli questo repertorio» → albero delle linee, con una sola mia mossa per posizione.
 
-### P4. Allenamento quotidiano
-Home «Oggi» → «Inizia ripasso» (azione principale) → posizioni in coda una alla volta → fine sessione con riepilogo → ritorno a Home con la coda aggiornata. Se la coda è vuota, l'azione principale diventa «Impara nuove linee».
+### P4. Allenamento quotidiano con il «Piano di oggi»
+Oggi → **Piano di oggi** (ripassi scaduti + posizioni nuove, con stima dei minuti) → «Inizia» → posizioni una alla volta → in qualsiasi momento «Fermati qui» → riepilogo → «Fatto» oppure «Ancora 5 minuti». L'utente può anche scegliere solo i ripassi, solo le nuove linee, o ridurre il piano con un tocco. Il piano è un suggerimento, mai un obbligo. Se la coda è vuota: «Hai finito per oggi» e l'azione principale diventa «Impara nuove linee».
 
 ### P5. Errore e spiegazione
-Mossa sbagliata → la mossa resta sulla scacchiera per un istante → la confutazione appare con frecce e linea animata → pannello con spiegazione → «Vedi la mossa giusta» → mostra la mossa giusta e il suo perché → «Avanti». Mai bloccante: si può sempre toccare «Avanti».
+Mossa che non funziona → la mossa resta un istante → la confutazione appare con frecce e linea animata → pannello con la spiegazione → «Vedi la mossa giusta» → mossa giusta e il suo perché → «Avanti». Mai bloccante: «Avanti» è sempre toccabile.
 
 ### P6. Puzzle
-Puzzle → filtri (apertura, difficoltà) → puzzle → risolvi → giusto: breve conferma e «Prossimo»; sbagliato: soluzione animata e spiegazione → «Prossimo». Termina dopo una serie breve (5 puzzle, modificabile in tocco con «Ancora 5»).
+Puzzle → filtri (apertura, difficoltà) → risolvi → giusto: conferma breve e «Prossimo»; no: soluzione animata e spiegazione → «Prossimo». Serie di 5, con «Ancora 5».
 
 ### P7. Backup
-Impostazioni → Backup → «Esporta» (scarica un file) / «Importa» (scegli file, anteprima di cosa verrà sostituito, conferma). Promemoria settimanale: un avviso discreto in Home quando sono passati 7 giorni dall'ultimo backup.
+Impostazioni → Backup → «Esporta» (scarica un file) / «Importa» (scegli file, anteprima di cosa verrà sostituito, conferma). Promemoria settimanale discreto in Oggi, dismissibile.
 
 ### P8. Corso di fondamenti
-Corso → modulo (Basi, Tattica, Principi) → lezione: concetto → esempi interattivi → esercizi → lezione completata → prossima.
+Corso → modulo → lezione: concetto → esempio interattivo → esercizi → completata → successiva. Compaiono solo le lezioni approvate dall'utente.
+
+### P9. Analisi più forte (facoltativa)
+Impostazioni → Analisi → «Scarica il motore completo» → conferma con dimensione e consiglio Wi-Fi → avanzamento con «Annulla» → «Pronto». Si può tornare indietro in ogni momento e rimuoverlo.
 
 ---
 
 ## 3. Schermate
 
 ### Navigazione principale
-- **Telefono (< 600 px):** barra inferiore fissa, 5 voci, altezza 64 px, ogni voce almeno 44x44 px con icona + etichetta sempre visibile: **Oggi, Esplora, Repertorio, Puzzle, Altro**. «Altro» apre: Corso, Statistiche, Impostazioni.
-- **Tablet (600-1023 px):** barra laterale stretta (72 px, icone + etichetta sotto).
-- **PC (>= 1024 px):** barra laterale larga (232 px) con tutte le voci: Oggi, Esplora, Repertorio, Allenamento, Puzzle, Corso, Statistiche, Impostazioni. Scorciatoie da tastiera mostrate accanto alle voci (vedi 7).
-- Durante un allenamento o un puzzle la barra inferiore si nasconde per dare spazio alla scacchiera; resta un pulsante «Esci» in alto a sinistra (con conferma solo se la sessione ha progressi non salvati).
+- **Telefono (< 600 px):** barra inferiore fissa, altezza 64 px (più l'area di sicurezza del sistema), 5 voci almeno 44x44 px con icona + etichetta sempre visibile: **Oggi, Esplora, Repertorio, Puzzle, Altro**. «Altro» apre: Corso, Statistiche, Impostazioni.
+- **Tablet (600-1023 px):** barra laterale stretta 72 px, icone + etichetta sotto.
+- **PC (>= 1024 px):** barra laterale larga 232 px con tutte le voci: Oggi, Esplora, Repertorio, Puzzle, Corso, Statistiche, Impostazioni, con le scorciatoie accanto (sez. 7).
+- Voce attiva: icona piena + fondo verde tenue (token `primario-tenue`) + etichetta in grassetto; non solo colore.
+- Durante allenamento o puzzle la barra si nasconde; resta «Esci» in alto a sinistra (con conferma solo se ci sono progressi non salvati).
 
-### Layout generale della scacchiera (vale per tutte le schermate con scacchiera)
-- **Telefono verticale:** la scacchiera occupa **tutta la larghezza** (360-412 px, quindi caselle di 45-51 px), senza margini laterali. Ordine dall'alto: intestazione (48 px) → barra di valutazione orizzontale (8 px, sottile, con numero a destra) → nome avversario/colore → **scacchiera** → pannello spiegazioni (scorre sotto) → controlli in basso. Il pannello spiegazioni è una «scheda a scorrimento»: mostra 2-3 righe e si apre a pieno schermo con un tocco o un trascinamento verso l'alto; la scacchiera non scompare mai del tutto (resta sempre visibile la sua parte alta in modalità aperta, cioè ridotta a un'anteprima da 96 px con le frecce di navigazione).
+### Layout generale della scacchiera
+- **Telefono verticale:** la scacchiera occupa **tutta la larghezza** (360-412 px, caselle di 45-51 px), a filo. Ordine: intestazione (48 px) → barra di valutazione orizzontale (8 px, numero a destra) → nome avversario/colore → **scacchiera** → pannello spiegazioni (scheda a scorrimento) → controlli. Il pannello mostra 2-3 righe e si apre a pieno schermo con un tocco o trascinando; la scacchiera non scompare mai del tutto (resta un'anteprima da 96 px con le frecce di navigazione).
 - **Telefono orizzontale:** scacchiera a sinistra (altezza disponibile), pannello a destra.
-- **Tablet:** scacchiera a sinistra (larghezza massima 60%), barra di valutazione verticale (16 px) sul suo lato sinistro, pannello a destra.
-- **PC:** tre zone: barra di valutazione verticale (20 px) + scacchiera (lato massimo 640 px, centrata nello spazio) + colonna destra di 360-420 px con pannello spiegazioni, elenco mosse e controlli. Il lato della scacchiera è sempre un multiplo di 8 px, per caselle nitide.
+- **Tablet:** scacchiera a sinistra (max 60%), barra di valutazione verticale (16 px) alla sua sinistra, pannello a destra.
+- **PC:** barra di valutazione verticale (20 px) + scacchiera (lato max 640 px) + colonna destra di 360-420 px con pannello, elenco mosse e controlli. Il lato della scacchiera è sempre multiplo di 8 px (caselle nitide).
 
 ### 3.1 Primo avvio (Benvenuto, Livello, Colore, Installa)
 - **Scopo:** configurare l'app in meno di 30 secondi.
-- **Elementi:** logo/nome, titolo «Come giochi oggi?», 5 schede di livello: «Principiante (fino a ~1000)», «Intermedio (~1000-1400)», «Avanzato (~1400-1800)», «Esperto (~1800-2200)», «Maestro (oltre ~2200)» [le soglie esatte dipendono dalle fasce dei dati, da fissare in SPEC]. Ogni scheda ha una riga che dice cosa cambia («linee brevi e principi», «più teoria», ...) [testi da definire coerenti con i dati]. Pulsante primario «Continua» (inattivo finché non si sceglie). Il testo «Potrai cambiarlo quando vuoi in Impostazioni» è sempre visibile.
-- **Telefono:** schede a tutta larghezza, impilate, ognuna alta almeno 64 px; pulsante «Continua» fisso in basso. **PC:** schede in colonna centrata (larghezza 560 px) su sfondo vuoto; stessa logica.
-- **Installa:** immagine semplice con la schermata Home + frase «Aggiungi l'app alla schermata Home per usarla offline». Pulsanti «Installa» (primario) e «Più tardi». **Archiviazione persistente:** frase «Chiedi al browser di non cancellare i tuoi progressi» + «Consenti» / «Più tardi». Se rifiutata, in Impostazioni compare una nota discreta.
+- **Benvenuto:** marchio (4.11), nome, una frase di presentazione, «Inizia» (primario).
+- **Livello:** titolo «Come giochi oggi?», sottotitolo fisso **«Le fasce sono rating Lichess. I rating degli altri siti sono diversi: scegli quella che ti sembra più vicina.»** (nessuna tabella di conversione). 5 schede: «Livello 1 · fino a 999», «Livello 2 · 1000-1399», «Livello 3 · 1400-1799», «Livello 4 · 1800-2199», «Livello 5 · 2200 e oltre». Ogni scheda ha una seconda riga su cosa cambia [testo coerente con i dati]. Il numero del livello è nel titolo di scheda, quindi nessuna etichetta («Principiante», «Maestro») che possa offendere o sembrare un giudizio. Sotto: «Potrai cambiarlo quando vuoi in Impostazioni». Primario «Continua» (inattivo finché non si sceglie; motivo dell'inattività leggibile: «Scegli un livello»).
+- **Telefono:** schede a tutta larghezza impilate, alte almeno 72 px, selezione con bordo 2 px + spunta; «Continua» fisso in basso. **PC:** colonna centrata di 560 px su sfondo vuoto.
+- **Installa:** illustrazione semplice (4.11) + «Aggiungi l'app alla schermata Home per usarla offline». «Installa» (primario) e «Più tardi». **Archiviazione persistente:** «Chiedi al browser di non cancellare i tuoi progressi» + «Consenti» / «Più tardi». Se rifiutata, nota discreta in Impostazioni.
 
-### 3.2 Home / Oggi
-- **Scopo:** dire cosa fare adesso.
-- **Elementi, dall'alto:** saluto breve («Ciao!»), **scheda principale «Ripasso di oggi»** con numero di posizioni da ripassare e stima del tempo («[N] posizioni · circa [M] min») e pulsante primario «Inizia ripasso»; sotto, scheda secondaria «Impara nuove linee» (porta al repertorio, linea non ancora studiata); scheda «Progressi» con anello e numeri (linee imparate/da ripassare); promemoria backup (se dovuto, dismissibile); scorciatoia «Puzzle» e «Corso» come due schede piccole.
-- **Stato vuoto (nessun repertorio):** una sola scheda grande «Costruisci il tuo repertorio» + «Scegli un repertorio».
-- **Coda finita:** «Hai finito per oggi» con segno di spunta e prossimo ripasso previsto [data dai dati]; l'azione primaria passa a «Impara nuove linee».
-- **Telefono:** colonna singola. **PC:** due colonne (azione principale a sinistra 60%, progressi e promemoria a destra 40%).
+### 3.2 Oggi (Home)
+- **Scopo:** dire cosa fare adesso, senza pressione.
+- **Dall'alto:** saluto breve («Ciao!»); **scheda «Piano di oggi»** (vedi sotto); scheda secondaria «Progressi» (anello + numeri); promemoria backup (se dovuto, dismissibile); due schede piccole «Puzzle» e «Corso».
+- **Scheda «Piano di oggi»:**
+  - Titolo «Piano di oggi», riga di sintesi «[R] ripassi · [N] posizioni nuove · circa [M] min». Due righe tipo elenco con casella di scelta (segnata di default): «Ripassi in scadenza: [R]» e «Posizioni nuove: [N]», ognuna con la sua stima dei minuti. Togliendo la spunta la stima si aggiorna.
+  - Pulsante primario **«Inizia il piano»** (se è selezionata una sola parte: «Inizia i ripassi» / «Inizia le nuove»). Secondario testuale «Cambia piano» (apre il foglio con gli stepper: nuove da 0 a 30, default 10; ripassi da 0 a 300, default 100 [intervalli da SPEC]).
+  - Durante la sessione: «Fermati qui» sempre visibile. A fine piano: «Ancora 5 minuti» (aggiunge 5 minuti di posizioni, nuove o ripassi in scadenza) e «Fatto». Se ne restano, «Hai fatto [x] di [y]. Il resto ti aspetta quando vuoi.» Se non si è fatto nulla: nessun messaggio di mancanza; il piano di domani è semplicemente il piano di domani.
+  - Se i ripassi scaduti superano il tetto: «Hai [R] ripassi. Oggi ne propongo [100]; gli altri restano in coda.» Mai numeri rossi né l'etichetta «in ritardo».
+  - Tono: «proposta», «quando vuoi». Mai «obiettivo mancato», «serie persa», «arretrato».
+- **Stato vuoto (nessun repertorio):** una sola scheda «Costruisci il tuo repertorio» con illustrazione (4.11) + «Scegli un repertorio».
+- **Coda finita:** «Hai finito per oggi» con spunta e prossimo ripasso previsto [data dai dati]; primario «Impara nuove linee».
+- **Telefono:** colonna singola. **PC:** due colonne (Piano 60%, Progressi e promemoria 40%).
 
 ### 3.3 Esplora
 - **Scopo:** cercare e conoscere le aperture.
-- **Elementi:** campo ricerca (44 px, icona lente, pulsante «cancella»), sotto una fila di **chip di prima mossa** (1.e4, 1.d4, 1.c4, 1.Cf3, «Altre»), poi l'elenco delle aperture: riga con **nome italiano**, nome inglese in grigio se diverso, codice ECO a destra in etichetta, mosse in notazione compatta. Elenco a pagine di 30, con «Mostra altre» (nessuno scorrimento infinito). Selezione di colore/fascia nell'intestazione, come etichetta toccabile («Fascia: [fascia]»).
-- **Stato vuoto della ricerca:** «Nessuna apertura trovata. Prova un altro nome o un codice ECO.»
-- **Telefono:** colonna unica, chip scorrevoli in orizzontale. **PC:** elenco a sinistra (400 px) e anteprima della scheda a destra (miniatura scacchiera + pulsante «Apri»).
+- **Elementi:** campo ricerca (44 px, lente, «cancella»), fila di **chip di prima mossa** (♙e4, ♙d4, ♙c4, ♘f3, «Altre»; con la notazione a lettere: e4, d4, c4, Nf3), elenco: nome italiano, nome inglese in grigio se diverso (`lang="en"`), ECO a destra come etichetta, mosse in notazione compatta nella notazione scelta. Pagine di 30 con «Mostra altre». Fascia nell'intestazione come etichetta toccabile.
+- **Stato vuoto della ricerca:** icona lente + «Nessuna apertura trovata. Prova un altro nome o un codice ECO.»
+- **Telefono:** colonna unica, chip scorrevoli. **PC:** elenco a sinistra (400 px), anteprima a destra (miniatura + «Apri»).
 
 ### 3.4 Scheda apertura
-- **Scopo:** capire l'apertura prima di studiarla.
-- **Elementi:** nome (italiano + inglese), ECO, miniatura della posizione, sezione «Obiettivo e piani» [testo dai dati dei Maestri], mosse chiave, pulsanti «Esplora le mosse» (primario) e «Aggiungi al repertorio».
-- Se «Obiettivo e piani» non è disponibile: «Scheda non ancora disponibile per questa apertura».
+Nome (italiano + inglese), ECO, miniatura, «Obiettivo e piani» [dati dei Maestri], mosse chiave, «Esplora le mosse» (primario) e «Aggiungi al repertorio». Se manca: «Scheda non ancora disponibile per questa apertura».
 
 ### 3.5 Posizione (Esplora)
-- **Scopo:** vedere cosa si gioca, e perché, da una posizione.
-- **Elementi:** scacchiera interattiva; barra di valutazione; sotto/accanto, **elenco delle mosse più giocate** alla fascia scelta: per ogni mossa, notazione, barra di frequenza orizzontale con «[% alla fascia]», pallino di valutazione «[valutazione]». Toccando una mossa, la si gioca sulla scacchiera. Pannello spiegazioni (vedi 4.7) con interruttore Base/Approfondita. Controlli: indietro, avanti, gira scacchiera, «Aggiungi al repertorio» (se la posizione è nella mia linea, o per scegliere la mia mossa).
-- **Mosse con campione piccolo:** etichetta «Poche partite» invece di una percentuale.
-- **Telefono:** scacchiera, poi barra mosse a scorrimento orizzontale (chip da 44 px), poi pannello. **PC:** colonna destra con mosse + pannello.
+- **Scopo:** vedere cosa si gioca, e perché.
+- **Elementi:** scacchiera, barra di valutazione, **elenco mosse più giocate** alla fascia: notazione, barra di frequenza, «[% alla fascia]», pallino di valutazione «[valutazione]». Toccare una mossa la gioca. Pannello spiegazioni (4.7) con Base/Approfondita. Controlli: indietro, avanti, gira, «Aggiungi al repertorio».
+- **Campione piccolo:** etichetta «Poche partite» invece della percentuale.
+- **Telefono:** scacchiera, barra mosse a scorrimento (chip 44 px), pannello. **PC:** colonna destra con mosse + pannello.
 
 ### 3.6 Repertorio
 - **Scopo:** scegliere e vedere il proprio repertorio.
-- **Elementi:** segmentato **Bianco | Nero** in alto; sezione «Il mio repertorio» (aperture scelte, con percentuale di linee imparate e anello) o, se vuoto, sezione «Proposte per il tuo livello».
-- **Scheda proposta:** nome, etichetta del tipo («Sistema» / «Classica e tattica»), tre indicatori con scala a 5 punti e valore testuale **[solidità]**, **[popolarità alla fascia]**, **[carico di teoria: N posizioni]**, due elenchi «Pro» e «Contro» [dati/testi approvati], pulsante primario «Scegli questo repertorio» e secondario «Vedi dettagli».
-- **Dettaglio proposta:** scheda «Obiettivo e piani», albero delle linee in anteprima, pulsante di scelta.
-- **Albero delle linee:** vista a elenco indentato (mia mossa evidenziata, mosse avversarie con frequenza «[% alla fascia]»); ogni nodo mostra stato (nuova, in studio, imparata). Una **sola mia mossa** per posizione: per cambiarla si tocca «Cambia mossa», si vedono solo le mosse entro la soglia di tolleranza con «[valutazione]», e si conferma. Posizioni che superano la profondità massima o la copertura minima mostrano «Linea terminata: [motivo dai dati]».
-- **Telefono:** l'albero è a schermo intero con la scacchiera in anteprima ancorata in alto (altezza 160 px) che segue la riga selezionata. **PC:** albero a sinistra, scacchiera + pannello a destra.
+- **Elementi:** segmentato **Bianco | Nero**; «Il mio repertorio» (aperture con percentuale imparata e anello) oppure «Proposte per il tuo livello».
+- **Scheda proposta:** nome, tipo («Sistema» / «Classica e tattica»), tre indicatori a 5 punti con valore testuale **[solidità]**, **[popolarità alla fascia]**, **[carico di teoria: N posizioni]**, elenchi «Pro» e «Contro», primario «Scegli questo repertorio», secondario «Vedi dettagli».
+- **Albero delle linee:** elenco indentato (mia mossa evidenziata; mosse avversarie con «[% alla fascia]»); stato per nodo (nuova, in studio, imparata) con icona + testo. «Cambia mossa» mostra solo mosse entro la tolleranza con «[valutazione]». Fine linea: «Linea terminata: [motivo dai dati]».
+- **Telefono:** albero a schermo intero, scacchiera in anteprima ancorata in alto (160 px) che segue la riga. **PC:** albero a sinistra, scacchiera e pannello a destra.
 
 ### 3.7 Allenamento
 - **Scopo:** ripassare mossa per mossa.
-- **Elementi:** intestazione con «Esci», progresso della sessione (barra sottile «[n]/[N]»), nome della linea; scacchiera orientata dal lato del colore studiato; barra di valutazione nascosta durante la risposta (compare dopo, per non suggerire); area messaggio (sotto la scacchiera, 56 px) con stato: «Tocca a te», «Giusto!», «Non è questa». Controlli: «Suggerimento» (secondario; dopo l'uso la posizione conta come più difficile), «Salta», «Gira».
-- **Risposta giusta:** casella di arrivo con segno verde, breve «Giusto!»; il pannello mostra la spiegazione base [spiegazione base dai dati]; l'avversario risponde dopo 600 ms; avanza da solo (con «Avanti» immediato se si preferisce).
-- **Errore:** vedi percorso P5 e componente 4.7. La mossa errata torna indietro, poi appare la confutazione con **frecce rosse tratteggiate** e linea animata (pezzi che si muovono a 400 ms per mossa), pannello «Perché non funziona» [spiegazione dalla linea del motore], pulsante primario «Vedi la mossa giusta»; poi freccia verde piena sulla mossa giusta e pannello «Perché sì» [spiegazione]; pulsante primario «Avanti».
-- **Avversario fuori repertorio:** compare un banner calmo, non d'errore (colore informativo, blu) «L'avversario è uscito dal repertorio»; nel pannello due blocchi: «Principi da seguire» [controlli calcolati: es. pezzi sviluppati, controllo del centro] e «Suggerimento del motore» [mossa del motore + «[valutazione]»]. Si può giocare la mossa e proseguire per al massimo [N] mosse, poi la linea si chiude con riepilogo. Nessuna penalità nella ripetizione dilazionata per questa uscita.
-- **Fine sessione:** schermata riepilogo: numero di posizioni, giuste al primo tentativo, da rivedere, errori più frequenti della sessione (max 3, con tocco per rivederli); pulsante primario «Fatto» (torna a Oggi) e secondario «Ancora 5 minuti» (se ci sono altre posizioni).
-- **Telefono:** scacchiera a tutta larghezza; messaggio, pannello a scheda, controlli (44 px) in fila. **PC:** scacchiera centrale, colonna destra con messaggio, pannello e controlli.
+- **Elementi:** intestazione con «Esci» e «Fermati qui»; progresso («[n]/[N]», barra sottile); nome della linea; scacchiera dal lato del colore studiato; barra di valutazione nascosta durante la risposta (compare dopo); area messaggio (56 px): «Tocca a te», «Giusto!», «Non è questa». Controlli: «Suggerimento» (dopo l'uso la posizione conta come più difficile), «Salta», «Gira».
+- **Risposta giusta:** casella di arrivo con segno verde; «Giusto!»; spiegazione base [dai dati]; l'avversario risponde dopo 600 ms; avanza da solo (con «Avanti» immediato).
+- **Errore:** vedi P5 e 4.7. La mossa torna indietro, la confutazione appare con **frecce rosse tratteggiate** e linea animata (400 ms per mossa), pannello «Perché non funziona» [dalla linea del motore], primario «Vedi la mossa giusta»; poi freccia verde piena e «Perché sì»; primario «Avanti».
+- **Avversario fuori repertorio:** banner calmo informativo (blu) «L'avversario è uscito dal repertorio»; nel pannello «Principi da seguire» [controlli calcolati] e «Suggerimento del motore» [mossa + «[valutazione]»]. Si prosegue per al massimo [N] mosse; nessuna penalità nel ripasso.
+- **Fine sessione:** riepilogo (posizioni, giuste al primo tentativo, da rivedere, errori più frequenti max 3); primario «Fatto», secondario «Ancora 5 minuti» (se ci sono altre posizioni). Se si è fermato prima: «Hai fatto [x] di [y]. Bene così.»
+- **Telefono:** scacchiera a tutta larghezza; messaggio, pannello a scheda, controlli da 44 px. **PC:** colonna destra con messaggio, pannello e controlli.
 
 ### 3.8 Statistiche
-- **Scopo:** vedere i progressi senza pressione.
-- **Elementi:** tre numeri grandi («Linee imparate», «Da ripassare», «Posizioni nuove»); grafico a barre semplice delle ultime 4 settimane (con tabella equivalente per lettori di schermo); elenco «Errori frequenti» (max 10: miniatura, la mia mossa sbagliata, la mossa giusta, quante volte) con «Allena questa»; filtro Bianco/Nero.
-- **Stato vuoto:** «Qui vedrai i tuoi progressi dopo il primo ripasso.»
-- **PC:** tre numeri in riga, grafico e errori affiancati.
+Tre numeri grandi («Linee imparate», «Da ripassare», «Posizioni nuove»); grafico a barre delle ultime 4 settimane (con tabella per lettori di schermo); «Errori frequenti» (max 10: miniatura, la mia mossa, la mossa giusta, quante volte) con «Allena questa»; filtro Bianco/Nero. **Vuoto:** illustrazione + «Qui vedrai i tuoi progressi dopo il primo ripasso.» **PC:** numeri in riga, grafico ed errori affiancati. Nessun confronto con altri utenti, nessuna «serie» di giorni.
 
 ### 3.9 Puzzle
-- **Scopo:** allenare la tattica nelle aperture dello studio.
-- **Elementi (selezione):** filtro «Apertura» (cerca + «Le mie aperture» in cima), filtro «Difficoltà» (segmentato: Facile, Medio, Difficile [mappatura da rating dei puzzle in SPEC]), pulsante primario «Inizia».
-- **Risoluzione:** scacchiera, testo «Tocca al [colore]: trova la mossa migliore», progresso della serie; mossa giusta → conferma verde e prosegue; sbagliata → mossa annullata, messaggio «Non è questa», si può riprovare una volta, poi «Vedi la soluzione».
-- **Soluzione:** mosse animate, pannello «[spiegazione soluzione dai dati]», pulsante «Prossimo».
-- **Nessun puzzle disponibile per i filtri:** «Nessun puzzle con questi filtri. Prova una difficoltà diversa.»
+Selezione: «Apertura» (ricerca + «Le mie aperture» in cima), «Difficoltà» (Facile, Medio, Difficile [mappatura in SPEC]), primario «Inizia». Risoluzione: «Tocca al [colore]: trova la mossa migliore», progresso della serie; giusta → conferma verde; no → mossa annullata, «Non è questa», un secondo tentativo, poi «Vedi la soluzione». Soluzione animata + [spiegazione dai dati] + «Prossimo». Nessun puzzle: «Nessun puzzle con questi filtri. Prova una difficoltà diversa.»
 
 ### 3.10 Corso di fondamenti
-- **Scopo:** imparare le basi con lezioni brevi.
-- **Elementi (indice):** 3 moduli come schede verticali (Basi, Tattica, Principi) con stato e barra di avanzamento; elenco lezioni con spunta per le completate; lezione successiva evidenziata («Continua»).
-- **Lezione:** passi a schermate singole: 1) concetto breve [testo approvato dall'utente], 2) esempio interattivo sulla scacchiera (tocca per far muovere, «Riprova»), 3) esercizi (da puzzle tematici adatti al livello). Barra di passi in alto. Un pulsante primario per passo («Avanti»).
-- **Lezione non ancora disponibile (testo non approvato):** la lezione non compare nell'indice.
+Indice con 3 moduli (Basi, Tattica, Principi) come schede con barra di avanzamento; lezioni con spunta; successiva evidenziata («Continua»). Lezione a passi singoli: concetto [testo approvato], esempio interattivo («Riprova»), esercizi; barra di passi; un primario («Avanti»). Lezioni non approvate: assenti dall'indice.
 
 ### 3.11 Impostazioni
-- **Elementi, in sezioni:** **Profilo** (livello: elenco a scelta singola; colore preferito); **Repertorio** (soglia di tolleranza con stepper, default **0,3 pedoni**, intervallo [da SPEC]; profondità massima delle linee con stepper); **Aspetto** (tema: Chiaro / Scuro / Automatico; stile scacchiera; spiegazioni predefinite: Base/Approfondita); **Suoni** (interruttore, volume); **Dati** (Esporta backup, Importa backup, promemoria settimanale on/off, stato dell'archiviazione persistente con pulsante «Richiedi»); **Informazioni** (Crediti e licenze, versione).
-- **Crediti e licenze:** pagina di testo in elenco: nome del progetto, licenza (GPL-3.0), poi per ciascuna fonte e libreria: nome, licenza, link. È l'**unico** punto dell'app dove compaiono le fonti.
-- Ogni modifica si applica subito; messaggio breve «Salvato». Cambiare livello mostra una conferma che spiega l'effetto («Le nuove linee useranno la fascia [fascia]; i tuoi progressi restano»).
+**In primo piano** (nell'ordine, una scheda per gruppo, righe da 56 px):
+
+1. **Livello** (scelta singola tra le 5 fasce Lichess; stessa frase del primo avvio) e colore preferito.
+2. **Notazione:** segmentato a due opzioni, **«Simboli (♘f3)»** (predefinita) e **«Lettere (Nf3)»**. Sotto, anteprima viva di un esempio [esempio di forma, non una mossa di studio]. Nessuna lettera italiana (C, A, T, D, R). Si applica subito a tutta l'app, incluse le spiegazioni.
+3. **Tema:** Chiaro / Scuro / Automatico.
+4. **Stile della scacchiera:** tre miniature selezionabili: «Prato» (predefinito), «Classico», «Alto contrasto».
+5. **Spiegazione predefinita:** Base / Approfondita.
+6. **Suoni:** interruttore (attivo di default) e volume. Il volume appare solo se i suoni sono attivi.
+7. **Piano di studio:** posizioni nuove al giorno (default 10) e ripassi al giorno (default 100), con stepper. Spiegazione di una riga: «È una proposta: puoi sempre fare di più o di meno.»
+8. **Backup:** «Esporta», «Importa», promemoria settimanale on/off, stato archiviazione persistente con «Richiedi».
+
+**Analisi** (sezione propria, dopo Backup): riga «Analisi più forte» con descrizione «Scarica il motore completo per analisi più precise. Download facoltativo e pesante: circa «[da SPEC]». Meglio con il Wi-Fi.» Stati:
+- *Non scaricato:* pulsante secondario «Scarica». Al tocco, dialogo con dimensione e consiglio Wi-Fi; azione «Scarica» e «Non ora».
+- *Download in corso:* barra di avanzamento con percentuale e MB («[x] di [y] MB»), pulsante «Annulla»; l'app resta usabile; lo stato si ricorda se si esce dalla schermata. Se la rete cade: «Download interrotto. Puoi riprendere quando vuoi.» + «Riprendi».
+- *Pronto:* spunta + «Analisi più forte attiva», interruttore per disattivarla e «Rimuovi dal dispositivo» (testuale, con conferma).
+- *Non disponibile su questo dispositivo:* riga grigia con icona «i» e «Non disponibile su questo dispositivo»; nessun pulsante. L'app funziona comunque con il motore leggero.
+
+**Avanzate** (sezione chiusa di default, con freccia e testo «Per esperti»): soglia di tolleranza (stepper, default 0,3 pedoni, intervallo [da SPEC]), profondità massima delle linee (stepper), «Ripristina i valori predefiniti». In testa, una riga: «Cambiare questi valori ricalcola le linee del tuo repertorio.» Il «chiuso di default» si ricorda per la sessione.
+
+**Informazioni:** Crediti e licenze, versione, «Scorciatoie da tastiera» (solo PC).
+
+- **Crediti e licenze:** pagina di testo: progetto, licenza (GPL-3.0), per ogni fonte e libreria nome, licenza, link. È l'**unico** punto con le fonti.
+- Ogni modifica si applica subito, con «Salvato». Cambiare livello mostra conferma che spiega l'effetto («Le nuove linee useranno la fascia [fascia]; i tuoi progressi restano»).
+- Impostazioni di movimento: segue «movimento ridotto» del sistema; interruttore «Riduci animazioni» in Aspetto (stessa scheda di Tema).
+- **Telefono:** elenco a una colonna, sezioni con titolo a 12 px maiuscolo. **PC:** colonna di 640 px con indice delle sezioni a sinistra.
 
 ### 3.12 Stati trasversali
-- **Vuoto:** icona semplice, una frase, un pulsante («Costruisci il tuo repertorio»).
-- **Caricamento:** scheletro (blocchi grigi) per liste e schede; per la scacchiera, la griglia vuota compare subito e i pezzi appaiono appena pronti; il motore ha una piccola etichetta «Analisi in corso...» con animazione ridotta se l'utente la preferisce. Nessuno spinner a schermo intero.
-- **Errore:** scheda con icona di avviso, frase chiara («Non riesco ad aprire questi dati. Riprova.»), pulsante «Riprova» e «Torna a Oggi». Mai mostrare codici tecnici all'utente (restano nel registro).
-- **Analisi non disponibile:** blocco neutro (bordo tratteggiato, icona «i»), testo «Analisi non disponibile per questa posizione.» Nessuna alternativa inventata. Anche per valutazione: la barra mostra «n/d» in grigio.
-- **Offline:** l'app non mostra mai «sei offline» come errore; funziona. Un avviso solo se un aggiornamento dell'app è pronto («Nuova versione pronta: Aggiorna»).
+- **Vuoto:** illustrazione semplice (4.11), una frase, un pulsante. Mai solo un'area bianca.
+- **Caricamento:** scheletri (blocchi con pulsazione lenta) per liste e schede; la griglia vuota della scacchiera compare subito, i pezzi appena pronti; il motore ha «Analisi in corso...». Nessuno spinner a schermo intero.
+- **Errore:** scheda con icona di avviso, frase chiara («Non riesco ad aprire questi dati. Riprova.»), «Riprova» e «Torna a Oggi». Mai codici tecnici.
+- **Analisi non disponibile:** blocco neutro (bordo tratteggiato, icona «i»), «Analisi non disponibile per questa posizione.» La barra mostra «n/d» in grigio.
+- **Offline:** non è mai un errore. Avviso solo se un aggiornamento è pronto («Nuova versione pronta: Aggiorna»).
 - **Archiviazione piena o non disponibile:** avviso con invito a esportare un backup.
 
 ---
 
 ## 4. Design system
 
+### 4.0 Token
+Tutti i valori sono variabili CSS con nome fisso (`--colore-sfondo`, `--spazio-4`, `--raggio-scheda`, `--durata-media`, ...). Il frontend-dev non scrive valori «sciolti»: il tema chiaro/scuro e gli stili di scacchiera cambiano solo i token. Motivo: l'utente potrà chiedere di cambiare un colore e basterà un punto.
+
 ### 4.1 Colori
-Rapporti calcolati con la formula WCAG 2.1. Testo normale >= 4,5:1; testo grande e componenti di interfaccia >= 3:1.
+Rapporti con la formula WCAG 2.1. Testo normale >= 4,5:1; testo grande e componenti >= 3:1.
 
 **Tema chiaro**
 | Ruolo | Esadecimale | Contrasto principale |
@@ -156,142 +185,269 @@ Rapporti calcolati con la formula WCAG 2.1. Testo normale >= 4,5:1; testo grande
 | Superficie (schede) | #FFFFFF | testo #1B2430 = 15,65:1 |
 | Testo principale | #1B2430 | vedi sopra |
 | Testo secondario | #4A5566 | su sfondo 6,93:1; su scheda 7,55:1 |
-| Primario (pulsante pieno) | #2F6B4F | testo bianco #FFFFFF = 6,29:1; su sfondo 5,78:1 |
+| Primario (verde bosco) | #2F6B4F | testo bianco 6,29:1; su sfondo 5,78:1 |
+| Primario tenue (fondi selezione) | #E3EEE7 | testo #1B2430 > 12:1 |
 | Giusto | #1E7A46 | su scheda 5,35:1 |
-| Errore | #B3261E | su scheda 6,54:1; testo bianco su errore 6,54:1 |
+| Errore | #B3261E | su scheda 6,54:1 |
 | Avviso | #8A5A00 | su scheda 5,93:1 |
-| Informazione | #1F5FA8 | su scheda 6,44:1; testo bianco 6,44:1 |
+| Informazione | #1F5FA8 | su scheda 6,44:1 |
 | Bordi dei controlli | #6F7888 | su scheda 4,45:1; su sfondo 4,09:1 (>= 3:1) |
-| Bordi decorativi | #D8D4CA | solo decorativi, non portano significato |
+| Bordi decorativi | #D8D4CA | solo decorativi |
 
 **Tema scuro**
 | Ruolo | Esadecimale | Contrasto principale |
 |---|---|---|
 | Sfondo | #14181F | testo #E8EAEE = 14,77:1 |
-| Superficie (schede) | #1E242E | testo #E8EAEE = 12,94:1 |
-| Testo principale | #E8EAEE | vedi sopra |
+| Superficie | #1E242E | testo #E8EAEE = 12,94:1 |
 | Testo secondario | #A9B1BF | su sfondo 8,24:1; su scheda 7,22:1 |
-| Primario | #6FCB9F | testo #0E1A14 sul pulsante = 9,11:1; su sfondo 9,08:1 |
+| Primario | #6FCB9F | testo #0E1A14 sul pulsante 9,11:1; su scheda 7,96:1 |
+| Primario tenue | #24362D | testo #E8EAEE > 10:1 |
 | Giusto | #6FD39A | su scheda 8,51:1 |
 | Errore | #FF8A80 | su scheda 6,83:1 |
 | Avviso | #F2BE5C | su scheda 9,13:1 |
 | Informazione | #8DB8F0 | su scheda 7,61:1 |
 | Bordi dei controlli | #7C8595 | su sfondo 4,78:1 |
 
-**Regola:** lo stato non è mai solo colore: ogni colore ha anche icona o forma (spunta, croce, «i») e testo.
+**Regola:** lo stato non è mai solo colore: ha anche icona o forma e testo.
 
-**Scacchiera (stile predefinito «Prato»)**
-- Caselle chiare #EEEED2, scure #6B8F5A (contrasto tra le due 3,12:1). Uguale nei due temi, per riconoscibilità; nel tema scuro la cornice e lo sfondo circostante sono scuri.
-- Ultima mossa: velo giallo #F2C94C al 45% sulle due caselle. Casella selezionata: bordo interno 3 px #1F5FA8. Mosse legali: pallino al centro (casella vuota) o anello (casella con pezzo) in #1B2430 al 35%.
-- Frecce: giusta/suggerita **verde #1E7A46, piena** (4,53:1 sulla casella chiara); confutazione/errore **rosso #B3261E, tratteggiata** (5,54:1 sulla casella chiara); alternativa/informazione **blu #1F5FA8**. Spessore 12% di una casella, punta chiara. Il tratteggio rende i due tipi distinguibili anche senza colore.
-- Pezzi: un set con licenza compatibile con GPL-3.0, registrato in `docs/LICENSES.md`; contorno marcato per leggibilità sulle caselle di entrambi i colori. Coordinate (a-h, 1-8) dentro le caselle d'angolo, 11 px minimo, contrasto >= 4,5:1 con la propria casella (chiara su scura e viceversa: #EEEED2 su #6B8F5A = 3,12:1 non basta per testo piccolo, quindi si usano #1B2430 sulle chiare e #FFFFFF sulle scure, da verificare in collaudo).
-- Altri stili (alternativa a «Prato»): «Classico» (marrone), «Inchiostro» (grigi ad alto contrasto). Il terzo ha contrasto >= 4,5:1 tra le caselle, per ipovedenti.
+**Motivo dei colori:** verde bosco profondo (non il verde «lime» tipico dei giochi) per dare serietà; sfondo carta calda nel chiaro per ridurre l'abbagliamento; scuro blu-grigio, non nero puro, per evitare l'effetto «alone».
 
-**Barra di valutazione:** parte del bianco #F7F5F0, parte del nero #1B2430, bordo 1 px #6F7888. Mai rosso/verde. Il numero «[valutazione]» sta in un'etichetta con contrasto >= 4,5:1 (testo scuro su parte chiara, chiaro su parte scura). Se non disponibile: barra grigia #A9B1BF con «n/d».
+### 4.1b Stili della scacchiera (definitivi)
+Tutti hanno pezzi con lo stesso set; cambiano solo caselle, cornice e evidenziazioni. Rapporto tra casella chiara e scura >= 3:1 per distinguere la griglia; coordinate >= 4,5:1.
+
+| Stile | Casella chiara | Casella scura | Coordinate | Note |
+|---|---|---|---|---|
+| **Prato** (predefinito: verde chiaro e verde) | #EEEED2 | #5A7D49 (3,99:1 con la chiara) | #1B2430 sulle chiare (13,26:1); #FFFFFF sulle scure (4,70:1) | Uguale nei due temi; nel tema scuro cornice e sfondo restano scuri |
+| **Classico** (marrone) | #EBD9B4 | #946540 (3,60:1 con la chiara) | #1B2430 sulle chiare (11,27:1); #FFFFFF sulle scure (5,01:1) | Per chi preferisce l'aspetto tradizionale |
+| **Alto contrasto** | #F4F1E8 | #3E4A5C (circa 8:1 con la chiara) | #1B2430 sulle chiare; #FFFFFF sulle scure (8,98:1) | Per ipovedenti; pezzi con contorno rinforzato (+0,5 px) |
+
+- **Ultima mossa:** velo giallo #F2C94C al 45% sulle due caselle (testo e pezzi restano leggibili: #1B2430 su #F2C94C = 9,86:1).
+- **Casella selezionata:** **doppio anello** interno: 2 px #1B2430 fuori + 2 px #FFFFFF dentro, quindi visibile su qualunque casella (il solo blu sul verde scuro avrebbe un rapporto di 1,37:1 e non sarebbe sufficiente). Su Alto contrasto, anello di 4 px.
+- **Mosse legali:** pallino (casella vuota) o anello (casella con pezzo) in #1B2430 al 35%; sulle caselle scure #FFFFFF al 45%. Il pallino ha il 28% del lato della casella.
+- **Casella sotto il dito:** velo bianco al 18% (feedback immediato, prima del rilascio).
+- **Scacco:** alone radiale rosso #B3261E al 60% attorno al re, più un segno «!» sulla casella (non solo colore).
+- **Frecce:** giusta/suggerita **verde #1E7A46 piena**; confutazione/errore **rosso #B3261E tratteggiata**; alternativa **blu #1F5FA8 puntinata**. Spessore 12% di una casella, punta chiara. Tre tratti diversi (piena, tratteggiata, puntinata) si distinguono senza colore.
+- **Cornice:** nessuna cornice su telefono; su tablet/PC 8 px nel colore della superficie, con raggio 8 px (le caselle restano a spigolo vivo, i quattro angoli esterni sono arrotondati a 8 px).
+- **Pezzi:** set con licenza compatibile GPL-3.0 (candidato: «cburnett», SVG con licenza GPL-2.0+; il frontend-dev verifica e registra in `docs/LICENSES.md` prima di includerlo). Motivo: è il set più riconoscibile, leggibile su tutte e tre le scacchiere e non obbliga a copiare la grafica di altre app; se la licenza non fosse compatibile, un altro set CC0.
+- **Coordinate:** dentro le caselle d'angolo (lettere in basso, numeri a sinistra), 11 px minimo su 360 px, peso 600.
+- **Barra di valutazione:** parte del bianco #F7F5F0, parte del nero #1B2430, bordo 1 px #6F7888; mai rosso/verde. Etichetta numerica sempre con contrasto >= 4,5:1 sul proprio fondo. Se non disponibile: barra #A9B1BF con «n/d».
 
 ### 4.2 Tipografia
-- Caratteri di sistema (nessun font scaricato, per l'offline e la velocità): «Inter», se già presente, altrimenti `system-ui`, `Roboto` (Android), `Segoe UI`. La notazione delle mosse usa una variante con cifre a larghezza fissa (`font-variant-numeric: tabular-nums`).
-- Scala (telefono / PC): Titolo grande 28/32 px; Titolo 22/26; Sottotitolo 18/20; Corpo **16/18 px** (mai sotto 16 su telefono); Secondario 14 px; Etichetta/ECO 12 px (solo in maiuscolo con peso 600, non per testo lungo).
-- Interlinea 1,5 per il corpo, 1,25 per i titoli. Lunghezza riga massima 70 caratteri nel pannello spiegazioni.
-- Il testo rispetta l'ingrandimento del sistema fino al 200% senza perdere funzioni.
+- **Font: solo caratteri di sistema** (`system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`). Motivo: 0 KB di font da scaricare (il budget di SPEC sez. 5 è di 150 KB compressi al primo caricamento, e un solo font web leggero ne consumerebbe 15-40 KB), nessun lampeggio del testo, aspetto nativo su Android (Roboto) e PC, offline garantito. Svantaggio: l'aspetto cambia leggermente da dispositivo a dispositivo; si accetta per la prima versione. **Piano B** se l'utente vuole un carattere proprio: un solo font variabile con licenza OFL (es. Inter in sottoinsieme latino, circa 25-30 KB woff2), `font-display: swap`, solo se rientra nel budget misurato.
+- **Numeri:** `font-variant-numeric: tabular-nums` per valutazioni, percentuali, minuti.
+- **Gerarchia (telefono / PC):**
+  | Livello | Dimensione/interlinea | Peso | Uso |
+  |---|---|---|---|
+  | Titolo grande | 28/32 / 32/36 | 700 | un solo titolo per schermata principale, numeri grandi di Statistiche |
+  | Titolo | 22/28 / 24/30 | 700 | titolo di scheda importante |
+  | Sottotitolo | 18/24 | 600 | titolo di scheda, nome apertura |
+  | Corpo | **16/24** (PC 17/26) | 400 | testo normale, spiegazioni (mai sotto 16 su telefono) |
+  | Secondario | 14/20 | 400 | nome inglese, note, tempi |
+  | Etichetta | 12/16, maiuscolo, spaziatura +4% | 600 | ECO, titoli di sezione (mai testo lungo) |
+- **Notazione:** nella notazione a simboli, il simbolo del pezzo è un'icona SVG vettoriale incorporata (4.10) alta quanto il testo, non un carattere Unicode. Motivo: i glifi Unicode degli scacchi cambiano forma e dimensione tra dispositivi, a volte compaiono come emoji colorate. Con le lettere, testo normale con tabular-nums.
+- Lunghezza riga massima 70 caratteri nel pannello spiegazioni. Il testo rispetta l'ingrandimento di sistema fino al 200%.
 
 ### 4.3 Spaziature, forme, elevazione
-- Griglia da **4 px**: 4, 8, 12, 16, 24, 32, 48. Margini laterali 16 px su telefono, 24 su tablet, 32 su PC (la scacchiera sul telefono è a filo).
-- Raggi: 12 px per schede, 10 px per pulsanti, 999 px per chip, 0 per la scacchiera (4 px solo all'angolo esterno).
-- Elevazione: nel chiaro ombra leggera (0 1 3 px al 12%); nello scuro niente ombra, ma bordo 1 px #2B3340 e superficie più chiara.
-- Contenuto centrato su PC con larghezza massima 1200 px.
+- **Griglia da 4 px**; scala: 4, 8, 12, 16, 24, 32, 48, 64.
+- **Ritmo verticale:** tra elementi della stessa scheda 8 o 12 px; tra schede 16 px (telefono) / 24 px (PC); tra sezioni 32 px; titolo di sezione 24 px sopra e 8 px sotto. Padding interno delle schede: 16 px (PC: 20 px).
+- **Margini laterali:** 16 px telefono, 24 tablet, 32 PC (la scacchiera sul telefono è a filo). Contenuto max 1200 px su PC.
+- **Densità:** telefono *comoda* (righe di elenco 56-64 px, un'azione per riga); PC *compatta* (righe di elenco 44-48 px, due colonne, testo secondario più visibile, tabelle di mosse con intestazione). Le aree di tocco non scendono mai sotto 44 px nemmeno su PC.
+- **Raggi (tre soli valori):** 12 px schede, fogli e dialoghi; 10 px pulsanti e campi; 999 px chip e indicatori; scacchiera a spigolo vivo (angoli esterni 8 px, vedi 4.1b). Elementi dentro una scheda con raggio R hanno raggio R - padding/2 al minimo 6 px.
+- **Elevazione (tre livelli):** 0 = piatto con bordo decorativo; 1 = scheda (chiaro: ombra `0 1px 3px` al 12% + bordo decorativo; scuro: nessuna ombra, bordo 1 px #2B3340 e superficie più chiara); 2 = fogli, menu e dialoghi (chiaro: `0 8px 24px` al 18%; scuro: bordo #3A4352). Oltre questi tre non esistono altre ombre.
 
-### 4.4 Pulsanti
-- **Primario:** pieno, colore primario, testo contrastato, altezza **48 px**, larghezza piena su telefono, 160 px minimo su PC. **Uno solo per schermata.**
-- **Secondario:** bordo 1,5 px colore bordo-controlli, sfondo trasparente, testo principale, altezza 44 px.
-- **Testuale:** solo testo sottolineato al focus, area di tocco 44x44 px minimo.
-- **Pericolo** (es. «Cancella progressi»): bordo e testo errore, mai pieno, con conferma.
-- **Icona:** 44x44 px, etichetta accessibile sempre presente, tooltip su PC.
-- Stati: normale, premuto (velo scuro 8%), focus (**anello 3 px #1F5FA8 nel chiaro, #8DB8F0 nello scuro, a 2 px di distanza**, contrasto >= 3:1), disabilitato (testo secondario + `aria-disabled`, mai solo opacità).
+### 4.4 Icone
+- **Set: Lucide** (licenza ISC, compatibile con GPL-3.0; da registrare in `docs/LICENSES.md`), tratto 2 px, estremi arrotondati, in coerenza con i raggi dell'app. Motivo: set ampio e coerente, SVG leggeri, nessun font di icone.
+- Si incorporano **solo le icone usate** (circa 30) in uno sprite SVG (circa 6-8 KB compressi). Dimensioni: 20 px nei pulsanti con testo, 24 px nelle barre, 48-64 px nelle illustrazioni dei vuoti. Colore = `currentColor`.
+- Voci di navigazione: icona piena per la voce attiva, a contorno per le altre. Icone mai da sole se il significato non è ovvio: sempre un'etichetta (o `aria-label` e tooltip su PC).
+- Icone di stato: spunta (giusto), croce o «!» (errore/avviso), «i» (informazione/analisi non disponibile).
+- Le icone dei pezzi (per la notazione) sono dello stesso set dei pezzi della scacchiera (4.1b).
 
-### 4.5 Schede
-Superficie, raggio 12, padding 16, titolo + contenuto + al massimo un'azione. Scheda toccabile intera ha area >= 56 px di altezza e freccia a destra. Scheda «selezionata» ha bordo 2 px primario e spunta.
+### 4.5 Pulsanti e stati
+- **Primario:** pieno, altezza **48 px**, raggio 10, testo 16/600; larghezza piena su telefono, minimo 160 px su PC. **Uno solo per schermata.**
+- **Secondario:** bordo 1,5 px, trasparente, testo principale, 44 px.
+- **Testuale:** solo testo (sottolineato al focus e con pressione), area >= 44x44 px.
+- **Pericolo:** bordo e testo errore, mai pieno, con conferma.
+- **Icona:** 44x44 px, etichetta accessibile e tooltip su PC.
+- **Stati (tutti i componenti interattivi):**
+  - *Riposo:* come sopra.
+  - *Passaggio del mouse (solo PC):* fondo `primario-tenue` o velo scuro 4% sul chiaro; cursore a mano.
+  - *Premuto:* velo scuro 8% (chiaro) / velo bianco 10% (scuro) e scala 0,98 in 80 ms.
+  - *Focus da tastiera:* **anello 3 px #1F5FA8 (chiaro) / #8DB8F0 (scuro), a 2 px di distanza**, contrasto >= 3:1; mai rimosso. Visibile solo da tastiera (`:focus-visible`), così il tocco non lo mostra.
+  - *Disabilitato:* testo secondario, `aria-disabled`, mai solo opacità; il motivo è sempre leggibile vicino.
+  - *In corso:* l'etichetta cambia («Salvo...») e il pulsante non cambia larghezza.
+- **Pannelli toccabili:** premere una scheda mostra lo stesso feedback del pulsante, per far capire che è tutta toccabile.
 
-### 4.6 Scacchiera
-- Quadrata, lato = larghezza disponibile (telefono) o fino a 640 px (PC). Orientamento: il colore studiato in basso; pulsante «Gira».
-- **Mosse con tocco** (casella di partenza, poi di arrivo) e **trascinamento**; il pezzo trascinato si ingrandisce del 10% e sale sopra le altre. Area di tocco di ogni casella >= 44 px (a 360 px di larghezza le caselle sono 45 px: ok). Promozione: scelta del pezzo con 4 pulsanti da 56 px.
-- Mossa illegale: il pezzo torna al suo posto con un piccolo scuotimento (150 ms); nessun messaggio.
-- Tastiera: vedi sezione 7.
-- Lettore di schermo: ogni casella ha nome («e4, pedone bianco»); un'area `aria-live` annuncia la mossa («Tu: e2-e4. Avversario: ...») e l'esito.
+### 4.6 Schede
+Superficie, raggio 12, padding 16, titolo + contenuto + al massimo un'azione. Scheda toccabile intera: >= 56 px di altezza, freccia a destra, stati di 4.5. Scheda «selezionata»: bordo 2 px primario, fondo `primario-tenue`, spunta. Allineamento: titolo e contenuto sulla stessa linea a sinistra; icone iniziali in un riquadro di 40 px.
 
-### 4.7 Pannello delle spiegazioni
-- Intestazione: titolo del blocco («Perché questa mossa», «Perché non funziona», «Idea del piano») + **interruttore a due posizioni «Base | Approfondita»** (segmentato, 44 px, ricorda l'ultima scelta).
-- Corpo: testo [spiegazione base/approfondita dai dati] diviso in paragrafi brevi (max 3 righe ciascuno su telefono). Le mosse citate sono **chip toccabili** (es. «[mossa]»): toccandole, la scacchiera mostra la mossa o la linea; si torna con «Ripristina».
-- Approfondita: aggiunge un blocco «Alternative» con righe «[mossa] · [valutazione]» e «Linee concrete» (mosse animate toccando).
-- Stato «Analisi non disponibile» (vedi 3.12) in sostituzione del corpo. Se esiste solo la valutazione ma non la spiegazione: si mostra la valutazione e «Spiegazione non disponibile».
-- Telefono: scheda a scorrimento (vedi 3). PC: colonna fissa con scorrimento interno.
+### 4.7 Scacchiera (componente)
+- Quadrata; lato = larghezza disponibile (telefono) o fino a 640 px (PC). Il colore studiato è in basso; «Gira».
+- **Mosse** con tocco (partenza, poi arrivo) e **trascinamento**: il pezzo trascinato si ingrandisce del 10%, ha ombra leggera e sale sopra le altre; la casella sotto il dito si illumina (4.1b). Caselle >= 44 px (a 360 px sono 45 px).
+- **Feedback tattile visivo:** al tocco di un pezzo appare subito (< 50 ms) l'anello e i pallini delle mosse legali; al rilascio sul bersaglio il pezzo «cade» in 120 ms con una lieve compressione (scala 1,0 → 0,96 → 1,0). Le catture fanno svanire il pezzo preso in 150 ms.
+- **Promozione:** scelta tra 4 pulsanti da 56 px sopra la scacchiera.
+- **Mossa illegale:** il pezzo torna al posto con scuotimento di 150 ms; nessun messaggio.
+- **Lettore di schermo:** ogni casella ha un nome in italiano («e4, pedone bianco»); un'area `aria-live` annuncia la mossa e l'esito. Con la notazione a simboli, l'etichetta annunciata è sempre il nome del pezzo in italiano («Cavallo in f3»), mai il simbolo.
 
-### 4.8 Barra di valutazione
-- Telefono verticale: **orizzontale**, 8 px di altezza sopra la scacchiera, con etichetta numerica a destra (14 px). Tablet/PC: **verticale**, 16-20 px di larghezza al lato sinistro della scacchiera, l'etichetta in cima o in fondo secondo chi è in vantaggio.
-- Il bianco è sempre dalla parte del bianco (si inverte quando la scacchiera è girata).
-- Transizione di 300 ms. Durante l'allenamento si mostra solo dopo la risposta.
-- Il valore è testuale e leggibile da lettore di schermo («Vantaggio al bianco: [valutazione]»).
+### 4.8 Pannello delle spiegazioni
+- Intestazione: titolo («Perché questa mossa», «Perché non funziona», «Idea del piano») + **segmentato «Base | Approfondita»** (44 px, ricorda la scelta, predefinito da Impostazioni).
+- Corpo: [spiegazione dai dati] in paragrafi brevi (max 3 righe ciascuno su telefono). Le mosse citate sono **chip toccabili** nella notazione scelta (es. «♘f3»); toccandole la scacchiera mostra la mossa o la linea; si torna con «Ripristina».
+- Approfondita: blocco «Alternative» con righe «[mossa] · [valutazione]» e «Linee concrete» (mosse animate toccando).
+- Mancano i dati: sostituzione con lo stato «Analisi non disponibile». Se esiste la valutazione ma non il testo: valutazione + «Spiegazione non disponibile».
+- Telefono: scheda a scorrimento. PC: colonna fissa con scorrimento interno.
 
-### 4.9 Altri componenti
-- **Chip** (prima mossa, filtri): altezza 44 px (area di tocco), 32 px visibili con padding verticale.
-- **Segmentato** (Bianco|Nero, Base|Approfondita): 44 px, scelta singola.
-- **Etichetta ECO**: sfondo superficie secondaria, testo 12 px.
-- **Indicatore a 5 punti** (solidità, popolarità, teoria): punti pieni/vuoti + valore testuale; mai solo grafico.
-- **Barra di frequenza**: riempimento primario su fondo #D8D4CA (chiaro) / #2B3340 (scuro), valore numerico accanto.
-- **Toast** («Salvato»): in basso sopra la barra, 3 s, `role=status`, mai per errori che richiedono azione.
+### 4.9 Barra di valutazione
+- Telefono verticale: **orizzontale**, 8 px, numero a destra (14 px). Tablet/PC: **verticale**, 16-20 px sul lato sinistro della scacchiera; numero in cima o in fondo secondo il vantaggio.
+- Il bianco è dalla parte del bianco (si inverte con la scacchiera girata).
+- Transizione 300 ms (ease-out). In allenamento compare solo dopo la risposta.
+- Testo per lettori di schermo («Vantaggio al bianco: [valutazione]»).
+
+### 4.10 Notazione delle mosse
+- **Simboli (predefinito):** icona del pezzo + casella di arrivo: «♘f3», «♗c4». Pedone senza simbolo: «e4». Presa «♘xe5». Arrocco «O-O», «O-O-O». Promozione «e8=♕». Scacco «+», matto «#». I simboli sono icone SVG dello stesso set dei pezzi, in colore testo; sul fondo scuro restano leggibili (contorno chiaro).
+- **Lettere internazionali:** K, Q, R, B, N, stesso schema («Nf3», «Bxe5», «e8=Q»). Nessuna lettera italiana.
+- **Chip delle mosse:** altezza 44 px (32 visibili), raggio 999, bordo 1,5 px, testo 16/600 tabular-nums; simbolo alto 18 px, spazio di 2 px dopo di lui. Chip della mia mossa con fondo `primario-tenue`; chip avversario neutro; chip selezionato pieno primario con testo contrastato.
+- **Elenco mosse (PC e tablet):** tabella a tre colonne «numero · bianco · nero»; numero in testo secondario; mossa corrente con fondo `primario-tenue` e bordo sinistro 3 px primario; mosse scorrevoli senza cambiare altezza riga (32 px, area di tocco 44 px con padding). Su telefono: fila orizzontale di chip, con numero di mossa («1.») davanti a ogni coppia, non a ogni chip.
+- **Testo delle spiegazioni:** le mosse nel testo (anche dentro frasi) seguono la stessa impostazione. A cambio di notazione tutto si aggiorna senza ricaricare.
+- La notazione non è mai trattata come dato scacchistico dall'interfaccia: viene dalla libreria di scacchi (SAN) e convertita in presentazione.
+
+### 4.11 Marchio e illustrazioni
+- **Marchio:** semplice monogramma geometrico (una casella verde con un contorno di cavallo stilizzato, disegnato dal team, non copiato da altre app), colore primario; nell'intestazione solo il monogramma, nel Benvenuto anche il nome.
+- **Illustrazioni dei vuoti:** 3-4 disegni a linea in stile unico (tratto 2 px come le icone, 1 colore primario + 1 tenue): scacchiera vuota (repertorio), lente (ricerca), grafico (statistiche), telefono con casa (installazione). 96 px di altezza, mai animate. Motivo: le schermate vuote sono la prima impressione, e un disegno le rende calde senza peso (ciascuna < 1 KB).
+
+### 4.12 Altri componenti
+- **Chip** (filtri, prime mosse): 44 px di area, 32 visibili. **Segmentato:** 44 px, scelta singola, la parte attiva scorre in 150 ms.
+- **Etichetta ECO:** fondo `primario-tenue` o superficie secondaria, testo 12 px.
+- **Indicatore a 5 punti:** punti pieni/vuoti + valore testuale.
+- **Barra di frequenza:** riempimento primario su fondo #D8D4CA / #2B3340, valore accanto.
+- **Interruttore (switch):** 52x32 px, area di tocco 44 px, con testo «Attivo/Spento» anche per lettori.
+- **Stepper:** pulsanti «-» e «+» da 44 px e valore al centro.
+- **Casella di scelta (checkbox):** 24 px visibili, area 44.
+- **Barra di avanzamento (download e sessione):** 8 px, raggio 999, testo equivalente.
+- **Sezione comprimibile (Avanzate):** riga di 56 px con freccia che ruota in 150 ms; `aria-expanded`.
+- **Toast:** in basso sopra la barra, 3 s, `role=status`, mai per errori che richiedono azione.
 - **Dialogo di conferma:** titolo, una frase, due pulsanti (azione a destra), focus sul secondario sicuro.
-- **Anello di avanzamento**, **barra di avanzamento**: con testo equivalente.
+- **Foglio inferiore** (cambia piano, filtri su telefono): sale dal basso, maniglia visibile, chiude con Esc o trascinando.
+- **Scheletro:** blocchi con raggio dei componenti reali e pulsazione lenta (1,5 s), ferma con movimento ridotto.
+- **Anello di avanzamento:** con testo equivalente.
 
 ---
 
-## 5. Microinterazioni
+## 5. Microinterazioni e movimento
 
-Regole: durata 120-400 ms, curva morbida (ease-out), mai oltre 600 ms in totale per feedback; nessun movimento obbligatorio; tutto ridotto/spento con `prefers-reduced-motion` e opzione in Impostazioni; suoni opzionali e brevi.
+**Regole:** durate 80-400 ms, mai oltre 600 ms per un feedback; nessun movimento obbligatorio; tutto ridotto con `prefers-reduced-motion` e con l'opzione «Riduci animazioni» (rimangono solo cambi di colore e dissolvenze di 100 ms); suoni opzionali e brevi.
 
-- **Mossa giusta:** casella di arrivo con alone verde che svanisce (300 ms), spunta piccola; suono breve e morbido; il messaggio «Giusto!» compare con dissolvenza. A fine linea una linea imparata mostra una piccola pulsazione sulla barra di progresso.
-- **Mossa sbagliata:** scuotimento orizzontale del pezzo di 150 ms, alone rosso tenue, suono grave breve; poi la confutazione si anima con calma. Tono del testo: «Non è questa» (mai «Sbagliato!» o «Errore»).
-- **Confutazione:** frecce tratteggiate che si disegnano (250 ms), pezzi che si muovono mossa per mossa; pulsanti «Pausa» e «Ripeti».
-- **Mossa del computer:** scivolamento del pezzo in 200 ms, suono di appoggio distinto da quello dell'utente.
-- **Progressi visibili:** barra di sessione che si riempie; anello nella Home che avanza con animazione di 600 ms solo all'apertura; a fine sessione numeri che salgono da 0 al valore finale in 500 ms; spunta che si «disegna» per le lezioni completate.
-- **Fine sessione:** scheda di riepilogo che sale dal basso (250 ms), nessuna festa rumorosa; al massimo un'icona semplice e una frase d'incoraggiamento tra poche varianti fisse.
-- **Pulsanti:** feedback di pressione (scala 0,98, 80 ms). **Cambio di schermata:** dissolvenza 150 ms. **Scheda a scorrimento:** segue il dito, scatta ai punti di arresto.
-- **Vibrazione leggera** (se supportata e attiva) solo sull'errore e sulla fine linea.
-- **Mai:** animazioni in ciclo, conteggi che premono (niente «serie persa»), popup che interrompono, lampeggi, schermate di pubblicità o richieste ripetute di installare l'app.
+**Durate e curve (token):**
+| Token | Durata | Uso |
+|---|---|---|
+| `durata-rapida` | 80-120 ms | pressione, anello di selezione, apparizione dei pallini |
+| `durata-media` | 150-250 ms | cambio di schermata, apertura fogli, segmentato, scuotimento |
+| `durata-lenta` | 300-400 ms | barra di valutazione, alone di mossa giusta, frecce |
+| `durata-grafico` | 500-600 ms | anello nella Home (solo all'apertura), numeri che salgono |
+| Curva «esci» | `cubic-bezier(0.2, 0, 0, 1)` | elementi che entrano o si spostano |
+| Curva «entra» | `cubic-bezier(0.3, 0, 1, 1)` | elementi che escono |
+| Curva «lineare» | `linear` | solo barre di avanzamento e scheletri |
+
+- **Mossa giusta:** alone verde sulla casella di arrivo che svanisce (300 ms), spunta piccola; suono breve e morbido; «Giusto!» con dissolvenza. A fine linea, lieve pulsazione della barra di progresso.
+- **Mossa che non funziona:** scuotimento orizzontale di 150 ms, alone rosso tenue, suono grave breve; poi la confutazione si anima con calma. Testo: «Non è questa» (mai «Sbagliato!» o «Errore»).
+- **Confutazione:** frecce che si disegnano (250 ms), pezzi che si muovono mossa per mossa; «Pausa» e «Ripeti».
+- **Mossa del computer:** scivolamento 200 ms, suono di appoggio diverso da quello dell'utente.
+- **Progressi visibili:** barra di sessione che si riempie; anello in Oggi con avanzamento di 600 ms solo all'apertura; a fine sessione numeri da 0 al valore in 500 ms; spunta che si «disegna» a lezione completata.
+- **Fine sessione:** riepilogo che sale dal basso (250 ms); nessuna festa rumorosa; un'icona e una frase tra poche varianti fisse.
+- **Transizioni tra schermate:** dissolvenza 150 ms con spostamento di 8 px nella direzione di navigazione (avanti = da destra, indietro = da sinistra, tra voci della barra = solo dissolvenza); la barra di navigazione non si muove. La scacchiera non si ridisegna passando da una schermata all'altra se è la stessa posizione.
+- **Piano di oggi:** quando si toglie una spunta la stima dei minuti cambia con una breve dissolvenza dei numeri (150 ms).
+- **Download del motore:** la barra avanza in modo continuo e senza rimbalzi; a fine, spunta disegnata e «Pronto».
+- **Vibrazione leggera** (se supportata e attiva) solo su errore e fine linea.
+- **Suoni:** brevi, generati dal browser, sotto i 150 ms, volume predefinito moderato, interruttore in Impostazioni; nessuna informazione solo sonora.
+- **Mai:** animazioni in ciclo (tranne gli scheletri), conteggi che premono, popup che interrompono, lampeggi, pubblicità, richieste ripetute di installare l'app.
 
 ---
 
 ## 6. Accessibilità
 
-- **Aree di tocco >= 44x44 px** per ogni controllo, con distanza di almeno 8 px tra controlli vicini. Caselle della scacchiera a 360 px: 45 px.
-- **Contrasto** AA (sezione 4.1); verificato per ogni nuovo colore. Informazioni mai affidate al solo colore.
-- **Testo** minimo 16 px per il corpo; ingrandibile al 200%; nessuna perdita di contenuto a 320 px di larghezza (riflusso).
-- **Lettori di schermo:** struttura con titoli, punti di riferimento (`nav`, `main`), etichette per ogni controllo, annunci `aria-live` per mosse ed esiti. Descrizione testuale delle frecce di confutazione («Freccia rossa tratteggiata: [mossa]») nel pannello.
-- **Movimento ridotto** e **suoni** configurabili. Nessuna informazione solo sonora.
-- **Lingua** dichiarata `it`; nomi inglesi accanto marcati `lang="en"`.
-- **Orientamento:** funziona in verticale e in orizzontale.
-- **Focus visibile** sempre; ordine logico; nessuna trappola del focus; i dialoghi riportano il focus al punto di partenza.
+- **Aree di tocco >= 44x44 px** per ogni controllo, con almeno 8 px tra controlli vicini.
+- **Contrasto** AA (4.1 e 4.1b); verificato per ogni nuovo colore. Informazioni mai affidate al solo colore.
+- **Testo** >= 16 px per il corpo; ingrandibile al 200%; riflusso a 320 px senza perdita.
+- **Lettori di schermo:** titoli, punti di riferimento (`nav`, `main`), etichette, annunci `aria-live` per mosse ed esiti; frecce descritte a parole («Freccia rossa tratteggiata: [mossa]»). Download del motore: avanzamento annunciato a gradini del 25%.
+- **Movimento ridotto** e **suoni** configurabili.
+- **Lingua** `it`; nomi inglesi con `lang="en"`.
+- **Orientamento:** verticale e orizzontale.
+- **Focus visibile**, ordine logico, nessuna trappola; i dialoghi riportano il focus al punto di partenza.
 
 ---
 
 ## 7. Uso da tastiera (PC)
 
-Tutto è raggiungibile con Tab/Maiusc+Tab, Invio e Spazio; i pulsanti hanno etichette chiare. Le scorciatoie si attivano solo quando non si scrive in un campo, e sono elencate in una finestra «Scorciatoie» (tasto **?**).
+Tutto è raggiungibile con Tab/Maiusc+Tab, Invio e Spazio. Le scorciatoie valgono solo fuori dai campi di testo e sono elencate in «Scorciatoie» (tasto **?**).
 
 | Tasto | Azione |
 |---|---|
-| Frecce sinistra/destra | mossa indietro/avanti (Esplora, repertorio) |
+| Frecce sinistra/destra | mossa indietro/avanti |
 | F | gira la scacchiera |
-| Invio | avanti / conferma azione principale |
-| Esc | chiude pannello o dialogo; esce dalla selezione di un pezzo |
-| S | mostra suggerimento (Allenamento) |
-| B / A | spiegazione base / approfondita |
+| Invio | avanti / conferma l'azione principale |
+| Esc | chiude pannello o dialogo; annulla la selezione |
+| S | suggerimento (Allenamento) |
+| B / A | spiegazione Base / Approfondita |
+| N | alterna notazione simboli / lettere |
 | G poi O/E/R/P/S | vai a Oggi, Esplora, Repertorio, Puzzle, Statistiche |
 | ? | elenco scorciatoie |
 
-**Scacchiera da tastiera:** Tab entra nella scacchiera; frecce spostano il cursore tra le caselle (anello di focus); Invio/Spazio seleziona il pezzo e poi la casella di arrivo; Esc annulla; la promozione si sceglie con frecce + Invio. Il cursore è visibile anche sul tema scuro. Le mosse si possono anche **digitare** (es. «e2e4» in un campo di mossa dedicato, accessibile con la tasto «/»), come alternativa completa.
+**Scacchiera da tastiera:** Tab entra; le frecce spostano il cursore tra le caselle; Invio/Spazio seleziona e poi sceglie l'arrivo; Esc annulla; promozione con frecce + Invio. Le mosse si possono anche **digitare** (es. «e2e4») in un campo dedicato, aperto con «/», come alternativa completa. La galleria dei componenti (sez. 9) è anch'essa navigabile da tastiera.
 
 ---
 
-## 8. Controlli di conformità (per la revisione)
+## 8. Controlli di qualità visiva (per la revisione)
 
-Il confronto tra le schermate costruite e questo documento controlla: un solo pulsante primario per schermata; scacchiera a tutta larghezza su telefono 360 e 412 px; barra di valutazione e pannello nella posizione prevista; nessuna fonte visibile fuori da «Crediti e licenze»; segnaposto mai visibili all'utente (sempre sostituiti da dati o da «Analisi non disponibile»); contrasti e aree di tocco; uso completo da tastiera; temi chiaro e scuro; assenza di errori in console.
+La revisione confronta gli screenshot del `qa-tester` (e quelli della galleria, sez. 9) con questo documento: telefono 360 e 412 px, tablet 768 px, PC 1280 px, tema chiaro e scuro, notazione a simboli e a lettere. Ogni difetto ha una gravità.
+
+**Gravità:** **Bloccante** = non si rilascia; **Alta** = da correggere nel compito stesso; **Media** = da correggere prima della pull request; **Bassa** = annotata in `docs/DECISIONS.md` come «DA RIVEDERE».
+
+| # | Criterio verificabile sullo screenshot | Gravità se non rispettato |
+|---|---|---|
+| 1 | Nessun testo tagliato, sovrapposto o fuori dallo schermo (anche con testo al 200% e a 320 px) | Bloccante |
+| 2 | Nessuna scroll orizzontale involontaria della pagina | Bloccante |
+| 3 | Un solo pulsante primario pieno per schermata | Alta |
+| 4 | Scacchiera a tutta larghezza su telefono (360 e 412 px), quadrata, non coperta da altri elementi | Bloccante |
+| 5 | Contrasto del testo >= 4,5:1 e dei componenti >= 3:1 (misurato sui pixel) | Alta |
+| 6 | Aree di tocco >= 44x44 px (misurate nel DOM) e >= 8 px tra controlli vicini | Alta |
+| 7 | Allineamento alla griglia da 4 px: margini, padding e interlinee multipli di 4; bordi sinistri allineati tra elementi della stessa colonna | Media |
+| 8 | Ritmo verticale coerente (16 tra schede, 32 tra sezioni, 8/12 interno), scarto massimo 2 px | Media |
+| 9 | Gerarchia chiara: un titolo per schermata, almeno due livelli di peso/dimensione distinti, azione principale riconoscibile in 2 secondi | Alta |
+| 10 | Stesse forme ripetute con lo stesso aspetto (raggi 12/10/999, tre sole ombre, icone dello stesso set e spessore) | Media |
+| 11 | Nessun segnaposto tra parentesi quadre visibile; nessun testo in inglese tranne i nomi di aperture | Bloccante |
+| 12 | Nessuna fonte dei dati fuori da «Crediti e licenze» | Bloccante |
+| 13 | Notazione coerente con l'impostazione in ogni punto (chip, elenco, spiegazioni, titoli); nessuna lettera italiana; simboli sempre come icone, mai emoji | Alta |
+| 14 | Stati vuoti con illustrazione, frase e azione; mai area bianca | Media |
+| 15 | Stati di focus visibili su ogni controllo raggiungibile da tastiera; nessun elemento con focus nascosto | Alta |
+| 16 | Tema scuro: nessun elemento «sparito» o con colori del tema chiaro; bordi presenti al posto delle ombre | Alta |
+| 17 | Barra di valutazione nel posto previsto per la larghezza (orizzontale/verticale), con etichetta leggibile | Media |
+| 18 | Pannello spiegazioni: righe <= 70 caratteri, paragrafi brevi, interruttore Base/Approfondita visibile | Media |
+| 19 | Impostazioni: nel primo livello compaiono solo le 8 voci previste; tolleranza e profondità solo dentro «Avanzate» chiuse | Alta |
+| 20 | «Piano di oggi»: stima dei minuti visibile, nessuna parola di colpa («in ritardo», «arretrato», «serie persa») | Alta |
+| 21 | Analisi più forte: tutti e quattro gli stati distinguibili e con testo; «Annulla» presente durante il download | Alta |
+| 22 | Stato di pressione e focus presenti su pulsanti e schede (verificato nella galleria) | Media |
+| 23 | Allineamento ottico di icone ed etichette (centrate sulla riga di testo, scarto <= 1 px) | Bassa |
+| 24 | Assenza di errori in console; nessun salto di layout visibile (CLS <= 0,1) | Alta |
+
+Una schermata è approvata dall'ux-designer quando non ha difetti Bloccanti o Alti, e le Medie sono elencate con il compito che le risolverà.
+
+---
+
+## 9. Galleria dei componenti (sviluppo)
+
+- **Pagina:** `#/dev/componenti`, disponibile **solo in sviluppo** (si carica con importazione dinamica protetta da `import.meta.env.DEV`); la build di produzione non la contiene né la collega. Un test automatico controlla che la stringa «dev/componenti» non compaia nei file di `dist/`.
+- **Contenuto**, tutto in una pagina con indice a sinistra e interruttori in alto («Chiaro / Scuro», «Telefono 360 / 412 / Tablet / PC» come larghezza dell'area, «Notazione: simboli / lettere», «Movimento ridotto»):
+  1. Colori e token (tutti, con rapporto di contrasto calcolato e segno AA).
+  2. Tipografia (la scala con testo d'esempio).
+  3. Pulsanti: primario, secondario, testuale, pericolo, icona; in ogni stato (riposo, mouse sopra, premuto, focus, disabilitato, in corso).
+  4. Schede (normale, toccabile, selezionata), scheda proposta, scheda «Piano di oggi» (completa, parziale, vuota, troppi ripassi).
+  5. Scacchiera nei tre stili: posizione iniziale, ultima mossa, selezione, mosse legali, scacco, frecce giusta/errore/alternativa, orientamento girato, coordinate. Mosse di prova a partire dalla posizione iniziale (nessun contenuto di studio).
+  6. Barra di valutazione: orizzontale e verticale, valori diversi, «n/d».
+  7. Pannello spiegazioni: Base, Approfondita, «Analisi non disponibile», «Spiegazione non disponibile» (con testo segnaposto etichettato come prova).
+  8. Chip delle mosse ed elenco mosse nelle due notazioni.
+  9. Controlli: segmentato, interruttore, stepper, casella di scelta, campo di ricerca, sezione comprimibile.
+  10. Analisi più forte: i quattro stati (non scaricato, in corso al 0/40/100%, pronto, non disponibile).
+  11. Toast, dialogo, foglio inferiore, scheletri, stati vuoti con illustrazioni, errore.
+  12. Barra di navigazione (telefono, tablet, PC) con voce attiva.
+  13. Icone (tutto lo sprite con il nome).
+  14. Movimento: pulsanti per far partire «mossa giusta», «mossa che non funziona», «mossa del computer», «avanzamento».
+- La galleria usa **solo dati di prova** chiaramente marcati («Esempio») e mai contenuti scacchistici veri.
+- Il `qa-tester` produce gli screenshot della galleria (telefono 360, tablet, PC, chiaro e scuro) e li affianca a quelli delle schermate; l'ux-designer li usa per le revisioni. Ogni nuovo componente va aggiunto alla galleria prima di essere usato in una schermata.
