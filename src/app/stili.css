@@ -1,0 +1,5 @@
+:root { color-scheme: light dark; --sfondo: #f6f8f4; --testo: #1b2a1f; }
+@media (prefers-color-scheme: dark) { :root { --sfondo: #141b16; --testo: #e6efe8; } }
+html, body { margin: 0; overflow-x: hidden; }
+body { background: var(--sfondo); color: var(--testo); font-family: system-ui, sans-serif; }
+main { max-width: 40rem; margin: 0 auto; padding: 1rem; }

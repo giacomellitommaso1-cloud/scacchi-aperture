@@ -1,0 +1,31 @@
+{
+  "name": "scacchi-aperture",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "dev": "vite",
+    "preview": "vite preview --port 4173 --strictPort",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run",
+    "test:e2e": "playwright test --trace off",
+    "validate": "tsx scripts/validate.ts",
+    "lighthouse": "echo \"lighthouse: segnaposto, lo configura il compito V1-002\""
+  },
+  "devDependencies": {
+    "@types/node": "~22.20.8",
+    "@playwright/test": "1.63.0",
+    "@preact/preset-vite": "~2.10.6",
+    "happy-dom": "~21.0.4",
+    "tsx": "~4.23.16",
+    "typescript": "~6.0.2",
+    "vite": "~8.4.0",
+    "vitest": "~5.1.0"
+  },
+  "dependencies": {
+    "@preact/signals": "~2.12.0",
+    "preact": "~11.3.0"
+  }
+}

@@ -1,0 +1,129 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join, relative, resolve, sep } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { importi, senzaCommenti } from './architettura';
+
+const SRC = resolve(__dirname);
+const ROOT = resolve(SRC, '..');
+const TUTTI = ['core', 'data', 'board', 'engine', 'trainer', 'puzzles', 'course', 'storage', 'ui', 'screens', 'app', 'pwa'];
+
+// Moduli interni importabili da ciascun modulo (tabella di SPEC 2). `core/x` indica una sottocartella.
+const AMMESSI: Record<string, string[]> = {
+  core: ['core'],
+  data: ['data', 'core/model'],
+  board: ['board', 'core/chess'],
+  engine: ['engine', 'core/model'],
+  storage: ['storage', 'core/model', 'core/srs'],
+  trainer: ['core', 'data', 'storage', 'engine', 'trainer'],
+  puzzles: ['core', 'data', 'storage', 'engine', 'puzzles'],
+  course: ['core', 'data', 'storage', 'engine', 'course'],
+  screens: TUTTI,
+  ui: TUTTI,
+  app: TUTTI,
+  pwa: TUTTI,
+};
+// Pacchetti esterni importabili (chi non è elencato qui non ha limiti: screens, ui, app, pwa).
+const PACCHETTI: Record<string, string[]> = {
+  core: ['chess.js'],
+  data: [],
+  board: ['chessground', 'chess.js'],
+  engine: [],
+  storage: ['idb'],
+  trainer: [],
+  puzzles: [],
+  course: [],
+};
+// Pacchetti consentiti in qualunque file di test.
+const PACCHETTI_TEST = ['vitest', '@playwright/test', 'fake-indexeddb', 'happy-dom'];
+// Globali del browser vietati in src/core.
+const VIETATI_CORE = /\b(document|window|navigator|localStorage)\b/;
+
+function file(dir: string): string[] {
+  return readdirSync(dir).flatMap((n) => {
+    const p = join(dir, n);
+    return statSync(p).isDirectory() ? file(p) : /\.(ts|tsx)$/.test(n) ? [p] : [];
+  });
+}
+
+/** Restituisce il modulo (es. `core/chess`, `board`) di un percorso dentro src, o null. */
+function modulo(abs: string): string | null {
+  const parti = relative(SRC, abs).split(/[\\/]/);
+  const [primo, secondo] = parti;
+  if (!primo || !TUTTI.includes(primo)) return null;
+  return primo === 'core' && secondo && !/\.\w+$/.test(secondo) ? `core/${secondo}` : primo;
+}
+
+function permesso(da: string, a: string): boolean {
+  const radice = da.split('/')[0]!;
+  if (a === da || a.split('/')[0] === radice && radice !== 'core') return true;
+  if (radice === 'core') return a.startsWith('core');
+  return (AMMESSI[radice] ?? []).some((x) => a === x || a.startsWith(x + '/') || (x.includes('/') === false && a.split('/')[0] === x));
+}
+
+describe('confini tra i moduli (SPEC sezione 2)', () => {
+  it('importi non ammessi sono rilevati', () => {
+    expect(permesso('board', 'data')).toBe(false);
+    expect(permesso('core/chess', 'data')).toBe(false);
+    expect(permesso('data', 'core/model')).toBe(true);
+    expect(permesso('data', 'core/chess')).toBe(false);
+    expect(permesso('trainer', 'screens')).toBe(false);
+    expect(permesso('engine', 'core/chess')).toBe(false);
+    expect(permesso('screens', 'trainer')).toBe(true);
+  });
+
+  it('importi non ammessi sono rilevati (casi aggiuntivi)', () => {
+    expect(permesso('trainer', 'board')).toBe(false);
+    expect(permesso('trainer', 'ui')).toBe(false);
+    expect(permesso('puzzles', 'trainer')).toBe(false);
+  });
+
+  it('estrazione degli import', () => {
+    expect(importi("const a = 1; import { x } from './a';")).toEqual(['./a']);
+    expect(importi("import type { T } from '../b';\nimport './c';")).toEqual(['../b', './c']);
+    expect(importi("import {\n  a,\n  b,\n} from '../d';")).toEqual(['../d']);
+    expect(importi("export * from './e';\nexport { q } from './f';")).toEqual(['./e', './f']);
+    expect(importi("const m = await import('./g'); const n = import(`./h`);")).toEqual(['./g', './h']);
+    expect(importi("// import x from './no'\n/* import y from './no2' */")).toEqual([]);
+  });
+
+  it('nessuna freccia vietata in src/ e scripts/', () => {
+    const errori: string[] = [];
+    const tutti = [...file(SRC), ...file(join(ROOT, 'scripts'))];
+    for (const f of tutti) {
+      const test = /\.test\.tsx?$/.test(f);
+      const rel = relative(ROOT, f);
+      const inScripts = rel.startsWith('scripts' + sep);
+      const da = inScripts ? 'scripts' : modulo(f);
+      if (!da) continue;
+      const radice = da.split('/')[0]!;
+      const testo = readFileSync(f, 'utf8');
+      if (radice === 'core' && VIETATI_CORE.test(senzaCommenti(testo))) {
+        errori.push(`${rel}: core non può usare document, window, navigator o localStorage`);
+      }
+      for (const imp of importi(testo)) {
+        if (imp.startsWith('.')) {
+          const abs = resolve(dirname(f), imp);
+          const relDest = relative(ROOT, abs);
+          if (relDest.startsWith('scripts' + sep) || relDest === 'scripts') {
+            if (!inScripts) errori.push(`${rel}: ${da} -> scripts`);
+            else if (!/^scripts[\\/](lib([\\/]|$)|[^\\/]+$)/.test(relDest)) errori.push(`${rel}: scripts -> ${relDest}`);
+            continue;
+          }
+          const a = modulo(abs);
+          if (!a) continue;
+          if (inScripts) {
+            if (!a.startsWith('core')) errori.push(`${rel}: scripts -> ${a}`);
+          } else if (!permesso(da, a)) errori.push(`${rel}: ${da} -> ${a}`);
+        } else if (!imp.startsWith('node:')) {
+          const pk = imp.startsWith('@') ? imp.split('/').slice(0, 2).join('/') : imp.split('/')[0]!;
+          if (test && PACCHETTI_TEST.includes(pk)) continue;
+          const lista = inScripts ? undefined : PACCHETTI[radice];
+          if (!lista) continue;
+          const ok = lista.includes(pk) || (pk === 'ts-fsrs' && da === 'core/srs');
+          if (!ok) errori.push(`${rel}: ${da} non può importare il pacchetto ${pk}`);
+        }
+      }
+    }
+    expect(errori).toEqual([]);
+  });
+});

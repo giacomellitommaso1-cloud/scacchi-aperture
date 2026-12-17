@@ -23,7 +23,7 @@ Formato di ogni compito:
 
 ### A. Fondamenta
 
-- [ ] V1-001 Struttura del progetto — responsabile: frontend-dev — dipende da: —
+- [x] V1-001 Struttura del progetto — responsabile: frontend-dev — dipende da: —
   Criteri di accettazione:
   - `package.json` con le versioni fissate di SPEC 1.2 e gli script `build`, `test`, `test:e2e`, `validate`, `lighthouse`, `dev`, `preview`, `typecheck`; `build`, `test`, `test:e2e` e `validate` escono con codice 0 (in questo compito `validate` può solo stampare "0 contenuti controllati").
   - Vite con `base: '/scacchi-aperture/'`, Preact + TypeScript in modalità strict, cartelle di SPEC 2.
@@ -32,7 +32,7 @@ Formato di ogni compito:
   - Test dei confini tra moduli (`src/architettura.test.ts`) con la tabella di SPEC 2.
   - File `LICENSE` (GPL-3.0), `.gitignore` (`.cache/`, `.env`, `reports/`, `dist/`, `node_modules/`), `docs/LICENSES.md` con ogni dipendenza installata.
 
-- [ ] V1-002 Lighthouse e dimensione della build — responsabile: release-engineer — dipende da: V1-001
+- [~] V1-002 Lighthouse e dimensione della build — responsabile: release-engineer — dipende da: V1-001
   Criteri di accettazione:
   - `npm run lighthouse` gira in questo ambiente (Chromium in `/opt/pw-browsers`, `--headless --no-sandbox`), 3 esecuzioni, stampa in modo leggibile i punteggi mobile e salva i rapporti in `reports/lighthouse/`; esce con errore se prestazioni o accessibilità sono sotto 90.
   - Dopo la build viene scritto `reports/build-size.json` (byte gzip per file); un test fallisce se si superano i budget di SPEC 5 (primo caricamento ≤ 150 KB, pezzo di una schermata ≤ 50 KB).
@@ -232,10 +232,11 @@ Formato di ogni compito:
 
 ### F. Guscio dell'app e componenti
 
-- [ ] V1-034 Guscio: router, navigazione e temi — responsabile: frontend-dev — dipende da: V1-001
+- [~] V1-034 Guscio: router, navigazione e temi — responsabile: frontend-dev — dipende da: V1-001
   Criteri di accettazione:
   - Router con `#`; barra inferiore su telefono, barra laterale stretta su tablet e larga su PC (DESIGN 3); temi chiaro, scuro e automatico con i colori di DESIGN 4.1; testi in italiano.
   - Uso completo da tastiera; aree di tocco ≥ 44 px; nessuno scorrimento orizzontale a 360 px.
+  - Note basse della revisione di V1-001 applicate a `src/architettura*`: import `node:` vietati in `src/` fuori dai test; rimozione dei commenti in un solo passaggio che salta le stringhe; alternativa `export … from` ridondante tolta; elenco dei globali vietati in `core` completato (`self`, `globalThis`, `indexedDB`, `fetch`, `location`, `sessionStorage`).
 
 - [ ] V1-035 Componenti condivisi e pannello spiegazioni — responsabile: frontend-dev — dipende da: V1-034, V1-019, V1-026
   Criteri di accettazione:
