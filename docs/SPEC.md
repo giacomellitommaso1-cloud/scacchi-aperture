@@ -2,6 +2,8 @@
 
 Scritta dall'architect il 2026-12-17, dopo `docs/VISION.md`, `docs/RESEARCH.md`, `docs/DESIGN.md`. Le scelte importanti sono anche in `docs/DECISIONS.md`.
 
+**Revisione 2 (2026-12-17):** allineata alle risposte dell'utente della Fase 0 (`docs/DECISIONS.md`, sezione "Risposte dell'utente") e a `docs/DESIGN.md` revisione 2. Cambiano: fonte delle frequenze (explorer con token; archivi solo come ripiego), cadenze (rapid e classical), errori dell'avversario (soglia 50 cp), linee più lunghe (20 mosse, linea principale almeno 10), piano di oggi, impostazioni avanzate, notazione a simboli, Stockfish completo (confutazioni precalcolate, confronto tra motori, download facoltativo nel browser), budget e tempi della pipeline. Versioni e struttura del progetto restano quelle della revisione 1.
+
 Legenda: **[FATTO]** letto in documentazione o codice sorgente (link) · **[MISURATO]** misurato oggi in questo ambiente · **[STIMA]** numero ricavato, con il metodo · **[IPOTESI]** da verificare · **[UTENTE]** decisione che spetta all'utente: finché non risponde vale il default indicato, segnato **DA RIVEDERE** in `docs/DECISIONS.md`.
 
 Regola per gli esempi: questa specifica non contiene contenuti scacchistici. Gli esempi di formato usano segnaposto (`<EPD>`, `<uci>`) o la posizione iniziale.
@@ -29,6 +31,7 @@ Regola per gli esempi: questa specifica non contiene contenuti scacchistici. Gli
 | Chromium | `/opt/pw-browsers/chromium` = Chrome for Testing 158.0.8127.88; `playwright` 1.63.0 globale; `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers` [MISURATO] | `@playwright/test` fissato a **1.63.0**; mai `playwright install` qui |
 | CPU / RAM / disco | 4 core Xeon 2,1 GHz (AVX2), 15 GiB RAM, circa 60 GB liberi [MISURATO] | archivi grandi solo in streaming; cache temporanee entro 5 GB |
 | Stockfish WASM in Node | full single-thread 263.000 nodi/s; lite single-thread 460.000-515.000 nodi/s; con `go nodes 2000000` risultato identico in due esecuzioni [MISURATO, pacchetto `stockfish` 19.0.2] | la pipeline usa nodi fissi (ripetibile); 2 milioni di nodi = 7,6 s per posizione (full) |
+| File dei motori (pacchetto `stockfish` 19.0.2, estratto in una cartella temporanea fuori dal progetto) | **completo a un thread**: `stockfish-19-single.wasm` 99.169.054 byte, compresso gzip -9 79.167.115 byte, brotli 77.628.592 byte; `stockfish-19-single.js` 28.260 byte. **Leggero a un thread**: `stockfish-19-lite-single.wasm` 1.845.971 byte, gzip 1.201.592 byte [MISURATO]. Il README indica che le versioni a un thread non richiedono COOP/COEP [FATTO, [README](https://raw.githubusercontent.com/nmrugg/stockfish.js/master/README.md)] | il motore completo è circa 80 MB da scaricare e circa 100 MB da conservare: solo come download facoltativo, mai nel primo caricamento né nella precache |
 | Lighthouse | `lighthouse` 13.9.0 e `@lhci/cli` 0.17.0 richiedono Node >= 22.19 [FATTO, npm] | compatibili; la categoria PWA non esiste più da Lighthouse 12 ([changelog](https://raw.githubusercontent.com/GoogleChrome/lighthouse/main/changelog.md), "PWA Category Removal") |
 
 ### 1.2 Scelte
@@ -44,8 +47,9 @@ Regola per gli esempi: questa specifica non contiene contenuti scacchistici. Gli
 | Regole | chess.js 1.4.0 | BSD-2-Clause | Mosse legali, FEN, SAN; `attackers()` e `isAttacked()` disponibili [MISURATO]; casa en passant scritta solo se la presa è possibile [MISURATO] |
 | Pezzi | `cburnett` (SVG copiati da `lila/public/piece/cburnett`) | GPLv2+ | Compatibili con GPL-3.0 ([COPYING.md di lila](https://raw.githubusercontent.com/lichess-org/lila/master/COPYING.md)) |
 | Suoni | sintetizzati con Web Audio (nessun file) | — | Nessun problema di licenza, 0 byte. **DA RIVEDERE** se l'utente preferisce suoni registrati |
-| Motore nel browser | `stockfish` 19.0.2, variante **lite single-thread** in un Web Worker | GPL-3.0 | Non richiede COOP/COEP (impossibili su GitHub Pages). File: 28 KB + 1,85 MB; wasm compresso gzip 1,20 MB [MISURATO] |
-| Motore nella pipeline | `stockfish` 19.0.2, variante **full single-thread** in Node | GPL-3.0 | Stesso pacchetto e versione del browser; rete completa più forte; risultati ripetibili a nodi fissi |
+| Motore nel browser (base) | `stockfish` 19.0.2, variante **lite single-thread** in un Web Worker | GPL-3.0 | Non richiede COOP/COEP (impossibili su GitHub Pages). File: 28 KB + 1,85 MB; wasm compresso gzip 1,20 MB [MISURATO]. Resta sempre la base |
+| Motore nel browser (facoltativo, "Analisi più forte") | `stockfish` 19.0.2, variante **full single-thread** (`stockfish-19-single.js` + `.wasm`) nello stesso Web Worker, scaricata solo su richiesta dell'utente | GPL-3.0 | Più forte della lite (rete completa); a un thread non richiede COOP/COEP [FATTO, README]. Si costruisce solo se passa la prova di fattibilità (sezione 3.10.5). Download circa 79 MB, spazio circa 99 MB [MISURATO, 1.1]. **DA RIVEDERE** (proposta del director in attesa dell'utente) |
+| Motore nella pipeline | `stockfish` 19.0.2, variante **full single-thread** in Node | GPL-3.0 | Stesso pacchetto e versione del browser; rete completa più forte; risultati ripetibili a nodi fissi. Usato per le valutazioni mancanti, per le confutazioni precalcolate (C4) e come riferimento nel confronto tra motori (4.7) |
 | Ripetizione dilazionata | `ts-fsrs` 5.4.2 dietro un'interfaccia `Scheduler` | MIT | Algoritmo moderno e testato, nessuna dipendenza, compatibile con Node 22. L'interfaccia permette di passare a SM-2 o a ts-fsrs 6 senza toccare il resto |
 | Archiviazione | IndexedDB tramite `idb` 8.0.x | ISC | Strato minimo a promesse sopra IndexedDB |
 | PWA | `vite-plugin-pwa` 2.0.x (Workbox) | MIT | Manifest, service worker, precache con revisioni, avviso "Nuova versione pronta" |
@@ -66,7 +70,7 @@ Ogni libreria va registrata in `docs/LICENSES.md` da chi la installa. Il progett
 ├─ playwright.config.ts · lighthouserc.cjs · .gitignore (.cache/, .env, reports/, dist/)
 ├─ src/
 │  ├─ core/            # PURO, senza DOM: usato da app, pipeline e validatore
-│  │  ├─ chess/        # chiave EPD, UCI↔SAN, SAN italiana, materiale, fatti statici, controlli dei principi
+│  │  ├─ chess/        # chiave EPD, UCI↔SAN (lettere internazionali), parti della SAN, materiale, fatti statici, principi
 │  │  ├─ model/        # tipi del modello dati, schemi e validatori dei file (sezione 3)
 │  │  ├─ params.ts     # livelli, soglie, scale (sezione 3.3): unica fonte dei parametri
 │  │  ├─ repertoire/   # costruzione dell'albero, regola della mia mossa, metriche e proposte
@@ -74,12 +78,14 @@ Ogni libreria va registrata in `docs/LICENSES.md` da chi la installa. Il progett
 │  │  └─ srs/          # Scheduler (adattatore ts-fsrs), coda giornaliera, statistiche
 │  ├─ data/            # caricamento dei file di public/data (fetch + decompressione + cache in memoria)
 │  ├─ board/           # componente scacchiera (Chessground + chess.js), frecce, promozione, tastiera, suoni
-│  ├─ engine/          # Web Worker di Stockfish lite: coda UCI, limiti di tempo, risultato in formato Evaluation
+│  ├─ engine/          # Web Worker di Stockfish (lite di base; completo facoltativo): coda UCI, limiti di tempo,
+│  │                   #   download e verifica del motore completo (3.10.5), risultato in formato Evaluation
 │  ├─ trainer/         # sessioni di allenamento: impara, ripassa, gioca la linea, errori, fuori repertorio
 │  ├─ puzzles/         # filtri, risoluzione, spiegazione della soluzione
 │  ├─ course/          # lezioni, passi, esercizi
 │  ├─ storage/         # IndexedDB, migrazioni, backup (esporta/importa/valida), persist()
-│  ├─ ui/              # componenti condivisi (pulsanti, schede, chip, pannello spiegazioni, barra di valutazione) e testi
+│  ├─ ui/              # componenti condivisi (pulsanti, schede, chip, pannello spiegazioni, barra di valutazione) e testi;
+│  │                   #   ui/notazione: resa della SAN a simboli (icone SVG) o a lettere, etichette in italiano (3.1)
 │  ├─ screens/         # una cartella per schermata di DESIGN.md 3.x
 │  ├─ app/             # avvio, router, navigazione, tema, primo avvio
 │  └─ pwa/             # registrazione del service worker, installazione, aggiornamenti
@@ -87,12 +93,14 @@ Ogni libreria va registrata in `docs/LICENSES.md` da chi la installa. Il progett
 │  ├─ lib/             # http con cache e limiti, lettura zstd in streaming, registro fonti, pool di Stockfish
 │  ├─ data/            # passi della pipeline (sezione 4.2), numerati
 │  ├─ validate.ts      # npm run validate
-│  └─ copy-engine.mjs  # copia i due file di Stockfish lite in public/engine/ (prebuild, predev)
+│  └─ copy-engine.mjs  # copia Stockfish lite in public/engine/ e prepara i pezzi del motore completo in
+│                      #   public/engine/full/ (3.10.5); prebuild e predev, rifà il lavoro solo se i file cambiano
 ├─ data/manual/        # testi scritti a mano: glossario nomi italiani, principi, lessico dei giudizi,
 │                      #   spiegazioni del coach-writer, corso (con stato bozza/approvato)
 ├─ public/
 │  ├─ data/            # FILE FINALI generati dalla pipeline e committati (sezione 3.15)
-│  ├─ engine/          # (generato, non committato) stockfish-19-lite-single.js/.wasm
+│  ├─ engine/          # (generato, non committato) stockfish-19-lite-single.js/.wasm;
+│  │                   #   full/: js, manifest e 5 pezzi gzip del motore completo (esclusi dalla precache)
 │  ├─ pieces/cburnett/ · icons/
 ├─ tests/e2e/          # Playwright; i test unitari stanno accanto al codice (*.test.ts)
 ├─ .cache/             # (non committato) risposte API, estratti degli archivi, analisi del motore
@@ -121,8 +129,11 @@ Ogni libreria va registrata in `docs/LICENSES.md` da chi la installa. Il progett
 - **Chiave di posizione (`key`)**: i primi 4 campi della FEN (pezzi, tratto, arrocchi, en passant). La casa en passant resta solo se esiste una presa en passant **legale**, altrimenti `-` (stessa regola di `chess-openings` e di Lichess). Funzione unica `positionKey(fen)` in `core/chess`. Le trasposizioni condividono la chiave. Esempio: `rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -`.
 - **Mosse**: sempre UCI standard (`<da><a>[promozione]`). Gli archivi e il cloud eval di Lichess scrivono l'arrocco come "re prende torre" (UCI Chess960) [FATTO, RESEARCH 2.B e 2.C]: la pipeline lo converte (re da e1/e8 verso la propria torre in h o a → g o c) prima di salvare.
 - **Valutazioni**: centipedoni (`cp`) o matto (`mate`), **dal punto di vista del Bianco**. Per i confronti: `score = cp` oppure `±(100000 − 100·|mate|)`. "Dal punto di vista di chi muove" = segno invertito per il Nero.
-- **Scala a parole** (unica, in `params.ts`), sul valore dal punto di vista di un lato: < 30 cp **equilibrio**; 30-99 **leggero vantaggio**; 100-299 **vantaggio chiaro**; >= 300 o matto **vantaggio decisivo**.
-- **Notazione nell'interfaccia**: SAN italiana generata da chess.js sostituendo le lettere dei pezzi (N→C, B→A, R→T, Q→D, K→R, anche nella promozione).
+- **Scala a parole** (unica, `wordScale` in `params.ts`), sul valore dal punto di vista di un lato: < 30 cp **equilibrio**; 30-99 **leggero vantaggio**; 100-299 **vantaggio chiaro**; >= 300 o matto **vantaggio decisivo**. Serve **solo** a scegliere le parole dei testi; le soglie che decidono cosa entra nel repertorio sono parametri separati (3.3), anche quando hanno lo stesso valore.
+- **Notazione.** Nei dati, nei fatti e nel codice di `core` la SAN è sempre testo con le **lettere internazionali** generate da chess.js (N, B, R, Q, K); nel markup delle spiegazioni le mosse sono in UCI (3.8). La resa avviene solo nell'interfaccia (`ui/notazione`), secondo `profile.notation`:
+  - **`simboli`** (predefinita): `core/chess` divide la SAN in parti (pezzo, presa, casa d'arrivo, promozione, scacco o matto, arrocco); l'interfaccia mostra il pezzo come icona SVG dello stesso set della scacchiera, in colore testo, e il resto come testo (DESIGN 4.10). Il pedone non ha icona; l'arrocco resta `O-O` / `O-O-O`.
+  - **`lettere`**: la SAN così com'è (Nf3).
+  - Niente lettere italiane (C, A, T, D, R). Per i lettori di schermo l'etichetta è sempre in italiano con il nome del pezzo («Cavallo in f3», «Cavallo prende e5», «arrocco corto»), generata dalle stesse parti, mai il simbolo (DESIGN 5). Cambiare l'impostazione aggiorna tutta l'app senza ricaricare.
 - **Identificativi**: le aperture hanno `id` = primi 10 caratteri esadecimali di SHA-1 di `eco|name|pgn`; i dati dell'utente usano `crypto.randomUUID()`.
 - **Date**: ISO 8601 in UTC (`2026-12-17T10:00:00Z`).
 
@@ -154,30 +165,38 @@ Le fonti non compaiono nell'interfaccia: solo la pagina "Crediti e licenze" elen
 
 Fasce dell'Opening Explorer: `0, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2500`; una partita entra nella fascia della **media dei due rating** [FATTO: `RatingGroup::select_game` usa il punto medio, [rating.rs](https://raw.githubusercontent.com/lichess-org/lila-openingexplorer/main/src/packed/rating.rs); nel codice esistono anche le fasce 2800 e 3200].
 
-| Livello | Etichetta (DESIGN 3.1) | Fasce (`ratings`) | Copertura minima τ | Frequenza minima f_min | Profondità max (semimosse) | Spiegazione predefinita | Centro rating puzzle |
-|---|---|---|---|---|---|---|---|
-| 1 | Principiante (fino a 999) | 0 | 4% | 10% | 12 | base | 800 |
-| 2 | Intermedio (1000-1399) | 1000, 1200 | 2% | 7% | 16 | base | 1200 |
-| 3 | Avanzato (1400-1799) | 1400, 1600 | 1% | 5% | 20 | base | 1600 |
-| 4 | Esperto (1800-2199) | 1800, 2000 | 0,5% | 4% | 24 | approfondita | 2000 |
-| 5 | Maestro (2200 e oltre) | 2200, 2500 (+2800, 3200 se l'API li accetta, IPOTESI) | 0,25% | 3% | 30 | approfondita | 2400 |
+| Livello | Etichetta (DESIGN 3.1) | Fasce (`ratings`) | Copertura minima τ | Frequenza minima f_min | Spiegazione predefinita | Centro rating puzzle |
+|---|---|---|---|---|---|---|
+| 1 | Principiante (fino a 999) | 0 | 4% | 10% | base | 800 |
+| 2 | Intermedio (1000-1399) | 1000, 1200 | 2% | 7% | base | 1200 |
+| 3 | Avanzato (1400-1799) | 1400, 1600 | 1% | 5% | base | 1600 |
+| 4 | Esperto (1800-2199) | 1800, 2000 | 0,5% | 4% | approfondita | 2000 |
+| 5 | Maestro (2200 e oltre) | 2200, 2500 (+2800, 3200 se l'API li accetta, IPOTESI) | 0,25% | 3% | approfondita | 2400 |
 
-Altri parametri (tutti in `params.ts`, con i nomi qui sotto):
+La profondità non dipende più dal livello: `maxMoves` e `mainLineMinMoves` valgono per tutti (tabella sotto e 3.6.2, punto 4).
+
+Altri parametri (tutti in `params.ts`, con i nomi qui sotto). Delle regole del repertorio **solo due sono impostazioni dell'utente**, nella sezione "Avanzate" chiusa di default (DESIGN 3.11): `toleranceCp` e `maxMoves`. I limiti del piano di oggi (`dailyNew`, `dailyReviews`) sono impostazioni normali. Tutti gli altri sono regole del team: non compaiono nell'interfaccia e si cambiano solo con una nuova versione dei dati.
 
 | Nome | Default | Significato |
 |---|---|---|
-| `speeds` | `blitz, rapid, classical` [UTENTE] | Cadenze usate per le frequenze. Escluse bullet e ultraBullet (aperture giocate di fretta) e corrispondenza (poche partite) |
-| `window` | ultimi 12 mesi completi (oggi `2025-12`…`2026-11`) [UTENTE] | Finestra `since/until` dell'explorer; per gli archivi, i mesi letti si scelgono dentro questa finestra a partire dal più recente |
+| `speeds` | `rapid, classical` | Cadenze usate per le frequenze (risposta dell'utente: gioca solo rapid; il classical aggiunge partite giocate con tempo per pensare). Escluse ultraBullet, bullet, blitz (aperture giocate di fretta) e corrispondenza (poche partite). **DA RIVEDERE** |
+| `window` | ultimi 12 mesi completi (oggi `2025-12`…`2026-11`) | Finestra `since/until` dell'explorer, fissata alla prima esecuzione e registrata nella fonte (le esecuzioni successive la riusano: ripetibilità) |
 | `minGamesPosition` | 50 | Sotto questo numero di partite in una posizione non si usano le frequenze: la linea finisce con "dati insufficienti" |
 | `minGamesMove` | 20 | Una mossa con meno partite mostra "Poche partite" e non entra nel repertorio |
-| `storedMovesPerLevel` | mosse con >= 1% e >= 5 partite, al massimo 10, più il totale "altre" | Mosse salvate per posizione e livello |
-| `toleranceCp` | 30 (0,3 pedoni), intervallo 10-50, passo 5 [UTENTE] | Tolleranza della mia mossa rispetto alla migliore |
+| `storedMovesPerLevel` | tutte le mosse con >= 1% e >= 5 partite (al più le 20 restituite dall'explorer), più il totale "altre" | Mosse salvate per posizione e livello. Nessun massimo di 10: servono tutte per le confutazioni (C4) |
+| `toleranceCp` | 30 (0,3 pedoni), intervallo 10-50, passo 5. **Utente, in Avanzate** | Tolleranza della mia mossa rispetto alla migliore |
+| `maxMoves` | 20 mosse (al massimo 40 semimosse dalla posizione iniziale), intervallo 6-20, passo 1. **Utente, in Avanzate** | Numero massimo di **mie** mosse su ogni linea dell'albero, uguale per tutti i livelli. Oltre 20 non ci sono dati preparati |
+| `mainLineMinMoves` | 10 | La linea principale di ogni albero arriva almeno alla mia 10ª mossa se ci sono dati (3.6.2, punto 4). Nell'app vale `min(10, maxMoves)` |
 | `soundLossCp` | 50 | Una mossa dell'avversario che perde al massimo 50 cp rispetto alla migliore è "solida" |
-| `clearAdvantageCp` | 100 | "Vantaggio chiaro" (coincide con la scala a parole) |
+| `errorMinAdvantageCp` | 50 (0,5 pedoni) | **Soglia di inclusione** (sostituisce `clearAdvantageCp`): un errore frequente dell'avversario entra se dopo la mia risposta migliore la valutazione per me è almeno 50 cp. Non c'entra con la scala a parole (un +0,5 si descrive come "leggero vantaggio") |
+| `wordScale` | 30 / 100 / 300 cp | Soglie della scala a parole (3.1), usate solo per i testi e per il fatto `valutazione` |
 | `tacticGain` | 2 punti di materiale entro 6 semimosse, oppure matto entro 5 mosse | "Tattica" lungo la linea del motore |
 | `trapLossCp` | 150 | "Trappola da evitare" |
-| `wrongMoveMinFreq` | 3% e >= 20 partite, al massimo 5 per posizione | Errori dell'utente per cui la confutazione è precalcolata |
-| `materialValues` | P1 C3 A3 T5 D9 | Conteggio del materiale nei fatti |
+| `wrongMoveMinFreq` | >= 1% delle partite della posizione e >= 10 partite, **nessun massimo per posizione** | Mie mosse sbagliate per cui la confutazione è precalcolata con Stockfish completo (C4, 3.10). **DA RIVEDERE** (proposta del director) |
+| `minToleranceCp` | 10 | Estremo basso dell'intervallo di `toleranceCp`: le confutazioni precalcolate coprono ogni mossa con perdita oltre 10 cp, quindi valgono per qualunque tolleranza scelta |
+| `dailyNew` / `dailyReviews` | 10 (0-30, passo 1) / 100 (0-300, passo 10) | Piano di oggi (3.13): è una proposta, non un limite. Impostazione dell'utente nella scheda "Piano di studio" (non in Avanzate) |
+| `extraMinutes` | 5 | Durata stimata del blocco "Ancora 5 minuti" |
+| `materialValues` | pedone 1, cavallo 3, alfiere 3, torre 5, donna 9 | Conteggio del materiale nei fatti |
 
 ### 3.4 Aperture (`public/data/openings.json.gz`)
 
@@ -231,19 +250,41 @@ Regole: `eval.depth` >= 18; le posizioni dove tocca a me nel repertorio hanno al
 - **Copertura alla mossa N** di un albero = somma dei `reach` dei nodi in cui tocca a me alla mia N-esima mossa = probabilità che una partita della fascia resti nel repertorio fino lì.
 
 #### 3.6.2 Mosse dell'avversario: quali si preparano
-In una posizione `P` in cui muove l'avversario, una mossa `m` entra nell'albero se **tutte** queste condizioni valgono:
-1. **Frequente**: `f(P,m) >= f_min`, `reach(P)·f(P,m) >= τ`, `partite(P,m) >= minGamesMove`, `partite(P) >= minGamesPosition`.
+In una posizione `P` in cui muove l'avversario, per ogni mossa `m` giocata dalla fascia si controllano queste condizioni:
+1. **Campione sufficiente**: `partite(P) >= minGamesPosition` e `partite(P,m) >= minGamesMove`.
 2. **Utile da preparare**: è *solida* (`perdita(m) <= soundLossCp`) **oppure** è un errore (`perdita > soundLossCp`) per cui vale almeno uno di:
-   - **vantaggio**: dopo la mia risposta migliore la valutazione per me è >= `clearAdvantageCp`;
+   - **vantaggio**: dopo la mia risposta migliore (cioè nella valutazione di `P+m`, dal mio punto di vista) ho almeno `errorMinAdvantageCp` = 50 cp;
    - **tattica**: la linea migliore da `P+m` mi fa guadagnare almeno `tacticGain` (materiale contato con chess.js alla fine dei primi 6 semimosse della linea) o porta al matto;
    - **trappola da evitare**: in `P+m` la mossa più giocata dalla fascia è diversa dalla migliore e perde almeno `trapLossCp`.
 
    `perdita(m)` = punteggio della migliore − punteggio di `m`, dal punto di vista dell'avversario; si usa la linea di `m` nell'analisi MultiPV di `P` se c'è, altrimenti la valutazione di `P+m` (le due profondità restano nei fatti).
 
-   *Interpretazione della VISION (DA RIVEDERE):* le mosse solide e frequenti entrano sempre, perché sono la teoria che si incontra davvero; il filtro "utile" serve per gli errori.
-3. Le mosse escluse restano registrate nell'albero con il motivo (`rara`, `campione-piccolo`, `non-utile`): servono al "fuori repertorio".
+   Le mosse solide e frequenti entrano sempre (decisione dell'utente). Con `soundLossCp` = `errorMinAdvantageCp` = 50, partendo da una posizione pari quasi ogni errore frequente entra; restano fuori soprattutto gli errori fatti quando l'avversario era già in vantaggio e che non mi danno almeno 0,5 pedoni.
+3. **Coperta dal livello**: `f(P,m) >= f_min` e `reach(P)·f(P,m) >= τ`.
+4. **Linea principale** (regola deterministica):
+   - La radice dell'albero è sulla linea principale. Se `P` è sulla linea principale e tocca a me, anche la posizione dopo la mia mossa (3.6.3) lo è.
+   - Se `P` è sulla linea principale e tocca all'avversario, la **mossa principale** di `P` è, tra le mosse che soddisfano 1 e 2, quella con più partite (quindi con `reach` più alto); a parità, la prima in ordine alfabetico UCI. La posizione che ne risulta è sulla linea principale.
+   - **Estensione:** la mossa principale entra anche se non soddisfa 3, purché subito dopo io debba giocare la mia mossa numero <= `mainLineMinMoves` (10). Oltre la mia 10ª mossa la linea principale prosegue solo se la mossa principale soddisfa anche 3.
+   - Le diramazioni restano governate dalla copertura: da ogni nodo, anche da quelli raggiunti per estensione, le altre mosse entrano solo se soddisfano 1, 2 e 3 (di solito no, perché il `reach` è già sotto τ).
+   - Se nessuna mossa soddisfa 1 e 2, la linea principale finisce con il motivo normale. Con poche partite (soprattutto al livello 1) può quindi fermarsi prima della 10ª mossa con "dati insufficienti": non si riempie il vuoto.
 
-La linea finisce (foglia, con motivo mostrato da DESIGN 3.6) quando nessuna mossa supera le soglie (`copertura`), a `maxPly` (`profondita`), con dati scarsi (`dati-insufficienti`) o senza analisi (`analisi-non-disponibile`).
+Una mossa dell'avversario entra nell'albero se soddisfa 1, 2 e 3, oppure se è la mossa principale estesa secondo il punto 4. Le mosse escluse restano registrate nell'albero con il motivo (`rara`, `campione-piccolo`, `non-utile`): servono al "fuori repertorio".
+
+**Profondità:** ogni linea si ferma dopo la mia mossa numero `maxMoves` (20 per tutti i livelli; nell'app il valore scelto in Avanzate, e la linea principale si estende fino a `min(10, maxMoves)`). Dalla posizione iniziale sono al massimo 39 semimosse per il Bianco e 40 per il Nero.
+
+La linea finisce (foglia, con motivo mostrato da DESIGN 3.6) quando nessuna mossa entra (`copertura`), dopo la mia mossa numero `maxMoves` (`profondita`), con dati scarsi (`dati-insufficienti`) o senza analisi (`analisi-non-disponibile`).
+
+**Effetto stimato delle nuove regole** [STIMA con un modello sintetico, nessun dato reale: 300 alberi casuali ma ripetibili per livello; quota della mossa più giocata tra 25% e 90%, altre mosse in progressione geometrica; 10-30% delle mosse non principali dell'avversario sono errori con vantaggio tra 50 e 300 cp; partite alla radice 2·10⁷-10⁸ per livello ridotte al 40% per l'esclusione del blitz (IPOTESI); stesse soglie di questa sezione]. I numeri veri li misura `data:repertori` e li riporta in `reports/data/repertori.json`.
+
+| Livello | Posizioni da imparare per albero (carico di teoria), prima → ora | Linea principale in mie mosse (media), prima → ora |
+|---|---|---|
+| 1 | 13 → 18 | 4,6 → 8,6 |
+| 2 | 32 → 37 | 6,3 → 9,9 |
+| 3 | 72 → 78 | 8,3 → 10,1 |
+| 4 | 158 → 166 | 10,4 → 11,1 |
+| 5 | 354 → 360 | 12,8 → 12,6 |
+
+Lettura: l'estensione della linea principale aggiunge **al massimo 10 posizioni da imparare per albero** (limite per costruzione) e conta soprattutto ai livelli 1-2; la profondità massima più alta cambia poco perché la copertura ferma prima le diramazioni; la soglia di 50 cp aggiunge circa il 5% di posizioni ai livelli 2-4. Le scale del carico di teoria (3.6.4) restano invariate.
 
 #### 3.6.3 La mia mossa: una sola per posizione
 In una posizione `P` in cui muovo io, i **candidati** sono le linee dell'analisi MultiPV di `P` con perdita <= `toleranceCp` rispetto alla migliore. Regola deterministica, nell'ordine:
@@ -280,9 +321,11 @@ interface RepertoireTree {
   params: Record<string, number>;            // copia dei parametri usati
   nodes: {
     key: string; ply: number; reach: number; parent?: number; via?: string;
+    main?: true;                               // nodo sulla linea principale (3.6.2, punto 4)
     my?: { uci: string; rule: 'punizione' | 'scelta' | 'identita' | 'migliore' };
     opp?: { uci: string; freq: number; games: number; cls: 'solida' | 'errore-utile';
-            why?: ('vantaggio' | 'tattica' | 'trappola')[] }[];
+            why?: ('vantaggio' | 'tattica' | 'trappola')[];
+            ext?: true }[];                    // entrata solo per l'estensione della linea principale
     excluded?: { uci: string; freq: number; reason: 'rara' | 'campione-piccolo' | 'non-utile' }[];
     leaf?: 'copertura' | 'profondita' | 'dati-insufficienti' | 'analisi-non-disponibile';
   }[];
@@ -291,10 +334,10 @@ interface RepertoireTree {
 interface Proposal { id: string; treeId: string; category: 'sistema' | 'classica-tattica';
   pros: Explanation[]; cons: Explanation[]; planId?: string; }
 ```
-L'app ricalcola un albero con lo stesso codice (`core/repertoire`) solo quando l'utente cambia una mossa o la profondità; altrimenti usa quello salvato.
+L'app ricalcola un albero con lo stesso codice (`core/repertoire`) solo quando l'utente cambia una mossa, la tolleranza o la profondità massima (Avanzate); altrimenti usa quello salvato. Gli alberi pubblicati usano i valori predefiniti (`toleranceCp` 30, `maxMoves` 20).
 
 ### 3.7 Scheda "Obiettivo e piani" (`public/data/piani.json.gz`)
-**Insieme di riferimento:** partite Masters (`/masters`, solo conteggi aggregati, mai partite) se c'è il token; altrimenti partite di Lichess con media >= 2200 (livello 5), cadenze rapid e classical [UTENTE, va con la decisione sulla fonte]. Dalla posizione della chiave si calcolano, con i soli conteggi:
+**Insieme di riferimento:** partite dei Maestri dall'explorer (`/masters`, con il token; solo conteggi aggregati, mai testi o PGN di partite), decisione dell'utente. Nessun ripiego automatico su altre partite: se nella posizione della chiave i Maestri hanno meno di `minGamesPosition` partite, la scheda mostra "Scheda non ancora disponibile per questa apertura". Si calcola per le 149 famiglie e per le chiavi candidate degli alberi (3.6.4); per le altre varianti, stesso messaggio (estendibile in una versione successiva con altre richieste). Dalla posizione della chiave si calcolano, con i soli conteggi:
 - **linea più giocata**: si segue la mossa più frequente finché ha almeno il 25% e 50 partite, per al massimo 12 semimosse;
 - **spinte di pedone**: mosse di pedone che catturano o attaccano un pedone nemico, nell'albero delle continuazioni con `reach` >= 5% entro 12 semimosse, con la loro frequenza pesata;
 - **arrocco**: quota pesata delle posizioni a 12 semimosse con re in g1/c1 (g8/c8) e diritto d'arrocco perso, per lato;
@@ -320,7 +363,7 @@ interface Explanation {
 }
 ```
 **Markup nel testo** (unico per pipeline, coach e app):
-- `[[l:P:<uci> <uci> ...]]` linea di mosse giocata da `P` (o `Q` = posizione dopo la mossa spiegata, o una chiave EPD): diventa un chip in SAN italiana che anima la linea sulla scacchiera (DESIGN 4.7);
+- `[[l:P:<uci> <uci> ...]]` linea di mosse giocata da `P` (o `Q` = posizione dopo la mossa spiegata, o una chiave EPD): l'app la converte in SAN con chess.js e la mostra come chip nella notazione scelta (simboli o lettere, 3.1) che anima la linea sulla scacchiera (DESIGN 4.7). Nel testo salvato non c'è mai SAN né simboli: solo UCI;
 - `[[f:3]]` riferimento al fatto numero 3: non si vede, serve al validatore.
 
 **Fatti** (`Fact`), ciascuno ricalcolabile dai dati collegati:
@@ -363,10 +406,46 @@ Controlli calcolabili proposti (funzioni in `core/chess/principles.ts`; **l'elen
 | `torriCollegate` | torri sulla prima traversa senza pezzi in mezzo |
 
 ### 3.10 Confutazione in allenamento
-1. **Precalcolata** (pipeline): in ogni posizione in cui muovo io negli alberi pubblicati, per le mosse della fascia diverse dalla mia con frequenza >= `wrongMoveMinFreq` e fuori tolleranza (al massimo 5), si analizza `P+w`. La confutazione è la prima linea di `eval(P+w)` (record della posizione figlia, nessuna copia) e la spiegazione `confutazione` sta in `explanations[w]` di `P`.
-2. **Calcolata nel browser** per tutte le altre mosse: Worker con Stockfish lite, `go movetime 2000` con profondità massima 18, `Hash 16`; tempo limite complessivo 5 s (avvio compreso). Profondità < 10 o tempo scaduto → "Analisi non disponibile", e si mostra comunque la mossa giusta con la sua spiegazione precalcolata.
+1. **Precalcolata con Stockfish completo** (pipeline, gruppo C4 di 4.4; **DA RIVEDERE**, proposta del director): in ogni posizione `P` in cui muovo io negli alberi pubblicati (tutti i livelli), per **ogni** mossa `w` diversa dalla mia giocata dalla fascia con `wrongMoveMinFreq` (>= 1% delle partite di `P` e >= 10 partite), **senza massimo per posizione**, si analizza `P+w` (4.5: archivio delle valutazioni, poi Stockfish completo in Node). Se la perdita di `w` supera `minToleranceCp` (10), la confutazione è la prima linea di `eval(P+w)`: così vale per qualunque tolleranza scelta in Avanzate.
+   - **Dove si salva:** nei secchi `conf/<hh>.json.gz` (3.15), raggruppati per `P`, separati da `pos/` per non appesantire Esplora:
+     ```ts
+     interface RefutationSet { key: string;                        // P, posizione in cui muovo io
+       byMove: Record<string, Evaluation>; }                       // w (UCI) → eval(P+w), MultiPV 1, linea <= 12 semimosse
+     ```
+     Se `P+w` è già in `pos/` con una valutazione, la copia in `conf/` è accettata (piccola duplicazione, nessun riferimento incrociato).
+   - **Spiegazione:** la spiegazione `confutazione` **non** si salva come testo. L'app la genera con i modelli di frase di `core/explain` dai fatti ricalcolabili dai dati salvati (`perdita` da `eval(P)` ed `eval(P+w)`, `materiale` lungo la linea, `matto`, `valutazione`, `statico`); il validatore rigenera ogni spiegazione con lo stesso codice e ne verifica i fatti (V6), quindi è contenuto verificato come le altre. Motivo: le confutazioni sono decine di migliaia e il testo salvato supererebbe il budget dei dati (sezione 5).
+   - **Ordine di calcolo:** per peso decrescente `max_livelli reach(P)·f(P,w)`, a parità per chiave: se il calcolo si interrompe, gli errori più probabili sono già coperti.
+   - **Riepilogo** `reports/data/confutazioni.json`: per livello, numero di confutazioni, quota per fonte (archivio, Stockfish), tempi e **quota delle partite della fascia coperte** = Σ_P Σ_{w con confutazione} partite(P,w) / Σ_P (partite(P) − partite(P, mia mossa)), cioè: quando la fascia non gioca la mia mossa, quante volte la confutazione è già pronta.
+2. **Calcolata nel browser** per tutte le altre mosse: Worker con Stockfish lite, oppure con il motore completo se "Analisi più forte" è attiva e pronta (3.10.5); `go movetime 2000` con profondità massima 18, `Hash 16`; tempo limite complessivo 5 s (avvio compreso per la lite; per il motore completo dalla richiesta, perché si avvia prima). Profondità < 10 o tempo scaduto → "Analisi non disponibile", e si mostra comunque la mossa giusta con la sua spiegazione precalcolata.
 3. **Regole della spiegazione dal vivo:** stesso codice dei modelli di frase, ma solo fatti `materiale` (lungo la linea dal vivo, <= 8 semimosse), `matto`, `valutazione` della sola analisi dal vivo e `statico`. Il controllo dei fatti gira nel browser con lo stesso codice del validatore: una frase con un fatto non confermato viene tolta; se non resta nulla, si mostra solo la linea con "Spiegazione non disponibile". Nessun confronto numerico tra analisi diverse. Niente viene salvato come contenuto verificato.
 4. Se la mossa dell'utente è tra i candidati entro tolleranza ma non è quella del repertorio: nessuna confutazione; messaggio "Buona mossa, ma nel tuo repertorio giochi [[l:P:<uci>]]" e voto `Again`.
+
+#### 3.10.5 Motore completo nel browser ("Analisi più forte", facoltativo) — **DA RIVEDERE**
+La versione leggera resta la base. Il motore completo a un thread (`stockfish-19-single`) si costruisce come download facoltativo **solo dopo** la prova di fattibilità e il confronto tra motori (4.7).
+
+**Prova di fattibilità** (Chromium di Playwright, `vite preview` senza COOP/COEP, CPU rallentata 4 volte con CDP `Emulation.setCPUThrottlingRate` sulla pagina e sul target del worker):
+1. **Avvio senza COOP/COEP:** `crossOriginIsolated` è falso e il motore risponde `uciok`, `readyok` e `bestmove`.
+2. **Memoria:** aumento della memoria residente dei processi di Chromium (letta da `/proc`) dopo `readyok` e dopo una ricerca di 2 s con `Hash 16`, confrontato con la lite.
+3. **Velocità:** nodi al secondo (`info ... nps`) con `go movetime 2000`, lite e completo. Se il rallentamento non si applica al worker (IPOTESI da verificare: la misura senza rallentamento sarebbe uguale), si divide per 4 la misura senza rallentamento e lo si scrive nel rapporto.
+4. **Tempo di avvio:** dalla creazione del worker a `readyok`, con CPU rallentata.
+
+Esito in `reports/data/fattibilita-motore.json` e voce in `docs/DECISIONS.md`. **Si prosegue** se: il motore si avvia; l'avvio con CPU rallentata dura al massimo 15 s; la memoria aggiunta è al massimo 400 MB; e nel confronto 4.7 il motore completo, con il tempo del browser, trova la stessa mossa del riferimento almeno 5 punti percentuali più spesso della lite. Altrimenti resta la sola lite e il director lo dice all'utente. (Soglie STIMA, DA RIVEDERE con i numeri della prova.)
+
+**File** (preparati da `scripts/copy-engine.mjs`, non committati, esclusi dalla precache con `globIgnores: ['engine/full/**']`):
+- `engine/full/stockfish-19-single.js` (28.260 byte);
+- `engine/full/wasm-0.gz` … `wasm-4.gz`: il wasm (99.169.054 byte) diviso in 5 pezzi da 20.000.000 byte (l'ultimo 19.169.054), ciascuno compresso con gzip livello 9 senza data (ripetibile). Totale da scaricare **78.779.396 byte, circa 79 MB** [MISURATO: pezzi compressi con lo zlib di Node, da 15,1 a 16,5 MB ciascuno];
+- `engine/full/manifest.json`: versione del motore e, per ogni pezzo, byte compressi, byte originali e SHA-256 dei byte originali.
+
+Motivo dei pezzi: ripresa dopo un'interruzione senza ricominciare da capo, avanzamento "[x] di [y] MB" (DESIGN 3.11), nessun file vicino ai limiti per file di GitHub (RESEARCH 7).
+
+**Download** (modulo `engine`, solo su richiesta, DESIGN P9):
+1. Si propone solo se `navigator.deviceMemory` è assente o almeno 4 (GB); altrimenti "Non disponibile su questo dispositivo" (soglia DA RIVEDERE dopo la prova).
+2. Prima di iniziare `navigator.storage.estimate()` deve indicare almeno 250 MB liberi (pezzi e file finale insieme per un momento), altrimenti messaggio di spazio insufficiente.
+3. Per ogni pezzo mancante: `fetch` → `DecompressionStream('gzip')` (se i primi byte sono `1f 8b`) → controllo SHA-256 → salvataggio nella Cache Storage `motore-completo-19.0.2`. "Annulla" interrompe il pezzo in corso (`AbortController`); "Riprendi" scarica solo i pezzi mancanti.
+4. Con tutti i pezzi: un `Blob` dei 5 pezzi in ordine viene salvato con `cache.put` all'URL di `engine/full/stockfish-19-single.wasm` con `Content-Type: application/wasm`; poi i pezzi si cancellano. Spazio finale circa 99 MB. "Rimuovi dal dispositivo" cancella la cache.
+5. Lo stato (`assente`, `in-corso` con i pezzi già presenti, `pronto`, `non-disponibile`) e l'interruttore "Analisi più forte attiva" stanno in `meta`: sono dati del dispositivo e non vanno nel backup.
+
+**Uso:** il service worker risponde a `engine/full/*` solo dalla cache `motore-completo-*`, quindi funziona offline. Con l'analisi più forte attiva, il worker del motore completo si avvia all'apertura di Allenamento o Posizione (l'avvio è lento) e la lite non si carica (un solo motore in memoria). Stessi limiti della lite (punto 2). Se l'avvio fallisce 2 volte di seguito (per esempio memoria insufficiente), lo stato diventa `non-disponibile` e si torna alla lite. Quale motore ha prodotto un'analisi dal vivo resta solo nei dati interni, mai nell'interfaccia.
 
 ### 3.11 Puzzle (`public/data/puzzles/`)
 Fonte: `lichess_db_puzzle.csv.zst` (CC0). La FEN è **prima** della mossa dell'avversario: la posizione mostrata è quella dopo `Moves[0]`; la soluzione parte da `Moves[1]` [FATTO, RESEARCH 2.C].
@@ -401,8 +480,8 @@ type Step =
 
 | Archivio | Chiave | Contenuto |
 |---|---|---|
-| `meta` | `id` | `deviceId`, `schemaVersion`, `lastBackupAt`, `persist` (concessa/no), contatore sessioni |
-| `profile` | `'profile'` | livello, colore preferito, `toleranceCp`, profondità massima scelta, spiegazione predefinita, tema, suoni, movimento ridotto |
+| `meta` | `id` | `deviceId`, `schemaVersion`, `lastBackupAt`, `persist` (concessa/no), contatore sessioni; motore completo: `engineFull` (`assente` / `in-corso` / `pronto` / `non-disponibile`, pezzi presenti, versione) e `strongAnalysis` (interruttore). Dati del dispositivo: `meta` non va nel backup |
+| `profile` | `'profile'` | livello, colore preferito, `notation` (`simboli` predefinito / `lettere`), tema, stile della scacchiera, spiegazione predefinita, suoni e volume, movimento ridotto, piano di studio (`dailyNew`, `dailyReviews`), avanzate (`toleranceCp`, `maxMoves`). Valori assenti = predefiniti di `params.ts`; "Ripristina i valori predefiniti" cancella solo le avanzate |
 | `repertoires` | `id` (UUID) | colore, livello, proposta di partenza, `choices: {key, uci}[]`, `dataVersion` usata |
 | `cards` | `${color}:${key}` | mossa attesa (`uci`), stato ts-fsrs (`due, stability, difficulty, elapsed_days, scheduled_days, reps, lapses, state, last_review`), `suspended` |
 | `reviews` | `id` (UUID) | registro dei ripassi, solo aggiunte: `cardId, ts, rating, answerUci, correct, hintUsed, ms`, campi del log ts-fsrs, `deviceId` |
@@ -412,7 +491,14 @@ type Step =
 
 Ogni record (tranne `reviews` e `treeCache`) ha `createdAt`, `updatedAt` e `deleted` (cancellazione logica): servono a una futura sincronizzazione (unione per record con "vince l'ultimo `updatedAt`", registro dei ripassi unito per `id`).
 
-**Ripetizione dilazionata** (`core/srs`): una scheda = una posizione del mio repertorio con la mia mossa. Voti: giusta al primo tentativo senza suggerimento → `Good`; giusta dopo suggerimento o secondo tentativo → `Hard`; sbagliata → `Again` (la scheda torna nella stessa sessione dopo 3 altre posizioni). `desiredRetention` 0,9, intervallo massimo 365 giorni, `enableFuzz` falso (test deterministici). Coda del giorno: scadute entro la mezzanotte locale, al massimo 100 ripassi e 10 posizioni nuove al giorno (impostabili). Ordine: scadenza, poi `reach` più alto. Se una nuova versione dei dati cambia la mossa attesa, la scheda riparte da nuova; se la posizione esce dal repertorio, la scheda viene sospesa.
+**Ripetizione dilazionata** (`core/srs`): una scheda = una posizione del mio repertorio con la mia mossa. Voti: giusta al primo tentativo senza suggerimento → `Good`; giusta dopo suggerimento o secondo tentativo → `Hard`; sbagliata → `Again` (la scheda torna nella stessa sessione dopo 3 altre posizioni). `desiredRetention` 0,9, intervallo massimo 365 giorni, `enableFuzz` falso (test deterministici). Se una nuova versione dei dati cambia la mossa attesa, la scheda riparte da nuova; se la posizione esce dal repertorio, la scheda viene sospesa.
+
+**Piano di oggi** (`core/srs`, DESIGN 3.2 e P4). È una **proposta**, non un obbligo né un limite:
+- **Ripassi proposti:** schede scadute entro la mezzanotte locale, in ordine di scadenza e poi `reach` più alto, al massimo `dailyReviews` (100). Se ce ne sono di più, gli altri restano in coda senza etichette di ritardo.
+- **Posizioni nuove proposte:** `dailyNew` (10) meno le posizioni nuove già iniziate oggi (anche fuori dal piano, per esempio da "Impara nuove linee" in Repertorio), in ordine di `reach` più alto lungo le linee del repertorio. Il conteggio riparte a mezzanotte locale.
+- **Stima dei minuti:** numero di schede × tempo per scheda. Tempo per scheda = mediana personale degli ultimi 30 giorni (campo `ms` di `reviews`) se ci sono almeno 20 ripassi di quel tipo, altrimenti 20 s per un ripasso e 45 s per una posizione nuova [IPOTESI, DA RIVEDERE]. Arrotondata per eccesso al minuto.
+- **Libertà dell'utente:** può togliere i ripassi o le nuove dal piano, fermarsi in qualsiasi momento ("Fermati qui": le risposte date sono già salvate una per una, il resto resta in coda) o continuare con **"Ancora 5 minuti"**, che aggiunge schede fino a `extraMinutes` di tempo stimato, prima i ripassi scaduti rimasti fuori dal tetto, poi le posizioni nuove, anche oltre i limiti di oggi; si può ripetere. Nessun dato registra "piano non completato".
+
 **Statistiche:** linea imparata = tutte le schede del percorso in stato `review`; "da ripassare" = schede scadute; errori frequenti = schede con più `Again` negli ultimi 30 giorni.
 **Archiviazione persistente:** `navigator.storage.persist()` dopo l'installazione (`appinstalled`) o dalla terza sessione, e dal pulsante "Richiedi"; si mostra lo stato reale. Promemoria del backup: avviso in Oggi se sono passati 7 giorni da `lastBackupAt` e c'è almeno un ripasso.
 
@@ -439,11 +525,12 @@ File `scacchi-aperture-backup-AAAA-MM-GG.json`:
 | `sources.json` | registro delle fonti | dal validatore e dai crediti |
 | `openings.json.gz` | indice delle aperture | entrando in Esplora o Repertorio |
 | `pos/00.json.gz` … `pos/ff.json.gz` | record delle posizioni, 256 secchi scelti con i primi 2 caratteri esadecimali di FNV-1a a 32 bit della chiave | quando serve la posizione (nessun indice da scaricare) |
+| `conf/00.json.gz` … `conf/ff.json.gz` | confutazioni precalcolate (`RefutationSet`, 3.10), stessi 256 secchi calcolati sulla chiave di `P` | in Allenamento, all'arrivo in una mia posizione (si chiede il secchio di `P` in anticipo) |
 | `rep/<livello>.json.gz` | alberi e proposte del livello | aprendo Repertorio |
 | `piani.json.gz`, `corso.json.gz`, `puzzles/*` | vedi sopra | quando servono |
 
 - I file sono **pre-compressi gzip** nella pipeline (intestazione senza data, quindi ripetibili). L'app li legge con `fetch` + `DecompressionStream('gzip')`, ma solo se i primi due byte sono `1f 8b` (se un server li avesse già decompressi, li legge direttamente).
-- **Offline:** il service worker mette in precache app, motore e tutti i file di `public/data` (con revisioni dal manifest) dopo l'evento `load`, quando il browser è libero. Le schermate caricano solo i file che servono. Se l'utente va offline prima che il download sia finito, i contenuti mancanti mostrano "Dati non ancora scaricati" (IPOTESI di caso raro).
+- **Offline:** il service worker mette in precache app, motore leggero e tutti i file di `public/data` (con revisioni dal manifest) dopo l'evento `load`, quando il browser è libero. Il motore completo (`engine/full/`) non è mai in precache: lo scarica solo chi lo chiede (3.10.5). Le schermate caricano solo i file che servono. Se l'utente va offline prima che il download sia finito, i contenuti mancanti mostrano "Dati non ancora scaricati" (IPOTESI di caso raro).
 
 ---
 
@@ -452,7 +539,7 @@ File `scacchi-aperture-backup-AAAA-MM-GG.json`:
 ### 4.1 Regole comuni (`scripts/lib`)
 - **Rete:** solo `lichess.org`, `explorer.lichess.ovh`, `database.lichess.org`, GitHub, npm. Un client HTTP con **una richiesta alla volta per host** (coda), pausa minima di 1 s tra richieste alle API di Lichess, timeout 30 s; su **429 attesa di 60 s**, poi raddoppio fino a 10 minuti, al massimo 5 tentativi; su 5xx ed errori di rete, stessi tentativi. User-Agent generico, senza dati personali né nome del progetto.
 - **Cache** in `.cache/http/<host>/<sha1(url)>.json` con stato, data e intestazioni utili (mai `Authorization`). Le risposte 200 e 404 (404 = "non disponibile" per il cloud eval) si salvano e non si richiedono più. Opzione `--solo-cache` per lavorare senza rete.
-- **Token** (solo se l'utente sceglie l'explorer): variabile d'ambiente `LICHESS_TOKEN`, letta solo dal client HTTP per l'host dell'explorer; mai scritta su disco, nei log o nei metadati; `.env` è in `.gitignore`. Il validatore cerca in `public/` e `data/` stringhe del tipo `lip_` e `Bearer` e fallisce se le trova.
+- **Token** (obbligatorio per l'explorer, decisione dell'utente): `LICHESS_TOKEN` dalla variabile d'ambiente oppure, se manca, dal file `.env` nella radice del progetto (`process.loadEnvFile`, Node >= 20.12; `.env` è in `.gitignore`). Il modo di fornirlo all'ambiente è ancora in definizione con l'utente: lo script non dipende da quale. Letto solo dal client HTTP per l'host dell'explorer (`/lichess` e `/masters`); mai scritto su disco, nei log o nei metadati. **Se manca**, `data:frequenze` e `data:piani` si fermano subito, senza alcuna richiesta e senza passare al piano B, con il messaggio: «Manca LICHESS_TOKEN: senza il token l'Opening Explorer risponde 401. Aggiungilo all'ambiente (o al file .env) e rilancia: lo script riparte dalla cache.» Su 401 durante l'esecuzione (token scaduto o revocato): stesso arresto, con la cache conservata. Il validatore cerca in `public/` e `data/` stringhe del tipo `lip_` e `Bearer` e fallisce se le trova.
 - **Archivi grandi:** letti in streaming (`fetch` → `zlib.createZstdDecompress` → righe), filtrati al volo; si salvano solo gli estratti in `.cache/` (non committati).
 - **Ripetibilità:** ordinamenti stabili, nessun numero casuale, Stockfish con `Threads 1`, `Hash 64`, `ucinewgame` prima di ogni posizione e `go nodes`. Ogni passo scrive un riepilogo in `reports/data/<passo>.json` (conteggi, fonti, tempi, scarti).
 
@@ -461,9 +548,10 @@ File `scacchi-aperture-backup-AAAA-MM-GG.json`:
 | Script (`npm run ...`) | Legge | Produce (in `.cache/` salvo dove indicato) |
 |---|---|---|
 | `data:aperture` | `chess-openings` a commit fissato, `data/manual/nomi-it.tsv` | indice aperture con chiavi EPD e UCI calcolate con chess.js |
-| `data:frequenze` | `FrequencySource` (4.3) | indice delle frequenze per posizione e livello |
-| `data:grafo` | aperture + frequenze | insieme delle posizioni da analizzare (4.4) |
-| `data:valutazioni` | `EvalSource` (4.5) | `eval` e `threat` per ogni posizione dell'insieme |
+| `data:frequenze` | `FrequencySource` (4.3, explorer con token) | indice delle frequenze per posizione e livello |
+| `data:grafo` | aperture + frequenze | insieme delle posizioni da analizzare (4.4), confutazioni C4 comprese |
+| `data:valutazioni` | `EvalSource` (4.5) | `eval` e `threat` per ogni posizione dell'insieme; confutazioni C4 con riepilogo `reports/data/confutazioni.json` |
+| `data:confronto-motori` | 500 posizioni di C4 + Stockfish lite e completo | `reports/data/confronto-motori.json` (4.7) |
 | `data:repertori` | frequenze + valutazioni | alberi delle chiavi candidate, metriche, proposte |
 | `data:piani` | insieme di riferimento (3.7) | fatti e testi "obiettivo e piani" |
 | `data:spiegazioni` | tutto sopra + `data/manual/spiegazioni` | spiegazioni automatiche e del coach |
@@ -482,12 +570,24 @@ interface FrequencySource {
 }
 ```
 
-**A. Opening Explorer (serve il token).** `GET https://explorer.lichess.ovh/lichess?variant=standard&fen=<FEN>&speeds=<speeds>&ratings=<fasce del livello>&since=<AAAA-MM>&until=<AAAA-MM>&moves=20&topGames=0&recentGames=0` con `Authorization: Bearer $LICHESS_TOKEN`. `topGames=0` e `recentGames=0` evitano di ricevere partite. Per i piani: `/masters?fen=...&moves=20&topGames=0`. Oggi senza token risponde 401 [FATTO, RESEARCH 2.A].
-- Volume [STIMA]: 7.983 posizioni di Esplora × 5 livelli ≈ 40.000 richieste, più gli alberi e i figli: **50.000-90.000 richieste**. A una richiesta al secondo (il limite non è pubblicato: IPOTESI) sono **14-25 ore**, ripartibili grazie alla cache.
-- Licenza delle risposte dell'API: non dichiarata (IPOTESI di uso lecito dei conteggi, RESEARCH 2.A).
+**A. Opening Explorer con token — fonte scelta dall'utente (2026-12-17).** `GET https://explorer.lichess.ovh/lichess?variant=standard&fen=<FEN>&speeds=rapid,classical&ratings=<fasce del livello>&since=<AAAA-MM>&until=<AAAA-MM>&moves=20&topGames=0&recentGames=0` con `Authorization: Bearer $LICHESS_TOKEN` (4.1). `topGames=0` e `recentGames=0` evitano di ricevere partite. Per i piani: `/masters?fen=...&moves=20&topGames=0`, stesso token. Senza token risponde 401 [FATTO, RESEARCH 2.A]. Una richiesta per (posizione, livello): le fasce di un livello si chiedono insieme.
+- **Ordine delle richieste:** prima il livello 2 (quello da cui parte l'utente), poi 3, 1, 4, 5; dentro un livello in ampiezza (prima i padri, poi i figli). Così il livello 2 è utilizzabile per primo, anche per il lotto ridotto ma reale (sezione 8).
+- **Potatura per campione piccolo (solo C1):** a un livello, una posizione di C1 si chiede solo se nella risposta del padre allo stesso livello la mossa che la raggiunge ha almeno `minGamesMove` partite, oppure non è elencata ma la 20ª mossa elencata ne ha almeno tante. Altrimenti resta senza statistiche a quel livello ("dati insufficienti"). Limite noto e accettato: una posizione raggiunta soprattutto per trasposizione può restare senza dati anche se ne avrebbe (si mostra meno, mai dati falsi). Si disattiva con `--senza-potatura`.
+- **Volume** [STIMA; C2 dal modello sintetico di 3.6.2 con circa 54 alberi per livello (12 chiavi per gruppo di prima mossa) e il 40-60% dei nodi già in C1 o C3; risparmio della potatura 15-35%: IPOTESI]:
 
-**B. Archivi mensili di partite (piano B, senza token).** Fonte: `https://database.lichess.org/standard/lichess_db_standard_rated_<AAAA-MM>.pgn.zst` (CC0). L'explorer stesso è costruito da questi archivi [FATTO: "Input: ~2.4 TiB of monthly game dumps from https://database.lichess.org", [README](https://github.com/lichess-org/lila-openingexplorer)].
-1. **Lettura in streaming** del mese più recente della finestra (nessun salvataggio del file). Per ogni partita si leggono `WhiteElo`, `BlackElo`, `TimeControl`, `Result`, `WhiteTitle`/`BlackTitle` e le prime 30 semimosse. **Stessi filtri dell'explorer** [FATTO, [pgn_to_parquet](https://raw.githubusercontent.com/lichess-org/lila-openingexplorer/main/src/pgn_to_parquet/mod.rs)]: si scartano partite con meno di 2 semimosse, senza risultato, con un BOT, senza rating. **Cadenza** = `base + 40 × incremento` secondi: ultraBullet < 30, bullet < 180, blitz < 480, rapid < 1500, classical < 21600 [FATTO, [Speed.scala](https://raw.githubusercontent.com/lichess-org/scalachess/master/core/src/main/scala/Speed.scala), [Clock.scala](https://raw.githubusercontent.com/lichess-org/scalachess/master/core/src/main/scala/Clock.scala)]. **Livello** = fascia della media dei due rating (3.3). Ogni partita tenuta diventa una riga compatta (livello, risultato, mosse SAN) in un estratto `.cache/archivio/<mese>.txt.gz`.
+  | Gruppo | Richieste |
+  |---|---|
+  | C1: 7.983 posizioni × 5 livelli, con la potatura | 26.000-34.000 |
+  | C3: figli frequenti di C1, solo ai livelli dove superano le soglie | 5.000-10.000 |
+  | C2: nodi degli alberi non già chiesti, comprese le mie posizioni (servono le frequenze delle mie mosse sbagliate per C4) | 25.000-45.000 |
+  | `/masters` per i piani (149 famiglie + chiavi candidate, circa 40 posizioni ciascuna, con molte in comune) | 4.000-8.000 |
+  | **Totale** | **60.000-100.000** |
+
+  A una richiesta al secondo (pausa del client; il limite reale non è pubblicato: IPOTESI, misurato in V1-010 su 100 richieste) sono **17-28 ore**, più il tempo di risposta, ripartibili grazie alla cache. Rispetto alla revisione 1 (50.000-90.000): più nodi per le linee più lunghe e le richieste nelle mie posizioni per le confutazioni, in parte compensati dalla potatura. Il numero vero si conosce solo durante la costruzione degli alberi: il riepilogo lo aggiorna ogni 1.000 richieste con la stima del tempo rimanente.
+- Licenza delle risposte dell'API: non dichiarata (IPOTESI di uso lecito dei conteggi, RESEARCH 2.A); si salvano solo conteggi.
+
+**B. Archivi mensili di partite — solo ripiego documentato.** Non si costruisce e non si usa finché il director non l'ha detto all'utente (per esempio se l'explorer resta irraggiungibile o troppo lento, sezione 7): **nessun passaggio automatico**. Senza token non ci sarebbero nemmeno i dati dei Maestri: la scheda "Obiettivo e piani" mostrerebbe "Scheda non ancora disponibile". I dettagli restano qui perché il ripiego sia pronto da costruire. Fonte: `https://database.lichess.org/standard/lichess_db_standard_rated_<AAAA-MM>.pgn.zst` (CC0). L'explorer stesso è costruito da questi archivi [FATTO: "Input: ~2.4 TiB of monthly game dumps from https://database.lichess.org", [README](https://github.com/lichess-org/lila-openingexplorer)].
+1. **Lettura in streaming** del mese più recente della finestra (nessun salvataggio del file). Per ogni partita si leggono `WhiteElo`, `BlackElo`, `TimeControl`, `Result`, `WhiteTitle`/`BlackTitle` e le prime 40 semimosse (profondità massima delle linee, 3.6.2). **Stessi filtri dell'explorer** [FATTO, [pgn_to_parquet](https://raw.githubusercontent.com/lichess-org/lila-openingexplorer/main/src/pgn_to_parquet/mod.rs)]: si scartano partite con meno di 2 semimosse, senza risultato, con un BOT, senza rating. **Cadenza** = `base + 40 × incremento` secondi: ultraBullet < 30, bullet < 180, blitz < 480, rapid < 1500, classical < 21600 [FATTO, [Speed.scala](https://raw.githubusercontent.com/lichess-org/scalachess/master/core/src/main/scala/Speed.scala), [Clock.scala](https://raw.githubusercontent.com/lichess-org/scalachess/master/core/src/main/scala/Clock.scala)]. **Livello** = fascia della media dei due rating (3.3). Ogni partita tenuta diventa una riga compatta (livello, risultato, mosse SAN) in un estratto `.cache/archivio/<mese>.txt.gz`.
 2. **Fine della lettura**: quando ogni livello ha almeno **2 milioni** di partite, oppure a fine file; se un livello resta sotto, si legge il mese precedente (al massimo 3 mesi). Si registrano byte letti, partite lette e tenute per livello, ETag e Last-Modified.
 3. **Conteggio esatto** sull'estratto, una semimossa alla volta: una sequenza di mosse si conta solo se la sequenza "madre" ha almeno 20 partite (in tutti i livelli insieme). Poi chess.js calcola la chiave EPD una volta per sequenza (non per partita: chess.js impiega circa 75 µs per mossa [MISURATO], troppo per rigiocare ogni partita) e le sequenze con la stessa chiave si sommano (trasposizioni).
 
@@ -496,22 +596,49 @@ Stime per il piano B:
 - **Partite per mese:** circa 90-100 milioni [STIMA: una partita PGN con orologi è circa 2,2 KB, compressa con zstd circa 7 volte, quindi 300-340 byte → 31 GB / 320 B]. Quota nelle cadenze scelte e per livello: IPOTESI, misurata al primo passaggio.
 - **Tempo:** limitato dal download. A 25 MB/s un mese si legge in circa 21 minuti, a 10 MB/s in circa 52 minuti; decompressione e lettura in Node circa 25-40 minuti per mese, in parallelo al download [STIMA]. Con 1-3 mesi: **1-3 ore**. L'estratto occupa circa 1-1,5 GB per mese (cancellabile dopo il conteggio).
 - **Qualità rispetto all'explorer:** un mese è circa 1/12 della finestra di 12 mesi. Con 2 milioni di partite per livello, una posizione al 0,25% di copertura ha circa 5.000 partite se le mie mosse sono popolari (500 se le mie mosse sono giocate dal 10% della fascia): l'errore sulle frequenze (95%) è circa ±1,4 punti con 5.000 partite e ±4,4 con 500, piccolo rispetto alle soglie (3-10%). Le linee molto rare hanno meno dati e finiscono prima ("dati insufficienti"). Differenze: l'explorer esclude anche i giocatori segnalati dai moderatori (lista non pubblica, non replicabile) e conta tutta la finestra; i numeri non coincidono con quelli visibili su Lichess.
-- **Cosa cambia rispetto a `CLAUDE.md`** (oggi: "mosse giocate e frequenze per fascia di rating: Opening Explorer di Lichess"): la riga diventerebbe "frequenze per fascia di rating calcolate dagli archivi mensili di partite di database.lichess.org (CC0), con le stesse fasce e gli stessi filtri dell'explorer". Senza `/masters`, la scheda "obiettivo e piani" userebbe le partite Lichess con media >= 2200 invece delle partite dei Maestri (VISION 3.2). **Decisione dell'utente.**
-
-**Proposta di default [UTENTE]:** fonte **B** per tutte le frequenze (nessun segreto da gestire, licenza CC0 dichiarata, ripetibile, ore invece di giorni). Se l'utente fornisce il token, l'explorer serve solo per `/masters` (piani) e per un controllo a campione di 200 posizioni (differenza riportata in `reports/data/`).
+- **Solo rapid e classical:** circa 2 milioni di partite per livello richiederanno probabilmente più mesi che con il blitz, soprattutto ai livelli 1 e 5 (IPOTESI, misurata al primo passaggio).
+- **Cosa cambierebbe** (solo se l'utente approva il ripiego): la riga delle fonti in `CLAUDE.md` ("Opening Explorer di Lichess") andrebbe aggiornata a "frequenze per fascia di rating calcolate dagli archivi mensili di partite di database.lichess.org (CC0), con le stesse fasce e gli stessi filtri dell'explorer".
 
 ### 4.4 Insieme delle posizioni da analizzare (`data:grafo`)
-Unione di: (C1) tutte le posizioni delle linee di `chess-openings` (7.983); (C2) i nodi degli alberi delle chiavi candidate di ogni livello; (C3) le posizioni figlie di C1 raggiunte con mosse giocate almeno nel 10% delle partite di un livello e con almeno 50 partite (per fare un passo fuori dalle linee con nome in Esplora); (C4) le posizioni dopo gli errori frequenti dell'utente (3.10). **Tetto: 30.000 posizioni**; se superato, si riduce prima C3, poi il numero di chiavi candidate.
+Unione di: (C1) tutte le posizioni delle linee di `chess-openings` (7.983); (C2) i nodi degli alberi delle chiavi candidate di ogni livello, con i parametri predefiniti; (C3) le posizioni figlie di C1 raggiunte con mosse giocate almeno nel 10% delle partite di un livello e con almeno 50 partite (per fare un passo fuori dalle linee con nome in Esplora); (C4) le **confutazioni**: in ogni mia posizione degli alberi pubblicati, le posizioni dopo **ogni** mia mossa sbagliata giocata dalla fascia con `wrongMoveMinFreq` (>= 1% e >= 10 partite), senza massimo per posizione (3.10).
+
+**Costruzione a ondate.** Gli alberi (C2) non si conoscono in anticipo: la mia mossa dipende dall'analisi e le mosse dell'avversario dalle frequenze. `data:grafo` costruisce quindi ogni albero in ampiezza con lo stesso codice di `core/repertoire`, chiedendo per ogni nodo nuovo le frequenze (4.3) e la valutazione (4.5: cache, archivio già letto, poi Stockfish). L'archivio delle valutazioni si legge per questo **due volte** in streaming: (1) all'inizio, per C1 e tutte le posizioni a una mossa legale da C1 (circa 280.000 chiavi [STIMA: 7.983 × circa 35 mosse legali], calcolate con chess.js senza bisogno dell'explorer: il passaggio parte subito, in parallelo alle richieste, e copre anche C3 e i primi nodi degli alberi fuori dalle linee con nome); (2) dopo gli alberi, per C4. I nodi degli alberi assenti dal primo passaggio si analizzano con Stockfish mentre l'explorer scarica (rete e CPU lavorano in parallelo).
+
+**Dimensioni** [STIMA, modello sintetico di 3.6.2]: C1 7.983; C3 3.000-6.000; C2 15.000-25.000 posizioni distinte (dopo le sovrapposizioni tra alberi e livelli), di cui 8.000-15.000 assenti dal primo passaggio sull'archivio; **C4 40.000-100.000** (circa 20.000-25.000 mie posizioni distinte × 2-4 mosse sbagliate fuori tolleranza ciascuna). I conteggi veri, per gruppo e livello, vanno in `reports/data/grafo.json`.
+
+**Tetto: 150.000 posizioni** (era 30.000: le confutazioni C4 senza massimo per posizione lo superavano da sole). Se superato, si riduce prima C3, poi C4 a partire dalle confutazioni con peso più basso (quegli errori restano all'analisi dal vivo e la quota coperta lo mostra), poi il numero di chiavi candidate. Ogni riduzione è nel riepilogo e il director la comunica all'utente.
 
 ### 4.5 Valutazioni (`EvalSource`, in ordine di priorità)
-1. **Archivio delle valutazioni** `lichess_db_eval.jsonl.zst` (CC0), letto **una volta** in streaming: si tengono solo le righe con chiave nell'insieme 4.4. Per ogni posizione si sceglie la valutazione con profondità massima tra quelle con abbastanza linee. Motivo: la documentazione del cloud eval indica l'archivio per le grandi quantità [FATTO, RESEARCH 2.B]. Dimensione non pubblicata (circa 17 GB secondo terzi: IPOTESI).
+1. **Archivio delle valutazioni** `lichess_db_eval.jsonl.zst` (CC0), letto in streaming **due volte** (4.4): si tengono solo le righe con chiave nell'insieme richiesto in quel passaggio. Per ogni posizione si sceglie la valutazione con profondità massima tra quelle con abbastanza linee (per C4 basta una linea). Motivo: la documentazione del cloud eval indica l'archivio per le grandi quantità [FATTO, RESEARCH 2.B]. Dimensione non pubblicata (circa 17 GB secondo terzi: IPOTESI; misura con una richiesta HEAD in V1-010). Quante confutazioni C4 ci siano già: IPOTESI 50-90% (sono posizioni d'apertura giocate da molti), misurata al secondo passaggio.
 2. **Cloud eval** (`https://lichess.org/api/cloud-eval?fen=...&multiPv=5`, senza token) solo per aggiunte piccole: al massimo 500 posizioni per esecuzione.
-3. **Stockfish in Node** (pool di 3 processi, full single-thread): `go nodes 2000000` con `MultiPV 3` dove muovo io, `MultiPV 1` altrove; se la profondità raggiunta è < 18, si raddoppiano i nodi una volta. 7,6 s per posizione con MultiPV 3 [MISURATO] → circa 2,5 s effettivi con 3 processi.
+3. **Stockfish in Node** (pool di 3 processi, full single-thread): `go nodes 2000000` con `MultiPV 3` dove muovo io, `MultiPV 1` altrove; se la profondità raggiunta è < 18, si raddoppiano i nodi una volta. 7,6 s per posizione con MultiPV 3 [MISURATO] → circa 2,5 s effettivi con 3 processi. **Confutazioni C4:** `go nodes 1000000`, `MultiPV 1` (serve solo la linea migliore dell'avversario), stessa regola del raddoppio; circa 3,8 s per processo, circa 1,3 s effettivi [STIMA dai 263.000 nodi/s misurati]. Se anche dopo il raddoppio la profondità è < 18, quell'errore resta all'analisi dal vivo.
 4. **`threat`** (cosa minaccia una mossa) si calcola solo per le posizioni delle linee spiegate dal coach e delle proposte: Stockfish sulla posizione con il tratto passato all'altro lato (casa en passant tolta; non si calcola se il lato che ha appena mosso dà scacco).
 Accettazione: profondità >= 18; nelle posizioni in cui muovo io almeno 3 linee (o tutte le mosse legali); altrimenti si passa alla fonte successiva.
 
 ### 4.6 Tempi complessivi [STIMA]
-Piano B: archivi 1-3 h + conteggio circa 0,5 h + archivio valutazioni 0,5-1,5 h + Stockfish per le posizioni mancanti (se il 20% di 30.000: circa 4 h) + puzzle circa 0,5 h + spiegazioni e bundle pochi minuti = **circa 7-10 ore**, eseguibili in background e ripartibili. Piano A: aggiungere 14-25 ore di richieste all'explorer.
+Piano A (scelto), sulla macchina di sviluppo, in background e ripartibile:
+
+| Fase | Tempo |
+|---|---|
+| Richieste all'explorer, 60.000-100.000 (rete) | 17-28 h |
+| in parallelo: primo passaggio sull'archivio delle valutazioni + Stockfish sui nodi degli alberi assenti (8.000-15.000 × 2,5 s) (CPU) | 0,5-1,5 h + 5,5-10,5 h, dentro il tempo dell'explorer |
+| Secondo passaggio sull'archivio (C4) | 0,5-1,5 h |
+| Stockfish sulle confutazioni C4 mancanti: 40.000-100.000 × 10-50% mancanti × 1,3 s | 1,5-18 h |
+| Confronto tra motori (4.7) | circa 0,5 h |
+| Puzzle, spiegazioni, bundle, `validate` | circa 1,5 h |
+| **Totale** | **circa 21-50 ore (1-2 giorni)** |
+
+Il livello 2 (frequenze e alberi) è pronto per primo, dopo circa 4-6 ore [STIMA: circa 10.000-14.000 richieste]. La parte più incerta è C4: dopo il secondo passaggio sull'archivio il riepilogo dà il tempo esatto rimanente; se supera 24 ore, il director avvisa l'utente prima di proseguire (alternative in sezione 7). Piano B (solo ripiego): archivi 1-3 h o più per le sole cadenze rapid e classical, al posto delle 17-28 h di richieste; il resto uguale.
+
+### 4.7 Confronto tra motori (`data:confronto-motori`)
+Serve a misurare quanto conta la versione completa rispetto alla leggera nelle condizioni dell'app, e decide se costruire il download facoltativo (3.10.5).
+- **Campione:** 500 posizioni di C4 (posizioni dopo errori reali della fascia), scelte in modo ripetibile: ogni posizione si assegna al livello più basso in cui compare; in ordine di SHA-1 della chiave, le prime 250 dei livelli 1-2 e le prime 250 dei livelli 3-5. Costo: circa 30 minuti (R 500 × 7,6 s su 3 processi; L e F circa 0,5 s a posizione).
+- **Configurazioni** (in Node, un thread, `ucinewgame` prima di ogni posizione, nodi fissi per la ripetibilità):
+  - **R, riferimento:** completo, `go nodes 2000000`, `Hash 64` (come la pipeline);
+  - **L, leggera come nel browser:** lite, `Hash 16`, `go nodes N_L depth 18`, con `N_L` = nodi al secondo della lite in Chromium con CPU rallentata 4 volte × 2 s (prova di 3.10.5; finché manca, STIMA: 490.000 / 4 × 2 ≈ 245.000);
+  - **F, completa come nel browser:** completo, `Hash 16`, `go nodes N_F depth 18`, con `N_F` misurato allo stesso modo (finché manca, STIMA: 263.000 / 4 × 2 ≈ 130.000).
+- **Misure, per L e F rispetto a R:** stessa mossa migliore (%); stessa prima risposta nella linea di confutazione (%); differenza di valutazione dal punto di vista di chi muove (mediana e 90° percentile, in cp; il matto vale ±100.000 − 100·N come in 3.1); stessa parola della scala (3.1) (%); profondità raggiunta; tempo.
+- **Rapporto** `reports/data/confronto-motori.json`: parametri, versioni, campione (chiavi), risultati per configurazione e per gruppo di livelli, elenco dei disaccordi; più un riassunto in linguaggio semplice per `docs/REPORT.md`.
 
 ---
 
@@ -521,15 +648,16 @@ Piano B: archivi 1-3 h + conteggio circa 0,5 h + archivio valutazioni 0,5-1,5 h 
 |---|---|---|
 | Primo caricamento (rete, schermata Benvenuto/Oggi) | <= 150 KB compressi tra HTML, CSS e JS; nessun dato scacchistico, nessun motore | `reports/build-size.json` scritto dopo `vite build` (test che fallisce oltre il limite) |
 | Pezzo JS di una schermata | <= 50 KB compressi; scacchiera (Chessground + chess.js + codice) <= 60 KB, caricata quando serve | stesso report |
-| Motore | 1,2 MB compresso (wasm) + 28 KB; caricato al primo uso, poi in precache | — |
+| Motore leggero (base) | 1,2 MB compresso (wasm) + 28 KB; caricato al primo uso, poi in precache | — |
+| Motore completo (facoltativo, "Analisi più forte") | **fuori dal budget di base**: download circa 79 MB (5 pezzi gzip), spazio circa 99 MB dopo l'installazione [MISURATO sui file, 1.1]; mai nel primo caricamento né nella precache; avvio con CPU rallentata 4 volte <= 15 s, memoria aggiunta <= 400 MB (soglie della prova, 3.10.5). Banda di GitHub Pages: limite indicativo di 100 GB al mese (RESEARCH 7), circa 1.250 download completi | prova di fattibilità e test e2e del download |
 | Lighthouse mobile (emulazione di telefono di fascia media, CPU rallentata 4 volte, 4G lento simulato) | Prestazioni >= 90, Accessibilità >= 90, LCP <= 2,5 s, TBT <= 200 ms, CLS <= 0,1 | `npm run lighthouse` |
 | Avvio a caldo (app in cache) con CPU rallentata 4 volte | `performance.mark('app-pronta')` <= 1,5 s | test e2e con CDP `Emulation.setCPUThrottlingRate` |
 | Apertura di una posizione dalla cache | <= 300 ms con CPU rallentata 4 volte | test e2e |
 | Prima analisi del motore (avvio + 2 s) | <= 5 s, altrimenti "Analisi non disponibile" | test e2e |
-| Dati in `public/data` | <= 25 MB compressi in totale; ogni file <= 5 MB; secchio `pos/` <= 80 KB; indice aperture <= 150 KB | validatore (fallisce oltre i limiti) |
-| Spazio offline | <= 30 MB all'installazione (app + motore + dati); dati dell'utente <= 5 MB dopo un anno di uso quotidiano | somma del manifest; stima: 100 ripassi al giorno × 100 B × 365 = 3,6 MB |
+| Dati in `public/data` | <= 32 MB compressi in totale, di cui `conf/` <= 8 MB [STIMA delle confutazioni: 40.000-100.000 × circa 60 byte compressi = 2,4-6 MB]; ogni file <= 5 MB; secchio `pos/` o `conf/` <= 80 KB; indice aperture <= 150 KB. Era 25 MB: le linee più lunghe e le confutazioni aggiungono dati. **DA RIVEDERE** con il primo bundle completo | validatore (fallisce oltre i limiti) |
+| Spazio offline (base) | <= 35 MB all'installazione (app + motore leggero + dati; era 30 MB); il motore completo facoltativo non conta. Dati dell'utente <= 5 MB dopo un anno di uso quotidiano | somma del manifest; stima: 100 ripassi al giorno × 100 B × 365 = 3,6 MB |
 | Repository | nessun file > 10 MB; `.cache/` mai committata; dati rigenerati non più di una volta per versione | controllo del code-reviewer |
-| Pipeline completa | <= 12 ore sulla macchina di sviluppo, ripartibile | riepiloghi in `reports/data/` |
+| Pipeline completa | <= 50 ore sulla macchina di sviluppo (era 12: richieste all'explorer e confutazioni C4), in background e ripartibile; livello 2 pronto per primo (circa 4-6 ore). Se la stima aggiornata supera 50 ore, il director avvisa l'utente prima di proseguire | riepiloghi in `reports/data/` |
 
 Un Android reale non è disponibile in questo ambiente: l'emulazione di Lighthouse e il rallentamento della CPU sono la misura sostitutiva (IPOTESI che bastino; l'utente potrà provare sul suo telefono).
 
@@ -557,13 +685,14 @@ Altri script utili: `dev`, `preview`, `typecheck`, i passi `data:*` (4.2).
 | V2 | **Fonti:** ogni dato ha `src` esistente e completo (tipo, url senza token, data, versione, licenza, parametri); le statistiche hanno fasce, cadenze e finestra uguali a `params.ts`; ogni `eval` ha `depth` >= 18 |
 | V3 | **Posizioni:** chiave normalizzata (`positionKey` la lascia uguale); FEN valida; ogni mossa delle statistiche e ogni linea del motore è legale, mossa per mossa |
 | V4 | **Aperture:** le mosse di ogni riga sono legali e danno la chiave salvata; nome identico all'archivio; nome italiano presente nel glossario |
-| V5 | **Repertori:** il validatore **ricostruisce ogni albero** con `core/repertoire` dai soli dati pubblicati e confronta tutto: una sola mia mossa per posizione, entro tolleranza, punizione = migliore del motore, mosse dell'avversario con frequenze reali della fascia e sopra le soglie, `reach`, classificazioni, metriche, proposte |
+| V5 | **Repertori:** il validatore **ricostruisce ogni albero** con `core/repertoire` dai soli dati pubblicati e confronta tutto: una sola mia mossa per posizione, entro tolleranza, punizione = migliore del motore, mosse dell'avversario con frequenze reali della fascia e sopra le soglie (o mossa principale estesa fino alla mia 10ª mossa, 3.6.2), nessuna linea oltre `maxMoves`, `reach`, classificazioni, metriche, proposte |
 | V6 | **Spiegazioni:** markup valido; ogni `[[l:...]]` legale dalla sua posizione; ogni fatto ricalcolato e vero; ogni frase con una parola di giudizio ha un fatto; lunghezze: coach base 2-4 e approfondita 4-8 frasi, automatiche base 1-4 e approfondita 2-8; nessun nome di fonte nel testo |
 | V7 | **Puzzle:** mosse legali dalla FEN; posizione mostrata = dopo la prima mossa; difficoltà ricalcolata; famiglie collegate esistenti; con `--profondo`, riga uguale all'archivio (`rowHash`) |
 | V8 | **Piani:** fatti ricalcolati dalle statistiche dell'insieme di riferimento |
 | V9 | **Corso:** nel bundle solo lezioni approvate; esempi validi e controlli (`matto`, `stallo`, ...) veri con chess.js; esercizi con puzzle esistenti del tema dichiarato |
 | V10 | **Principi e lessico:** ogni principio usato esiste e ha una funzione di controllo; ogni voce del glossario corrisponde a un nome dell'archivio |
 | V11 | **Segreti e budget:** nessun token (`lip_`, `Bearer`) nei file; limiti di dimensione della sezione 5 |
+| V12 | **Confutazioni (`conf/`):** ogni `P` è una mia posizione di un albero pubblicato; ogni `w` è legale in `P`, diversa dalla mia mossa, con frequenza >= 1% e >= 10 partite nelle statistiche di `P` a un livello in cui `P` è nell'albero; `eval(P+w)` con profondità >= 18 e linea legale; perdita di `w` > `minToleranceCp`; ogni spiegazione `confutazione` rigenerata con `core/explain` passa i controlli di V6. Il riepilogo riporta la quota di partite coperte per livello |
 
 Uscita: totale controllato e scarti per tipo, ciascuno con file, identificativo e motivo, anche in `reports/validate.json`. Tempo atteso: pochi minuti (circa 1 milione di mosse da rigiocare a 75 µs).
 
@@ -573,20 +702,23 @@ Uscita: totale controllato e scarti per tipo, ciascuno con file, identificativo 
 
 | Rischio | Cosa si fa |
 |---|---|
-| Nessun token Lichess (explorer 401) | Piano B (4.3), già proposto come default |
-| Explorer lento o 429 frequenti | Una richiesta alla volta, attesa di 60 s e poi raddoppio, cache e ripartenza; se la velocità misurata nella prima ora è sotto 0,5 richieste/s, si passa al piano B |
-| database.lichess.org lento o irraggiungibile | Misura iniziale (primi 200 MB: velocità e partite per MB). Se troppo lento: si legge solo una parte del mese (il campione resta registrato), si abbassa l'obiettivo a 1 milione di partite per livello, o si usa l'explorer con token |
-| Partite di un livello troppo poche (es. livello 1 o 5) | Si leggono fino a 3 mesi; se ancora poche, le linee di quel livello finiscono prima ("dati insufficienti") |
-| Archivio delle valutazioni troppo grande o lento | Stockfish in Node sulle sole posizioni necessarie (tetto 30.000 × 2,5 s = circa 21 ore al massimo, quindi si riduce l'insieme 4.4); in alternativa il binario ufficiale di Stockfish da GitHub (GPL-3.0, solo per lo sviluppo, più veloce: IPOTESI) |
+| Token mancante, scaduto o revocato (explorer 401) | Lo script si ferma subito con un messaggio chiaro (4.1), la cache resta; il director chiede all'utente un token nuovo. Intanto si lavora sul resto (scacchiera, motore, archiviazione, puzzle). Nessun passaggio automatico al piano B |
+| Explorer lento o 429 frequenti | Una richiesta alla volta, attesa di 60 s e poi raddoppio, cache e ripartenza; il riepilogo aggiorna ogni 1.000 richieste la stima del tempo rimanente. **Nessun passaggio automatico al piano B.** Se la stima supera il budget (sezione 5), il director lo dice all'utente con le alternative: aspettare; pubblicare prima il livello 2 e poi gli altri; rinviare C3 o i livelli 4-5; costruire il piano B (archivi, 4.3) |
+| Explorer irraggiungibile per giorni | Si lavora su ciò che non ne dipende e si riparte dalla cache quando torna; il lotto ridotto già scaricato resta utilizzabile. Il piano B solo dopo averlo detto all'utente |
+| database.lichess.org lento o irraggiungibile (archivi delle valutazioni e dei puzzle; partite solo per il piano B) | Misura iniziale (velocità sui primi 200 MB, richiesta HEAD). Valutazioni: più posizioni a Stockfish locale (vedi sotto). Puzzle: si riprova più tardi, la cache tiene quanto già letto. Piano B: si legge solo una parte del mese (il campione resta registrato) o si abbassa l'obiettivo a 1 milione di partite per livello |
+| Partite di un livello troppo poche (es. livello 1 o 5, ora senza blitz) | Le linee di quel livello finiscono prima ("dati insufficienti"), anche la linea principale; il riepilogo lo mostra. Se un livello risulta quasi vuoto, il director propone all'utente di aggiungere il blitz solo a quel livello |
+| Archivio delle valutazioni troppo grande o lento, o con poche confutazioni C4 | Stockfish in Node sulle posizioni mancanti, nell'ordine di peso (3.10); la quota coperta è nel riepilogo. Se il tempo stimato per C4 supera 24 ore, il director avvisa l'utente con le alternative: (a) binario ufficiale di Stockfish 19 da GitHub (GPL-3.0, solo per lo sviluppo; più veloce: IPOTESI, da verificare che dia le stesse mosse a nodi fissi su 50 posizioni); (b) alzare `wrongMoveMinFreq` ai livelli 4-5; (c) lasciare gli errori meno frequenti all'analisi dal vivo |
 | Cloud eval non raggiungibile o 404 | Valutazione dall'archivio o da Stockfish locale; 404 è salvato come "non disponibile" |
-| Stockfish lite troppo lento sugli Android | Le confutazioni degli errori frequenti sono precalcolate; dal vivo tempo più breve; oltre 5 s "Analisi non disponibile" |
+| Stockfish lite troppo lento o debole sugli Android | Le confutazioni di tutti gli errori giocati dalla fascia (>= 1%, >= 10 partite) sono precalcolate con il motore completo; il confronto 4.7 misura la differenza; dal vivo oltre 5 s "Analisi non disponibile" |
+| Motore completo non utilizzabile nel browser (non si avvia senza COOP/COEP, troppa memoria, avvio lento, nessun guadagno nel confronto 4.7) | Niente download: resta la lite, che è la base; il director lo dice all'utente. Su un singolo telefono: stato "Non disponibile su questo dispositivo" e ritorno automatico alla lite (3.10.5) |
+| Download del motore completo interrotto o file rovinato | Pezzi da 20 MB con SHA-256: si riprende dai pezzi mancanti, un pezzo rovinato si riscarica; nulla si attiva finché il file non è completo e verificato |
 | `.wasm` servito con tipo MIME sbagliato da GitHub Pages | IPOTESI da provare dopo la pubblicazione; il service worker lo serve dalla cache; alternativa: caricare il wasm come `ArrayBuffer` |
 | Pochi puzzle con `OpeningTags` riconosciuti | Misura nella pipeline; per le aperture senza puzzle, "Nessun puzzle con questi filtri"; i puzzle per tema restano disponibili |
-| Dati oltre il budget | Prima si riducono le posizioni C3, poi le spiegazioni approfondite automatiche fuori dalle proposte (generate nel browser con gli stessi modelli e fatti), poi le chiavi candidate |
+| Dati oltre il budget | Prima si riducono le posizioni C3, poi le confutazioni C4 con peso più basso, poi le spiegazioni approfondite automatiche fuori dalle proposte (generate nel browser con gli stessi modelli e fatti, come già le confutazioni), poi le chiavi candidate |
 | `ts-fsrs` si comporta diversamente nel browser | Test unitari nello stesso ambiente; l'interfaccia `Scheduler` permette SM-2 scritto in casa |
 | `chess-openings` cambia | Commit fissato nella fonte; aggiornamento solo con una nuova versione dei dati |
 | Persistenza negata da Chrome | Stato mostrato senza promesse; promemoria del backup |
-| Licenze non verificate (risposte dell'explorer, partite Masters) | Piano B usa solo archivi CC0; dai Masters solo conteggi aggregati |
+| Licenze non verificate (risposte dell'explorer, partite Masters) | Scelta dell'utente: si usano le risposte dell'explorer salvando solo conteggi aggregati, mai partite; dai Masters solo conteggi. Il piano B (archivi CC0) resta il ripiego se emergesse un problema |
 
 ---
 
@@ -595,19 +727,22 @@ Uscita: totale controllato e scarti per tipo, ciascuno con file, identificativo 
 | # | Modulo | Dipende da | Chi |
 |---|---|---|---|
 | 1 | Struttura del progetto: Vite + Preact + TS, script npm (anche `validate` e `lighthouse` minimi), `.gitignore`, `LICENSES.md`, test dei confini | — | frontend-dev / release-engineer |
-| 2 | `core/chess` (chiave EPD, SAN italiana, materiale, fatti statici, principi) e `core/model` (tipi e schemi) | 1 | data-engineer |
+| 2 | `core/chess` (chiave EPD, SAN con lettere internazionali e sue parti per la resa a simboli, materiale, fatti statici, principi) e `core/model` (tipi e schemi) | 1 | data-engineer |
 | 3 | `scripts/lib`: client HTTP con cache e limiti, lettura zstd in streaming, registro fonti, pool di Stockfish | 1 | data-engineer |
-| 4 | Misure di fattibilità: velocità di download e partite per MB (primi 200 MB), tag dei puzzle riconosciuti, dimensione dell'archivio valutazioni (richiesta HEAD) | 3 + decisione dell'utente sulla fonte | data-engineer |
+| 4 | Misure di fattibilità: velocità reale dell'explorer con il token (100 richieste, una alla volta) e stima aggiornata del tempo totale; tag dei puzzle riconosciuti; dimensione dell'archivio valutazioni (richiesta HEAD) | 3 + token disponibile | data-engineer |
 | 5 | `data:aperture` + bozza del glossario italiano | 2, 3 | data-engineer, coach-writer |
-| 6 | `data:frequenze` (fonte scelta) | 4, 5 | data-engineer |
-| 7 | `core/repertoire` (copertura, inclusione, mia mossa, metriche, proposte) con test | 2 | trainer-dev |
-| 8 | `data:grafo` + `data:valutazioni` | 6, 7 | data-engineer |
-| 9 | `core/explain` (markup, fatti, verifica, modelli di frase) + `validate` V1-V6 | 2 | data-engineer + chess-validator |
-| 10 | `data:repertori`, `data:piani`, `data:spiegazioni`, `data:bundle` (prima versione dei dati pubblicati) | 7, 8, 9 | data-engineer |
+| 6 | `data:frequenze` (explorer con token, livello 2 per primo, potatura di C1) | 4, 5 | data-engineer |
+| 7 | `core/repertoire` (copertura, inclusione con soglia di 50 cp, linea principale estesa, profondità `maxMoves`, mia mossa, metriche, proposte) con test | 2 | trainer-dev |
+| 8 | `data:grafo` + `data:valutazioni` a ondate (4.4): due passaggi sull'archivio, Stockfish sui nodi mancanti, confutazioni C4 con riepilogo della quota coperta | 6, 7 | data-engineer |
+| 8b | `data:confronto-motori`: 500 posizioni dopo errori reali, lite e completo nelle condizioni del browser contro il riferimento (4.7) | 8, 12b (finché 12b manca, nodi stimati) | data-engineer |
+| 9 | `core/explain` (markup, fatti, verifica, modelli di frase, spiegazione delle confutazioni generata nell'app) + `validate` V1-V6 e V12 | 2 | data-engineer + chess-validator |
+| 10 | `data:repertori`, `data:piani` (Maestri), `data:spiegazioni`, `data:bundle` con `pos/` e `conf/` (prima versione dei dati pubblicati) | 7, 8, 9 | data-engineer |
 | 11 | Scacchiera (`board`) | 1, 2 | board-dev |
-| 12 | Motore nel browser (`engine`) | 1 | board-dev |
-| 13 | `storage` (IndexedDB, backup, persist) e `core/srs` | 1, 2 | trainer-dev |
-| 14 | Guscio dell'app: router, navigazione, temi, primo avvio, impostazioni, crediti, PWA | 1 | frontend-dev |
+| 12 | Motore nel browser (`engine`), versione lite | 1 | board-dev |
+| 12b | Prova di fattibilità del motore completo nel browser (3.10.5): avvio senza COOP/COEP, memoria, nodi al secondo e tempo di avvio con CPU rallentata; esito in DECISIONS | 12 | board-dev |
+| 12c | Download facoltativo "Analisi più forte" (pezzi, verifica, Cache Storage, service worker, stati) — solo se 12b e 8b danno esito positivo | 12b, 8b, 14 | board-dev |
+| 13 | `storage` (IndexedDB, backup, persist) e `core/srs` con il piano di oggi (3.13) | 1, 2 | trainer-dev |
+| 14 | Guscio dell'app: router, navigazione, temi, primo avvio, impostazioni (notazione a simboli o lettere, piano di studio, sezione Avanzate chiusa), crediti, PWA | 1 | frontend-dev |
 | 15 | `trainer` (impara, ripassa, errori con confutazione, fuori repertorio, statistiche) | 7, 11, 12, 13 | trainer-dev |
 | 16 | Schermate Esplora, Scheda apertura, Posizione | 10, 11, 14 | frontend-dev |
 | 17 | Schermate Repertorio e Allenamento, Oggi, Statistiche | 15, 16 | frontend-dev |
@@ -616,9 +751,12 @@ Uscita: totale controllato e scarti per tipo, ciascuno con file, identificativo 
 | 20 | Corso: testi in `docs/CORSO_DA_APPROVARE.md`, modulo e schermata, `validate` V9 | 18 | coach-writer, puzzle-dev |
 | 21 | Budget, Lighthouse, workflow di pubblicazione (solo da `main`), collaudo finale | tutti | release-engineer, qa-tester |
 
-I passi 11-14 possono procedere in parallelo ai passi 3-10 (al massimo 3 agenti insieme). Per sbloccare le schermate prima dei dati completi, il passo 10 può produrre un **lotto ridotto ma reale** (es. un livello e due aperture) con la stessa pipeline: mai dati scritti a mano.
+I passi 11-14 e 12b possono procedere in parallelo ai passi 3-10 (al massimo 3 agenti insieme); le richieste all'explorer (passo 6) girano in background per 1-2 giorni mentre si lavora al resto. Per sbloccare le schermate prima dei dati completi, il passo 10 può produrre un **lotto ridotto ma reale** (il livello 2 e due aperture, i primi dati scaricati) con la stessa pipeline: mai dati scritti a mano.
 
 ---
 
 ## 9. Decisioni aperte
-Le voci segnate [UTENTE] (fonte delle frequenze e insieme di riferimento dei piani, cadenze e finestra, livelli e soglie di copertura, tolleranza e regola della mia mossa, approvazione di glossario e principi) sono in `docs/DECISIONS.md` con il default in uso e il segno **DA RIVEDERE**.
+L'utente ha risposto alle domande della Fase 0 il 2026-12-17 (`docs/DECISIONS.md`): fonte delle frequenze (explorer con token), Maestri per i piani, livelli, soglia degli errori (50 cp), linee più lunghe, piano di oggi, notazione a simboli, Stockfish più forte. Restano aperti, con il default in uso e il segno **DA RIVEDERE** in `docs/DECISIONS.md`:
+- **Da confermare con l'utente:** la proposta del director su Stockfish completo (confutazioni di tutti gli errori della fascia, confronto tra motori, download facoltativo di circa 79 MB); il modo di fornire il token all'ambiente; i nuovi tempi della pipeline (circa 1-2 giorni invece di 12 ore) e i nuovi budget (dati 32 MB, offline 35 MB).
+- **Regole del team da verificare sui dati veri:** cadenze rapid e classical; dettagli della linea principale (3.6.2); soglia `wrongMoveMinFreq`; soglie della prova del motore completo (avvio 15 s, memoria 400 MB, +5 punti nel confronto, `deviceMemory` >= 4); tempi per scheda della stima dei minuti (20 s e 45 s); intervalli di `maxMoves` (6-20) e dei limiti del piano.
+- **Approvazioni dopo la pull request:** glossario dei nomi italiani, principi, lezioni del corso (`docs/CORSO_DA_APPROVARE.md`).
