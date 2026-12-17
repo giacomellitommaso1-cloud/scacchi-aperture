@@ -40,7 +40,7 @@ Formato di ogni compito:
 
 ### B. Nucleo scacchistico e modello dei dati
 
-- [~] V1-003 `core/chess`: chiave della posizione e notazione — responsabile: data-engineer — dipende da: V1-001
+- [x] V1-003 `core/chess`: chiave della posizione e notazione — responsabile: data-engineer — dipende da: V1-001
   Criteri di accettazione:
   - `positionKey(fen)` con la casa en passant solo se la presa è legale; conversione dell'arrocco da UCI Chess960 (re prende torre) a UCI standard; UCI ↔ SAN; SAN nelle due notazioni scelte dall'utente (simboli dei pezzi, default, e lettere internazionali), con resa robusta dei simboli su Android come da SPEC; conteggio del materiale.
   - Test unitari: arrocchi dei due lati e dei due colori, en passant legale e non legale, promozione con e senza cattura, suffissi di scacco e matto. Le posizioni di test si ottengono giocando sequenze di mosse con chess.js.
@@ -50,6 +50,7 @@ Formato di ogni compito:
   - Funzioni pure `sviluppo`, `centro`, `sicurezzaRe`, `stessoPezzo`, `donnaPresto`, `pezziIndifesi`, `torriCollegate` e attacchi/difese (SPEC 3.9), senza DOM.
   - Test unitari per ciascuna, compresi posizione iniziale, arrocco ed en passant.
   - `src/core/chess/valoriMateriale.ts` (con `TODO(V1-005)`) eliminato: `materiale()` usa `materialValues` di `src/core/params.ts`, unica fonte.
+  - Ritocco dalla revisione di V1-003: in `chess.ts` il commento di `positionKey` dice "FEN non valide: errore (i diritti di arrocco non vengono verificati)".
 
 - [x] V1-005 `core/model`: tipi, schemi e parametri — responsabile: data-engineer — dipende da: V1-001
   Criteri di accettazione:
