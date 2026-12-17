@@ -1,0 +1,120 @@
+// Validatori di puzzle, corso e manifest dei dati (SPEC 3.11, 3.12, 3.15).
+import { add, pushAll, at, checkFormatVersion, fArr, fEnum, fFen, fInt, fMatch, fObj, fSha256, fStr, fStrList, fUciList, idx, isRec, obj, only, unique } from './check';
+import type { Errors } from './check';
+import { checkSrc } from './sources';
+import type { SourceCtx } from './sources';
+import { EXAMPLE_CHECKS, FORMAT_VERSION } from './types';
+import { FORBIDDEN_TEXT_WORDS } from '../params';
+
+export function validatePuzzle(v: unknown, ctx: SourceCtx, p = 'puzzle'): Errors {
+  const e: Errors = [];
+  const o = obj(v, p, e);
+  if (!o) return e;
+  only(o, p, e, ['id', 'fen', 'moves', 'rating', 'rd', 'popularity', 'plays', 'themes', 'openingTags', 'families', 'rowHash', 'src']);
+  fMatch(o, p, 'id', e, (s) => /^[A-Za-z0-9]{3,12}$/.test(s), 'identificativo alfanumerico');
+  fFen(o, p, 'fen', e);
+  fUciList(o, p, 'moves', e, false, 2);
+  fInt(o, p, 'rating', e, 0, 4000);
+  fInt(o, p, 'rd', e, 0, 1000);
+  fInt(o, p, 'popularity', e, -100, 100);
+  fInt(o, p, 'plays', e, 0);
+  fStrList(o, p, 'themes', e);
+  fArr(o, p, 'openingTags', e);
+  fArr(o, p, 'families', e);
+  fMatch(o, p, 'rowHash', e, (s) => /^[0-9a-f]{40}$/.test(s), 'SHA-1 esadecimale (40 caratteri)');
+  checkSrc(o, p, 'src', ctx, e, ['lichess-puzzles']);
+  return e;
+}
+export function validatePuzzlesFile(v: unknown, ctx: SourceCtx, p = 'puzzles'): Errors {
+  const e: Errors = [];
+  const o = obj(v, p, e);
+  if (!o) return e;
+  only(o, p, e, ['formatVersion', 'puzzles']);
+  checkFormatVersion(o, p, e, FORMAT_VERSION);
+  const a = fArr(o, p, 'puzzles', e);
+  if (!a) return e;
+  a.forEach((x, i) => pushAll(e, validatePuzzle(x, ctx, idx(at(p, 'puzzles'), i))));
+  unique(a.map((x) => (isRec(x) && typeof x['id'] === 'string' ? x['id'] : undefined)), at(p, 'puzzles'), e, 'id di puzzle');
+  return e;
+}
+
+function noSourceNames(text: string, path: string, e: Errors): void {
+  const low = text.toLowerCase();
+  for (const w of FORBIDDEN_TEXT_WORDS) if (low.includes(w)) add(e, path, `il testo per l'utente non può nominare le fonti ("${w}")`);
+}
+
+export function validateStep(v: unknown, ctx: SourceCtx, p = 'step'): Errors {
+  const e: Errors = [];
+  const o = obj(v, p, e);
+  if (!o) return e;
+  const type = fEnum(o, p, 'type', e, ['concetto', 'esempio', 'esercizi']);
+  if (type === 'concetto') {
+    only(o, p, e, ['type', 'text']);
+    const t = fStr(o, p, 'text', e);
+    if (t !== undefined) noSourceNames(t, at(p, 'text'), e);
+  } else if (type === 'esempio') {
+    only(o, p, e, ['type', 'fen', 'prompt', 'expect', 'check', 'src']);
+    fFen(o, p, 'fen', e);
+    const t = fStr(o, p, 'prompt', e);
+    if (t !== undefined) noSourceNames(t, at(p, 'prompt'), e);
+    fStrList(o, p, 'expect', e, false, 1);
+    fEnum(o, p, 'check', e, EXAMPLE_CHECKS);
+    checkSrc(o, p, 'src', ctx, e);
+  } else if (type === 'esercizi') {
+    only(o, p, e, ['type', 'theme', 'count']);
+    fStr(o, p, 'theme', e);
+    fInt(o, p, 'count', e, 1, 50);
+  }
+  return e;
+}
+export function validateLesson(v: unknown, ctx: SourceCtx, p = 'lesson'): Errors {
+  const e: Errors = [];
+  const o = obj(v, p, e);
+  if (!o) return e;
+  only(o, p, e, ['id', 'module', 'order', 'title', 'status', 'steps']);
+  fStr(o, p, 'id', e);
+  fEnum(o, p, 'module', e, ['basi', 'tattica', 'principi']);
+  fInt(o, p, 'order', e, 0);
+  const t = fStr(o, p, 'title', e);
+  if (t !== undefined) noSourceNames(t, at(p, 'title'), e);
+  fEnum(o, p, 'status', e, ['bozza', 'approvato']);
+  const steps = fArr(o, p, 'steps', e, false, 1);
+  steps?.forEach((s, i) => pushAll(e, validateStep(s, ctx, idx(at(p, 'steps'), i))));
+  return e;
+}
+export function validateCourseFile(v: unknown, ctx: SourceCtx, p = 'corso'): Errors {
+  const e: Errors = [];
+  const o = obj(v, p, e);
+  if (!o) return e;
+  only(o, p, e, ['formatVersion', 'lessons']);
+  checkFormatVersion(o, p, e, FORMAT_VERSION);
+  const a = fArr(o, p, 'lessons', e);
+  if (!a) return e;
+  a.forEach((x, i) => pushAll(e, validateLesson(x, ctx, idx(at(p, 'lessons'), i))));
+  unique(a.map((x) => (isRec(x) && typeof x['id'] === 'string' ? x['id'] : undefined)), at(p, 'lessons'), e, 'id di lezione');
+  return e;
+}
+
+export function validateManifest(v: unknown, p = 'manifest'): Errors {
+  const e: Errors = [];
+  const o = obj(v, p, e);
+  if (!o) return e;
+  only(o, p, e, ['formatVersion', 'dataVersion', 'params', 'files']);
+  checkFormatVersion(o, p, e, FORMAT_VERSION);
+  fStr(o, p, 'dataVersion', e);
+  fObj(o, p, 'params', e);
+  const files = fArr(o, p, 'files', e);
+  if (!files) return e;
+  const paths: (string | undefined)[] = [];
+  files.forEach((f, i) => {
+    const fp = idx(at(p, 'files'), i);
+    const fo = obj(f, fp, e);
+    if (!fo) return;
+    only(fo, fp, e, ['path', 'bytes', 'sha256']);
+    paths.push(fMatch(fo, fp, 'path', e, (s) => !s.startsWith('/') && !s.split('/').some((x) => x === '..' || x === '') , 'percorso relativo senza ".."'));
+    fInt(fo, fp, 'bytes', e, 0);
+    fSha256(fo, fp, 'sha256', e);
+  });
+  unique(paths, at(p, 'files'), e, 'percorso');
+  return e;
+}

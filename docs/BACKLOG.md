@@ -45,12 +45,13 @@ Formato di ogni compito:
   - `positionKey(fen)` con la casa en passant solo se la presa è legale; conversione dell'arrocco da UCI Chess960 (re prende torre) a UCI standard; UCI ↔ SAN; SAN nelle due notazioni scelte dall'utente (simboli dei pezzi, default, e lettere internazionali), con resa robusta dei simboli su Android come da SPEC; conteggio del materiale.
   - Test unitari: arrocchi dei due lati e dei due colori, en passant legale e non legale, promozione con e senza cattura, suffissi di scacco e matto. Le posizioni di test si ottengono giocando sequenze di mosse con chess.js.
 
-- [ ] V1-004 `core/chess`: fatti statici e controlli dei principi — responsabile: data-engineer — dipende da: V1-003
+- [ ] V1-004 `core/chess`: fatti statici e controlli dei principi — responsabile: data-engineer — dipende da: V1-003, V1-005
   Criteri di accettazione:
   - Funzioni pure `sviluppo`, `centro`, `sicurezzaRe`, `stessoPezzo`, `donnaPresto`, `pezziIndifesi`, `torriCollegate` e attacchi/difese (SPEC 3.9), senza DOM.
   - Test unitari per ciascuna, compresi posizione iniziale, arrocco ed en passant.
+  - `src/core/chess/valoriMateriale.ts` (con `TODO(V1-005)`) eliminato: `materiale()` usa `materialValues` di `src/core/params.ts`, unica fonte.
 
-- [~] V1-005 `core/model`: tipi, schemi e parametri — responsabile: data-engineer — dipende da: V1-001
+- [x] V1-005 `core/model`: tipi, schemi e parametri — responsabile: data-engineer — dipende da: V1-001
   Criteri di accettazione:
   - Tipi TypeScript e validatori di schema per tutti i formati di SPEC 3 (fonti, aperture, posizioni, valutazioni, alberi, proposte, spiegazioni, fatti, puzzle, lezioni, principi, manifest, backup).
   - Un dato senza `src`, o una valutazione senza `depth`, viene rifiutato (test).
@@ -178,7 +179,7 @@ Formato di ogni compito:
 
 ### D. Scacchiera e motore
 
-- [ ] V1-026 Scacchiera: mosse e aspetto — responsabile: board-dev — dipende da: V1-001, V1-003
+- [~] V1-026 Scacchiera: mosse e aspetto — responsabile: board-dev — dipende da: V1-001, V1-003
   Criteri di accettazione:
   - Chessground + chess.js: mosse con tocco (casella di partenza e casella di arrivo) e con trascinamento; solo mosse legali; promozione con scelta del pezzo; arrocco ed en passant; orientamento; ultima mossa evidenziata; pezzi cburnett (licenza in `docs/LICENSES.md`); colori di DESIGN 4.6.
   - Ridimensionamento da 360 px al PC senza scorrimento orizzontale; lato multiplo di 8 px.
