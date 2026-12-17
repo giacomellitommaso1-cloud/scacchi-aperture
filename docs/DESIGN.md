@@ -62,9 +62,9 @@ Impostazioni → Analisi → «Scarica il motore completo» → conferma con dim
 
 ### Navigazione principale
 - **Telefono (< 600 px):** barra inferiore fissa, altezza 64 px (più l'area di sicurezza del sistema), 5 voci almeno 44x44 px con icona + etichetta sempre visibile: **Oggi, Esplora, Repertorio, Puzzle, Altro**. «Altro» apre: Corso, Statistiche, Impostazioni.
-- **Tablet (600-1023 px):** barra laterale stretta 72 px, icone + etichetta sotto.
+- **Tablet (600-1023 px):** barra laterale stretta 88 px, icone + etichetta sotto (88 e non 72: con 72 px «Impostazioni» non entra a 12 px; revisione di V1-034, decisione del director).
 - **PC (>= 1024 px):** barra laterale larga 232 px con tutte le voci: Oggi, Esplora, Repertorio, Puzzle, Corso, Statistiche, Impostazioni, con le scorciatoie accanto (sez. 7).
-- Voce attiva: icona piena + fondo verde tenue (token `primario-tenue`) + etichetta in grassetto; non solo colore.
+- Voce attiva: icona con tratto più spesso + fondo verde tenue (token `primario-tenue`, nel tema scuro con bordo di 1 px verde) + etichetta in grassetto; non solo colore. (Le icone Lucide esistono solo a contorno: niente varianti piene; revisione di V1-034, decisione del director.)
 - Durante allenamento o puzzle la barra si nasconde; resta «Esci» in alto a sinistra (con conferma solo se ci sono progressi non salvati).
 
 ### Layout generale della scacchiera
@@ -258,7 +258,7 @@ Tutti hanno pezzi con lo stesso set; cambiano solo caselle, cornice e evidenziaz
 ### 4.4 Icone
 - **Set: Lucide** (licenza ISC, compatibile con GPL-3.0; da registrare in `docs/LICENSES.md`), tratto 2 px, estremi arrotondati, in coerenza con i raggi dell'app. Motivo: set ampio e coerente, SVG leggeri, nessun font di icone.
 - Si incorporano **solo le icone usate** (circa 30) in uno sprite SVG (circa 6-8 KB compressi). Dimensioni: 20 px nei pulsanti con testo, 24 px nelle barre, 48-64 px nelle illustrazioni dei vuoti. Colore = `currentColor`.
-- Voci di navigazione: icona piena per la voce attiva, a contorno per le altre. Icone mai da sole se il significato non è ovvio: sempre un'etichetta (o `aria-label` e tooltip su PC).
+- Voci di navigazione: per la voce attiva icona con tratto più spesso (2,5 invece di 2), per le altre tratto normale. Icone mai da sole se il significato non è ovvio: sempre un'etichetta (o `aria-label` e tooltip su PC).
 - Icone di stato: spunta (giusto), croce o «!» (errore/avviso), «i» (informazione/analisi non disponibile).
 - Le icone dei pezzi (per la notazione) sono dello stesso set dei pezzi della scacchiera (4.1b).
 

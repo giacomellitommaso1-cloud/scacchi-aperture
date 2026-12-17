@@ -36,7 +36,7 @@ const PACCHETTI: Record<string, string[]> = {
 // Pacchetti consentiti in qualunque file di test.
 const PACCHETTI_TEST = ['vitest', '@playwright/test', 'fake-indexeddb', 'happy-dom'];
 // Globali del browser vietati in src/core.
-const VIETATI_CORE = /\b(document|window|navigator|localStorage)\b/;
+const VIETATI_CORE = /\b(document|window|navigator|localStorage|self|globalThis|indexedDB|fetch|location|sessionStorage)\b/;
 
 function file(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {
@@ -84,6 +84,8 @@ describe('confini tra i moduli (SPEC sezione 2)', () => {
     expect(importi("export * from './e';\nexport { q } from './f';")).toEqual(['./e', './f']);
     expect(importi("const m = await import('./g'); const n = import(`./h`);")).toEqual(['./g', './h']);
     expect(importi("// import x from './no'\n/* import y from './no2' */")).toEqual([]);
+    expect(importi("const u = 'http://a//b'; import x from './ok'; // import z from './no'")).toEqual(['./ok']);
+    expect(senzaCommenti("const s = '/* non commento */'; /* sì */ const t = 1; // fine")).toBe("const s = '/* non commento */';   const t = 1; ");
   });
 
   it('nessuna freccia vietata in src/ e scripts/', () => {
@@ -98,7 +100,7 @@ describe('confini tra i moduli (SPEC sezione 2)', () => {
       const radice = da.split('/')[0]!;
       const testo = readFileSync(f, 'utf8');
       if (radice === 'core' && VIETATI_CORE.test(senzaCommenti(testo))) {
-        errori.push(`${rel}: core non può usare document, window, navigator o localStorage`);
+        errori.push(`${rel}: core non può usare i globali del browser (document, window, self, fetch, ...)`);
       }
       for (const imp of importi(testo)) {
         if (imp.startsWith('.')) {
@@ -114,7 +116,9 @@ describe('confini tra i moduli (SPEC sezione 2)', () => {
           if (inScripts) {
             if (!a.startsWith('core')) errori.push(`${rel}: scripts -> ${a}`);
           } else if (!permesso(da, a)) errori.push(`${rel}: ${da} -> ${a}`);
-        } else if (!imp.startsWith('node:')) {
+        } else if (imp.startsWith('node:')) {
+          if (!inScripts && !test) errori.push(`${rel}: import ${imp} vietato in src/ fuori dai test`);
+        } else {
           const pk = imp.startsWith('@') ? imp.split('/').slice(0, 2).join('/') : imp.split('/')[0]!;
           if (test && PACCHETTI_TEST.includes(pk)) continue;
           const lista = inScripts ? undefined : PACCHETTI[radice];

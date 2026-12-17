@@ -14,3 +14,6 @@ Ogni libreria e ogni archivio di dati usato, con la sua licenza. Lo aggiornano g
 | tsx 4 | Esecuzione degli script TypeScript (sviluppo) | MIT | https://github.com/privatenumber/tsx |
 | @playwright/test 1.63.0 | Test e2e (sviluppo) | Apache-2.0 | https://github.com/microsoft/playwright |
 | @types/node 22 | Tipi di Node per gli script e i test (sviluppo) | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped |
+| @lhci/cli 0.17 | Misura Lighthouse mobile (`npm run lighthouse`, sviluppo) | Apache-2.0 | https://github.com/GoogleChrome/lighthouse-ci |
+| lighthouse 13.8 (dipendenza di @lhci/cli) | Motore di misura delle prestazioni e dell'accessibilità (sviluppo) | Apache-2.0 | https://github.com/GoogleChrome/lighthouse |
+| Icone Lucide (SVG copiati, nessuna dipendenza npm) | Icone dell'interfaccia | ISC (Copyright (c) 2026 Lucide Icons and Contributors); alcune icone derivate da Feather: MIT (Copyright (c) 2013-present Cole Bemis). Testo completo in `public/icons/LICENSE-lucide.txt`, incluso nella build | https://github.com/lucide-icons/lucide |

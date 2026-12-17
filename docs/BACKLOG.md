@@ -72,7 +72,7 @@ Formato di ogni compito:
 - [ ] V1-008 `scripts/lib`: rete, cache e archivi — responsabile: data-engineer — dipende da: V1-005
   Criteri di accettazione:
   - Client HTTP: una richiesta alla volta per host, pausa di almeno 1 s per le API di Lichess, su 429 attesa di 60 s e poi raddoppio (massimo 10 minuti, 5 tentativi), cache su disco delle risposte 200 e 404, opzione `--solo-cache`.
-  - Token letto da `LICHESS_TOKEN`, usato solo per l'host dell'explorer, mai scritto su disco, nei log o nei metadati; se manca, gli script dell'explorer si fermano con un messaggio chiaro.
+  - Token letto da `LICHESS_TOKEN` (variabile d'ambiente oppure, se manca, dal file `.env` nella radice del progetto, ignorato da git e già presente), usato solo per l'host dell'explorer, mai scritto su disco, nei log o nei metadati; se manca, gli script dell'explorer si fermano con un messaggio chiaro.
   - Lettore zstd in streaming (zlib di Node) a righe, con arresto anticipato e conteggio dei byte letti.
   - Registro delle fonti (`sources.json`) e riepiloghi in `reports/data/`.
   - Test con un server HTTP locale finto: coda, 429, cache, assenza del token nei file scritti.
@@ -82,7 +82,7 @@ Formato di ogni compito:
   - Pool di processi `stockfish` 19.0.2 full single-thread (`Threads 1`, `Hash 64`, `ucinewgame`, `go nodes`, MultiPV) che restituisce una `Evaluation` con profondità, nodi e linee (arrocco in UCI standard).
   - Test: due analisi della posizione iniziale con gli stessi parametri danno risultati identici.
 
-- [ ] V1-010 Misure di fattibilità — responsabile: data-engineer — dipende da: V1-008, token `LICHESS_TOKEN` disponibile nell'ambiente
+- [ ] V1-010 Misure di fattibilità — responsabile: data-engineer — dipende da: V1-008 (token disponibile nel file `.env` dal 2026-12-17, verificato con una richiesta: risposta 200)
   Criteri di accettazione:
   - Velocità reale dell'explorer su 100 richieste con il token (una alla volta), risposte 429 incontrate, stima del tempo per l'intero insieme di richieste.
   - Dimensioni dell'archivio puzzle e dell'archivio valutazioni (richiesta HEAD); quota di `OpeningTags` riconosciuti su un campione di puzzle.
@@ -232,7 +232,7 @@ Formato di ogni compito:
 
 ### F. Guscio dell'app e componenti
 
-- [~] V1-034 Guscio: router, navigazione e temi — responsabile: frontend-dev — dipende da: V1-001
+- [x] V1-034 Guscio: router, navigazione e temi — responsabile: frontend-dev — dipende da: V1-001
   Criteri di accettazione:
   - Router con `#`; barra inferiore su telefono, barra laterale stretta su tablet e larga su PC (DESIGN 3); temi chiaro, scuro e automatico con i colori di DESIGN 4.1; testi in italiano.
   - Uso completo da tastiera; aree di tocco ≥ 44 px; nessuno scorrimento orizzontale a 360 px.
@@ -244,6 +244,7 @@ Formato di ogni compito:
   - Pannello spiegazioni: interruttore base/approfondita; chip delle linee in notazione (Q11) che animano la scacchiera; "Analisi non disponibile"; scheda a scorrimento su telefono, colonna su PC.
   - Barra di valutazione orizzontale e verticale, con "n/d" quando manca il dato.
   - Pagina di sviluppo "Galleria dei componenti" (DESIGN), esclusa dalla build di produzione, con tutti i componenti nei due temi: è la base delle revisioni dell'ux-designer.
+  - Note basse della revisione di V1-034: in `src/app/router.ts` azzerare il flag dei reindirizzamenti automatici dopo il primo render e riunire in una funzione la logica duplicata del primo segmento dell'hash; in `src/app/tema.ts` mantenere i `media` dei meta `theme-color` in modalità automatica. Note minori del collaudo di V1-034: con Shift+G la scorciatoia parte ancora (va ignorata); margine dell'etichetta "Impostazioni" nella barra tablet da ricontrollare con testo ingrandito.
 
 - [ ] V1-036 PWA e funzionamento offline — responsabile: frontend-dev — dipende da: V1-034, V1-028
   Criteri di accettazione:
