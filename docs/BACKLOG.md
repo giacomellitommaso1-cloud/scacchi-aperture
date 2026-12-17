@@ -15,7 +15,8 @@ Formato di ogni compito:
 - Riferimenti: `docs/SPEC.md` (regole tecniche e numeri), `docs/DESIGN.md` (schermate), `docs/VISION.md` (prodotto).
 - **Dati di prova sintetici** (frequenze o valutazioni inventate per collaudare un algoritmo) sono ammessi **solo** dentro i file di test, marcati come tali, e non finiscono mai in `public/data/` o `data/manual/`.
 - Ogni nuova libreria va registrata in `docs/LICENSES.md` da chi la installa.
-- I compiti segnati "risposta Qn" aspettano la risposta dell'utente alla domanda n della Fase 0.
+- Le domande della Fase 0 hanno avuto risposta il 2026-12-17: i riferimenti "risposta Qn" rimandano alle voci "Risposte dell'utente" di `docs/DECISIONS.md` (Q1 fonte = explorer con token; Q2 livello 2; Q3 rapid + classical; Q4 errori da 0,5 pedoni; Q5 linee lunghe; Q6 piano di oggi; Q7 spiegazioni curate livelli 1-3; Q8 prove di tono; Q9 approvazione alla fine; Q10 design in autonomia; Q11 notazione a simboli).
+- **Design:** per i compiti delle sezioni F e G serve anche l'approvazione dell'`ux-designer`, che confronta gli screenshot con `docs/DESIGN.md`.
 - Se un compito supera mezza giornata di lavoro di un agente, il director lo divide prima di assegnarlo.
 
 ## Versione 1
@@ -41,7 +42,7 @@ Formato di ogni compito:
 
 - [ ] V1-003 `core/chess`: chiave della posizione e notazione — responsabile: data-engineer — dipende da: V1-001
   Criteri di accettazione:
-  - `positionKey(fen)` con la casa en passant solo se la presa è legale; conversione dell'arrocco da UCI Chess960 (re prende torre) a UCI standard; UCI ↔ SAN; SAN nella notazione scelta con la risposta Q11; conteggio del materiale.
+  - `positionKey(fen)` con la casa en passant solo se la presa è legale; conversione dell'arrocco da UCI Chess960 (re prende torre) a UCI standard; UCI ↔ SAN; SAN nelle due notazioni scelte dall'utente (simboli dei pezzi, default, e lettere internazionali), con resa robusta dei simboli su Android come da SPEC; conteggio del materiale.
   - Test unitari: arrocchi dei due lati e dei due colori, en passant legale e non legale, promozione con e senza cattura, suffissi di scacco e matto. Le posizioni di test si ottengono giocando sequenze di mosse con chess.js.
 
 - [ ] V1-004 `core/chess`: fatti statici e controlli dei principi — responsabile: data-engineer — dipende da: V1-003
@@ -71,7 +72,7 @@ Formato di ogni compito:
 - [ ] V1-008 `scripts/lib`: rete, cache e archivi — responsabile: data-engineer — dipende da: V1-005
   Criteri di accettazione:
   - Client HTTP: una richiesta alla volta per host, pausa di almeno 1 s per le API di Lichess, su 429 attesa di 60 s e poi raddoppio (massimo 10 minuti, 5 tentativi), cache su disco delle risposte 200 e 404, opzione `--solo-cache`.
-  - Token (se previsto dalla risposta Q1) letto da `LICHESS_TOKEN`, usato solo per l'host dell'explorer, mai scritto su disco, nei log o nei metadati.
+  - Token letto da `LICHESS_TOKEN`, usato solo per l'host dell'explorer, mai scritto su disco, nei log o nei metadati; se manca, gli script dell'explorer si fermano con un messaggio chiaro.
   - Lettore zstd in streaming (zlib di Node) a righe, con arresto anticipato e conteggio dei byte letti.
   - Registro delle fonti (`sources.json`) e riepiloghi in `reports/data/`.
   - Test con un server HTTP locale finto: coda, 429, cache, assenza del token nei file scritti.
@@ -81,9 +82,9 @@ Formato di ogni compito:
   - Pool di processi `stockfish` 19.0.2 full single-thread (`Threads 1`, `Hash 64`, `ucinewgame`, `go nodes`, MultiPV) che restituisce una `Evaluation` con profondità, nodi e linee (arrocco in UCI standard).
   - Test: due analisi della posizione iniziale con gli stessi parametri danno risultati identici.
 
-- [ ] V1-010 Misure di fattibilità — responsabile: data-engineer — dipende da: V1-008, risposta Q1
+- [ ] V1-010 Misure di fattibilità — responsabile: data-engineer — dipende da: V1-008, token `LICHESS_TOKEN` disponibile nell'ambiente
   Criteri di accettazione:
-  - Con la fonte scelta in Q1: velocità di download e partite per MB sui primi 200 MB del mese più recente, distribuzione per livello e cadenza (piano archivi); oppure velocità reale dell'explorer su 100 richieste (piano token).
+  - Velocità reale dell'explorer su 100 richieste con il token (una alla volta), risposte 429 incontrate, stima del tempo per l'intero insieme di richieste.
   - Dimensioni dell'archivio puzzle e dell'archivio valutazioni (richiesta HEAD); quota di `OpeningTags` riconosciuti su un campione di puzzle.
   - Esiti in `reports/data/fattibilita.json` e una voce in `docs/DECISIONS.md` con la stima del tempo della pipeline completa.
 
@@ -101,9 +102,10 @@ Formato di ogni compito:
 
 - [ ] V1-013 `data:frequenze`: lettura della fonte — responsabile: data-engineer — dipende da: V1-010, V1-011
   Criteri di accettazione:
-  - Piano archivi (default): lettura in streaming del mese più recente della finestra, stessi filtri e cadenze dell'explorer (SPEC 4.3 B), livello = fascia della media dei rating; estratto compatto in `.cache/`; arresto a 2 milioni di partite per livello o a fine file (massimo 3 mesi). Piano token: client dell'explorer con i parametri di SPEC 4.3 A.
-  - Riepilogo con byte letti, partite lette e tenute per livello e cadenza, ETag/Last-Modified nella fonte.
-  - Test del lettore PGN su partite prese dall'archivio (non scritte a mano); prima esecuzione con un limite ridotto.
+  - `FrequencySource` dell'explorer (SPEC 4.3 A) con i parametri di `params.ts` (fasce del livello, rapid + classical, finestra di 12 mesi), una richiesta alla volta, cache, ripartenza dopo un'interruzione; per `/masters` solo conteggi.
+  - Riepilogo con numero di richieste, risposte 429, tempi e parametri nella fonte (mai il token).
+  - Prima esecuzione con un limite ridotto; esecuzione completa in background, ripartibile dalla cache.
+  - Il piano B (archivi mensili) si costruisce solo se l'explorer risulta impraticabile, dopo averlo detto all'utente.
 
 - [ ] V1-014 `data:frequenze`: conteggio — responsabile: data-engineer — dipende da: V1-013
   Criteri di accettazione:
@@ -122,13 +124,19 @@ Formato di ogni compito:
 
 - [ ] V1-017 `data:grafo` — responsabile: data-engineer — dipende da: V1-014, V1-016
   Criteri di accettazione:
-  - Insieme delle posizioni da analizzare C1-C4 (SPEC 4.4) con tetto di 30.000 e riduzione documentata; riepilogo con i conteggi per gruppo.
+  - Insieme delle posizioni da analizzare C1-C4 (SPEC 4.4) con tetto e riduzione documentata; riepilogo con i conteggi per gruppo.
+  - C4 comprende le posizioni dopo **tutte** le mosse realmente giocate dalla fascia (soglia di SPEC) nelle mie posizioni degli alberi pubblicati, per precalcolare le confutazioni con Stockfish completo; il riepilogo riporta la quota di partite della fascia coperte.
 
 - [ ] V1-018 `data:valutazioni` — responsabile: data-engineer — dipende da: V1-009, V1-017
   Criteri di accettazione:
   - Archivio delle valutazioni letto una volta in streaming (solo le chiavi dell'insieme), poi cloud eval (al massimo 500 posizioni), poi Stockfish in Node; profondità ≥ 18 e almeno 3 linee dove muovo io; `threat` dove previsto.
   - Ogni valutazione ha fonte e profondità; riepilogo con la quota per fonte e le posizioni rimaste senza analisi.
   - Esecuzione ripartibile dalla cache.
+
+- [ ] V1-064 Confronto tra Stockfish leggero e completo — responsabile: data-engineer — dipende da: V1-018, V1-009
+  Criteri di accettazione:
+  - Su 500 posizioni dopo errori reali della fascia: mossa migliore e valutazione della versione leggera (stesse condizioni del browser) contro la versione completa della pipeline.
+  - Rapporto in `reports/data/confronto-motori.json` e riassunto in linguaggio semplice per l'utente: in quanti casi la confutazione coincide, differenze di valutazione.
 
 - [ ] V1-019 `core/explain`: markup e verifica dei fatti — responsabile: data-engineer — dipende da: V1-004, V1-005
   Criteri di accettazione:
@@ -187,12 +195,17 @@ Formato di ogni compito:
   - `scripts/copy-engine.mjs` (eseguito prima di build e dev); Web Worker con Stockfish lite single-thread; coda UCI; `go movetime 2000` con profondità massima 18; limite totale 5 s; annullamento; risultato in formato `Evaluation` con profondità.
   - Test e2e: l'interfaccia resta reattiva durante l'analisi; con tempo scaduto o profondità < 10 il risultato è "analisi non disponibile".
 
+- [ ] V1-063 Stockfish completo nel browser (download facoltativo) — responsabile: board-dev — dipende da: V1-028
+  Criteri di accettazione:
+  - Prova di fattibilità su Chromium senza header COOP/COEP: la versione completa a un thread si avvia e analizza; misurate dimensione dei file, memoria usata e nodi al secondo con CPU rallentata 4 volte. Esito in `docs/DECISIONS.md`.
+  - Se funziona: download facoltativo con avanzamento, annullabile, salvato per l'uso offline; quando è pronto il motore usa la versione completa con gli stessi limiti di tempo; la versione leggera resta la base. Se non funziona: resta la versione leggera e l'impostazione mostra "non disponibile su questo dispositivo".
+
 ### E. Motore di allenamento e archiviazione
 
 - [ ] V1-029 `core/srs`: pianificazione dei ripassi — responsabile: trainer-dev — dipende da: V1-005, risposta Q6
   Criteri di accettazione:
   - Adattatore `Scheduler` su ts-fsrs 5.4.2: voti Good, Hard, Again; ritenzione 0,9; intervallo massimo 365 giorni; fuzz spento.
-  - Coda del giorno: scadute entro la mezzanotte locale, limiti di ripassi e posizioni nuove da Q6 (modificabili); ordine per scadenza e poi `reach`; una scheda sbagliata torna dopo 3 posizioni.
+  - "Piano di oggi": scadute entro la mezzanotte locale più posizioni nuove, con limiti di default 10 nuove e 100 ripassi (modificabili); l'utente può fermarsi prima o continuare oltre il piano; ordine per scadenza e poi `reach`; una scheda sbagliata torna dopo 3 posizioni.
   - Test con date e fusi orari (mezzanotte, cambio dell'ora legale, UTC e ora locale).
 
 - [ ] V1-030 `storage`: IndexedDB — responsabile: trainer-dev — dipende da: V1-005, V1-029
@@ -219,7 +232,7 @@ Formato di ogni compito:
 
 ### F. Guscio dell'app e componenti
 
-- [ ] V1-034 Guscio: router, navigazione e temi — responsabile: frontend-dev — dipende da: V1-001, risposta Q10
+- [ ] V1-034 Guscio: router, navigazione e temi — responsabile: frontend-dev — dipende da: V1-001
   Criteri di accettazione:
   - Router con `#`; barra inferiore su telefono, barra laterale stretta su tablet e larga su PC (DESIGN 3); temi chiaro, scuro e automatico con i colori di DESIGN 4.1; testi in italiano.
   - Uso completo da tastiera; aree di tocco ≥ 44 px; nessuno scorrimento orizzontale a 360 px.
@@ -229,6 +242,7 @@ Formato di ogni compito:
   - Pulsanti, schede, chip, segmentato, stepper, stati vuoto, caricamento ed errore (DESIGN 3.12, 4.4-4.9).
   - Pannello spiegazioni: interruttore base/approfondita; chip delle linee in notazione (Q11) che animano la scacchiera; "Analisi non disponibile"; scheda a scorrimento su telefono, colonna su PC.
   - Barra di valutazione orizzontale e verticale, con "n/d" quando manca il dato.
+  - Pagina di sviluppo "Galleria dei componenti" (DESIGN), esclusa dalla build di produzione, con tutti i componenti nei due temi: è la base delle revisioni dell'ux-designer.
 
 - [ ] V1-036 PWA e funzionamento offline — responsabile: frontend-dev — dipende da: V1-034, V1-028
   Criteri di accettazione:
@@ -240,9 +254,9 @@ Formato di ogni compito:
   - Benvenuto, scelta del livello (5 schede), colore, invito a installare (solo se c'è `beforeinstallprompt`), richiesta di archiviazione persistente con lo stato reale; "Più tardi" sempre disponibile; arrivo in Oggi.
   - Dopo una ricarica il primo avvio non ricompare (test).
 
-- [ ] V1-038 Impostazioni e Crediti — responsabile: frontend-dev — dipende da: V1-035, V1-031
+- [ ] V1-038 Impostazioni e Crediti — responsabile: frontend-dev — dipende da: V1-035, V1-031, V1-063
   Criteri di accettazione:
-  - Tutte le sezioni di DESIGN 3.11 (livello con conferma, tolleranza, profondità, tema, stile scacchiera, spiegazione predefinita, suoni, esporta/importa backup con anteprima, promemoria, persistenza, crediti, versione); ogni modifica vale subito e resta dopo una ricarica.
+  - Tutte le sezioni di DESIGN 3.11: in primo piano livello (con conferma), notazione (simboli o lettere), tema, stile scacchiera, spiegazione predefinita, suoni, piano di studio, esporta/importa backup con anteprima, promemoria, persistenza, "Analisi più forte" (V1-063), crediti, versione; tolleranza e profondità massima nella sezione "Avanzate", chiusa di default. Ogni modifica vale subito e resta dopo una ricarica.
   - Pagina "Crediti e licenze" generata da `data/manual/crediti.json`; test e2e: i nomi delle fonti (Lichess, Stockfish) compaiono solo in questa pagina.
 
 ### G. Schermate
@@ -272,17 +286,17 @@ Formato di ogni compito:
 
 - [ ] V1-044 Oggi e Statistiche — responsabile: frontend-dev — dipende da: V1-043, V1-031
   Criteri di accettazione:
-  - Oggi: coda del giorno con stima del tempo, "Inizia ripasso", "Impara nuove linee", progressi, promemoria del backup, stati "nessun repertorio" e "Hai finito per oggi".
+  - Oggi: "piano di oggi" proposto dall'app (ripassi e posizioni nuove, con stima dei minuti) e libertà di farne solo una parte o di continuare ("Ancora 5 minuti"); "Inizia ripasso", "Impara nuove linee", progressi, promemoria del backup, stati "nessun repertorio" e "Hai finito per oggi".
   - Statistiche: tre numeri, grafico delle 4 settimane con tabella per i lettori di schermo, errori frequenti con "Allena questa", filtro per colore.
 
 ### H. Spiegazioni scritte dal coach
 
-- [ ] V1-045 Spiegazioni di prova per il tono — responsabile: coach-writer — dipende da: V1-023, risposta Q8
+- [ ] V1-045 Spiegazioni di prova per il tono — responsabile: coach-writer — dipende da: V1-023
   Criteri di accettazione:
   - 3 spiegazioni (base e approfondita) su mosse del lotto ridotto, scritte dalle schede dei fatti; `npm run validate` al 100%.
   - Il director le mostra all'utente per un parere; il resto del lavoro non si ferma.
 
-- [ ] V1-046 Spiegazioni: proposte del livello 1 — responsabile: coach-writer — dipende da: V1-025, V1-045, risposta Q7
+- [ ] V1-046 Spiegazioni: proposte del livello 1 — responsabile: coach-writer — dipende da: V1-025, V1-045
 - [ ] V1-047 Spiegazioni: proposte del livello 2 — responsabile: coach-writer — dipende da: V1-046
 - [ ] V1-048 Spiegazioni: proposte del livello 3 — responsabile: coach-writer — dipende da: V1-047
 - [ ] V1-049 Spiegazioni: linee principali delle 10 famiglie più giocate ai livelli 2-3 — responsabile: coach-writer — dipende da: V1-048
