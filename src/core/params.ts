@@ -39,7 +39,10 @@ export const MIN_GAMES_POSITION = 50;
 export const MIN_GAMES_MOVE = 20;
 export const EXPLORER_MOVES_REQUESTED = 20;
 export const STORED_MOVES = { minPercent: 1, minGames: 5, max: 20 } as const;
-export const EXPLORER_PAUSE_MS = 1000;
+export const EXPLORER_PAUSE_MS = 2000;
+/** Ogni quante richieste in rete lo script scrive il riepilogo della corsa (con la stima del tempo rimanente) e ogni quante stampa una riga. */
+export const EXPLORER_SUMMARY_EVERY = 1000;
+export const EXPLORER_PROGRESS_EVERY = 100;
 export const RATE_LIMIT_WAIT_MS = 60_000;
 export const RATE_LIMIT_WAIT_MAX_MS = 600_000;
 export const HTTP_MAX_ATTEMPTS = 5;

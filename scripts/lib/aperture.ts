@@ -24,11 +24,15 @@ export interface RigaGrezza {
   pgn: string;
 }
 
-/** Spezza il contenuto di un file .tsv. Intestazione diversa, colonne diverse o righe vuote in mezzo: errore. */
+/**
+ * Spezza il contenuto di un file .tsv. Fine riga CRLF e righe vuote in fondo al file sono accettate;
+ * intestazione diversa, colonne diverse o righe vuote in mezzo: errore con il numero di riga.
+ */
 export function leggiTsv(file: string, testo: string): RigaGrezza[] {
-  const righe = testo.replace(/\n$/, '').split('\n');
+  const righe = testo.replace(/\r\n/g, '\n').replace(/\n+$/, '').split('\n');
   if (righe[0] !== INTESTAZIONE_TSV) throw new ErroreRigaAperture(file, 1, `intestazione inattesa: "${righe[0] ?? ''}"`);
   return righe.slice(1).map((r, i) => {
+    if (r.trim() === '') throw new ErroreRigaAperture(file, i + 2, 'riga vuota in mezzo al file');
     const colonne = r.split('\t');
     if (colonne.length !== 3 || colonne.some((c) => c.trim() === '')) throw new ErroreRigaAperture(file, i + 2, `la riga deve avere 3 colonne piene: "${r}"`);
     return { file, numero: i + 2, eco: colonne[0]!, name: colonne[1]!, pgn: colonne[2]! };
@@ -76,4 +80,14 @@ export function trasformaRiga(r: RigaGrezza): RigaGiocata {
     opening: { id: idApertura(r.eco, r.name, r.pgn), eco: r.eco, name: r.name, family, uci, key: chiavi[chiavi.length - 1]!, firstMove: uci[0]! },
     chiavi,
   };
+}
+
+/** Errore se due righe dell'archivio hanno lo stesso identificativo (oppure restituisce gli id in ordine di riga). */
+export function controllaIdUnici(aperture: readonly { id: string; eco: string; name: string }[]): void {
+  const visti = new Map<string, string>();
+  for (const o of aperture) {
+    const prima = visti.get(o.id);
+    if (prima !== undefined) throw new Error(`Identificativo di apertura duplicato ${o.id}: "${prima}" e "${o.eco} ${o.name}"`);
+    visti.set(o.id, `${o.eco} ${o.name}`);
+  }
 }

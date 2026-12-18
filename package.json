@@ -13,6 +13,7 @@
     "test:e2e": "playwright test --trace off",
     "validate": "tsx scripts/validate.ts",
     "data:aperture": "tsx scripts/data-aperture.ts",
+    "data:frequenze": "tsx scripts/data-frequenze.ts",
     "lighthouse": "node scripts/lighthouse.mjs",
     "postbuild": "node scripts/build-size.mjs"
   },

@@ -2,8 +2,7 @@
 // Uso: NODE_USE_ENV_PROXY=1 npx tsx scripts/data-aperture.ts [--solo-cache]
 // Produce: public/data/openings.json.gz, .cache/aperture/posizioni.json, reports/data/aperture.json, fonte "chess-openings".
 import { createHash } from 'node:crypto';
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { FORMAT_VERSION } from '../src/core/model';
 import type { Opening, OpeningsFile } from '../src/core/model';
@@ -13,7 +12,7 @@ import { leggiOpzioni } from './lib/opzioni';
 import { registraFonte, scriviRiepilogo } from './lib/fonti';
 import { jsonStabile, scriviSicuro } from './lib/segreti';
 import { RADICE } from './lib/token';
-import { leggiTsv, trasformaRiga } from './lib/aperture';
+import { controllaIdUnici, leggiTsv, trasformaRiga } from './lib/aperture';
 
 /** Commit fissato di lichess-org/chess-openings (ramo master, ricavato con `git ls-remote` il 2026-12-18). Per cambiarlo serve una nuova versione dei dati. */
 export const COMMIT = '48a8c0e733facfdc9a3723fe882e51ec28014074';
@@ -31,11 +30,13 @@ const aperture: Opening[] = [];
 const POSIZIONE_INIZIALE = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -';
 const posizioni = new Set<string>([POSIZIONE_INIZIALE]);
 const righeArchivio: Record<string, number> = {};
+const sha256Tsv: Record<string, string> = {};
 let scaricataIl = '';
 for (const l of FILE_TSV) {
   const r = await client.get(urlTsv(l));
   if (r.stato !== 200) throw new Error(`${urlTsv(l)}: stato ${r.stato}`);
   if (scaricataIl === '' || r.scaricataIl < scaricataIl) scaricataIl = r.scaricataIl;
+  sha256Tsv[`${l}.tsv`] = createHash('sha256').update(r.corpo).digest('hex');
   const righe = leggiTsv(`${l}.tsv`, r.corpo);
   righeArchivio[`${l}.tsv`] = righe.length;
   for (const riga of righe) {
@@ -46,8 +47,7 @@ for (const l of FILE_TSV) {
 }
 const totaleArchivio = Object.values(righeArchivio).reduce((a, b) => a + b, 0);
 if (aperture.length !== totaleArchivio) throw new Error(`Righe prodotte ${aperture.length} diverse da quelle dell'archivio ${totaleArchivio}`);
-const ids = new Set(aperture.map((o) => o.id));
-if (ids.size !== aperture.length) throw new Error('Identificativi di apertura duplicati');
+controllaIdUnici(aperture);
 
 const fonte = registraFonte({
   id: ID_FONTE, kind: 'chess-openings', url: 'https://github.com/lichess-org/chess-openings', retrievedAt: scaricataIl,
@@ -58,9 +58,9 @@ const errori = validateOpeningsFile({ formatVersion: FORMAT_VERSION, openings: a
 if (errori.length > 0) throw new Error(`Aperture non valide: ${JSON.stringify(errori.slice(0, 5))}`);
 
 const file: OpeningsFile = { formatVersion: FORMAT_VERSION, openings: aperture };
-mkdirSync(dirname(USCITA), { recursive: true });
-const gz = gzipSync(Buffer.from(JSON.stringify(file)), { level: 9 });
-writeFileSync(USCITA, gz);
+const testoJson = JSON.stringify(file);
+const gz = gzipSync(Buffer.from(testoJson), { level: 9 });
+scriviSicuro(USCITA, gz, { controllo: testoJson });
 const elencoPosizioni = [...posizioni].sort();
 scriviSicuro(FILE_POSIZIONI, jsonStabile({ formatVersion: FORMAT_VERSION, src: ID_FONTE, commit: COMMIT, keys: elencoPosizioni }));
 
@@ -72,7 +72,7 @@ scriviRiepilogo({
   passo: 'aperture',
   fonti: [ID_FONTE],
   dati: {
-    commit: COMMIT, righeArchivio, righe: totaleArchivio, aperture: aperture.length, scarti: 0,
+    commit: COMMIT, righeArchivio, sha256Tsv, versioneNode: process.version, righe: totaleArchivio, aperture: aperture.length, scarti: 0,
     nomiDistinti: nomi.size, famiglie: famiglie.size, posizioniDistinte: elencoPosizioni.length,
     semimosseMax: Math.max(...semimosse), semimosseMedia: Math.round((semimosse.reduce((a, b) => a + b, 0) / semimosse.length) * 100) / 100,
     file: 'public/data/openings.json.gz', byte: gz.length, sha256,

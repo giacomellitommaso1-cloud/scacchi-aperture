@@ -45,7 +45,7 @@ Formato di ogni compito:
   - `positionKey(fen)` con la casa en passant solo se la presa è legale; conversione dell'arrocco da UCI Chess960 (re prende torre) a UCI standard; UCI ↔ SAN; SAN nelle due notazioni scelte dall'utente (simboli dei pezzi, default, e lettere internazionali), con resa robusta dei simboli su Android come da SPEC; conteggio del materiale.
   - Test unitari: arrocchi dei due lati e dei due colori, en passant legale e non legale, promozione con e senza cattura, suffissi di scacco e matto. Le posizioni di test si ottengono giocando sequenze di mosse con chess.js.
 
-- [ ] V1-004 `core/chess`: fatti statici e controlli dei principi — responsabile: data-engineer — dipende da: V1-003, V1-005
+- [~] V1-004 `core/chess`: fatti statici e controlli dei principi — responsabile: data-engineer — dipende da: V1-003, V1-005
   Criteri di accettazione:
   - Funzioni pure `sviluppo`, `centro`, `sicurezzaRe`, `stessoPezzo`, `donnaPresto`, `pezziIndifesi`, `torriCollegate` e attacchi/difese (SPEC 3.9), senza DOM.
   - Test unitari per ciascuna, compresi posizione iniziale, arrocco ed en passant.
@@ -109,7 +109,7 @@ Formato di ogni compito:
   - Ogni voce corrisponde esattamente a un nome dell'archivio (controllo V10).
   - Copia leggibile nella sezione "Nomi italiani delle aperture" di `docs/CORSO_DA_APPROVARE.md`.
 
-- [ ] V1-013 `data:frequenze`: lettura della fonte — responsabile: data-engineer — dipende da: V1-010, V1-011
+- [x] V1-013 `data:frequenze`: lettura della fonte — responsabile: data-engineer — dipende da: V1-010, V1-011
   Criteri di accettazione:
   - `FrequencySource` dell'explorer (SPEC 4.3 A) con i parametri di `params.ts` (fasce del livello, rapid + classical, finestra di 12 mesi), una richiesta alla volta, cache, ripartenza dopo un'interruzione; per `/masters` solo conteggi.
   - Riepilogo con numero di richieste, risposte 429, tempi e parametri nella fonte (mai il token).
@@ -122,6 +122,7 @@ Formato di ogni compito:
   Criteri di accettazione:
   - Statistiche per posizione e livello con trasposizioni unite, regola della sequenza "madre" con almeno 20 partite, mosse salvate come `storedMovesPerLevel`.
   - Test: somma delle partite delle mosse + `otherGames` = partite della posizione; conteggi identici rieseguendo.
+  - Ritocchi dalla revisione di V1-013 (`scripts/data-frequenze.ts`, `scripts/lib/frequenze.ts`), da fare **solo a corsa completa ferma** (la corsa lunga usa questi file): (1) checkpoint scritto prima dell'indice, o in due `try` separati, così un errore di `salvaIndice(false)` non salta `salvaCheckpoint(false)`; (2) `leggiFileFrequenze` controlla che `entries` esista e che `f.src` sia uguale a `idFonteLivello`, con messaggio chiaro; (3) un secondo segnale d'interruzione esce subito anche durante l'attesa di 60 s dopo un 429.
 
 - [x] V1-015 `core/repertoire`: copertura e regole delle mosse — responsabile: trainer-dev — dipende da: V1-003, V1-005, risposte Q4-Q5
   Criteri di accettazione:
@@ -208,7 +209,7 @@ Formato di ogni compito:
   - Dal collaudo di V1-026: etichette in italiano per caselle e pezzi (DESIGN 4.7, es. "e4, pedone bianco") e uso completo da tastiera; dopo un trascinamento o un'animazione non deve restare un elemento pezzo in più (33 invece di 32); alone dello scacco più visibile sulle caselle scure (valore deciso dall'ux-designer).
   - Ritocchi dalla revisione di V1-026: in `scacchiera.ts` togliere l'assegnazione ripetuta di `data-bloccata` (riga ~311); quando `bloccata` diventa vera, chiudere il pannello di promozione (`chiudiPannello()`) e annullare una selezione attiva (`cg.cancelMove()`), con test e2e.
 
-- [ ] V1-028 Motore nel browser — responsabile: board-dev — dipende da: V1-001, V1-005
+- [~] V1-028 Motore nel browser — responsabile: board-dev — dipende da: V1-001, V1-005
   Criteri di accettazione:
   - `scripts/copy-engine.mjs` (eseguito prima di build e dev); Web Worker con Stockfish lite single-thread; coda UCI; `go movetime 2000` con profondità massima 18; limite totale 5 s; annullamento; risultato in formato `Evaluation` con profondità.
   - Test e2e: l'interfaccia resta reattiva durante l'analisi; con tempo scaduto o profondità < 10 il risultato è "analisi non disponibile".

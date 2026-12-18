@@ -29,8 +29,11 @@ export function contieneToken(testo: string, token?: string, pattern = true): bo
  * Scrittura atomica con controllo del segreto. `rigido` (metadati: registro e riepiloghi) rifiuta anche
  * le parole riservate (`hasSecret`); per i corpi delle risposte in cache basta il controllo del token.
  */
-export function scriviSicuro(percorso: string, testo: string, opzioni: { token?: string; rigido?: boolean; pattern?: boolean } = {}): void {
-  if (contieneToken(testo, opzioni.token, opzioni.pattern ?? true) || (opzioni.rigido === true && hasSecret(testo))) throw new ErroreSegreto(percorso);
+export function scriviSicuro(percorso: string, testo: string | Buffer, opzioni: { token?: string; rigido?: boolean; pattern?: boolean; controllo?: string } = {}): void {
+  // Un file binario (per esempio gzip) non si può controllare: chi scrive passa il testo da cui l'ha ricavato.
+  if (typeof testo !== 'string' && opzioni.controllo === undefined) throw new Error(`Scrittura di ${percorso}: per un file binario serve \`controllo\` (il testo originale)`);
+  const daControllare = typeof testo === 'string' ? testo : opzioni.controllo!;
+  if (contieneToken(daControllare, opzioni.token, opzioni.pattern ?? true) || (opzioni.rigido === true && hasSecret(daControllare))) throw new ErroreSegreto(percorso);
   mkdirSync(dirname(percorso), { recursive: true });
   const tmp = `${percorso}.tmp-${process.pid}`;
   try {

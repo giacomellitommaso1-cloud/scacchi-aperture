@@ -1,0 +1,34 @@
+{
+  "dati": {
+    "gruppo": "C1",
+    "livelli": {
+      "2": {
+        "checkpoint": null,
+        "chieste": 439,
+        "completo": false,
+        "conDati": 439,
+        "indice": {
+          "byte": 60765,
+          "sha256": "52a2bceb6c8ce0ea03679f75efb299746d69bf6f784d3a11d7862b6c5a326b15"
+        },
+        "motivoStop": "limite",
+        "nonChieste": 7544,
+        "partiteRadice": 56666487,
+        "potatura": true,
+        "ratings": [
+          1000,
+          1200
+        ],
+        "senzaPartite": 0
+      }
+    },
+    "posizioniC1": 7983,
+    "regole": "una richiesta per (posizione, livello); potatura per campione piccolo (SPEC 4.3): un figlio si chiede solo se la mossa nel padre ha almeno minGamesMove partite",
+    "righeAperture": 3865
+  },
+  "fonti": [
+    "explorer-l2"
+  ],
+  "formatVersion": 1,
+  "passo": "frequenze"
+}

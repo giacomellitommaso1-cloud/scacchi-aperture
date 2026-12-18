@@ -4,6 +4,14 @@ import { createZstdDecompress } from 'node:zlib';
 
 const MAGIA_SALTABILE = 0x184d2a50; // frame "saltabile" (mascherato con 0xFFFFFFF0), usato da pzstd
 
+/**
+ * Errore "frame sconosciuto" del decompressore: il codice è più stabile del testo del messaggio (che può cambiare
+ * tra versioni di Node), quindi si guardano entrambi.
+ */
+export function èFrameSconosciuto(e: unknown): boolean {
+  return e instanceof Error && ((e as NodeJS.ErrnoException).code === 'ZSTD_error_prefix_unknown' || e.message.includes('Unknown frame descriptor'));
+}
+
 /** Decompressore di un solo frame, che restituisce l'output man mano che arriva. */
 class DecompressoreFrame {
   private readonly dec = createZstdDecompress();
@@ -46,7 +54,7 @@ class DecompressoreFrame {
       const { avanzo } = await this.scrivi(Buffer.from([0]));
       return avanzo.length === 1;
     } catch (e) {
-      const completo = e instanceof Error && e.message.includes('Unknown frame descriptor');
+      const completo = èFrameSconosciuto(e);
       if (completo) { this.chiusoDaSonda = true; this.errore = undefined; }
       return completo;
     }
@@ -98,10 +106,11 @@ export async function* decomprimi(fonte: AsyncIterable<Uint8Array>): AsyncGenera
           const { uscita, avanzo } = await dec.scrivi(dati);
           yield* uscita;
           if (avanzo.length === 0) break;
-          // Il frame è finito e restano byte: si chiude e il resto va a un nuovo decompressore (errore se non è zstd).
+          // Il frame è finito e restano byte: si chiude e si riparte dall'intestazione, così un frame saltabile dopo
+          // un frame normale viene saltato; altrimenti il resto va a un nuovo decompressore (errore se non è zstd).
           yield* await dec.chiudi();
-          dec = new DecompressoreFrame();
-          frame++;
+          dec = undefined;
+          modo = 'intestazione';
           dati = avanzo;
           continue;
         }

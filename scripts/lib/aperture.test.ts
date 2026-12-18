@@ -1,5 +1,7 @@
+import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { ErroreRigaAperture, idApertura, leggiTsv, sanDaPgn, trasformaRiga } from './aperture';
+import { ErroreRigaAperture, controllaIdUnici, idApertura, leggiTsv, sanDaPgn, trasformaRiga } from './aperture';
+import { jsonStabile } from './segreti';
 
 // Righe vere copiate da lichess-org/chess-openings (CC0), a.tsv e b.tsv, commit 48a8c0e733facfdc9a3723fe882e51ec28014074.
 const NH3 = { file: 'a.tsv', numero: 2, eco: 'A00', name: 'Amar Opening', pgn: '1. Nh3' };
@@ -43,5 +45,42 @@ describe('aperture: rifiuto delle righe che non si rigiocano', () => {
   it('leggiTsv e sanDaPgn', () => {
     expect(leggiTsv('a.tsv', 'eco\tname\tpgn\nA00\tAmar Opening\t1. Nh3\n')).toEqual([{ file: 'a.tsv', numero: 2, eco: 'A00', name: 'Amar Opening', pgn: '1. Nh3' }]);
     expect(sanDaPgn('1. e4 c5 2. Nf3')).toEqual(['e4', 'c5', 'Nf3']);
+  });
+});
+
+describe('aperture: fine riga e righe vuote', () => {
+  const corpo = 'eco\tname\tpgn\nA00\tAmar Opening\t1. Nh3\nA00\tAmar Opening: Paris Gambit\t1. Nh3 d5 2. g3 e5 3. f4\n';
+  it('CRLF e righe vuote finali danno le stesse righe del file normale', () => {
+    const base = leggiTsv('a.tsv', corpo);
+    expect(base).toHaveLength(2);
+    expect(leggiTsv('a.tsv', corpo.replace(/\n/g, '\r\n'))).toEqual(base);
+    expect(leggiTsv('a.tsv', corpo + '\n\n')).toEqual(base);
+    expect(leggiTsv('a.tsv', corpo.replace(/\n/g, '\r\n') + '\r\n')).toEqual(base);
+  });
+  it('riga vuota in mezzo: messaggio chiaro con il numero di riga', () => {
+    const rotto = 'eco\tname\tpgn\nA00\tAmar Opening\t1. Nh3\n\nA00\tAltro\t1. e4\n';
+    expect(() => leggiTsv('a.tsv', rotto)).toThrow(/a\.tsv:3: riga vuota in mezzo al file/);
+  });
+});
+
+describe('aperture: ripetibilità e identificativi', () => {
+  const righe = [NH3, PARIS, FOOL];
+  it('stesse righe, stessi byte (JSON stabile e gzip identici)', () => {
+    const costruisci = (): { json: string; gz: Buffer } => {
+      const aperture = righe.map((r) => ({ ...trasformaRiga(r).opening, src: 'chess-openings' }));
+      const json = JSON.stringify({ formatVersion: 1, openings: aperture });
+      return { json, gz: gzipSync(Buffer.from(json), { level: 9 }) };
+    };
+    const a = costruisci(), b = costruisci();
+    expect(a.json).toBe(b.json);
+    expect(a.gz.equals(b.gz)).toBe(true);
+    // jsonStabile non dipende dall'ordine in cui sono state scritte le chiavi
+    expect(jsonStabile({ b: 1, a: { d: 2, c: 3 } })).toBe(jsonStabile({ a: { c: 3, d: 2 }, b: 1 }));
+  });
+  it('id unico: righe diverse hanno id diversi, un doppione viene rifiutato', () => {
+    const ap = righe.map((r) => trasformaRiga(r).opening);
+    expect(() => controllaIdUnici(ap)).not.toThrow();
+    expect(new Set(ap.map((o) => o.id)).size).toBe(ap.length);
+    expect(() => controllaIdUnici([...ap, ap[0]!])).toThrow(/duplicato/);
   });
 });

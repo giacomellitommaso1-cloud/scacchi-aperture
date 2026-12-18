@@ -1,6 +1,6 @@
 import { zstdCompressSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { decomprimi, righeZstd } from './zstd';
+import { decomprimi, righeZstd, èFrameSconosciuto } from './zstd';
 
 const z = (t: string): Buffer => zstdCompressSync(Buffer.from(t));
 const u32 = (n: number): Buffer => { const b = Buffer.alloc(4); b.writeUInt32LE(n >>> 0); return b; };
@@ -33,9 +33,38 @@ describe('decomprimi', () => {
     await expect(leggi(unico(b))).rejects.toThrow();
   });
 
-  it('frame normale troncato: errore', async () => {
+  it('frame normale troncato: errore "troncato"', async () => {
     const f = z('una riga abbastanza lunga da comprimere\n'.repeat(50));
-    await expect(leggi(unico(f.subarray(0, f.length - 3)))).rejects.toThrow();
+    await expect(leggi(unico(f.subarray(0, f.length - 3)))).rejects.toThrow(/troncato/);
+    await expect(leggi(pezzi(f.subarray(0, f.length - 3), 7))).rejects.toThrow(/troncato/);
+  });
+
+  it('archivio normale a due frame troncato nel secondo: errore "troncato"', async () => {
+    const primo = z('prima parte\n'.repeat(20));
+    const secondo = z('seconda parte molto lunga\n'.repeat(60));
+    const b = Buffer.concat([primo, secondo]);
+    for (const taglio of [b.length - 1, b.length - 4, primo.length + Math.floor(secondo.length / 2)]) {
+      await expect(leggi(unico(b.subarray(0, taglio)))).rejects.toThrow(/troncato/);
+      await expect(leggi(pezzi(b.subarray(0, taglio), 5))).rejects.toThrow(/troncato/);
+    }
+    // intero: si legge tutto
+    expect(await leggi(unico(b))).toBe('prima parte\n'.repeat(20) + 'seconda parte molto lunga\n'.repeat(60));
+  });
+
+  it('frame saltabile dopo un frame normale: viene saltato (come dice la documentazione)', async () => {
+    const altro = saltabile(0x184d2a53, Buffer.from('metadati'));
+    const b = Buffer.concat([z('a\n'), altro, z('b\n')]);
+    expect(await leggi(unico(b))).toBe('a\nb\n');
+    for (const n of [1, 3, 8, 11]) expect(await leggi(pezzi(b, n))).toBe('a\nb\n');
+    // anche alla fine dell'archivio
+    expect(await leggi(unico(Buffer.concat([z('a\n'), altro])))).toBe('a\n');
+  });
+
+  it('la prova del byte riconosce "frame sconosciuto" dal codice o dal messaggio', () => {
+    expect(èFrameSconosciuto(Object.assign(new Error('testo cambiato'), { code: 'ZSTD_error_prefix_unknown' }))).toBe(true);
+    expect(èFrameSconosciuto(new Error('Unknown frame descriptor'))).toBe(true);
+    expect(èFrameSconosciuto(Object.assign(new Error('altro'), { code: 'ZSTD_error_corruption_detected' }))).toBe(false);
+    expect(èFrameSconosciuto('Unknown frame descriptor')).toBe(false);
   });
 
   it('archivio pzstd con più frame, anche a pezzettini', async () => {
