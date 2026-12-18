@@ -83,6 +83,14 @@ describe('mosse scritte a mano', () => {
     }
   });
 
+  it('pezzo del lato che non ha il tratto: "Tocca al ..."', () => {
+    expect(mossaDaTesto(INIZIALE, 'e7e5')).toEqual({ tipo: 'errore', motivo: 'Tocca al bianco.' });
+    const nero = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
+    expect(mossaDaTesto(nero, 'e4e5')).toEqual({ tipo: 'errore', motivo: 'Tocca al nero.' });
+    // un pezzo del lato giusto ma mossa illegale resta "non legale"
+    expect(mossaDaTesto(INIZIALE, 'e2e5')).toEqual({ tipo: 'errore', motivo: 'Mossa non legale in questa posizione.' });
+  });
+
   it('promozione: senza pezzo chiede la scelta, con il pezzo la gioca', () => {
     const fen = '7k/4P3/8/8/8/8/8/K7 w - - 0 1';
     expect(mossaDaTesto(fen, 'e7e8')).toEqual({ tipo: 'promozione', da: 'e7', a: 'e8' });

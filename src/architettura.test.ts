@@ -12,7 +12,7 @@ const AMMESSI: Record<string, string[]> = {
   core: ['core'],
   data: ['data', 'core/model'],
   board: ['board', 'core/chess'],
-  engine: ['engine', 'core/model'],
+  engine: ['engine', 'core/model', 'core/chess', 'core/params'],
   storage: ['storage', 'core/model', 'core/srs'],
   trainer: ['core', 'data', 'storage', 'engine', 'trainer'],
   puzzles: ['core', 'data', 'storage', 'engine', 'puzzles'],
@@ -67,7 +67,9 @@ describe('confini tra i moduli (SPEC sezione 2)', () => {
     expect(permesso('data', 'core/model')).toBe(true);
     expect(permesso('data', 'core/chess')).toBe(false);
     expect(permesso('trainer', 'screens')).toBe(false);
-    expect(permesso('engine', 'core/chess')).toBe(false);
+    expect(permesso('engine', 'core/chess')).toBe(true); // V1-028: serve a convertire le PV in UCI standard
+    expect(permesso('engine', 'data')).toBe(false);
+    expect(permesso('engine', 'core/srs')).toBe(false);
     expect(permesso('screens', 'trainer')).toBe(true);
   });
 

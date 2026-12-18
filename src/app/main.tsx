@@ -16,6 +16,12 @@ if (paginaDev === 'scacchiera') {
     render(<PaginaScacchiera />, radice);
     performance.mark('app-pronta');
   });
+} else if (paginaDev === 'motore') {
+  avviaTema();
+  void import('./dev/PaginaMotore').then(({ PaginaMotore }) => {
+    render(<PaginaMotore />, radice);
+    performance.mark('app-pronta');
+  });
 } else {
   render(<App />, radice);
   performance.mark('app-pronta');

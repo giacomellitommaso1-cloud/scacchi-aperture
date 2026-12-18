@@ -1,0 +1,102 @@
+// Pagina di prova del motore: SOLO sviluppo e test e2e (vedi main.tsx). Non è nella build di produzione.
+// Indirizzo: /scacchi-aperture/?dev=motore  (facoltativi: &fen=<FEN con _ al posto degli spazi>,
+// &totale=<ms> limite totale, &profondita=<n> profondità massima, &minima=<n> profondità minima)
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { creaMotore } from '../../engine';
+import type { EsitoAnalisi, Motore } from '../../engine';
+
+const INIZIALE = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+const SECONDARIO = { border: '1.5px solid var(--colore-bordo-controlli)', background: 'transparent', color: 'var(--colore-testo)' };
+
+const MOTIVI: Record<string, string> = {
+  'tempo-scaduto': 'tempo scaduto',
+  'profondita-insufficiente': 'profondità insufficiente',
+  annullata: 'annullata',
+  'posizione-non-valida': 'posizione non valida',
+  'senza-risultato': 'nessun risultato',
+  errore: 'errore',
+};
+
+export function PaginaMotore() {
+  const q = new URLSearchParams(window.location.search);
+  const fen = (q.get('fen') ?? INIZIALE).replace(/_/g, ' ');
+  const numero = (nome: string) => (q.has(nome) && Number.isFinite(Number(q.get(nome))) ? Number(q.get(nome)) : undefined);
+  const motore = useRef<Motore | null>(null);
+  const [stato, setStato] = useState<'ferma' | 'in corso'>('ferma');
+  const [esito, setEsito] = useState<EsitoAnalisi | null>(null);
+  const [durata, setDurata] = useState<number | null>(null);
+  const [fotogrammi, setFotogrammi] = useState(0);
+  const [pausaMax, setPausaMax] = useState(0);
+  const [clic, setClic] = useState(0);
+
+  // Contatore di fotogrammi e pausa più lunga tra due fotogrammi: se il motore bloccasse l'interfaccia, salirebbe.
+  useEffect(() => {
+    let fermo = false;
+    let ultimo = performance.now();
+    let n = 0;
+    let max = 0;
+    const passo = (t: number) => {
+      if (fermo) return;
+      max = Math.max(max, t - ultimo);
+      ultimo = t;
+      n++;
+      if (n % 5 === 0) {
+        setFotogrammi(n);
+        setPausaMax(Math.round(max));
+      }
+      requestAnimationFrame(passo);
+    };
+    requestAnimationFrame(passo);
+    return () => {
+      fermo = true;
+      motore.current?.termina();
+    };
+  }, []);
+
+  async function analizza() {
+    motore.current ??= creaMotore();
+    setStato('in corso');
+    setEsito(null);
+    const t0 = performance.now();
+    const opzioni = { totaleMs: numero('totale'), maxDepth: numero('profondita'), minDepth: numero('minima') };
+    const e = await motore.current.analizza(fen, Object.fromEntries(Object.entries(opzioni).filter(([, v]) => v !== undefined)));
+    setDurata(Math.round(performance.now() - t0));
+    setEsito(e);
+    setStato('ferma');
+  }
+
+  const ev = esito?.tipo === 'ok' ? esito.evaluation : null;
+  const linea = ev?.pvs[0];
+  return (
+    <main style={{ maxWidth: '640px', margin: '0 auto', padding: '0 16px 16px' }}>
+      <h1 id="titolo-pagina" style={{ font: '700 20px/28px var(--font)', margin: '8px 0' }}>Prova del motore</h1>
+      <p data-testid="fen" style={{ wordBreak: 'break-all' }}>{fen}</p>
+      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+        <button type="button" class="pulsante" disabled={stato === 'in corso'} onClick={() => void analizza()}>Analizza</button>
+        <button type="button" class="pulsante" style={SECONDARIO} onClick={() => motore.current?.annulla()}>Annulla</button>
+        <button type="button" class="pulsante" style={SECONDARIO} onClick={() => setClic(clic + 1)}>Contatore: {clic}</button>
+      </div>
+      <p data-testid="stato">Stato: {stato}</p>
+      <p data-testid="fotogrammi">Fotogrammi: {fotogrammi}</p>
+      <p data-testid="pausa-max">Pausa massima: {pausaMax} ms</p>
+      {esito && (
+        <section aria-live="polite">
+          {ev && linea ? (
+            <>
+              <p data-testid="esito">Analisi pronta</p>
+              <p data-testid="profondita">Profondità: {ev.depth}</p>
+              <p data-testid="punteggio">Punteggio (Bianco): {linea.cp !== undefined ? `cp ${linea.cp}` : `matto ${linea.mate}`}</p>
+              <p data-testid="linea">Linea: {linea.moves.join(' ')}</p>
+              <p data-testid="fonte">Motore: {ev.src}</p>
+            </>
+          ) : (
+            <p data-testid="esito">
+              Analisi non disponibile<span data-testid="motivo"> ({MOTIVI[esito.tipo === 'non-disponibile' ? esito.motivo : ''] ?? ''})</span>
+            </p>
+          )}
+          <p data-testid="durata">Durata: {durata} ms</p>
+        </section>
+      )}
+    </main>
+  );
+}

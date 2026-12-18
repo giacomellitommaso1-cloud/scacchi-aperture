@@ -152,7 +152,7 @@ Formato di ogni compito:
   - Su 500 posizioni dopo errori reali della fascia: mossa migliore e valutazione della versione leggera (stesse condizioni del browser) contro la versione completa della pipeline.
   - Rapporto in `reports/data/confronto-motori.json` e riassunto in linguaggio semplice per l'utente: in quanti casi la confutazione coincide, differenze di valutazione. Il confronto non decide più se costruire il motore completo nel browser (l'utente lo vuole comunque, 2026-12-18): serve a informare l'utente e a regolare i limiti di tempo.
 
-- [ ] V1-019 `core/explain`: markup e verifica dei fatti — responsabile: data-engineer — dipende da: V1-004, V1-005
+- [~] V1-019 `core/explain`: markup e verifica dei fatti — responsabile: data-engineer — dipende da: V1-004, V1-005
   Criteri di accettazione:
   - Parser del markup `[[l:...]]` e `[[f:n]]`; verifica di ogni tipo di fatto di SPEC 3.8; regola dei giudizi con `data/manual/lessico-giudizi.json`; conteggio delle frasi.
   - Lo stesso codice gira in Node e nel browser.
@@ -212,7 +212,7 @@ Formato di ogni compito:
   - Dal collaudo di V1-026: etichette in italiano per caselle e pezzi (DESIGN 4.7, es. "e4, pedone bianco") e uso completo da tastiera; dopo un trascinamento o un'animazione non deve restare un elemento pezzo in più (33 invece di 32); alone dello scacco più visibile sulle caselle scure (valore deciso dall'ux-designer).
   - Ritocchi dalla revisione di V1-026: in `scacchiera.ts` togliere l'assegnazione ripetuta di `data-bloccata` (riga ~311); quando `bloccata` diventa vera, chiudere il pannello di promozione (`chiudiPannello()`) e annullare una selezione attiva (`cg.cancelMove()`), con test e2e.
 
-- [~] V1-028 Motore nel browser — responsabile: board-dev — dipende da: V1-001, V1-005
+- [x] V1-028 Motore nel browser — responsabile: board-dev — dipende da: V1-001, V1-005
   Criteri di accettazione:
   - `scripts/copy-engine.mjs` (eseguito prima di build e dev); Web Worker con Stockfish lite single-thread; coda UCI; `go movetime 2000` con profondità massima 18; limite totale 5 s; annullamento; risultato in formato `Evaluation` con profondità.
   - Test e2e: l'interfaccia resta reattiva durante l'analisi; con tempo scaduto o profondità < 10 il risultato è "analisi non disponibile".
@@ -224,6 +224,7 @@ Formato di ogni compito:
   Criteri di accettazione:
   - Prova di fattibilità su Chromium senza header COOP/COEP: la versione completa a un thread si avvia e analizza; misurate dimensione dei file, memoria usata e nodi al secondo con CPU rallentata 4 volte. Esito in `docs/DECISIONS.md`.
   - Se funziona: download con avanzamento, annullabile e ripartibile, salvato per l'uso offline; proposto al primo avvio come scelta principale (V1-037) e gestibile dalle impostazioni; quando è pronto il motore usa **sempre** la versione completa con gli stessi limiti di tempo; la versione leggera serve solo finché il download non è finito o se il dispositivo non regge. Se non funziona: resta la versione leggera e l'impostazione mostra "non disponibile su questo dispositivo" (decisione dell'utente del 2026-12-18 in `docs/DECISIONS.md`).
+  - Dal collaudo di V1-028 (minori): (1) campo mosse, mossa SAN del lato che non ha il tratto (es. "Nf3" col Nero al tratto): messaggio "Tocca al bianco/nero" come per l'UCI, non "Mossa non legale"; (2) dopo "Ricomincia" (cambio della prop `fen`) nessuna casa resta selezionata e `aria-selected` torna false (visto una volta anche dopo "Blocca", non riprodotto: aggiungere un test); (3) `?dev=motore&profondita=0`: chiarire se 0 vuol dire "predefinito" (oggi analisi di 2,2 s e "pronta"); una profondità massima sotto la minima deve dare "analisi non disponibile" oppure essere rifiutata.
 
 ### E. Motore di allenamento e archiviazione
 
@@ -275,6 +276,7 @@ Formato di ogni compito:
   Criteri di accettazione:
   - `vite-plugin-pwa`: manifest (nome, icone 192 e 512, `start_url` e `scope` sotto `/scacchi-aperture/`), precache di app, motore e dati dopo l'evento `load`, avviso "Nuova versione pronta".
   - Test e2e: dopo il primo caricamento l'app funziona offline, compresi i dati; manifest e service worker validi.
+  - Dal collaudo di V1-028: oggi il motore offline dà "non disponibile (errore)" perché i file in `public/engine/` (js, wasm, `Copying.txt`) non sono in cache; con la precache un'analisi offline deve riuscire (test e2e).
 
 - [ ] V1-037 Primo avvio — responsabile: frontend-dev — dipende da: V1-035, V1-030, V1-036, V1-063
   Criteri di accettazione:

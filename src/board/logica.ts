@@ -1,7 +1,7 @@
 // Logica pura della scacchiera (nessun DOM): destinazioni legali, promozione, applicazione delle mosse.
 // Ogni mossa passa da chess.js: una mossa illegale non esiste per questo modulo.
 import { Chess } from 'chess.js';
-import type { Move } from 'chess.js';
+import type { Move, Square } from 'chess.js';
 import { applicaUci, arroccoUciStandard, sanToUci } from '../core/chess';
 
 export type Orientamento = 'bianco' | 'nero';
@@ -183,6 +183,10 @@ export function mossaDaTesto(fen: string, testo: string): MossaDigitata {
     const a = uci[2]!.toLowerCase();
     const promo = uci[3]?.toLowerCase() as PezzoPromozione | undefined;
     // Arrocco scritto come mossa del re (e1g1) è già la forma standard di chess.js.
+    // Pezzo del lato che non ha il tratto: il messaggio dice di chi tocca, non "mossa non legale".
+    const pezzo = carica(fen).get(da as Square);
+    const tratto = latoAlTratto(fen);
+    if (pezzo && (pezzo.color === 'w' ? 'bianco' : 'nero') !== tratto) return { tipo: 'errore', motivo: `Tocca al ${tratto}.` };
     if (!promo && richiedePromozione(fen, da, a)) return { tipo: 'promozione', da, a };
     const m = giocaMossa(fen, da, a, promo);
     return m ? { tipo: 'mossa', mossa: m } : { tipo: 'errore', motivo: 'Mossa non legale in questa posizione.' };

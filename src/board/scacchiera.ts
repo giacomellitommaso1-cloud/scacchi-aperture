@@ -47,6 +47,8 @@ function movimentoRidotto(): boolean {
 let contatoreIstanze = 0;
 /** Scacchiera attiva (ultima toccata o con il focus): a livello di modulo, condivisa dalle istanze. */
 let attiva: HTMLElement | null = null;
+/** Funzioni che chiudono i campi mosse aperti (uno per scacchiera): se ne apre uno, gli altri si chiudono. */
+const campiAperti = new Set<() => void>();
 
 function elemento<K extends keyof HTMLElementTagNameMap>(tag: K, classe: string, padre?: HTMLElement): HTMLElementTagNameMap[K] {
   const el = document.createElement(tag);
@@ -139,17 +141,18 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
     colora();
   });
   function colora() {
+    const board = cgBoard();
     const lato = tavola.clientWidth / 8;
-    if (!lato) return;
-    for (const q of Array.from(cgBoard().querySelectorAll<HTMLElement>('square.move-dest, square.check'))) {
+    if (!board || !lato) return;
+    for (const q of Array.from(board.querySelectorAll<HTMLElement>('square.move-dest, square.check'))) {
       const m = /translate\(\s*([-\d.]+)px,\s*([-\d.]+)px/.exec(q.style.transform);
       if (!m) continue;
       q.classList.toggle('scura', (Math.round(Number(m[1]) / lato) + Math.round(Number(m[2]) / lato)) % 2 === 1);
     }
   }
-  const cgBoard = () => tavola.querySelector('cg-board') as HTMLElement;
+  const cgBoard = () => tavola.querySelector<HTMLElement>('cg-board');
   osservatoreCaselle.observe(tavola, { childList: true }); // il contenitore: se Chessground lo svuota
-  osservatoreBoard.observe(cgBoard(), OPZIONI_BOARD); // solo le caselle di Chessground
+  osservatoreBoard.observe(cgBoard()!, OPZIONI_BOARD); // solo le caselle di Chessground
 
   // Velo bianco sulla casella sotto il dito, solo durante il trascinamento.
   const veloDito = elemento('div', 'scacchiera-sotto-dito', tavola);
@@ -178,7 +181,7 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
   // Compressione all'arrivo (1,0 -> 0,96 -> 1,0): solo se il movimento non è ridotto.
   function cade(a: Key) {
     if (movimentoRidotto()) return;
-    for (const el of Array.from(cgBoard().querySelectorAll<HTMLElement>('piece'))) {
+    for (const el of Array.from(cgBoard()?.querySelectorAll<HTMLElement>('piece') ?? [])) {
       if ((el as unknown as { cgKey?: string }).cgKey !== a) continue;
       el.classList.remove('cade');
       void el.offsetWidth;
@@ -388,8 +391,10 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
   function avviaLinea(mosse: string[], passoMs: number | undefined) {
     if (promozione) annulla();
     cg.cancelMove();
+    aggiornaSelezione();
+    // Una linea parte sempre dalla prop `fen` (fonte di verità), anche dopo una linea già finita.
     linea = { mosse: [...mosse], i: 0, passo: Math.max(50, passoMs ?? 400) };
-    mostra(fenMostrata, evidenziata); // blocca i gesti
+    mostra(p.fen, daUci(p.ultimaMossa)); // blocca i gesti
     // Il primo passo parte fuori da `applica`: il richiamo non arriva mentre il genitore sta ancora aggiornando.
     linea.timer = setTimeout(passoLinea, 0);
   }
@@ -482,6 +487,13 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
     }
   });
 
+  // Un tasto ferma la linea della scacchiera attiva anche con il focus fuori (es. sul pulsante che l'ha avviata).
+  const tastoFermaLinea = (e: KeyboardEvent) => {
+    if (!linea || e.ctrlKey || e.metaKey || e.altKey || e.key === 'Tab' || e.key === 'Shift') return;
+    if (esterno.contains(e.target as Node) || eAttiva()) fermaLinea('interrotta');
+  };
+  document.addEventListener('keydown', tastoFermaLinea);
+
   // ---- Tastiera: mosse digitate (es. e2e4), aperte con "/" ----------------------------------
   const campo = elemento('form', 'scacchiera-digita', esterno);
   campo.hidden = true;
@@ -499,6 +511,7 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
   ingresso.autocapitalize = 'off';
   ingresso.spellcheck = false;
   ingresso.enterKeyHint = 'go';
+  ingresso.placeholder = 'es. e2e4 o Nf3';
   ingresso.setAttribute('autocorrect', 'off');
   const invia = elemento('button', 'scacchiera-digita-invia', rigaCampo);
   invia.type = 'submit';
@@ -509,16 +522,21 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
 
   function apriCampo() {
     if (p.bloccata || linea) return;
+    for (const altro of campiAperti) if (altro !== chiudiMioCampo) altro(); // un solo campo aperto alla volta
     if (campo.hidden) {
       focusPrimaCampo = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
       campo.hidden = false;
+      campiAperti.add(chiudiMioCampo);
     }
     ingresso.focus();
   }
+  const chiudiMioCampo = () => chiudiCampo(false);
   function chiudiCampo(ridaiFocus: boolean) {
     if (campo.hidden) return;
     const aveva = campo.contains(document.activeElement);
+    if (aveva) ingresso.blur(); // un elemento nascosto resterebbe "in focus" per un attimo e "/" andrebbe perso
     campo.hidden = true;
+    campiAperti.delete(chiudiMioCampo);
     ingresso.value = '';
     esitoCampo.textContent = '';
     const prima = focusPrimaCampo;
@@ -559,6 +577,7 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
   };
   const segnaAttiva = () => {
     attiva = esterno;
+    for (const altro of campiAperti) if (altro !== chiudiMioCampo) altro(); // il campo aperto sull'altra scacchiera si chiude
   };
   esterno.addEventListener('pointerdown', segnaAttiva);
   esterno.addEventListener('focusin', segnaAttiva);
@@ -652,6 +671,7 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
         if (promozione) annulla();
         else chiudiPannello();
         cg.cancelMove();
+        aggiornaSelezione();
         chiudiCampo(false);
       }
       cg.set({
@@ -706,6 +726,8 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
       clearTimeout(linea?.timer);
       linea = null;
       document.removeEventListener('keydown', tastoGlobale);
+      document.removeEventListener('keydown', tastoFermaLinea);
+      campiAperti.delete(chiudiMioCampo);
       if (attiva === esterno) attiva = null;
       suoni.chiudi();
       osservatore.disconnect();

@@ -831,4 +831,64 @@ test.describe('scacchiera', () => {
     await expect(page.locator('.scacchiera').nth(1).getByTestId('campo-mosse')).toBeVisible();
     await expect(page.locator('.scacchiera').nth(0).getByTestId('campo-mosse')).toBeHidden();
   });
+
+  // ---- Ritocchi dal collaudo di V1-027 (V1-028) ----
+  test('linea animata: dopo una linea finita si può rifare, parte sempre dalla fen', async ({ page }) => {
+    await apri(page);
+    const bottone = page.getByRole('button', { name: 'Anima linea' });
+    await bottone.click();
+    await expect(page.getByTestId('linea-stato')).toContainText('finita, passi 4', { timeout: 4000 });
+    await bottone.click();
+    await expect(page.getByTestId('linea-stato')).toContainText('in corso');
+    await expect(page.getByTestId('linea-stato')).toContainText('finita, passi 4', { timeout: 4000 });
+    await expect(page.getByTestId('scacchiera')).toHaveAttribute('data-fen', /r1bqkbnr\/pppp1ppp\/2n5\/4p3\/4P3\/5N2\/PPPP1PPP\/RNBQKB1R w/);
+  });
+
+  test('linea animata: un tasto la ferma anche con il focus sul pulsante che l\'ha avviata', async ({ page }) => {
+    await page.clock.install();
+    await apri(page);
+    const bottone = page.getByRole('button', { name: 'Anima linea' });
+    await bottone.click();
+    await expect(page.getByTestId('scacchiera')).toHaveAttribute('data-fen', /4P3/); // la linea è partita davvero
+    await expect(bottone).toBeFocused();
+    await page.keyboard.press('x');
+    await expect(page.getByTestId('linea-stato')).toContainText('interrotta');
+  });
+
+  test('campo mosse: il segnaposto mostra gli esempi', async ({ page }) => {
+    await apri(page);
+    await page.keyboard.press('/');
+    await expect(page.getByLabel('Scrivi una mossa, per esempio e2e4')).toHaveAttribute('placeholder', 'es. e2e4 o Nf3');
+    await page.keyboard.type('Nf3');
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('san')).toHaveText('Nf3');
+  });
+
+  test('"/" con due scacchiere: aprire il campo su una chiude quello aperto sull\'altra', async ({ page }) => {
+    await apri(page, '&due=1');
+    await page.locator('.scacchiera-tavola').nth(0).click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press('/');
+    await expect(page.locator('.scacchiera').nth(0).getByTestId('campo-mosse')).toBeVisible();
+    await page.locator('.scacchiera-tavola').nth(1).click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press('/');
+    await expect(page.locator('[data-testid="campo-mosse"]:visible')).toHaveCount(1);
+    await expect(page.locator('.scacchiera').nth(1).getByTestId('campo-mosse')).toBeVisible();
+  });
+
+  test('"Blocca" toglie la selezione: nessuna casella resta aria-selected', async ({ page }) => {
+    await apri(page);
+    await tocca(page, 'e2');
+    await expect(page.locator('[role="gridcell"][aria-selected="true"]')).toHaveCount(1);
+    await page.getByRole('button', { name: 'Blocca', exact: true }).click();
+    await expect(page.locator('[role="gridcell"][aria-selected="true"]')).toHaveCount(0);
+  });
+
+  test('mossa scritta per il lato che non ha il tratto: "Tocca al bianco", non "non legale"', async ({ page }) => {
+    await apri(page);
+    await page.keyboard.press('/');
+    await page.keyboard.type('e7e5');
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('campo-mosse')).toContainText('Tocca al bianco');
+    await expect(page.getByTestId('campo-mosse')).not.toContainText('non legale');
+  });
 });

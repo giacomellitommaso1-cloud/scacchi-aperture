@@ -114,7 +114,7 @@ Ogni libreria va registrata in `docs/LICENSES.md` da chi la installa. Il progett
 | `core/*` | `chess.js`, `ts-fsrs` (solo `core/srs`), altri `core/*` | DOM, `data`, `storage`, `engine`, UI |
 | `data` | `core/model` | UI, `storage` |
 | `board` | `core/chess`, `chessground`, `chess.js` (nessun framework: il componente Preact che la avvolge sta in `ui/Scacchiera.tsx`) | `data`, `storage`, `trainer` |
-| `engine` | `core/model` | tutto il resto |
+| `engine` | `core/model`, `core/chess`, `core/params` | tutto il resto |
 | `storage` | `core/model`, `core/srs`, `idb` | UI, `engine` |
 | `trainer`, `puzzles`, `course` | `core/*`, `data`, `storage`, `engine` | `screens` |
 | `screens`, `ui`, `app`, `pwa` | tutto quanto sopra | — |
