@@ -1,0 +1,29 @@
+{
+  "dati": {
+    "aperture": 3865,
+    "byte": 129673,
+    "commit": "48a8c0e733facfdc9a3723fe882e51ec28014074",
+    "famiglie": 149,
+    "file": "public/data/openings.json.gz",
+    "nomiDistinti": 3177,
+    "posizioni": ".cache/aperture/posizioni.json (chiavi EPD della posizione iniziale e di quella dopo ogni mossa; gruppo C1 di data:grafo)",
+    "posizioniDistinte": 7983,
+    "righe": 3865,
+    "righeArchivio": {
+      "a.tsv": 823,
+      "b.tsv": 781,
+      "c.tsv": 1250,
+      "d.tsv": 644,
+      "e.tsv": 367
+    },
+    "scarti": 0,
+    "semimosseMax": 36,
+    "semimosseMedia": 9.75,
+    "sha256": "637f6f11095e8d841b4d09151cdb2641f99a3bcc1ec8b163227743ff17349fd1"
+  },
+  "fonti": [
+    "chess-openings"
+  ],
+  "formatVersion": 1,
+  "passo": "aperture"
+}

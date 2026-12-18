@@ -91,7 +91,7 @@ Formato di ogni compito:
   - Esiti in `reports/data/fattibilita.json` e una voce in `docs/DECISIONS.md` con la stima del tempo della pipeline completa.
   - Ritocchi dalla revisione di V1-008 in `scripts/lib/http.ts`: in `flusso` annullare il corpo nel ramo "404 o senza corpo" e in un `finally` se `uso` non lo legge tutto; applicare il controllo del pattern `lip_` anche quando un redirect arriva all'host del token.
 
-- [ ] V1-011 `data:aperture` — responsabile: data-engineer — dipende da: V1-003, V1-005, V1-008
+- [x] V1-011 `data:aperture` — responsabile: data-engineer — dipende da: V1-003, V1-005, V1-008
   Criteri di accettazione:
   - Indice delle aperture da `chess-openings` a un commit fissato: ogni riga rigiocata con chess.js, con chiave EPD, mosse UCI, famiglia e prima mossa; numero di righe uguale all'archivio, zero scarti.
   - Fonte registrata (commit, data, licenza CC0-1.0).
@@ -109,6 +109,7 @@ Formato di ogni compito:
   - Riepilogo con numero di richieste, risposte 429, tempi e parametri nella fonte (mai il token).
   - Prima esecuzione con un limite ridotto; esecuzione completa in background, ripartibile dalla cache.
   - Il piano B (archivi mensili) si costruisce solo se l'explorer risulta impraticabile, dopo averlo detto all'utente.
+  - Ritocchi dalla revisione di V1-011 (`scripts/data-aperture.ts`, `scripts/lib/aperture.ts`): scrivere lo gzip finale con `scriviSicuro`; sha256 di ogni `.tsv` nel riepilogo; righe con fine riga CRLF o righe vuote finali gestite (o messaggio chiaro); test su ripetibilità (`jsonStabile` e gzip identici) e id unico; versione di Node annotata nel riepilogo.
 
 - [ ] V1-014 `data:frequenze`: conteggio — responsabile: data-engineer — dipende da: V1-013
   Criteri di accettazione:
@@ -195,6 +196,7 @@ Formato di ogni compito:
   - Frecce verdi piene e rosse tratteggiate, cerchi; animazione di una linea di mosse (400 ms per mossa) interrompibile; "movimento ridotto" rispettato.
   - Mosse da tastiera (es. `e2e4`) e navigazione come DESIGN 7.
   - Suoni sintetizzati con Web Audio, attivabili e disattivabili.
+  - Ritocchi dalla revisione di V1-026: in `scacchiera.ts` togliere l'assegnazione ripetuta di `data-bloccata` (riga ~311); quando `bloccata` diventa vera, chiudere il pannello di promozione (`chiudiPannello()`) e annullare una selezione attiva (`cg.cancelMove()`), con test e2e.
 
 - [ ] V1-028 Motore nel browser — responsabile: board-dev — dipende da: V1-001, V1-005
   Criteri di accettazione:
