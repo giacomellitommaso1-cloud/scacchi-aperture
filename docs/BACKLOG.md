@@ -140,7 +140,7 @@ Formato di ogni compito:
 - [ ] V1-064 Confronto tra Stockfish leggero e completo — responsabile: data-engineer — dipende da: V1-018, V1-009
   Criteri di accettazione:
   - Su 500 posizioni dopo errori reali della fascia: mossa migliore e valutazione della versione leggera (stesse condizioni del browser) contro la versione completa della pipeline.
-  - Rapporto in `reports/data/confronto-motori.json` e riassunto in linguaggio semplice per l'utente: in quanti casi la confutazione coincide, differenze di valutazione.
+  - Rapporto in `reports/data/confronto-motori.json` e riassunto in linguaggio semplice per l'utente: in quanti casi la confutazione coincide, differenze di valutazione. Il confronto non decide più se costruire il motore completo nel browser (l'utente lo vuole comunque, 2026-12-18): serve a informare l'utente e a regolare i limiti di tempo.
 
 - [ ] V1-019 `core/explain`: markup e verifica dei fatti — responsabile: data-engineer — dipende da: V1-004, V1-005
   Criteri di accettazione:
@@ -199,10 +199,10 @@ Formato di ogni compito:
   - `scripts/copy-engine.mjs` (eseguito prima di build e dev); Web Worker con Stockfish lite single-thread; coda UCI; `go movetime 2000` con profondità massima 18; limite totale 5 s; annullamento; risultato in formato `Evaluation` con profondità.
   - Test e2e: l'interfaccia resta reattiva durante l'analisi; con tempo scaduto o profondità < 10 il risultato è "analisi non disponibile".
 
-- [ ] V1-063 Stockfish completo nel browser (download facoltativo) — responsabile: board-dev — dipende da: V1-028
+- [ ] V1-063 Stockfish completo nel browser (predefinito, proposto al primo avvio) — responsabile: board-dev — dipende da: V1-028
   Criteri di accettazione:
   - Prova di fattibilità su Chromium senza header COOP/COEP: la versione completa a un thread si avvia e analizza; misurate dimensione dei file, memoria usata e nodi al secondo con CPU rallentata 4 volte. Esito in `docs/DECISIONS.md`.
-  - Se funziona: download facoltativo con avanzamento, annullabile, salvato per l'uso offline; quando è pronto il motore usa la versione completa con gli stessi limiti di tempo; la versione leggera resta la base. Se non funziona: resta la versione leggera e l'impostazione mostra "non disponibile su questo dispositivo".
+  - Se funziona: download con avanzamento, annullabile e ripartibile, salvato per l'uso offline; proposto al primo avvio come scelta principale (V1-037) e gestibile dalle impostazioni; quando è pronto il motore usa **sempre** la versione completa con gli stessi limiti di tempo; la versione leggera serve solo finché il download non è finito o se il dispositivo non regge. Se non funziona: resta la versione leggera e l'impostazione mostra "non disponibile su questo dispositivo" (decisione dell'utente del 2026-12-18 in `docs/DECISIONS.md`).
 
 ### E. Motore di allenamento e archiviazione
 
@@ -255,9 +255,9 @@ Formato di ogni compito:
   - `vite-plugin-pwa`: manifest (nome, icone 192 e 512, `start_url` e `scope` sotto `/scacchi-aperture/`), precache di app, motore e dati dopo l'evento `load`, avviso "Nuova versione pronta".
   - Test e2e: dopo il primo caricamento l'app funziona offline, compresi i dati; manifest e service worker validi.
 
-- [ ] V1-037 Primo avvio — responsabile: frontend-dev — dipende da: V1-035, V1-030, V1-036
+- [ ] V1-037 Primo avvio — responsabile: frontend-dev — dipende da: V1-035, V1-030, V1-036, V1-063
   Criteri di accettazione:
-  - Benvenuto, scelta del livello (5 schede), colore, invito a installare (solo se c'è `beforeinstallprompt`), richiesta di archiviazione persistente con lo stato reale; "Più tardi" sempre disponibile; arrivo in Oggi.
+  - Benvenuto, scelta del livello (5 schede), colore, invito a installare (solo se c'è `beforeinstallprompt`), richiesta di archiviazione persistente con lo stato reale, passo «Analisi più forte» con «Scarica il motore completo» come pulsante principale (dimensione e consiglio Wi-Fi visibili, download in background che continua mentre si usa l'app; passo assente se V1-063 dice "non disponibile"); "Più tardi" sempre disponibile; arrivo in Oggi. Il passo va prima disegnato dall'ux-designer in `docs/DESIGN.md` (3.1 e P9).
   - Dopo una ricarica il primo avvio non ricompare (test).
 
 - [ ] V1-038 Impostazioni e Crediti — responsabile: frontend-dev — dipende da: V1-035, V1-031, V1-063
