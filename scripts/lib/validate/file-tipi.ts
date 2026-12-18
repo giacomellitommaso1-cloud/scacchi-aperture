@@ -11,6 +11,7 @@ import {
   validateRefutationBucket,
   validateRepertoireFile,
   validateCourseFile,
+  validateLexiconFile,
   validateSourcesFile,
 } from '../../../src/core/model';
 import type { Errors, SourceCtx } from '../../../src/core/model';
@@ -28,6 +29,8 @@ export interface TipoFile {
   /** Per i secchi `pos/` e `conf/`: il campo `bucket` deve coincidere con il nome del file. */
   secchio?: boolean;
   voci?: TipoVoce;
+  /** File di testo (non JSON): non si legge come JSON; lo controlla un altro controllo (es. V10 per il glossario). */
+  testo?: true;
 }
 
 const RE_SECCHIO = /^public\/data\/(pos|conf)\/[0-9a-f]{2}\.json\.gz$/;
@@ -100,6 +103,18 @@ export const TIPI_FILE: readonly TipoFile[] = [
     valida: (v, ctx, p) => validatePuzzlesFile(v, ctx, p),
     collezione: 'puzzles',
     voci: 'puzzle',
+  },
+  {
+    nome: 'lessico',
+    riconosci: (r) => r === 'data/manual/lessico-giudizi.json',
+    valida: (v, ctx, p) => validateLexiconFile(v, ctx, p),
+    collezione: 'roots',
+  },
+  {
+    nome: 'nomi-it',
+    riconosci: (r) => r === 'data/manual/nomi-it.tsv',
+    valida: () => [],
+    testo: true,
   },
   {
     nome: 'principi',

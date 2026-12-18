@@ -2,6 +2,9 @@
 // Ogni controllo è una funzione pura sul contesto: riceve i file, restituisce scarti e avvisi.
 import type { Errors, SourceRegistry } from '../../../src/core/model';
 
+/** Archivio delle aperture pubblicato: lo usano V7 (famiglie dei puzzle) e V10 (nomi del glossario). */
+export const APERTURE_FILE = 'public/data/openings.json.gz';
+
 /** Un contenuto (o un file) rifiutato: file, identificativo, tipo di controllo, motivo in italiano. */
 export interface Scarto {
   file: string;

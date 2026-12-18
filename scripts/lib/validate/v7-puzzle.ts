@@ -9,14 +9,13 @@ import { COURSE_THEMES, LEVELS, PUZZLE_DIFFICULTY } from '../../../src/core/para
 import { caricaFen, sequenza } from './legalita';
 import { idVoce, tipoDi, vociDi } from './file-tipi';
 import type { Contesto, Controllo, EsitoControllo, Scarto } from './tipi';
-import { accorcia } from './tipi';
+import { accorcia, APERTURE_FILE } from './tipi';
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
 const lista = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
 export const INDICE_PUZZLE = 'public/data/puzzles/index.json.gz';
-export const APERTURE_FILE = 'public/data/openings.json.gz';
 export const CACHE_PUZZLE = '.cache/puzzle/passata.json';
 const LIVELLI = ['1', '2', '3', '4', '5'] as const;
 
@@ -143,10 +142,13 @@ export const v7Puzzle: Controllo = {
     // Famiglie esistenti in openings.json.gz (se il file non si legge, si segnala e si salta questo controllo).
     let famiglie: Set<string> | undefined;
     const lAperture = ctx.leggiJson(APERTURE_FILE);
-    if (lAperture.ok && isObj(lAperture.valore)) {
+    if (lAperture.ok && isObj(lAperture.valore) && Array.isArray(lAperture.valore['openings'])) {
       famiglie = new Set(lista(lAperture.valore['openings']).flatMap((o) => (isObj(o) && typeof o['family'] === 'string' ? [o['family']] : [])));
-    } else if (ctx.file.includes(APERTURE_FILE)) {
-      avvisi.push('openings.json.gz non leggibile: controllo delle famiglie dei puzzle saltato');
+    } else if (!ctx.locale) {
+      // Modalità severa: senza l'indice delle aperture le famiglie dei puzzle non si verificano, quindi è uno scarto.
+      scarto(APERTURE_FILE, 'openings', 'puzzle', `openings.json.gz ${lAperture.ok ? 'senza elenco delle aperture' : `illeggibile o assente (${lAperture.motivo})`}: famiglie dei puzzle non verificabili`);
+    } else {
+      avvisi.push('openings.json.gz non leggibile: controllo delle famiglie dei puzzle saltato (solo --locale)');
     }
 
     // Puzzle di ogni file: mosse, posizione mostrata, famiglie. Si tengono per i controlli dell'indice.
@@ -161,6 +163,7 @@ export const v7Puzzle: Controllo = {
       voci.forEach((voce, i) => {
         controllati++;
         const id = idVoce(voce, i);
+        if (typeof voce['rating'] !== 'number' || !Number.isFinite(voce['rating'])) scarto(rel, id, 'puzzle', 'rating mancante o non numerico');
         const motiviMosse = motiviPuzzle(voce);
         if (motiviMosse.length > 0) scarto(rel, id, 'legalita', motiviMosse.join('; '));
         const fam = lista(voce['families']);
@@ -172,9 +175,16 @@ export const v7Puzzle: Controllo = {
     }
 
     // Indice: ogni voce punta a un file esistente, con il numero di puzzle e la difficoltà giusti.
+    // Senza un indice leggibile i file di puzzle non si confrontano con le sue voci: in modalità severa è uno scarto.
     const lIndice = ctx.leggiJson(INDICE_PUZZLE);
+    const indiceLetto = lIndice.ok && isObj(lIndice.valore);
+    if (!indiceLetto && perFile.size > 0) {
+      const motivo = lIndice.ok ? 'senza un oggetto valido' : `illeggibile o assente (${lIndice.motivo})`;
+      if (ctx.locale) avvisi.push(`indice dei puzzle ${motivo}: confronto con le voci saltato (solo --locale)`);
+      else scarto(INDICE_PUZZLE, 'indice', 'puzzle', `indice dei puzzle ${motivo}: i file di puzzle non si possono confrontare con le sue voci`);
+    }
     const riferiti = new Set<string>();
-    if (lIndice.ok) {
+    if (indiceLetto) {
       for (const v of vociIndice(lIndice.valore)) {
         const rel = `public/data/puzzles/${v.file}.json.gz`;
         riferiti.add(rel);
@@ -200,14 +210,16 @@ export const v7Puzzle: Controllo = {
       }
     }
     for (const rel of perFile.keys()) {
-      if (lIndice.ok && !riferiti.has(rel)) scarto(rel, rel.split('/').pop()!.replace(/\.json\.gz$/, ''), 'puzzle', 'file di puzzle non elencato nell\'indice');
+      if (indiceLetto && !riferiti.has(rel)) scarto(rel, rel.split('/').pop()!.replace(/\.json\.gz$/, ''), 'puzzle', 'file di puzzle non elencato nell\'indice');
     }
 
     // Rowhash contro l'archivio (solo con --profondo).
     if (ctx.profondo) {
       const cache = leggiRowHashCache(ctx);
-      if (!cache.ok) {
-        avvisi.push(`--profondo: ${cache.motivo}; confronto dei rowHash con l'archivio saltato`);
+      if (!cache.ok && !ctx.locale) {
+        scarto(CACHE_PUZZLE, 'cache', 'archivio', `--profondo in modalità severa: ${cache.motivo}; confronto dei rowHash con l'archivio impossibile`);
+      } else if (!cache.ok) {
+        avvisi.push(`--profondo: ${cache.motivo}; confronto dei rowHash con l'archivio saltato (solo --locale)`);
       } else {
         let confrontati = 0;
         for (const [rel, voci] of perFile) {

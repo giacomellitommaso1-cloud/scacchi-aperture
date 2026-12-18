@@ -141,7 +141,7 @@ Formato di ogni compito:
   - C4 comprende le posizioni dopo **tutte** le mosse realmente giocate dalla fascia (soglia di SPEC) nelle mie posizioni degli alberi pubblicati, per precalcolare le confutazioni con Stockfish completo; il riepilogo riporta la quota di partite della fascia coperte.
   - Da V1-014: aggiungere a `package.json` lo script `"data:conteggio": "tsx scripts/data-conteggio.ts"`; correggere il commento di `scripts/lib/conteggio.ts` ~riga 144 ("ogni figlio tenuto ha la sua mossa"): un figlio ammesso tramite la mossa non elencata (20ª, `figlioAmmesso` ~97-98) non ha la sua mossa in `s.moves`; documentarlo in DECISIONS.
 
-- [ ] V1-018 `data:valutazioni` — responsabile: data-engineer — dipende da: V1-009, V1-017
+- [~] V1-018 `data:valutazioni` — responsabile: data-engineer — dipende da: V1-009, V1-017
   Criteri di accettazione:
   - Archivio delle valutazioni letto una volta in streaming (solo le chiavi dell'insieme), poi cloud eval (al massimo 500 posizioni), poi Stockfish in Node; profondità ≥ 18 e almeno 3 linee dove muovo io; `threat` dove previsto.
   - Ogni valutazione ha fonte e profondità; riepilogo con la quota per fonte e le posizioni rimaste senza analisi.
@@ -170,7 +170,7 @@ Formato di ogni compito:
   - Modelli in italiano per `mossa`, `errore-avversario`, `confutazione`, `piano`, `pro`, `contro`, `puzzle`, `fuori-repertorio`, in versione base e approfondita, con varianti scelte con hash deterministico.
   - Ogni testo generato nei test passa la verifica di V1-019; un fatto mancante produce "analisi non disponibile", mai un testo di riempimento.
 
-- [~] V1-021 `validate`: aperture, repertori, spiegazioni e piani — responsabile: chess-validator — dipende da: V1-007, V1-016, V1-019
+- [x] V1-021 `validate`: aperture, repertori, spiegazioni e piani — responsabile: chess-validator — dipende da: V1-007, V1-016, V1-019
   Criteri di accettazione:
   - Controlli V4, V5 (ricostruzione di ogni albero con `core/repertoire`), V6, V8 e V10 di SPEC 6.
   - Test con file rotti per ciascun controllo.
@@ -218,6 +218,11 @@ Formato di ogni compito:
   - V5 ricostruisce ogni albero con la funzione di V1-066 e non con una copia propria (`scripts/lib/validate/ricostruzione.ts` si toglie o si riduce a un adattatore). V3 non controlla `RepertoireTree.key` come posizione. V4 e V5 controllano che la chiave esista come famiglia o variante di primo livello nelle aperture pubblicate.
   - V8 ricalcola i fatti dei Maestri da `data/riferimento/masters-piani.json.gz`, con fonte e data controllate, e la struttura con V1-067. Un fatto che non si ricalcola resta uno scarto.
   - Test con file rotti per ogni controllo nuovo; `npm run validate` al 100% sui dati di V1-022.
+  - Dalla seconda revisione di V1-021 (minori):
+    - (a) in `v4-aperture.test.ts` (~75-80), il test di `uci` mancante deve controllare il motivo «campo mancante»;
+    - (b) in `v4-aperture.ts` (~15-21), un commento che dica che `uci` vuoto è rifiutato da V1;
+    - (c) in `v5-repertori.ts` (~198), una proposta con categoria non ammessa non conta per il minimo;
+    - (d) in `v7-puzzle.ts` (~181), indice e file di puzzle entrambi assenti: oggi lo copre solo V1 tramite il manifest; valutare uno scarto se il manifest dichiara i puzzle.
 
 - [ ] V1-023 Lotto ridotto ma reale: spiegazioni, schede dei fatti e bundle — responsabile: data-engineer — dipende da: V1-020, V1-021, V1-022, V1-068
   Criteri di accettazione:

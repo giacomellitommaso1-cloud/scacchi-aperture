@@ -107,6 +107,11 @@ export const v1Schema: Controllo = {
         }
         continue;
       }
+      // File di testo (es. il glossario): non sono JSON; li controlla V10.
+      if (tipo.testo) {
+        controllati += 1;
+        continue;
+      }
       const l = ctx.leggiJson(rel);
       if (!l.ok) {
         scarti.push(scarto(rel, rel, 'schema', l.motivo));

@@ -12,6 +12,7 @@ import { FORMAT_VERSION, bucketOf } from '../../../src/core/model';
 import { BUDGET } from '../../../src/core/params';
 import { caricaContesto } from './contesto';
 import { eseguiValidazione } from './esegui';
+import { v3Posizioni } from './v3-posizioni';
 import { controllaBudget } from './v11-segreti-budget';
 import type { Contesto, Scarto } from './tipi';
 
@@ -47,6 +48,7 @@ const FONTI = {
     { id: 'S1', kind: 'chess-openings', url: 'https://github.com/lichess-org/chess-openings', retrievedAt: ISO, version: 'abc123', license: 'CC0-1.0', params: { commit: 'abc123', files: ['a.tsv'], righe: 1 } },
     { id: 'S2', kind: 'lichess-explorer', url: 'https://explorer.lichess.ovh/masters', retrievedAt: ISO, version: 'api', license: 'non dichiarata', params: { ratings: '1000,1200', speeds: 'rapid,classical', since: '2025-12', until: '2026-11' } },
     { id: 'S3', kind: 'stockfish-pipeline', url: 'https://github.com/nmrugg/stockfish.js', retrievedAt: ISO, version: '19.0.2', license: 'GPL-3.0-or-later', params: { engine: 'stockfish 19.0.2 full single', nodes: 2000000, multipv: 3, hash: 64 } },
+    { id: 'T1', kind: 'team-text', url: 'https://example.invalid/team-text', retrievedAt: ISO, version: 'test', license: 'interno', params: { author: 'test' } },
   ],
 };
 
@@ -86,6 +88,10 @@ function scriviManifest(file: Record<string, Buffer>): void {
 
 /** Scrive l'albero valido (con manifest coerente), con le modifiche indicate. */
 function scriviAlbero(mod: { openings?: unknown; record?: unknown; fonti?: unknown; extra?: Record<string, Buffer> } = {}): void {
+  // Glossario dei nomi italiani di prova (V10): il nome inglese deve esistere nell'archivio di prova.
+  scrivi('data/manual/nomi-it.tsv', 'Test Opening\tTest italiano\tfamiglia\n');
+  // File dei principi di prova (V10, obbligatorio): un principio con un controllo esistente.
+  scrivi('data/manual/principi.json', json({ formatVersion: FORMAT_VERSION, principles: [{ id: 'sviluppo', check: 'sviluppo', text: 'Testo di prova.', status: 'bozza', src: 'T1' }] }));
   const base = alberoValido();
   const openings = mod.openings ?? base.openings;
   const record = mod.record ?? base.record;
@@ -111,7 +117,7 @@ describe('npm run validate: albero valido', () => {
     const r = esegui();
     expect(r.scarti).toEqual([]);
     expect(r.esito).toBe('superata');
-    expect(r.contenuti).toBe(6); // 1 apertura, 1 posizione, 3 fonti, 1 manifest
+    expect(r.contenuti).toBe(9); // 1 apertura, 1 posizione, 4 fonti, 1 manifest, 1 glossario, 1 principi (file di testo)
     expect(r.percentuale).toBe(100);
   });
 
@@ -306,6 +312,8 @@ describe('segreti (V11): token di prova e finti', () => {
 });
 
 describe('repertori (V3)', () => {
+  // Solo V3: la fixture di questo blocco non è un albero completo (V5 lo rifiuterebbe per chiave e metriche).
+  const esegui = () => eseguiValidazione(caricaContesto({ radice, env: {} }), [v3Posizioni]);
   // Albero di prova: bianco (colore w). Radice: posizione iniziale, mia mossa 1.e4. Dopo 1.e4: risposta 1...e5
   // dell'avversario. Dopo 1...e5 foglia.
   function alberoRep(): Record<string, unknown> {

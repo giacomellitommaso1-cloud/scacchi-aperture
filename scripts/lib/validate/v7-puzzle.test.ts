@@ -42,26 +42,27 @@ function datiValidi(): Record<string, unknown> {
 }
 
 /** Contesto finto per il controllo: solo i campi che V7 usa. */
-function ctxDi(files: Record<string, unknown>, opz: { radice?: string; profondo?: boolean; ci?: boolean } = {}): Contesto {
+function ctxDi(files: Record<string, unknown>, opz: { radice?: string; profondo?: boolean; ci?: boolean; locale?: boolean } = {}): Contesto {
   return {
     radice: opz.radice ?? '/inesistente',
     ci: opz.ci ?? false,
     file: Object.keys(files),
     byte: () => 0,
     leggiGrezzo: () => Buffer.alloc(0),
-    leggiJson: (rel: string) => (rel in files ? { ok: true, valore: files[rel] } : { ok: false, motivo: 'assente' }),
+    // Un Error nel mock è un file illeggibile (motivo = messaggio); un valore qualsiasi è il contenuto.
+    leggiJson: (rel: string) => (rel in files ? (files[rel] instanceof Error ? { ok: false, motivo: files[rel].message } : { ok: true, valore: files[rel] }) : { ok: false, motivo: 'assente' }),
     registro: {},
     registroOrigine: 'public',
     registroPercorso: '',
     registroErrori: [],
     registroInCache: false,
-    locale: false,
+    locale: opz.locale ?? false,
     profondo: opz.profondo ?? false,
     idAperture: undefined,
   } as unknown as Contesto;
 }
 
-const esegui = (files: Record<string, unknown>, opz?: { radice?: string; profondo?: boolean; ci?: boolean }) => v7Puzzle.esegui(ctxDi(files, opz));
+const esegui = (files: Record<string, unknown>, opz?: { radice?: string; profondo?: boolean; ci?: boolean; locale?: boolean }) => v7Puzzle.esegui(ctxDi(files, opz));
 
 /** Copia profonda dei dati validi, con una modifica a un percorso. */
 const clona = (): Record<string, any> => JSON.parse(JSON.stringify(datiValidi())) as Record<string, any>;
@@ -226,12 +227,16 @@ describe('V7: confronto con l\'archivio (--profondo)', () => {
     formatVersion: 1, prova, secchi: { 'f:caro_kann_defense:1000': [{ ...P1, rowHash: hashP1 }], 't:fork:1000': [{ ...P1, rowHash: hashP1 }, { ...P2 }] },
   });
 
-  it('cache assente: avviso chiaro, nessuno scarto', () => {
+  it('cache assente in modalità severa: scarto, non avviso', () => {
     const r = esegui(datiValidi(), { radice, profondo: true });
+    expect(r.scarti.some((s) => s.tipo === 'archivio' && /assente/.test(s.motivo))).toBe(true);
+  });
+
+  it('cache assente con --locale: avviso chiaro, nessuno scarto', () => {
+    const r = esegui(datiValidi(), { radice, profondo: true, locale: true });
     expect(r.scarti).toEqual([]);
     expect(r.avvisi.join(' ')).toMatch(/--profondo.*assente/);
   });
-
   it('senza --profondo il confronto non si fa e non c\'è avviso', () => {
     scriviCache(cacheCon('c'.repeat(40)));
     const r = esegui(datiValidi(), { radice });
@@ -260,20 +265,16 @@ describe('V7: confronto con l\'archivio (--profondo)', () => {
     expect(r.scarti.some((s) => s.id === 'abc13' && /non presente nella cache/.test(s.motivo))).toBe(true);
   });
 
-  it('cache di prova: non si usa, con avviso', () => {
-    scriviCache(cacheCon(HASH, true));
+  it('cache di prova in modalità severa: scarto', () => {
+    scriviCache(cacheCon('c'.repeat(40), true));
     const r = esegui(datiValidi(), { radice, profondo: true });
-    expect(r.scarti).toEqual([]);
-    expect(r.avvisi.join(' ')).toMatch(/di prova/);
+    expect(r.scarti.some((s) => s.tipo === 'archivio' && /di prova/.test(s.motivo))).toBe(true);
   });
-
-  it('in CI la cache non si usa: avviso', () => {
+  it('in CI la cache non si usa: scarto in modalità severa', () => {
     scriviCache(cacheCon('c'.repeat(40)));
     const r = esegui(datiValidi(), { radice, profondo: true, ci: true });
-    expect(r.scarti).toEqual([]);
-    expect(r.avvisi.join(' ')).toMatch(/in CI/);
+    expect(r.scarti.some((s) => s.tipo === 'archivio' && /CI/.test(s.motivo))).toBe(true);
   });
-
   it('leggiRowHashCache: legge id e rowHash dai secchi', () => {
     scriviCache(cacheCon(HASH));
     const l = leggiRowHashCache(ctxDi(datiValidi(), { radice, profondo: true }));
@@ -332,5 +333,87 @@ describe('schemi dei puzzle (V1-051 dalla revisione di V1-050)', () => {
     expect(validatePuzzle(p, ctxSchema)).toEqual([]);
     expect(validatePuzzle({ ...p, openingTags: [1] }, ctxSchema).length).toBeGreaterThan(0);
     expect(validatePuzzle({ ...p, families: [{}] }, ctxSchema).length).toBeGreaterThan(0);
+  });
+});
+
+describe('V7: revisione di V1-051 (modalità severa)', () => {
+  const FAMIGLIE = 'public/data/puzzles/f-caro_kann_defense.json.gz';
+  const APERTURE = 'public/data/openings.json.gz';
+  const INDICE = 'public/data/puzzles/index.json.gz';
+
+  it('openings.json.gz assente in modalità severa: scarto, non avviso', () => {
+    const d = datiValidi();
+    delete d[APERTURE];
+    const r = esegui(d);
+    expect(r.scarti.some((s) => s.file === APERTURE && s.tipo === 'puzzle')).toBe(true);
+    expect(r.avvisi).toEqual([]);
+  });
+
+  it('openings.json.gz illeggibile in modalità severa: scarto con il motivo', () => {
+    const d = datiValidi();
+    d[APERTURE] = new Error('gzip non valido');
+    const r = esegui(d);
+    expect(r.scarti.some((s) => s.file === APERTURE && /illeggibile.*gzip non valido/.test(s.motivo))).toBe(true);
+  });
+
+  it('openings.json.gz illeggibile con --locale: solo avviso', () => {
+    const d = datiValidi();
+    d[APERTURE] = new Error('gzip non valido');
+    const r = esegui(d, { locale: true });
+    expect(r.scarti.filter((s) => s.file === APERTURE)).toEqual([]);
+    expect(r.avvisi.join(' ')).toMatch(/openings\.json\.gz/);
+  });
+
+  it('rating mancante: scarto del puzzle', () => {
+    const d = datiValidi();
+    delete (d[FAMIGLIE] as { puzzles: Record<string, unknown>[] }).puzzles[0]!['rating'];
+    const r = esegui(d);
+    expect(r.scarti.some((s) => s.file === FAMIGLIE && s.id === 'abc12' && /rating mancante/.test(s.motivo))).toBe(true);
+  });
+
+  it('rating non numerico: scarto del puzzle', () => {
+    const d = datiValidi();
+    (d[FAMIGLIE] as { puzzles: Record<string, unknown>[] }).puzzles[0]!['rating'] = 'alto';
+    const r = esegui(d);
+    expect(r.scarti.some((s) => s.file === FAMIGLIE && s.id === 'abc12' && /non numerico/.test(s.motivo))).toBe(true);
+  });
+
+  it('indice illeggibile in modalità severa con file di puzzle: scarto dell\'indice, e i puzzle si controllano lo stesso', () => {
+    const d = datiValidi();
+    d['public/data/puzzles/index.json.gz'] = new Error('indice non leggibile');
+    (d[FAMIGLIE] as { puzzles: Record<string, unknown>[] }).puzzles[0]!['moves'] = ['g8f6', 'a1a8'];
+    const r = esegui(d);
+    expect(r.scarti.some((s) => s.file === INDICE && s.tipo === 'puzzle' && /illeggibile.*indice non leggibile/.test(s.motivo))).toBe(true);
+    expect(r.scarti.some((s) => s.tipo === 'legalita' && s.file === FAMIGLIE && s.id === 'abc12')).toBe(true);
+    expect(r.scarti.some((s) => /file di puzzle non elencato/.test(s.motivo))).toBe(false);
+  });
+
+  it('indice assente in modalità severa con file di puzzle: scarto', () => {
+    const d = datiValidi();
+    delete d[INDICE];
+    const r = esegui(d);
+    expect(r.scarti.some((s) => s.file === INDICE && /illeggibile o assente/.test(s.motivo))).toBe(true);
+    expect(r.avvisi).toEqual([]);
+  });
+
+  it('indice senza un oggetto valido in modalità severa: scarto', () => {
+    const d = datiValidi();
+    d[INDICE] = ['non', 'un', 'oggetto'];
+    const r = esegui(d);
+    expect(r.scarti.some((s) => s.file === INDICE && /senza un oggetto valido/.test(s.motivo))).toBe(true);
+  });
+
+  it('indice assente con --locale: solo avviso, nessuno scarto dell\'indice', () => {
+    const d = datiValidi();
+    delete d[INDICE];
+    const r = esegui(d, { locale: true });
+    expect(r.scarti.filter((s) => s.file === INDICE)).toEqual([]);
+    expect(r.avvisi.join(' ')).toMatch(/indice dei puzzle/);
+  });
+
+  it('indice assente senza file di puzzle: nessuno scarto (non c\'è nulla da confrontare)', () => {
+    const r = esegui({ 'public/data/openings.json.gz': { formatVersion: 1, openings: [{ family: 'Caro-Kann Defense' }] } });
+    expect(r.scarti.filter((s) => s.file === INDICE)).toEqual([]);
+    expect(r.controllati).toBe(0);
   });
 });

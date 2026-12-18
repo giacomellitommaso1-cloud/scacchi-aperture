@@ -1,0 +1,96 @@
+// Test di V6 (spiegazioni): verifica con `core/explain` di ogni spiegazione pubblicata. Dati di prova inventati.
+import { describe, expect, it } from 'vitest';
+import { applicaUci, positionKey } from '../../../src/core/chess';
+import { CHIAVE_INIZIALE } from './ricostruzione';
+import { ctxProva } from './contesto-prova';
+import { fontiNelTesto, v6Spiegazioni } from './v6-spiegazioni';
+
+const INIT = CHIAVE_INIZIALE;
+const LEGGERA = { formatVersion: 1, roots: [{ root: 'vince', status: 'approvato', src: 'T1', confirm: ['materiale:+'] }] };
+
+/** Spiegazione automatica valida: markup con una linea legale, due frasi nella versione approfondita. */
+function spiegazione(mod: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    pos: INIT, move: 'e2e4', type: 'mossa', author: 'auto',
+    base: 'Si gioca [[l:P:e2e4 e7e5]].', deep: 'Si gioca [[l:P:e2e4 e7e5]]. La linea resta aperta.', facts: [], src: ['S1'], template: 'test',
+    ...mod,
+  };
+}
+const pos = (explanations: Record<string, unknown>): Record<string, unknown> => ({ records: [{ key: INIT, explanations }] });
+/** `lessico` = null: il file del lessico non c'è. */
+const esegui = (explanations: Record<string, unknown>, lessico: unknown = LEGGERA) => {
+  const file: Record<string, unknown> = { 'public/data/pos/00.json.gz': pos(explanations) };
+  if (lessico !== null) file['data/manual/lessico-giudizi.json'] = lessico;
+  return v6Spiegazioni.esegui(ctxProva(file));
+};
+
+describe('V6: spiegazioni', () => {
+  it('spiegazione valida: nessuno scarto', () => {
+    const r = esegui({ e2e4: spiegazione() });
+    expect(r.scarti).toEqual([]);
+    expect(r.controllati).toBe(1);
+  });
+
+  it('mossa illegale nel markup: scarto con il motivo', () => {
+    const r = esegui({ e2e4: spiegazione({ base: 'Si gioca [[l:P:e2e4 e2e5]].' }) });
+    expect(r.scarti).toHaveLength(1);
+    expect(r.scarti[0]).toMatchObject({ id: `${INIT} e2e4`, tipo: 'spiegazione' });
+  });
+
+  it('parola di giudizio senza un fatto vero: scarto', () => {
+    const r = esegui({ e2e4: spiegazione({ deep: 'Il Bianco vince la partita. [[l:P:e2e4]]' }) });
+    expect(r.scarti.length).toBeGreaterThan(0);
+  });
+
+  it('nome di fonte nel testo: scarto', () => {
+    const r = esegui({ e2e4: spiegazione({ base: 'Dati da Lichess: [[l:P:e2e4]].' }) });
+    expect(r.scarti.some((s) => /nome di fonte/.test(s.motivo))).toBe(true);
+  });
+
+  it('frasi oltre il limite di una spiegazione automatica base (1-4): scarto', () => {
+    const r = esegui({ e2e4: spiegazione({ base: 'Si gioca [[l:P:e2e4]]. Poi. Ancora. Di nuovo. E ancora.' }) });
+    expect(r.scarti.length).toBeGreaterThan(0);
+  });
+
+  it('spiegazione nei pro di una proposta: controllata con lo stesso criterio', () => {
+    const rep = {
+      formatVersion: 1, level: 2, trees: [], proposals: [{ id: 'P1', treeId: 'T1', category: 'sistema', pros: [spiegazione({ base: 'Si gioca [[l:P:e2e5]].' })], cons: [] }],
+    };
+    const r = v6Spiegazioni.esegui(ctxProva({ 'public/data/rep/2.json.gz': rep, 'data/manual/lessico-giudizi.json': LEGGERA }));
+    expect(r.scarti.some((s) => s.id === 'P1 pro 1')).toBe(true);
+  });
+
+  it('spiegazioni presenti ma lessico assente: scarto del lessico', () => {
+    const r = esegui({ e2e4: spiegazione() }, null);
+    expect(r.scarti.some((s) => s.file === 'data/manual/lessico-giudizi.json')).toBe(true);
+  });
+
+  it('fontiNelTesto: parole intere, senza distinguere maiuscole', () => {
+    expect(fontiNelTesto(spiegazione({ base: 'da STOCKFISH', deep: 'nessuna' }) as never)).toEqual(['stockfish']);
+    expect(fontiNelTesto(spiegazione({ base: 'esplorazione', deep: 'nessuna' }) as never)).toEqual([]);
+  });
+});
+
+describe('V6: lessico, posizioni e storia', () => {
+  it('lessico presente ma non valido: scarto del lessico, con il motivo', () => {
+    const r = esegui({ e2e4: spiegazione() }, { formatVersion: 1, roots: 'non-un-elenco' });
+    expect(r.scarti.some((s) => s.file === 'data/manual/lessico-giudizi.json' && s.tipo === 'spiegazione' && /lessico dei giudizi non valido/.test(s.motivo))).toBe(true);
+  });
+
+  it('spiegazione in posizioni che non è un oggetto: scarto con posizione e mossa come identificativo', () => {
+    const r = esegui({ e2e4: 'testo al posto della spiegazione' });
+    expect(r.scarti).toEqual([expect.objectContaining({ id: `${INIT} e2e4`, tipo: 'spiegazione' })]);
+    expect(r.scarti[0]!.motivo).toMatch(/non è un oggetto/);
+  });
+
+  it('fatto che richiede la storia della posizione, senza storia nei dati: fatto rifiutato', () => {
+    const x = spiegazione({ facts: [{ type: 'statico', pos: INIT, kind: 'arrocco', params: { lato: 'bianco', stato: 'ha-arroccato' } }] });
+    const r = esegui({ e2e4: x });
+    expect(r.scarti.some((s) => s.id === `${INIT} e2e4` && /storia delle mosse/.test(s.motivo))).toBe(true);
+  });
+});
+
+// Garanzia che la linea di test sia davvero legale (altrimenti il test di "valida" direbbe il falso).
+it('la linea di prova è legale dalla posizione iniziale', () => {
+  expect(positionKey(applicaUci(`${INIT} 0 1`, 'e2e4'))).not.toBe(INIT);
+});

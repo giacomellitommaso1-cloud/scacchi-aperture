@@ -1,7 +1,6 @@
 // V3: posizioni e mosse legali (SPEC 6, V3). Ogni chiave è normalizzata e caricabile; ogni mossa UCI
 // (statistiche, linee del motore, confutazioni, spiegazioni) è legale, mossa per mossa. I puzzle sono in V7.
-import { positionKey } from '../../../src/core/chess';
-import { POSIZIONE_INIZIALE, caricaFen, chiaveAltroLato, fenDaChiave, fenDopo, motivoChiave, sequenza, sequenzaMiste } from './legalita';
+import { caricaFen, chiaveAltroLato, fenDaChiave, fenDopo, motivoChiave, sequenza, sequenzaMiste } from './legalita';
 import { controllaAlbero } from './v3-repertori';
 import { idVoce, tipoDi, vociDi } from './file-tipi';
 import type { TipoVoce } from './file-tipi';
@@ -26,14 +25,6 @@ function motiviValutazione(fen: string | undefined, v: unknown, etichetta: strin
     if (isObj(pv)) out.push(...motiviLinea(fen, lista(pv['moves']), `${etichetta}, linea ${i + 1}`));
   });
   return out;
-}
-
-function controllaApertura(v: Obj): string[] {
-  const uci = lista(v['uci']);
-  const r = sequenza(POSIZIONE_INIZIALE, uci);
-  if (!r.ok) return [r.motivo];
-  const chiave = positionKey(r.fen);
-  return chiave === v['key'] ? [] : [`la chiave salvata non coincide con la posizione raggiunta dalle mosse (${accorcia(chiave, 60)})`];
 }
 
 function controllaPosizione(ctx: Contesto, v: Obj): string[] {
@@ -117,7 +108,8 @@ function controllaLezione(v: Obj): string[] {
 }
 
 const CONTROLLI_VOCE: Record<TipoVoce, (ctx: Contesto, v: Obj) => string[]> = {
-  apertura: (_ctx, v) => controllaApertura(v),
+  // Le aperture (legalità e nomi) sono in V4 (`v4-aperture.ts`).
+  apertura: () => [],
   posizione: (ctx, v) => controllaPosizione(ctx, v),
   confutazione: (ctx, v) => controllaConfutazione(ctx, v),
   piano: (ctx, v) => controllaPiano(ctx, v),
