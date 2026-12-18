@@ -14,7 +14,7 @@ import { ErroreSegreto, jsonStabile, scriviSicuro } from './segreti';
 import { ErroreTokenMancante, leggiToken, richiediToken } from './token';
 import { nuovoStato, righeZstd } from './zstd';
 
-const TOKEN = 'lip_FINTO_PER_TEST';
+const TOKEN = 'lip_FINTO_A1';
 type Gestore = (req: IncomingMessage, res: ServerResponse, n: number) => void | Promise<void>;
 
 let server: Server;
@@ -221,7 +221,7 @@ describe('flusso: errori, timeout e redirect', () => {
     const porta = new URL(base).port;
     gestore = (q, r) => {
       if (q.url === '/va') { r.statusCode = 302; r.setHeader('location', `http://localhost:${porta}/dest`); r.end(); }
-      else r.end('{"testo":"lip_ABCDEFGHIJ"}');
+      else r.end('{"testo":"lip_FINTO_A2"}');
     };
     const { c } = client({ hostConsentiti: ['127.0.0.1', 'localhost'], hostToken: [`localhost:${porta}`] });
     await expect(c.get(`${base}/va`)).rejects.toBeInstanceOf(ErroreSegreto);
@@ -287,7 +287,7 @@ describe('cache e --solo-cache', () => {
     expect(richieste).toHaveLength(n);
   });
   it('la chiave di cache non dipende dal token', () => {
-    const a = client({ token: () => 'lip_UNO_xxxxxxxx' }).c.percorsoCache(`${base}/k`);
+    const a = client({ token: () => 'lip_FINTO_A3' }).c.percorsoCache(`${base}/k`);
     const b = client({ token: () => undefined }).c.percorsoCache(`${base}/k`);
     expect(a).toBe(b);
     expect(a).not.toContain('lip_');
@@ -339,14 +339,14 @@ describe('token', () => {
     expect(e.message).not.toContain(TOKEN);
   });
   it('lip_ nel corpo di un host senza token è accettato; il token esatto no', async () => {
-    gestore = (_q, r) => { r.end('{"testo":"lip_ABCDEFGHIJ"}'); };
+    gestore = (_q, r) => { r.end('{"testo":"lip_FINTO_A2"}'); };
     const { c } = client({ hostToken: ['explorer.lichess.ovh'] });
-    expect((await c.get(`${base}/l`)).corpo).toContain('lip_ABCDEFGHIJ');
+    expect((await c.get(`${base}/l`)).corpo).toContain('lip_FINTO_A2');
     expect(tuttiIFile(join(dir, 'http'))).toHaveLength(1);
     gestore = (_q, r) => { r.end(`{"t":"${TOKEN}"}`); };
     await expect(client({ hostToken: ['explorer.lichess.ovh'] }).c.get(`${base}/l2`)).rejects.toBeInstanceOf(ErroreSegreto);
     // sull'host del token il pattern vale ancora
-    gestore = (_q, r) => { r.end('{"testo":"lip_ABCDEFGHIJ"}'); };
+    gestore = (_q, r) => { r.end('{"testo":"lip_FINTO_A2"}'); };
     await expect(client().c.get(`${base}/l3`)).rejects.toBeInstanceOf(ErroreSegreto);
   });
   it('se la scrittura fallisce il temporaneo viene rimosso', () => {

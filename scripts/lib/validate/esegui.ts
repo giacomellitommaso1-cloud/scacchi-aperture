@@ -1,0 +1,77 @@
+// Esecuzione di tutti i controlli di `npm run validate` e rapporto finale (reports/validate.json).
+// Per aggiungere un controllo: una funzione in un modulo proprio e una riga in `CONTROLLI`.
+import { join } from 'node:path';
+import { jsonStabile, scriviSicuro } from '../segreti';
+import type { Contesto, Controllo, EsitoControllo, OrigineRegistro, Scarto } from './tipi';
+import { v1Schema } from './v1-schema';
+import { v2Fonti } from './v2-fonti';
+import { v3Posizioni } from './v3-posizioni';
+import { v11SegretiBudget } from './v11-segreti-budget';
+
+export const CONTROLLI: readonly Controllo[] = [v1Schema, v2Fonti, v3Posizioni, v11SegretiBudget];
+
+export const FORMATO_RAPPORTO = 1;
+export const RAPPORTO_FILE = 'reports/validate.json';
+
+export interface Rapporto {
+  formatVersion: number;
+  esito: 'superata' | 'non-superata';
+  /** Vero se la validazione è severa (senza `--locale`): solo l'esito severo vale come prova finale. */
+  severo: boolean;
+  /** Contenuti controllati (V1: ogni file conta uno, ogni voce conta uno). */
+  contenuti: number;
+  /** Contenuti distinti con almeno uno scarto. */
+  contenutiScartati: number;
+  /** Percentuale di contenuti senza scarti (informativa: l'esito richiede zero scarti). */
+  percentuale: number;
+  scartiPerTipo: Record<string, number>;
+  controlli: { id: string; nome: string; controllati: number; scarti: number }[];
+  scarti: Scarto[];
+  avvisi: string[];
+  registroFonti: { origine: OrigineRegistro; percorso: string };
+}
+
+/** Ordina gli scarti per file e identificativo: stesso input, stesso rapporto. */
+function ordina(scarti: Scarto[]): Scarto[] {
+  return [...scarti].sort((a, b) => (a.file !== b.file ? (a.file < b.file ? -1 : 1) : a.id !== b.id ? (a.id < b.id ? -1 : 1) : a.tipo < b.tipo ? -1 : a.tipo > b.tipo ? 1 : 0));
+}
+
+export function eseguiValidazione(ctx: Contesto, controlli: readonly Controllo[] = CONTROLLI): Rapporto {
+  const esiti: EsitoControllo[] = controlli.map((c) => c.esegui(ctx));
+  const scarti = ordina(esiti.flatMap((e) => e.scarti));
+  const avvisi = esiti.flatMap((e) => e.avvisi.map((a) => `${e.id}: ${a}`));
+
+  // Il totale dei contenuti è quello di V1 (lo schema tocca ogni file e ogni voce).
+  const contenuti = esiti.find((e) => e.id === 'V1')?.controllati ?? 0;
+  const distinti = new Set(scarti.map((s) => `${s.file}\u0000${s.id}`));
+  const contenutiScartati = distinti.size;
+  const percentuale = contenuti > 0 ? Math.max(0, Math.round(((contenuti - contenutiScartati) / contenuti) * 10000) / 100) : 0;
+
+  const scartiPerTipo: Record<string, number> = {};
+  for (const s of scarti) scartiPerTipo[s.tipo] = (scartiPerTipo[s.tipo] ?? 0) + 1;
+
+  const nessunContenuto = contenuti === 0;
+  if (nessunContenuto) avvisi.push('nessun contenuto controllato: esito non superato');
+  const esito = scarti.length === 0 && !nessunContenuto ? 'superata' : 'non-superata';
+
+  return {
+    formatVersion: FORMATO_RAPPORTO,
+    esito,
+    severo: !ctx.locale,
+    contenuti,
+    contenutiScartati,
+    percentuale,
+    scartiPerTipo,
+    controlli: esiti.map((e) => ({ id: e.id, nome: e.nome, controllati: e.controllati, scarti: e.scarti.length })),
+    scarti,
+    avvisi,
+    registroFonti: { origine: ctx.registroOrigine, percorso: ctx.registroPercorso },
+  };
+}
+
+/** Scrive `reports/validate.json` (senza date: stesso input, stessi byte). Il controllo dei segreti vale anche qui. */
+export function scriviRapporto(r: Rapporto, radice: string): string {
+  const percorso = join(radice, RAPPORTO_FILE);
+  scriviSicuro(percorso, jsonStabile(r));
+  return percorso;
+}

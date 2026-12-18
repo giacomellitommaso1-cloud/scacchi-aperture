@@ -64,14 +64,14 @@ describe('SourceRef e registro', () => {
     bad(M.validateSourceRef({ ...s(), url: 'https://example.org/x?access_token=abc' }), 'url');
     bad(M.validateSourceRef({ ...s(), url: 'http://example.org/x' }), 'url');
     bad(M.validateSourceRef({ ...s(), url: 'https://utente:pw@example.org/x' }), 'url');
-    bad(M.validateSourceRef({ ...s(), url: 'https://example.org/lip_AbCdEf' }), 'url');
+    bad(M.validateSourceRef({ ...s(), url: 'https://example.org/lip_FINTO_A1' }), 'url');
   });
   it('rifiuta parametri incompleti o con segreti', () => {
     bad(M.validateSourceRef({ ...s(), params: { ratings: ['1000'] } }), 'params.speeds');
     bad(M.validateSourceRef({ ...s(), params: 5 }), 'params');
     bad(M.validateSourceRef({ ...s(), params: { ...s().params, note: { a: 1 } } }), 'params.note');
     bad(M.validateSourceRef({ ...s(), params: { ...s().params, note: 'Bearer xyz' } }), 'params.note');
-    bad(M.validateSourceRef({ ...s(), version: 'lip_abc123' }), 'version');
+    bad(M.validateSourceRef({ ...s(), version: 'lip_FINTO_A2' }), 'version');
     bad(M.validateSourceRef({ ...src('S9', 'stockfish-pipeline'), params: { engine: 'x' } }), 'params.nodes');
   });
   it('file del registro: id duplicati e versione', () => {

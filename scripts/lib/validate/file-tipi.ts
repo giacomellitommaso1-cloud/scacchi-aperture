@@ -1,0 +1,125 @@
+// Tabella dei tipi di file: quale validatore di `src/core/model` usa ogni file, quale elenco contiene i contenuti,
+// quale controllo di legalità (V3) si applica alle sue voci. Nuovi tipi (V1-021, V1-051, V1-056) si aggiungono qui.
+import {
+  validateManifest,
+  validateOpeningsFile,
+  validatePlansFile,
+  validatePositionBucket,
+  validatePrinciplesFile,
+  validatePuzzlesFile,
+  validateRefutationBucket,
+  validateRepertoireFile,
+  validateCourseFile,
+  validateSourcesFile,
+} from '../../../src/core/model';
+import type { Errors, SourceCtx } from '../../../src/core/model';
+
+/** Quale controllo di legalità si applica alle voci di un file (V3). */
+export type TipoVoce = 'apertura' | 'posizione' | 'confutazione' | 'piano' | 'puzzle' | 'lezione' | 'albero';
+
+export interface TipoFile {
+  nome: string;
+  riconosci(rel: string): boolean;
+  /** Validatore di schema di `src/core/model` (il percorso radice dei messaggi è `file`). */
+  valida(valore: unknown, ctx: SourceCtx, p: string): Errors;
+  /** Chiave dell'elenco che contiene i contenuti (es. `openings`): da qui si attribuiscono gli scarti. */
+  collezione?: string;
+  /** Per i secchi `pos/` e `conf/`: il campo `bucket` deve coincidere con il nome del file. */
+  secchio?: boolean;
+  voci?: TipoVoce;
+}
+
+const RE_SECCHIO = /^public\/data\/(pos|conf)\/[0-9a-f]{2}\.json\.gz$/;
+
+export const TIPI_FILE: readonly TipoFile[] = [
+  {
+    nome: 'aperture',
+    riconosci: (r) => r === 'public/data/openings.json.gz',
+    valida: (v, ctx, p) => validateOpeningsFile(v, ctx, p),
+    collezione: 'openings',
+    voci: 'apertura',
+  },
+  {
+    nome: 'fonti',
+    riconosci: (r) => r === 'public/data/sources.json',
+    valida: (v, _ctx, p) => validateSourcesFile(v, p),
+    collezione: 'sources',
+  },
+  {
+    nome: 'manifest',
+    riconosci: (r) => r === 'public/data/manifest.json',
+    valida: (v, _ctx, p) => validateManifest(v, p),
+    collezione: 'files',
+  },
+  {
+    nome: 'posizioni',
+    riconosci: (r) => RE_SECCHIO.exec(r)?.[1] === 'pos',
+    valida: (v, ctx, p) => validatePositionBucket(v, ctx, p),
+    collezione: 'records',
+    secchio: true,
+    voci: 'posizione',
+  },
+  {
+    nome: 'confutazioni',
+    riconosci: (r) => RE_SECCHIO.exec(r)?.[1] === 'conf',
+    valida: (v, ctx, p) => validateRefutationBucket(v, ctx, p),
+    collezione: 'sets',
+    secchio: true,
+    voci: 'confutazione',
+  },
+  {
+    nome: 'repertorio',
+    riconosci: (r) => /^public\/data\/rep\/[^/]+\.json\.gz$/.test(r),
+    valida: (v, ctx, p) => validateRepertoireFile(v, ctx, p),
+    collezione: 'trees',
+    voci: 'albero',
+  },
+  {
+    nome: 'piani',
+    riconosci: (r) => r === 'public/data/piani.json.gz',
+    valida: (v, ctx, p) => validatePlansFile(v, ctx, p),
+    collezione: 'plans',
+    voci: 'piano',
+  },
+  {
+    nome: 'corso',
+    riconosci: (r) => r === 'public/data/corso.json.gz',
+    valida: (v, ctx, p) => validateCourseFile(v, ctx, p),
+    collezione: 'lessons',
+    voci: 'lezione',
+  },
+  {
+    nome: 'puzzle',
+    riconosci: (r) => /^public\/data\/puzzles\/[^/]+\.json\.gz$/.test(r),
+    valida: (v, ctx, p) => validatePuzzlesFile(v, ctx, p),
+    collezione: 'puzzles',
+    voci: 'puzzle',
+  },
+  {
+    nome: 'principi',
+    riconosci: (r) => r === 'data/manual/principi.json',
+    valida: (v, ctx, p) => validatePrinciplesFile(v, ctx, p),
+    collezione: 'principles',
+  },
+];
+
+/** Tipo del file, o `undefined` se nessun validatore lo riconosce. */
+export function tipoDi(rel: string): TipoFile | undefined {
+  return TIPI_FILE.find((t) => t.riconosci(rel));
+}
+
+/** Elenco delle voci di un file (vuoto se il file non ha elenco). */
+export function vociDi(tipo: TipoFile, valore: unknown): unknown[] {
+  if (!tipo.collezione || typeof valore !== 'object' || valore === null) return [];
+  const e = (valore as Record<string, unknown>)[tipo.collezione];
+  return Array.isArray(e) ? e : [];
+}
+
+/** Identificativo di una voce: id, key o path, altrimenti la posizione nell'elenco. */
+export function idVoce(v: unknown, i: number): string {
+  if (typeof v === 'object' && v !== null) {
+    const o = v as Record<string, unknown>;
+    for (const k of ['id', 'key', 'path']) if (typeof o[k] === 'string') return o[k] as string;
+  }
+  return `#${i}`;
+}

@@ -64,7 +64,7 @@ Formato di ogni compito:
   - Copia leggibile nella sezione "Principi dell'apertura" di `docs/CORSO_DA_APPROVARE.md`, perché l'utente la approvi.
   - Ogni principio punta a una funzione di controllo esistente; nessun giudizio scacchistico che non sia verificabile da quella funzione.
 
-- [ ] V1-007 `validate`: struttura e primi controlli — responsabile: chess-validator — dipende da: V1-005
+- [~] V1-007 `validate`: struttura e primi controlli — responsabile: chess-validator — dipende da: V1-005
   Criteri di accettazione:
   - `npm run validate` esegue i controlli V1 (schema e manifest), V2 (fonti), V3 (posizioni e mosse legali) e V11 (segreti e dimensioni) di SPEC 6; rapporto in `reports/validate.json` con totali e scarti per tipo; esce con errore se non è al 100%.
   - Test con file volutamente rotti (mossa illegale, fonte mancante, profondità < 18, stringa `lip_`): ognuno è scartato con il motivo giusto.
@@ -96,6 +96,12 @@ Formato di ogni compito:
   - Indice delle aperture da `chess-openings` a un commit fissato: ogni riga rigiocata con chess.js, con chiave EPD, mosse UCI, famiglia e prima mossa; numero di righe uguale all'archivio, zero scarti.
   - Fonte registrata (commit, data, licenza CC0-1.0).
   - Due esecuzioni producono file identici (stesso hash).
+
+- [ ] V1-065 `data:bundle` minimo: manifest e registro delle fonti in `public/data/` — responsabile: data-engineer — dipende da: V1-007, V1-011
+  Criteri di accettazione:
+  - Aggiunto dal director il 2026-12-18 (revisione di V1-007): `npm run validate` è severo e rifiuta il registro delle fonti preso da `.cache/`; servono quindi `public/data/manifest.json` (byte e SHA-256 di ogni file, SPEC 3.15) e `public/data/sources.json` (solo le fonti usate dai file pubblicati, SPEC 3.2) già ora, non solo in V1-023.
+  - Script `data:bundle` ripetibile (stessi input, stessi byte) che oggi copre `openings.json.gz` e che V1-023 estenderà a tutti i file; nessun token o percorso locale nei file.
+  - `npm run validate` (severo) al 100% sui dati attuali; test unitari del manifest.
 
 - [ ] V1-012 Glossario dei nomi italiani (bozza) — responsabile: coach-writer — dipende da: V1-011
   Criteri di accettazione:
