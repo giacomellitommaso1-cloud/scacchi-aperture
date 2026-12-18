@@ -1,6 +1,7 @@
 .cache/
 .env
-reports/
+reports/*
+!reports/data/
 dist/
 node_modules/
 test-results/

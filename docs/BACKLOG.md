@@ -71,7 +71,7 @@ Formato di ogni compito:
 
 ### C. Pipeline dei dati
 
-- [ ] V1-008 `scripts/lib`: rete, cache e archivi — responsabile: data-engineer — dipende da: V1-005
+- [x] V1-008 `scripts/lib`: rete, cache e archivi — responsabile: data-engineer — dipende da: V1-005
   Criteri di accettazione:
   - Client HTTP: una richiesta alla volta per host, pausa di almeno 1 s per le API di Lichess, su 429 attesa di 60 s e poi raddoppio (massimo 10 minuti, 5 tentativi), cache su disco delle risposte 200 e 404, opzione `--solo-cache`.
   - Token letto da `LICHESS_TOKEN` (variabile d'ambiente oppure, se manca, dal file `.env` nella radice del progetto, ignorato da git e già presente), usato solo per l'host dell'explorer, mai scritto su disco, nei log o nei metadati; se manca, gli script dell'explorer si fermano con un messaggio chiaro.
@@ -89,6 +89,7 @@ Formato di ogni compito:
   - Velocità reale dell'explorer su 100 richieste con il token (una alla volta), risposte 429 incontrate, stima del tempo per l'intero insieme di richieste.
   - Dimensioni dell'archivio puzzle e dell'archivio valutazioni (richiesta HEAD); quota di `OpeningTags` riconosciuti su un campione di puzzle.
   - Esiti in `reports/data/fattibilita.json` e una voce in `docs/DECISIONS.md` con la stima del tempo della pipeline completa.
+  - Ritocchi dalla revisione di V1-008 in `scripts/lib/http.ts`: in `flusso` annullare il corpo nel ramo "404 o senza corpo" e in un `finally` se `uso` non lo legge tutto; applicare il controllo del pattern `lip_` anche quando un redirect arriva all'host del token.
 
 - [ ] V1-011 `data:aperture` — responsabile: data-engineer — dipende da: V1-003, V1-005, V1-008
   Criteri di accettazione:
