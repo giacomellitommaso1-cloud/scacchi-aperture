@@ -16,6 +16,8 @@
     "validate": "tsx scripts/validate.ts",
     "data:aperture": "tsx scripts/data-aperture.ts",
     "data:frequenze": "NODE_USE_ENV_PROXY=1 tsx scripts/data-frequenze.ts",
+    "data:conteggio": "tsx scripts/data-conteggio.ts",
+    "data:grafo": "tsx scripts/data-grafo.ts",
     "data:bundle": "tsx scripts/data-bundle.ts",
     "data:puzzle": "NODE_USE_ENV_PROXY=1 tsx scripts/data-puzzle.ts",
     "lighthouse": "node scripts/lighthouse.mjs",

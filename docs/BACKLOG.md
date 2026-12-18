@@ -135,7 +135,7 @@ Formato di ogni compito:
   - Test: classificazione e casi di parità deterministici; messaggio "nessun sistema adatto trovato nei dati" quando manca.
   - Ritocchi dalla revisione di V1-015: (1) `opponent.ts:199` confronto `reach * freq >= coverageMin` con una tolleranza (es. 1e-12) o in interi, con test sul confine; (2) test della tattica (materiale e matto) quando io sono il Nero; (3) funzione di aiuto sopra `opponentLoss` che applichi `soundLossCp` e tratti in modo esplicito la perdita mancante.
 
-- [~] V1-017 `data:grafo` — responsabile: data-engineer — dipende da: V1-014, V1-016
+- [x] V1-017 `data:grafo` — responsabile: data-engineer — dipende da: V1-014, V1-016
   Criteri di accettazione:
   - Insieme delle posizioni da analizzare C1-C4 (SPEC 4.4) con tetto e riduzione documentata; riepilogo con i conteggi per gruppo.
   - C4 comprende le posizioni dopo **tutte** le mosse realmente giocate dalla fascia (soglia di SPEC) nelle mie posizioni degli alberi pubblicati, per precalcolare le confutazioni con Stockfish completo; il riepilogo riporta la quota di partite della fascia coperte.
@@ -147,6 +147,11 @@ Formato di ogni compito:
   - Ogni valutazione ha fonte e profondità; riepilogo con la quota per fonte e le posizioni rimaste senza analisi.
   - Esecuzione ripartibile dalla cache.
   - Ritocchi dalla revisione di V1-009 (`scripts/lib/stockfish.ts`): controllo `k >= 0` prima di `splice` (riga ~362); commento della profondità (riga ~136) aggiornato: ora è unica per tutte le linee; `chiudi()` fra due `attendi` consecutive rifiuta sempre con "Pool chiuso".
+  - Da V1-017:
+    - si lavora a ondate: `data:grafo`, poi `data:valutazioni` sui pendenti (`.cache/grafo/pendenti.json.gz`), poi di nuovo `data:grafo`, fino a quando i pendenti sono vuoti o restano solo dati non ottenibili, contati nel riepilogo;
+    - il formato provvisorio di `.cache/valutazioni/*.json` si fissa qui, insieme a `leggiValutazioniNote` di `grafo.ts`;
+    - il riepilogo riporta i numeri reali di C4 e la quota di partite coperte;
+    - il giro completo a ondate va fatto dopo V1-066 (regola d'identità corretta); prima si possono costruire e provare i meccanismi.
 
 - [ ] V1-064 Confronto tra Stockfish leggero e completo — responsabile: data-engineer — dipende da: V1-018, V1-009
   Criteri di accettazione:
@@ -173,13 +178,48 @@ Formato di ogni compito:
   - Da V1-019: collegare `validateLexiconFile` (`src/core/model/lexicon.ts`) in `scripts/lib/validate/file-tipi.ts` per `data/manual/lessico-giudizi.json` (oggi solo avviso "tipo non ancora controllato").
   - Dalla revisione di V1-051 (`scripts/lib/validate/v7-puzzle.ts`): in modalità severa, `openings.json.gz` illeggibile o assente → scarto, non avviso né salto silenzioso (~righe 148-150); con `--profondo` in modalità severa la cache dei puzzle mancante → scarto (~209-211); test con indice illeggibile e puzzle illegali, `rating` mancante o non numerico, `openings.json.gz` illeggibile.
 
-- [ ] V1-022 `data:repertori` e `data:piani` — responsabile: data-engineer — dipende da: V1-016, V1-018
+- [ ] V1-066 `core/repertoire`: costruzione unica dell'albero — responsabile: data-engineer — dipende da: V1-016, V1-017
+  Criteri di accettazione:
+  - Funzione pura in `src/core/repertoire` (es. `tree.ts`, `buildTree`), con un fornitore di dati iniettato (frequenze, valutazioni, nomi d'apertura) e senza import di Node. Produce un `RepertoireTree` di SPEC 3.6.5 completo: `main`, `my` con regola, `opp` con `cls`, `why` ed `ext`, `excluded` con motivo, `leaf`. Restituisce anche l'elenco dei dati mancanti (pendenti) per le ondate.
+  - Decisioni del director del 2026-12-18 (DECISIONS):
+    - `key` è il nome inglese della chiave d'apertura;
+    - la radice è la posizione iniziale;
+    - negli alberi del Nero l'avversario alla radice gioca solo `firstMove`;
+    - regola 3 precisata: si segue la linea più corta della chiave finché la mossa è tra i candidati, poi vale «il nome contiene la chiave»;
+    - una chiave che non raggiunge la sua posizione è non idonea e contata, senza metriche.
+  - `scripts/lib/grafo.ts` usa questa funzione e non ha più una costruzione sua; i test di V1-017 passano ancora (adattati se serve).
+  - Dalla seconda revisione di V1-017, in `grafo.ts` e `grafo.test.ts` (minori):
+    - (a) nel denominatore della quota C4 una P conta una sola volta per livello anche se due alberi vi scelgono mosse diverse; in alternativa la scelta va scritta in DECISIONS;
+    - (b) i comparatori inline (~righe 47 e 124) vanno sostituiti con `ordina`;
+    - (c) l'asserzione tautologica su `e.nodi.slice(1)` (~righe 97-101 del test) va tolta o corretta.
+  - Test su dati sintetici:
+    - identità lungo la linea della chiave (esempio stile Londra: 1.d4 scelto anche se il nome dopo 1.d4 non contiene la chiave);
+    - `firstMove` del Nero;
+    - mossa della chiave fuori tolleranza → non idonea;
+    - dato mancante → foglia `analisi-non-disponibile` più pendente, mai uno zero;
+    - stesso risultato a parità di dati.
+
+- [ ] V1-067 `core/chess`: struttura dei pedoni — responsabile: board-dev — dipende da: V1-004
+  Criteri di accettazione:
+  - Funzione pura dalla FEN, per ciascun colore: pedoni centrali (colonne d ed e), colonne aperte e semiaperte, pedoni isolati, doppiati e passati, con definizioni scritte nel codice e in DECISIONS.
+  - Test su posizioni costruite apposta, in cui ogni caso si verifica dalla definizione (anche pedoni passati bloccati e pedoni doppiati e isolati insieme).
+  - La usano `data:piani` (V1-022) e V8 (V1-068).
+
+- [ ] V1-022 `data:repertori` e `data:piani` — responsabile: data-engineer — dipende da: V1-016, V1-018, V1-066, V1-067
   Criteri di accettazione:
   - Alberi per ogni chiave candidata e livello, metriche, almeno 2 proposte per colore e livello (per il Nero, per ogni prima mossa principale del Bianco).
   - Da V1-016: la scelta delle chiavi candidate (`KEYS_PER_GROUP`, le più popolari per gruppo) si fa qui, prima di costruire gli alberi.
   - Schede "obiettivo e piani" dall'insieme di riferimento scelto con Q1; "Scheda non ancora disponibile" dove mancano i dati.
+  - Gli alberi si costruiscono solo con la funzione di V1-066.
+  - `data:piani` salva i conteggi aggregati di `/masters` che ha usato in `data/riferimento/masters-piani.json.gz` (nel repository, non in `public/`), con metadati di fonte `lichess-masters`, data e parametri. Solo conteggi, mai partite. La struttura dei pedoni viene da V1-067.
 
-- [ ] V1-023 Lotto ridotto ma reale: spiegazioni, schede dei fatti e bundle — responsabile: data-engineer — dipende da: V1-020, V1-021, V1-022
+- [ ] V1-068 `validate`: repertori e piani completi — responsabile: chess-validator — dipende da: V1-021, V1-066, V1-067, V1-022
+  Criteri di accettazione:
+  - V5 ricostruisce ogni albero con la funzione di V1-066 e non con una copia propria (`scripts/lib/validate/ricostruzione.ts` si toglie o si riduce a un adattatore). V3 non controlla `RepertoireTree.key` come posizione. V4 e V5 controllano che la chiave esista come famiglia o variante di primo livello nelle aperture pubblicate.
+  - V8 ricalcola i fatti dei Maestri da `data/riferimento/masters-piani.json.gz`, con fonte e data controllate, e la struttura con V1-067. Un fatto che non si ricalcola resta uno scarto.
+  - Test con file rotti per ogni controllo nuovo; `npm run validate` al 100% sui dati di V1-022.
+
+- [ ] V1-023 Lotto ridotto ma reale: spiegazioni, schede dei fatti e bundle — responsabile: data-engineer — dipende da: V1-020, V1-021, V1-022, V1-068
   Criteri di accettazione:
   - Pipeline intera su un lotto ridotto (livello 2, due proposte per colore) → `public/data/` con manifest, fonti, aperture, posizioni, alberi e piani.
   - Schede dei fatti per il coach-writer in `reports/schede/`.
@@ -224,7 +264,7 @@ Formato di ogni compito:
   - Dal collaudo di V1-027 (`src/board/`): (1) una nuova linea parte sempre dalla prop `fen`: dopo una linea `finita` la si può rifare (oggi dà "illegale, passi 0"); (2) un tasto interrompe la linea anche se il focus è fuori dalla scacchiera (es. sul pulsante che l'ha avviata), per la scacchiera attiva; (3) campo mosse: accetta UCI e SAN internazionale, il segnaposto mostra gli esempi ("es. e2e4 o Nf3"); (4) con due scacchiere, "/" chiude il campo aperto sull'altra; (5) "Blocca" riporta `aria-selected` a false; (6) mossa del lato che non ha il tratto: messaggio "Tocca al bianco/nero" invece di "Mossa non legale".
   - Decisione dell'utente del 2026-12-18 (DECISIONS): il motore completo diventa il predefinito quando è scaricato (V1-063); questo compito prepara il Worker in modo che possa caricare l'una o l'altra variante.
 
-- [ ] V1-063 Stockfish completo nel browser (predefinito, proposto al primo avvio) — responsabile: board-dev — dipende da: V1-028
+- [~] V1-063 Stockfish completo nel browser (predefinito, proposto al primo avvio) — responsabile: board-dev — dipende da: V1-028
   Criteri di accettazione:
   - Prova di fattibilità su Chromium senza header COOP/COEP: la versione completa a un thread si avvia e analizza; misurate dimensione dei file, memoria usata e nodi al secondo con CPU rallentata 4 volte. Esito in `docs/DECISIONS.md`.
   - Se funziona: download con avanzamento, annullabile e ripartibile, salvato per l'uso offline; proposto al primo avvio come scelta principale (V1-037) e gestibile dalle impostazioni; quando è pronto il motore usa **sempre** la versione completa con gli stessi limiti di tempo; la versione leggera serve solo finché il download non è finito o se il dispositivo non regge. Se non funziona: resta la versione leggera e l'impostazione mostra "non disponibile su questo dispositivo" (decisione dell'utente del 2026-12-18 in `docs/DECISIONS.md`).

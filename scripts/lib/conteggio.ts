@@ -141,7 +141,8 @@ export interface ConteggioLivello {
 
 /** Dal grezzo al file del livello: mosse salvate, solo posizioni tenute dalla regola della madre, chiavi ordinate. */
 export function costruisciConteggio(grafo: GrafoC1, g: Grezze, tenute: ReadonlyMap<string, LevelStats>, scartateMadre: number): ConteggioLivello {
-  // Le mosse che portano a una posizione tenuta si salvano sempre (anche < 1% o oltre 20), così ogni figlio tenuto ha la sua mossa.
+  // Le mosse che portano a una posizione tenuta si salvano sempre (anche < 1% o oltre 20), se elencate nella risposta del padre.
+  // Un figlio ammesso tramite la 20ª mossa non elencata (`figlioAmmesso`) non ha la sua mossa in `s.moves`: le sue partite restano in `otherGames`.
   const salvate = new Map([...tenute].map(([k, s]) => {
     const figli = new Set((grafo.nodi.get(k)?.figli ?? []).filter((f) => tenute.has(f.key)).map((f) => f.uci));
     return [k, mosseSalvate(s, figli)] as const;
