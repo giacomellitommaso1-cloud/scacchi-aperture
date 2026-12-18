@@ -234,7 +234,7 @@ Formato di ogni compito:
   - "Piano di oggi": scadute entro la mezzanotte locale più posizioni nuove, con limiti di default 10 nuove e 100 ripassi (modificabili); l'utente può fermarsi prima o continuare oltre il piano; ordine per scadenza e poi `reach`; una scheda sbagliata torna dopo 3 posizioni.
   - Test con date e fusi orari (mezzanotte, cambio dell'ora legale, UTC e ora locale).
 
-- [ ] V1-030 `storage`: IndexedDB — responsabile: trainer-dev — dipende da: V1-005, V1-029
+- [x] V1-030 `storage`: IndexedDB — responsabile: trainer-dev — dipende da: V1-005, V1-029
   Criteri di accettazione:
   - Schema v1 di SPEC 3.13 con `idb`: `createdAt`, `updatedAt`, `deleted`; registro dei ripassi solo in aggiunta; migrazioni; `persist()` secondo SPEC con lo stato salvato.
   - Archiviazione piena o non disponibile gestita con un errore chiaro; test con fake-indexeddb.
@@ -245,6 +245,7 @@ Formato di ogni compito:
   - Esportazione JSON (SPEC 3.14) con SHA-256; importazione con i 6 passi, anteprima e una sola transazione.
   - Test: file non JSON, hash sbagliato, versione futura, record non validi → i dati esistenti restano intatti.
   - Promemoria dovuto dopo 7 giorni dall'ultimo backup, se c'è almeno un ripasso.
+  - Ritocchi dalla revisione di V1-030 (`src/storage/db.ts`): togliere il commento doppione sopra `closedError` (~riga 69); dare a `closedError` un codice dedicato (es. `chiusa`) invece di `errore`, così l'interfaccia può proporre di ricaricare; con `closed` vero un errore di dati non validi resta `dati-non-validi` (~riga 85).
 
 - [ ] V1-032 `trainer`: sessione di allenamento — responsabile: trainer-dev — dipende da: V1-015, V1-024, V1-028, V1-029, V1-030
   Criteri di accettazione:

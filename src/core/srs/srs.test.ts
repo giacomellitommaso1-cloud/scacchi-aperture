@@ -219,3 +219,27 @@ describe('tempi e coda', () => {
     expect(requeueAfterAgain(['a', 'x', 'b', 'c', 'd'], 'x')).toEqual(['a', 'b', 'c', 'x', 'd']);
   });
 });
+
+describe('ritocchi V1-030', () => {
+  const s = createFsrsScheduler();
+  const now = d('2026-12-18T10:00:00Z');
+  const card = (id: string, due: string): Card => ({ ...s.newCard(id, 'e2e4', now), due });
+  it('una scheda con due non valida resta nel piano, per prima', () => {
+    const p = buildPlan({ cards: [card('ok', '2026-12-18T08:00:00Z'), card('rotta', 'non-una-data')], newCandidates: [], reach: {}, now, timeZone: ROME });
+    expect(p.reviews).toEqual(['rotta', 'ok']);
+  });
+  it('una scheda cancellata con due non valida non rientra', () => {
+    const c = { ...card('rotta', 'x'), deleted: true };
+    expect(buildPlan({ cards: [c], newCandidates: [], reach: {}, now, timeZone: ROME }).reviews).toEqual([]);
+  });
+  it('now non valido: messaggio chiaro', () => {
+    const bad = new Date(NaN);
+    expect(() => localDay(bad, ROME)).toThrow(/Istante non valido/);
+    expect(() => startOfLocalDay(bad, ROME)).toThrow(/Istante non valido/);
+    expect(() => endOfLocalDay(bad, ROME)).toThrow(/Istante non valido/);
+  });
+  it('molti fusi diversi non rompono la cache', () => {
+    for (let i = 0; i < 40; i++) localDay(now, `Etc/GMT${i % 12 === 0 ? '' : '+' + (i % 12)}`);
+    expect(localDay(now, ROME)).toBe('2026-12-18');
+  });
+});

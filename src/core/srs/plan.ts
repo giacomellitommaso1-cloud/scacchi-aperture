@@ -33,8 +33,10 @@ export function buildPlan(i: PlanInput): Plan {
   const end = endOfLocalDay(i.now, i.timeZone).getTime();
   const r = (id: string) => i.reach[id] ?? 0;
   const due = i.cards
-    .filter((c) => !c.deleted && !c.suspended && Date.parse(c.due) < end)
-    .map((c) => ({ id: c.id, t: Date.parse(c.due) }))
+    // Una `due` illeggibile (NaN) non fa sparire la scheda: vale come scaduta da sempre, quindi si ripassa per prima.
+    .map((c) => ({ c, t: Number.isNaN(Date.parse(c.due)) ? 0 : Date.parse(c.due) }))
+    .filter(({ c, t }) => !c.deleted && !c.suspended && t < end)
+    .map(({ c, t }) => ({ id: c.id, t }))
     .sort((a, b) => a.t - b.t || r(b.id) - r(a.id) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
     .map((x) => x.id);
   const fresh = i.newCandidates.map((c, n) => ({ ...c, n })).sort((a, b) => b.reach - a.reach || a.n - b.n).map((c) => c.id);
