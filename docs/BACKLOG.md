@@ -240,7 +240,7 @@ Formato di ogni compito:
   - Archiviazione piena o non disponibile gestita con un errore chiaro; test con fake-indexeddb.
   - Ritocchi dalla revisione di V1-029 (`src/core/srs/`): (1) `plan.ts` ~36: una scheda con `due` non valida (NaN) non sparisce in silenzio dal piano: inclusa o scartata in modo esplicito, con test; (2) `day.ts` ~34-36: `now` non valido → errore con messaggio chiaro invece di un `RangeError` generico; (3) `day.ts` ~5: `fmtCache` con un limite (trascurabile, facoltativo).
 
-- [~] V1-031 Backup e promemoria — responsabile: trainer-dev — dipende da: V1-030
+- [x] V1-031 Backup e promemoria — responsabile: trainer-dev — dipende da: V1-030
   Criteri di accettazione:
   - Esportazione JSON (SPEC 3.14) con SHA-256; importazione con i 6 passi, anteprima e una sola transazione.
   - Test: file non JSON, hash sbagliato, versione futura, record non validi → i dati esistenti restano intatti.
@@ -343,7 +343,7 @@ Formato di ogni compito:
   - Archivio puzzle letto in streaming (mai salvato intero); filtro di qualità, collegamento alle famiglie tramite `OpeningTags`, selezione e file di SPEC 3.11; quota di tag riconosciuti riportata.
   - Posizione mostrata = posizione dopo la prima mossa; fonte con data ed ETag.
 
-- [ ] V1-051 `validate`: puzzle — responsabile: chess-validator — dipende da: V1-050, V1-007
+- [~] V1-051 `validate`: puzzle — responsabile: chess-validator — dipende da: V1-050, V1-007
   Criteri di accettazione:
   - Controllo V7 di SPEC 6 (mosse legali, posizione mostrata, difficoltà ricalcolata, famiglie esistenti; con `--profondo` riga uguale all'archivio); test con file rotti.
   - Dalla revisione di V1-050 (`src/core/model/content.ts`): `validatePuzzleIndex` richiede tutti e 5 i livelli di `difficulty` e confronta `file` con `f-<id>` / `t-<theme>`; `validatePuzzle` controlla che `families` e `openingTags` siano elenchi di testi.

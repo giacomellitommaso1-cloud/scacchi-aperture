@@ -3,9 +3,10 @@
 import { wrap } from 'idb';
 import type { IDBPDatabase } from 'idb';
 import { validateCard, validateCourseProgress, validateMeta, validateProfile, validatePuzzleAttempt, validateRepertoireRecord, validateReview } from '../core/model';
+import { BACKUP_STORES } from '../core/model';
 import type { Errors } from '../core/model';
-import type { Card, CourseProgress, Meta, Profile, PuzzleAttempt, RepertoireRecord, Review, UserBase } from '../core/model/types';
-import { StorageError, invalidData, toStorageError } from './errors';
+import type { Backup, Card, CourseProgress, Meta, Profile, PuzzleAttempt, RepertoireRecord, Review, UserBase } from '../core/model/types';
+import { StorageError, invalidData, isStorageError, toStorageError } from './errors';
 import { DB_NAME, MIGRATIONS } from './migrations';
 import type { Migration, UpgradeTx } from './migrations';
 import { askPersist, defaultStorageManager, readPersistState } from './persist';
@@ -33,6 +34,15 @@ export interface UserStore<T extends UserBase> {
   softDelete(id: string): Promise<boolean>;
 }
 
+export type BackupStores = Backup['stores'];
+/** Lettura e sostituzione dei dati dell'utente per il backup (SPEC 3.14). Usate da `backup.ts`. */
+export interface BackupIO {
+  /** Copia coerente (una sola transazione) di tutti i record, cancellati logici compresi. */
+  snapshot(): Promise<BackupStores>;
+  /** Sostituisce i sei archivi in UNA transazione (e svuota `treeCache`, ricalcolabile); se qualcosa fallisce non cambia nulla. */
+  replaceAll(stores: BackupStores, opts?: { lastBackupAt?: string }): Promise<void>;
+}
+
 export interface ReviewFilter { cardId?: string; since?: string }
 export interface TreeCacheRecord { repertoireId: string; [k: string]: unknown }
 
@@ -52,6 +62,7 @@ export interface Storage {
   };
   /** Scheda aggiornata e ripasso registrato nella stessa transazione: o entrambi o nessuno. */
   recordReview(card: Omit<Card, 'createdAt' | 'updatedAt' | 'deleted'> & Partial<UserBase>, review: Omit<Review, 'id' | 'deviceId'> & Partial<Pick<Review, 'id'>>): Promise<{ card: Card; review: Review }>;
+  backupIO: BackupIO;
   /** Dati del dispositivo (non vanno nel backup). */
   meta: { get(): Promise<Meta>; update(patch: Partial<Omit<Meta, 'id' | 'deviceId' | 'schemaVersion'>>): Promise<Meta>; incrementSessions(): Promise<Meta> };
   /** Albero calcolato: ricalcolabile, senza campi di cancellazione logica. */
@@ -66,8 +77,8 @@ export interface Storage {
 const META_ID = 'device';
 const iso = (d: Date) => d.toISOString();
 
-/** Esegue `fn` traducendo ogni errore di IndexedDB in StorageError. */
-const closedError = () => new StorageError('errore', { message: 'Riapri l\'app: è stata aggiornata in un\'altra scheda.' });
+/** La connessione è stata chiusa da `versionchange`: l'interfaccia può proporre di ricaricare. */
+const closedError = () => new StorageError('chiusa');
 
 export async function openStorage(o: OpenOptions = {}): Promise<Storage> {
   const factory = o.factory ?? (typeof indexedDB !== 'undefined' ? indexedDB : undefined);
@@ -82,7 +93,10 @@ export async function openStorage(o: OpenOptions = {}): Promise<Storage> {
   /** Esegue `fn` traducendo ogni errore di IndexedDB in StorageError. */
   async function guard<T>(fn: () => Promise<T>): Promise<T> {
     if (closed) throw closedError();
-    try { return await fn(); } catch (e) { throw closed ? closedError() : toStorageError(e); }
+    try { return await fn(); } catch (e) {
+      if (isStorageError(e) && e.code === 'dati-non-validi') throw e; // un dato sbagliato resta tale anche a connessione chiusa
+      throw closed ? closedError() : toStorageError(e);
+    }
   }
   try {
     // Come `openDB` di idb, ma con la fabbrica indicata (nei test non è quella globale).
@@ -181,8 +195,48 @@ export async function openStorage(o: OpenOptions = {}): Promise<Storage> {
 
   const saveMetaPersist = async (s: PersistState) => { if (s.supported) await writeMeta({ persist: s.granted }); return s; };
 
+  const BACKUP_VALIDATORS: Record<(typeof BACKUP_STORES)[number], (v: unknown) => Errors> = {
+    profile: validateProfile, repertoires: validateRepertoireRecord, cards: validateCard, reviews: validateReview, puzzleAttempts: validatePuzzleAttempt, courseProgress: validateCourseProgress,
+  };
+  const backupIO: BackupIO = {
+    snapshot: () => guard(async () => {
+      const tx = db.transaction([...BACKUP_STORES], 'readonly');
+      const out = {} as Record<string, unknown[]>;
+      for (const name of BACKUP_STORES) out[name] = await tx.objectStore(name).getAll();
+      await tx.done;
+      return out as unknown as BackupStores;
+    }),
+    replaceAll: (stores, opts) => guard(async () => {
+      for (const name of BACKUP_STORES) {
+        const arr = (stores as Record<string, unknown>)[name];
+        if (!Array.isArray(arr)) throw invalidData(name, [{ path: name, reason: 'deve essere un elenco' }]);
+        arr.forEach((r, i) => check(name, BACKUP_VALIDATORS[name](r).map((x) => ({ path: `[${i}].${x.path}`, reason: x.reason }))));
+      }
+      const tx = db.transaction([...BACKUP_STORES, 'treeCache', 'meta'], 'readwrite');
+      tx.done.catch(() => undefined);
+      try {
+        for (const name of BACKUP_STORES) {
+          const st = tx.objectStore(name);
+          await st.clear();
+          for (const r of (stores as Record<string, unknown[]>)[name]!) await st.put(r);
+        }
+        await tx.objectStore('treeCache').clear();
+        if (opts?.lastBackupAt) {
+          const cur = (await tx.objectStore('meta').get(META_ID)) as Meta | undefined;
+          if (cur) await tx.objectStore('meta').put({ ...cur, lastBackupAt: opts.lastBackupAt });
+        }
+      } catch (e) {
+        try { tx.abort(); } catch { /* già chiusa */ }
+        await tx.done.catch(() => undefined);
+        throw e;
+      }
+      await tx.done;
+    }),
+  };
+
   return {
     deviceId,
+    backupIO,
     schemaVersion: migrations.length,
     profile: {
       get: () => guard(async () => (await db.get('profile', 'profile')) as Profile | undefined),

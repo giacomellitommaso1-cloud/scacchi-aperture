@@ -1,7 +1,7 @@
 // Errori di archiviazione tipizzati (SPEC 3.13): l'interfaccia legge `code` e mostra `message`, che è già in italiano.
 import type { Errors } from '../core/model';
 
-export const STORAGE_ERROR_CODES = ['non-disponibile', 'piena', 'bloccata', 'versione-futura', 'dati-non-validi', 'esistente', 'non-trovato', 'errore'] as const;
+export const STORAGE_ERROR_CODES = ['non-disponibile', 'piena', 'bloccata', 'versione-futura', 'dati-non-validi', 'esistente', 'non-trovato', 'chiusa', 'errore'] as const;
 export type StorageErrorCode = (typeof STORAGE_ERROR_CODES)[number];
 
 const MESSAGES: Record<StorageErrorCode, string> = {
@@ -12,6 +12,7 @@ const MESSAGES: Record<StorageErrorCode, string> = {
   'dati-non-validi': 'I dati da salvare non sono validi: non è stato scritto nulla.',
   'esistente': 'Esiste già un elemento con questo identificativo: non è stato scritto nulla.',
   'non-trovato': 'Elemento non trovato.',
+  'chiusa': 'Riapri l\'app: è stata aggiornata in un\'altra scheda.',
   'errore': 'Errore imprevisto durante il salvataggio.',
 };
 

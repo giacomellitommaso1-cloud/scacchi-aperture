@@ -64,6 +64,7 @@ describe('apertura e schema v1', () => {
     expect((e as StorageError).code).not.toBe('non-disponibile');
     expect((e as StorageError).message).toContain('Riapri l\'app');
     expect(toStorageError(new DOMException('x', 'InvalidStateError')).code).toBe('errore');
+    expect((e as StorageError).code).toBe('chiusa');
     b.close();
   });
 });

@@ -208,3 +208,14 @@ Queste voci prevalgono sulle voci precedenti dell'architect quando sono in contr
 - `puzzles/index.json.gz`: `{formatVersion, src, families[{family,id,file,count,difficulty}], themes[...]}`; `difficulty[livello 1-5] = {easy, medium, hard}` con i centri di `LEVELS[n].puzzleCenter`. Aggiunto `validatePuzzleIndex` in `src/core/model/content.ts` e il tipo `puzzle-indice` in `scripts/lib/validate/file-tipi.ts` (prima `validate` trattava l'indice come file di puzzle e falliva). V1-051 può estenderli.
 - Tag ambiguo: se un tag di apertura si collega a più famiglie (nome ambiguo), il puzzle viene inserito in tutte quelle famiglie (un file per famiglia, ognuno autonomo).
 - Il numero dei puzzle verificati (69.340) conta tutti i candidati controllati con chess.js, compresi quelli poi sostituiti nella selezione; tutti i 22.628 puzzle pubblicati sono verificati. Spiegato in `reports/data/puzzle.json` (`verificaMosse.nota`).
+
+## V1-031 Backup e promemoria (`src/storage/backup.ts`) — DA RIVEDERE
+- Nessun DOM: funzioni che ricevono e restituiscono testo o Blob. SHA-256 con `crypto.subtle` sul JSON canonico (chiavi in ordine alfabetico) di `stores`; i record sono ordinati per id, così lo stesso contenuto dà lo stesso hash.
+- Importazione in 6 passi: `parseBackup` (passi 1-4: JSON, formato e versione, hash PRIMA delle migrazioni, validazione), `previewImport` (5), `applyImport` (6, una sola transazione, rivalida prima di scrivere). Il backup SOSTITUISCE i dati: l'anteprima avvisa se sul dispositivo ci sono ripassi più recenti (`losesNewerReviews`). Svuota anche `treeCache` (ricalcolabile).
+- Errori del backup: `BackupError` con codice `non-json | formato | versione-futura | hash | dati-non-validi`; scritture fallite: `StorageError`. In ogni caso i dati esistenti restano intatti.
+- `markBackupDone` va chiamato dall'interfaccia quando il file è stato salvato (l'esportazione da sola non azzera il promemoria); l'importazione imposta `lastBackupAt` dentro la stessa transazione.
+- Promemoria: giorni di calendario locale (fuso passato come parametro) >= 7 dall'ultimo backup, con almeno un ripasso; `lastBackupAt` illeggibile = "mai"; un backup nel futuro non fa scattare nulla.
+- Correzioni di revisione. Limite di dimensione: 50 MB (`BACKUP_MAX_BYTES` in `storage/backup.ts`, perché `storage` non può importare `core/params`), controllato su `text.length`/`blob.size` prima di leggere; codice `troppo-grande`. DA RIVEDERE.
+- Lo SHA-256 ora copre l'intero backup in forma canonica (`exportedAt`, `app`, `deviceId`, `stores`, ...) tranne il campo `sha256`. Contraddice la SPEC 3.14 (hash dei soli `stores`): la SPEC 3.14 va allineata.
+- `parseBackup`/`importBackup` accettano `migrations` e `currentVersion` opzionali, usati solo dai test per provare la catena di migrazioni.
+- Ritocchi di V1-030: codice `chiusa` per la connessione chiusa; un errore `dati-non-validi` resta tale anche a connessione chiusa; tolto il commento doppione.

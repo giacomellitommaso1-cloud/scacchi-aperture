@@ -512,9 +512,11 @@ File `scacchi-aperture-backup-AAAA-MM-GG.json`:
   "app": { "version": "1.0.0", "dataVersion": "<versione dati>" },
   "deviceId": "<uuid>",
   "stores": { "profile": [], "repertoires": [], "cards": [], "reviews": [], "puzzleAttempts": [], "courseProgress": [] },
-  "sha256": "<hash di JSON canonico di stores>"
+  "sha256": "<hash del JSON canonico dell'intero backup, campo sha256 escluso>"
 }
 ```
+(Allineato il 2026-12-18 dopo la revisione di V1-031: l'hash copre anche `exportedAt`, `app` e `deviceId`; file oltre 50 MB rifiutati con "troppo grande". Vedi `docs/DECISIONS.md`.)
+
 **Importazione:** 1) JSON leggibile; 2) `format` giusto e `formatVersion` <= quella supportata (versioni vecchie: migrazioni in ordine; più nuove: rifiuto con messaggio chiaro); 3) `sha256` corrisponde; 4) ogni record rispetta lo schema (date valide, chiavi EPD valide, UUID, voti 1-4); 5) anteprima di cosa verrà sostituito; 6) scrittura in **una sola transazione** IndexedDB: se qualcosa fallisce, i dati esistenti restano intatti. Un file rovinato non modifica mai nulla.
 
 ### 3.15 File finali e caricamento
