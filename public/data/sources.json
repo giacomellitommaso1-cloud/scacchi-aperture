@@ -1,0 +1,24 @@
+{
+  "formatVersion": 1,
+  "sources": [
+    {
+      "id": "chess-openings",
+      "kind": "chess-openings",
+      "license": "CC0-1.0",
+      "params": {
+        "commit": "48a8c0e733facfdc9a3723fe882e51ec28014074",
+        "files": [
+          "a.tsv",
+          "b.tsv",
+          "c.tsv",
+          "d.tsv",
+          "e.tsv"
+        ],
+        "righe": 3865
+      },
+      "retrievedAt": "2026-12-18T01:48:41.547Z",
+      "url": "https://github.com/lichess-org/chess-openings",
+      "version": "48a8c0e733facfdc9a3723fe882e51ec28014074"
+    }
+  ]
+}

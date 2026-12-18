@@ -1,0 +1,37 @@
+{
+  "dataVersion": "5328f1fa59da9ca9",
+  "files": [
+    {
+      "bytes": 129673,
+      "path": "openings.json.gz",
+      "sha256": "637f6f11095e8d841b4d09151cdb2641f99a3bcc1ec8b163227743ff17349fd1"
+    },
+    {
+      "bytes": 553,
+      "path": "sources.json",
+      "sha256": "8c6922044f077d204684abe159b6edb0cddd95b9ded3a9d59104a42959b6ac03"
+    }
+  ],
+  "formatVersion": 1,
+  "params": {
+    "mainLineMinMoves": 10,
+    "maxMoves": 20,
+    "minEvalDepth": 18,
+    "minGamesMove": 20,
+    "minGamesPosition": 50,
+    "speeds": [
+      "rapid",
+      "classical"
+    ],
+    "storedMoves": {
+      "max": 20,
+      "minGames": 5,
+      "minPercent": 1
+    },
+    "toleranceCp": 30,
+    "window": {
+      "since": "2025-12",
+      "until": "2026-11"
+    }
+  }
+}

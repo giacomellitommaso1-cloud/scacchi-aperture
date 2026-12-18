@@ -64,7 +64,7 @@ Formato di ogni compito:
   - Copia leggibile nella sezione "Principi dell'apertura" di `docs/CORSO_DA_APPROVARE.md`, perché l'utente la approvi.
   - Ogni principio punta a una funzione di controllo esistente; nessun giudizio scacchistico che non sia verificabile da quella funzione.
 
-- [~] V1-007 `validate`: struttura e primi controlli — responsabile: chess-validator — dipende da: V1-005
+- [x] V1-007 `validate`: struttura e primi controlli — responsabile: chess-validator — dipende da: V1-005
   Criteri di accettazione:
   - `npm run validate` esegue i controlli V1 (schema e manifest), V2 (fonti), V3 (posizioni e mosse legali) e V11 (segreti e dimensioni) di SPEC 6; rapporto in `reports/validate.json` con totali e scarti per tipo; esce con errore se non è al 100%.
   - Test con file volutamente rotti (mossa illegale, fonte mancante, profondità < 18, stringa `lip_`): ognuno è scartato con il motivo giusto.
@@ -97,7 +97,7 @@ Formato di ogni compito:
   - Fonte registrata (commit, data, licenza CC0-1.0).
   - Due esecuzioni producono file identici (stesso hash).
 
-- [ ] V1-065 `data:bundle` minimo: manifest e registro delle fonti in `public/data/` — responsabile: data-engineer — dipende da: V1-007, V1-011
+- [x] V1-065 `data:bundle` minimo: manifest e registro delle fonti in `public/data/` — responsabile: data-engineer — dipende da: V1-007, V1-011
   Criteri di accettazione:
   - Aggiunto dal director il 2026-12-18 (revisione di V1-007): `npm run validate` è severo e rifiuta il registro delle fonti preso da `.cache/`; servono quindi `public/data/manifest.json` (byte e SHA-256 di ogni file, SPEC 3.15) e `public/data/sources.json` (solo le fonti usate dai file pubblicati, SPEC 3.2) già ora, non solo in V1-023.
   - Script `data:bundle` ripetibile (stessi input, stessi byte) che oggi copre `openings.json.gz` e che V1-023 estenderà a tutti i file; nessun token o percorso locale nei file.
@@ -179,6 +179,7 @@ Formato di ogni compito:
   - Pipeline intera su un lotto ridotto (livello 2, due proposte per colore) → `public/data/` con manifest, fonti, aperture, posizioni, alberi e piani.
   - Schede dei fatti per il coach-writer in `reports/schede/`.
   - `npm run validate` al 100% sul lotto; budget dei dati rispettati.
+  - Dalla revisione di V1-065: `data:bundle` legge le citazioni `src` solo dai file JSON; i file non JSON (es. puzzle) vanno resi JSON o devono portare un campo `src` a livello di file, così nessuna fonte manca dal registro pubblicato senza avviso. Rivedere anche i falsi positivi di `PERCORSO_LOCALE_RE` (`/var/`, `node_modules`) sui dati veri.
 
 - [ ] V1-024 Caricamento dei dati nell'app (`src/data`) — responsabile: data-engineer — dipende da: V1-005, V1-023
   Criteri di accettazione:
@@ -211,6 +212,8 @@ Formato di ogni compito:
   Criteri di accettazione:
   - `scripts/copy-engine.mjs` (eseguito prima di build e dev); Web Worker con Stockfish lite single-thread; coda UCI; `go movetime 2000` con profondità massima 18; limite totale 5 s; annullamento; risultato in formato `Evaluation` con profondità.
   - Test e2e: l'interfaccia resta reattiva durante l'analisi; con tempo scaduto o profondità < 10 il risultato è "analisi non disponibile".
+  - Ritocco dalla revisione di V1-027: in `src/board/scacchiera.ts` (circa riga 144) `colora` esce subito se `cgBoard()` è `null`.
+  - Decisione dell'utente del 2026-12-18 (DECISIONS): il motore completo diventa il predefinito quando è scaricato (V1-063); questo compito prepara il Worker in modo che possa caricare l'una o l'altra variante.
 
 - [ ] V1-063 Stockfish completo nel browser (predefinito, proposto al primo avvio) — responsabile: board-dev — dipende da: V1-028
   Criteri di accettazione:
@@ -261,7 +264,7 @@ Formato di ogni compito:
   - Pannello spiegazioni: interruttore base/approfondita; chip delle linee in notazione (Q11) che animano la scacchiera; "Analisi non disponibile"; scheda a scorrimento su telefono, colonna su PC.
   - Barra di valutazione orizzontale e verticale, con "n/d" quando manca il dato.
   - Pagina di sviluppo "Galleria dei componenti" (DESIGN), esclusa dalla build di produzione, con tutti i componenti nei due temi: è la base delle revisioni dell'ux-designer.
-  - Note basse della revisione di V1-034: in `src/app/router.ts` azzerare il flag dei reindirizzamenti automatici dopo il primo render e riunire in una funzione la logica duplicata del primo segmento dell'hash; in `src/app/tema.ts` mantenere i `media` dei meta `theme-color` in modalità automatica. Note minori del collaudo di V1-034: con Shift+G la scorciatoia parte ancora (va ignorata); margine dell'etichetta "Impostazioni" nella barra tablet da ricontrollare con testo ingrandito.
+  - Note basse della revisione di V1-034: in `src/app/router.ts` azzerare il flag dei reindirizzamenti automatici dopo il primo render e riunire in una funzione la logica duplicata del primo segmento dell'hash; in `src/app/tema.ts` mantenere i `media` dei meta `theme-color` in modalità automatica. Note minori del collaudo di V1-034: con Shift+G la scorciatoia parte ancora (va ignorata); margine dell'etichetta "Impostazioni" nella barra tablet da ricontrollare con testo ingrandito. Dalla revisione di V1-027: togliere il `waitForTimeout` rimasto in `tests/e2e/guscio.spec.ts`.
 
 - [ ] V1-036 PWA e funzionamento offline — responsabile: frontend-dev — dipende da: V1-034, V1-028
   Criteri di accettazione:
