@@ -1,5 +1,5 @@
 // V3: posizioni e mosse legali (SPEC 6, V3). Ogni chiave è normalizzata e caricabile; ogni mossa UCI
-// (statistiche, linee del motore, confutazioni, soluzioni dei puzzle, spiegazioni) è legale, mossa per mossa.
+// (statistiche, linee del motore, confutazioni, spiegazioni) è legale, mossa per mossa. I puzzle sono in V7.
 import { positionKey } from '../../../src/core/chess';
 import { POSIZIONE_INIZIALE, caricaFen, chiaveAltroLato, fenDaChiave, fenDopo, motivoChiave, sequenza, sequenzaMiste } from './legalita';
 import { controllaAlbero } from './v3-repertori';
@@ -99,12 +99,6 @@ function controllaPiano(ctx: Contesto, v: Obj): string[] {
   return out;
 }
 
-function controllaPuzzle(v: Obj): string[] {
-  const fen = v['fen'];
-  if (typeof fen !== 'string' || !caricaFen(fen)) return ['FEN non valida'];
-  return motiviLinea(fen, lista(v['moves']), 'soluzione');
-}
-
 /** Ogni passo: FEN valida; negli esempi, le mosse attese sono legali una dopo l'altra dalla FEN del passo. */
 function controllaLezione(v: Obj): string[] {
   const out: string[] = [];
@@ -127,7 +121,8 @@ const CONTROLLI_VOCE: Record<TipoVoce, (ctx: Contesto, v: Obj) => string[]> = {
   posizione: (ctx, v) => controllaPosizione(ctx, v),
   confutazione: (ctx, v) => controllaConfutazione(ctx, v),
   piano: (ctx, v) => controllaPiano(ctx, v),
-  puzzle: (_ctx, v) => controllaPuzzle(v),
+  // I puzzle hanno il loro controllo (V7, `v7-puzzle.ts`): qui nessun controllo, per non scartarli due volte.
+  puzzle: () => [],
   lezione: (_ctx, v) => controllaLezione(v),
   albero: (_ctx, v) => controllaAlbero(v),
 };

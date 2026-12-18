@@ -8,19 +8,22 @@ import { eseguiValidazione, scriviRapporto } from './lib/validate/esegui';
 const RADICE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const inizio = Date.now();
 
-// Opzioni: solo `--locale` (sviluppo: usa il registro di lavoro in .cache/; il suo esito NON vale come prova finale).
+// Opzioni: `--locale` (sviluppo: usa il registro di lavoro in .cache/; il suo esito NON vale come prova finale)
+// e `--profondo` (V7: confronto dei puzzle con la cache dell'archivio `.cache/puzzle`, mai in CI).
 const argomenti = process.argv.slice(2);
-const ignote = argomenti.filter((a) => a !== '--locale');
+const AMMESSE = ['--locale', '--profondo'];
+const ignote = argomenti.filter((a) => !AMMESSE.includes(a));
 if (ignote.length > 0) {
-  console.error(`Opzione non riconosciuta: ${ignote.join(' ')}. Opzioni ammesse: --locale (solo sviluppo).`);
+  console.error(`Opzione non riconosciuta: ${ignote.join(' ')}. Opzioni ammesse: ${AMMESSE.join(', ')} (--locale solo sviluppo).`);
   process.exit(2);
 }
 const locale = argomenti.includes('--locale');
+const profondo = argomenti.includes('--profondo');
 if (locale) {
   console.warn('ATTENZIONE: modalità locale (--locale). Il registro delle fonti può venire da .cache/. Questo esito NON vale come prova finale: la prova finale è `npm run validate` senza opzioni.');
 }
 
-const ctx = caricaContesto({ radice: RADICE, env: process.env, locale });
+const ctx = caricaContesto({ radice: RADICE, env: process.env, locale, profondo });
 const rapporto = eseguiValidazione(ctx);
 const percorso = scriviRapporto(rapporto, RADICE);
 

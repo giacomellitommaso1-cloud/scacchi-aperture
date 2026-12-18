@@ -19,8 +19,8 @@ export function validatePuzzle(v: unknown, ctx: SourceCtx, p = 'puzzle'): Errors
   fInt(o, p, 'popularity', e, -100, 100);
   fInt(o, p, 'plays', e, 0);
   fStrList(o, p, 'themes', e);
-  fArr(o, p, 'openingTags', e);
-  fArr(o, p, 'families', e);
+  fStrList(o, p, 'openingTags', e);
+  fStrList(o, p, 'families', e);
   fMatch(o, p, 'rowHash', e, (s) => /^[0-9a-f]{40}$/.test(s), 'SHA-1 esadecimale (40 caratteri)');
   checkSrc(o, p, 'src', ctx, e, ['lichess-puzzles']);
   return e;
@@ -57,10 +57,16 @@ export function validatePuzzleIndex(v: unknown, ctx: SourceCtx, p = 'puzzleIndex
       fStr(r, q, chiave, e);
       if (lista === 'families') fMatch(r, q, 'id', e, (s) => /^[a-z0-9_]+$/.test(s), 'identificativo (minuscole, cifre, "_")');
       fMatch(r, q, 'file', e, (s) => /^[ft]-[A-Za-z0-9_]+$/.test(s), 'nome di file (f-... o t-...)');
+      // Il file deve corrispondere all'identificativo (famiglia) o al tema: `f-<id>` oppure `t-<tema>`.
+      const prefisso = lista === 'families' ? 'f' : 't';
+      const nome = r[lista === 'families' ? 'id' : chiave];
+      const file = r['file'];
+      if (typeof nome === 'string' && typeof file === 'string' && file !== `${prefisso}-${nome}`) add(e, at(q, 'file'), `deve essere "${prefisso}-${nome}"`);
       fInt(r, q, 'count', e, 1);
       const d = fObj(r, q, 'difficulty', e);
       if (!d) return;
       only(d, at(q, 'difficulty'), e, ['1', '2', '3', '4', '5']);
+      for (const lv of ['1', '2', '3', '4', '5']) if (!(lv in d)) add(e, at(at(q, 'difficulty'), lv), 'livello mancante (servono tutti e 5)');
       for (const [lv, c] of Object.entries(d)) {
         const qq = at(at(q, 'difficulty'), lv);
         const oc = obj(c, qq, e);

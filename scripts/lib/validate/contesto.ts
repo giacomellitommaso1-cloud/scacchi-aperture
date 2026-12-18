@@ -60,8 +60,9 @@ function decodificaJson(leggiGrezzo: (rel: string) => Buffer, rel: string): Lett
  * Carica il contesto. Senza `locale` la validazione è severa: il registro in `.cache/` non si usa mai.
  * Con `locale` (solo sviluppo, `npm run validate -- --locale`) il registro di lavoro si legge da `.cache/`, fuori dalla CI.
  */
-export function caricaContesto(opz: { radice: string; env?: NodeJS.ProcessEnv; locale?: boolean }): Contesto {
+export function caricaContesto(opz: { radice: string; env?: NodeJS.ProcessEnv; locale?: boolean; profondo?: boolean }): Contesto {
   const locale = opz.locale === true;
+  const profondo = opz.profondo === true;
   const env = opz.env ?? process.env;
   const radice = opz.radice;
   const ci = Boolean(env['CI']) && env['CI'] !== 'false' && env['CI'] !== '0';
@@ -137,6 +138,7 @@ export function caricaContesto(opz: { radice: string; env?: NodeJS.ProcessEnv; l
     registroErrori,
     registroInCache,
     locale,
+    profondo,
     idAperture,
   };
 }

@@ -169,6 +169,8 @@ Formato di ogni compito:
   - Controlli V4, V5 (ricostruzione di ogni albero con `core/repertoire`), V6, V8 e V10 di SPEC 6.
   - Test con file rotti per ciascun controllo.
   - Da V1-012: V10 legge `data/manual/nomi-it.tsv` (righe `#` = commenti con fonte, stato e formato; poi `nome inglese<TAB>nome italiano<TAB>famiglia|variante`): ogni nome inglese esiste esattamente nell'archivio, nessun duplicato, niente CRLF o spazi ai bordi.
+  - Da V1-019: collegare `validateLexiconFile` (`src/core/model/lexicon.ts`) in `scripts/lib/validate/file-tipi.ts` per `data/manual/lessico-giudizi.json` (oggi solo avviso "tipo non ancora controllato").
+  - Dalla revisione di V1-051 (`scripts/lib/validate/v7-puzzle.ts`): in modalità severa, `openings.json.gz` illeggibile o assente → scarto, non avviso né salto silenzioso (~righe 148-150); con `--profondo` in modalità severa la cache dei puzzle mancante → scarto (~209-211); test con indice illeggibile e puzzle illegali, `rating` mancante o non numerico, `openings.json.gz` illeggibile.
 
 - [ ] V1-022 `data:repertori` e `data:piani` — responsabile: data-engineer — dipende da: V1-016, V1-018
   Criteri di accettazione:
@@ -274,7 +276,7 @@ Formato di ogni compito:
   - Pagina di sviluppo "Galleria dei componenti" (DESIGN), esclusa dalla build di produzione, con tutti i componenti nei due temi: è la base delle revisioni dell'ux-designer.
   - Note basse della revisione di V1-034: in `src/app/router.ts` azzerare il flag dei reindirizzamenti automatici dopo il primo render e riunire in una funzione la logica duplicata del primo segmento dell'hash; in `src/app/tema.ts` mantenere i `media` dei meta `theme-color` in modalità automatica. Note minori del collaudo di V1-034: con Shift+G la scorciatoia parte ancora (va ignorata); margine dell'etichetta "Impostazioni" nella barra tablet da ricontrollare con testo ingrandito. Dalla revisione di V1-027: togliere il `waitForTimeout` rimasto in `tests/e2e/guscio.spec.ts`.
 
-- [ ] V1-036 PWA e funzionamento offline — responsabile: frontend-dev — dipende da: V1-034, V1-028
+- [~] V1-036 PWA e funzionamento offline — responsabile: frontend-dev — dipende da: V1-034, V1-028
   Criteri di accettazione:
   - `vite-plugin-pwa`: manifest (nome, icone 192 e 512, `start_url` e `scope` sotto `/scacchi-aperture/`), precache di app, motore e dati dopo l'evento `load`, avviso "Nuova versione pronta".
   - Test e2e: dopo il primo caricamento l'app funziona offline, compresi i dati; manifest e service worker validi.
@@ -343,7 +345,7 @@ Formato di ogni compito:
   - Archivio puzzle letto in streaming (mai salvato intero); filtro di qualità, collegamento alle famiglie tramite `OpeningTags`, selezione e file di SPEC 3.11; quota di tag riconosciuti riportata.
   - Posizione mostrata = posizione dopo la prima mossa; fonte con data ed ETag.
 
-- [~] V1-051 `validate`: puzzle — responsabile: chess-validator — dipende da: V1-050, V1-007
+- [x] V1-051 `validate`: puzzle — responsabile: chess-validator — dipende da: V1-050, V1-007
   Criteri di accettazione:
   - Controllo V7 di SPEC 6 (mosse legali, posizione mostrata, difficoltà ricalcolata, famiglie esistenti; con `--profondo` riga uguale all'archivio); test con file rotti.
   - Dalla revisione di V1-050 (`src/core/model/content.ts`): `validatePuzzleIndex` richiede tutti e 5 i livelli di `difficulty` e confronta `file` con `f-<id>` / `t-<theme>`; `validatePuzzle` controlla che `families` e `openingTags` siano elenchi di testi.

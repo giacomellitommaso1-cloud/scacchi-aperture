@@ -219,3 +219,11 @@ Queste voci prevalgono sulle voci precedenti dell'architect quando sono in contr
 - Lo SHA-256 ora copre l'intero backup in forma canonica (`exportedAt`, `app`, `deviceId`, `stores`, ...) tranne il campo `sha256`. Contraddice la SPEC 3.14 (hash dei soli `stores`): la SPEC 3.14 va allineata.
 - `parseBackup`/`importBackup` accettano `migrations` e `currentVersion` opzionali, usati solo dai test per provare la catena di migrazioni.
 - Ritocchi di V1-030: codice `chiusa` per la connessione chiusa; un errore `dati-non-validi` resta tale anche a connessione chiusa; tolto il commento doppione.
+
+## V1-051 validate: puzzle (V7) — DA RIVEDERE
+- V7 in `scripts/lib/validate/v7-puzzle.ts`. La legalità dei puzzle è passata da V3 a V7 (un puzzle non si scarta due volte). Ogni puzzle: mosse legali dalla FEN, posizione mostrata = FEN dopo la prima mossa (calcolata, perché il file non la salva), soluzione legale da quella posizione, famiglie presenti in `openings.json.gz`.
+- La difficoltà non è salvata per puzzle: è salvata come conteggi per livello nell'indice. V7 ricalcola i conteggi per ogni file dai rating (fasce di `PUZZLE_DIFFICULTY`, centri di `LEVELS`, minimo 400, come in `data-puzzle`) e li confronta con l'indice. Il controllo copia la formula invece di importare quella di `scripts/lib/puzzle.ts`, per non confrontare il codice con se stesso.
+- Per l'indice: il conteggio coincide con i puzzle del file, ogni puzzle appartiene al file (famiglia o tema), l'identificativo della famiglia coincide con il nome normalizzato, il tema è un tema del corso, ogni file è elencato nell'indice e viceversa.
+- `--profondo` (nuova opzione di `npm run validate`): rowHash di ogni puzzle confrontato con `.cache/puzzle/passata.json` (solo se non è di prova e non in CI). Se la cache manca, è un avviso e il confronto è saltato; se un puzzle manca nella cache, è uno scarto (tipo `archivio`), mai un silenzio.
+- Revisione di V1-050 applicata in `src/core/model/content.ts`: `validatePuzzleIndex` richiede tutti e 5 i livelli di `difficulty` e confronta `file` con `f-<id>` / `t-<tema>`; `validatePuzzle` controlla che `families` e `openingTags` siano elenchi di testi.
+- Conteggio: V7 controlla 22.941 voci, cioè 22.628 puzzle distinti: un puzzle con più famiglie o temi sta in più file (vedi V1-050).

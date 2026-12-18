@@ -6,9 +6,10 @@ import type { Contesto, Controllo, EsitoControllo, OrigineRegistro, Scarto } fro
 import { v1Schema } from './v1-schema';
 import { v2Fonti } from './v2-fonti';
 import { v3Posizioni } from './v3-posizioni';
+import { v7Puzzle } from './v7-puzzle';
 import { v11SegretiBudget } from './v11-segreti-budget';
 
-export const CONTROLLI: readonly Controllo[] = [v1Schema, v2Fonti, v3Posizioni, v11SegretiBudget];
+export const CONTROLLI: readonly Controllo[] = [v1Schema, v2Fonti, v3Posizioni, v7Puzzle, v11SegretiBudget];
 
 export const FORMATO_RAPPORTO = 1;
 export const RAPPORTO_FILE = 'reports/validate.json';

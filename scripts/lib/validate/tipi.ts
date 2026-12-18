@@ -56,6 +56,8 @@ export interface Contesto {
   registroInCache: boolean;
   /** Vero con `--locale` (sviluppo): l'esito non vale come prova finale. Senza, la validazione è severa. */
   locale: boolean;
+  /** Vero con `--profondo`: confronto con l'archivio dei puzzle (rowHash) dalla cache `.cache/puzzle`. Mai in CI. */
+  profondo: boolean;
   /** Id delle aperture in public/data/openings.json.gz, se il file esiste e si legge. */
   idAperture: Set<string> | undefined;
 }
