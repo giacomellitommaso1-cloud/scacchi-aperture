@@ -1,0 +1,9 @@
+Pezzi "cburnett" (wP, wN, wB, wR, wQ, wK, bP, bN, bB, bR, bQ, bK)
+
+Autore: Colin M.L. Burnett (https://en.wikipedia.org/wiki/User:Cburnett)
+Licenza: GNU General Public License, versione 2 o successiva (GPLv2+)
+  https://www.gnu.org/licenses/gpl-2.0.txt
+Origine: https://github.com/lichess-org/lila, cartella public/piece/cburnett
+  (elenco delle licenze: COPYING.md di lila, riga "public/piece/cburnett").
+I file SVG sono copiati senza modifiche. Il progetto Scacchi Aperture è GPL-3.0-or-later,
+compatibile con la GPLv2+ (si usa la versione 3 della licenza).

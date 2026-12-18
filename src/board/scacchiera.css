@@ -1,0 +1,217 @@
+/* Scacchiera (DESIGN 4.1b e 4.7). Pezzi cburnett: vedi pezzi/cburnett/LICENZA.txt. */
+@import 'chessground/assets/chessground.base.css';
+
+.scacchiera {
+  --casella-chiara: #eeeed2;
+  --casella-scura: #5a7d49;
+  --ultima-mossa: rgb(242 201 76 / 45%);
+  --anello-esterno: #1b2430;
+  --anello-interno: #ffffff;
+  --spessore-anello: 2px;
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+  margin-inline: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.scacchiera[data-stile="prato"] { --casella-chiara: #EEEED2; --casella-scura: #5A7D49; --fondo-scacchiera: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 8 8%27 shape-rendering=%27crispEdges%27%3E%3Crect width=%278%27 height=%278%27 fill=%27%23EEEED2%27/%3E%3Cpath fill=%27%235A7D49%27 d=%27M1 0h1v1h-1zM3 0h1v1h-1zM5 0h1v1h-1zM7 0h1v1h-1zM0 1h1v1h-1zM2 1h1v1h-1zM4 1h1v1h-1zM6 1h1v1h-1zM1 2h1v1h-1zM3 2h1v1h-1zM5 2h1v1h-1zM7 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM1 4h1v1h-1zM3 4h1v1h-1zM5 4h1v1h-1zM7 4h1v1h-1zM0 5h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM6 5h1v1h-1zM1 6h1v1h-1zM3 6h1v1h-1zM5 6h1v1h-1zM7 6h1v1h-1zM0 7h1v1h-1zM2 7h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1z%27/%3E%3C/svg%3E"); }
+.scacchiera[data-stile="classico"] { --casella-chiara: #EBD9B4; --casella-scura: #946540; --fondo-scacchiera: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 8 8%27 shape-rendering=%27crispEdges%27%3E%3Crect width=%278%27 height=%278%27 fill=%27%23EBD9B4%27/%3E%3Cpath fill=%27%23946540%27 d=%27M1 0h1v1h-1zM3 0h1v1h-1zM5 0h1v1h-1zM7 0h1v1h-1zM0 1h1v1h-1zM2 1h1v1h-1zM4 1h1v1h-1zM6 1h1v1h-1zM1 2h1v1h-1zM3 2h1v1h-1zM5 2h1v1h-1zM7 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM1 4h1v1h-1zM3 4h1v1h-1zM5 4h1v1h-1zM7 4h1v1h-1zM0 5h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM6 5h1v1h-1zM1 6h1v1h-1zM3 6h1v1h-1zM5 6h1v1h-1zM7 6h1v1h-1zM0 7h1v1h-1zM2 7h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1z%27/%3E%3C/svg%3E"); }
+.scacchiera[data-stile="contrasto"] { --casella-chiara: #F4F1E8; --casella-scura: #3E4A5C; --fondo-scacchiera: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 8 8%27 shape-rendering=%27crispEdges%27%3E%3Crect width=%278%27 height=%278%27 fill=%27%23F4F1E8%27/%3E%3Cpath fill=%27%233E4A5C%27 d=%27M1 0h1v1h-1zM3 0h1v1h-1zM5 0h1v1h-1zM7 0h1v1h-1zM0 1h1v1h-1zM2 1h1v1h-1zM4 1h1v1h-1zM6 1h1v1h-1zM1 2h1v1h-1zM3 2h1v1h-1zM5 2h1v1h-1zM7 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM1 4h1v1h-1zM3 4h1v1h-1zM5 4h1v1h-1zM7 4h1v1h-1zM0 5h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM6 5h1v1h-1zM1 6h1v1h-1zM3 6h1v1h-1zM5 6h1v1h-1zM7 6h1v1h-1zM0 7h1v1h-1zM2 7h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1z%27/%3E%3C/svg%3E"); }
+
+.scacchiera[data-stile='contrasto'] { --spessore-anello: 4px; }
+
+/* Cornice: nessuna sul telefono, 8 px su tablet e PC (angoli esterni a 8 px, caselle a spigolo vivo). */
+@media (min-width: 600px) {
+  .scacchiera { padding: 8px; background: var(--colore-superficie); border-radius: 8px; }
+}
+
+.scacchiera-tavola { position: relative; margin-inline: auto; }
+.scacchiera-tavola.cg-wrap { box-sizing: border-box; }
+.scacchiera cg-board {
+  background-color: var(--casella-chiara);
+  background-image: var(--fondo-scacchiera);
+  background-size: 100% 100%;
+  touch-action: none;
+}
+.scacchiera piece.pawn.white,
+.scacchiera .pezzo-promozione.pawn.white { background-image: url('./pezzi/cburnett/wP.svg'); }
+.scacchiera piece.knight.white,
+.scacchiera .pezzo-promozione.knight.white { background-image: url('./pezzi/cburnett/wN.svg'); }
+.scacchiera piece.bishop.white,
+.scacchiera .pezzo-promozione.bishop.white { background-image: url('./pezzi/cburnett/wB.svg'); }
+.scacchiera piece.rook.white,
+.scacchiera .pezzo-promozione.rook.white { background-image: url('./pezzi/cburnett/wR.svg'); }
+.scacchiera piece.queen.white,
+.scacchiera .pezzo-promozione.queen.white { background-image: url('./pezzi/cburnett/wQ.svg'); }
+.scacchiera piece.king.white,
+.scacchiera .pezzo-promozione.king.white { background-image: url('./pezzi/cburnett/wK.svg'); }
+.scacchiera piece.pawn.black,
+.scacchiera .pezzo-promozione.pawn.black { background-image: url('./pezzi/cburnett/bP.svg'); }
+.scacchiera piece.knight.black,
+.scacchiera .pezzo-promozione.knight.black { background-image: url('./pezzi/cburnett/bN.svg'); }
+.scacchiera piece.bishop.black,
+.scacchiera .pezzo-promozione.bishop.black { background-image: url('./pezzi/cburnett/bB.svg'); }
+.scacchiera piece.rook.black,
+.scacchiera .pezzo-promozione.rook.black { background-image: url('./pezzi/cburnett/bR.svg'); }
+.scacchiera piece.queen.black,
+.scacchiera .pezzo-promozione.queen.black { background-image: url('./pezzi/cburnett/bQ.svg'); }
+.scacchiera piece.king.black,
+.scacchiera .pezzo-promozione.king.black { background-image: url('./pezzi/cburnett/bK.svg'); }
+
+.scacchiera[data-stile='contrasto'] piece { filter: drop-shadow(0 0 0.5px #000) drop-shadow(0 0 0.5px #000); }
+
+/* Ultima mossa, casella selezionata, mosse legali, scacco. */
+.scacchiera cg-board square.last-move { background-color: var(--ultima-mossa); }
+.scacchiera cg-board square.selected {
+  box-shadow: inset 0 0 0 var(--spessore-anello) var(--anello-esterno),
+    inset 0 0 0 calc(var(--spessore-anello) * 2) var(--anello-interno),
+    inset 0 0 calc(var(--spessore-anello) * 4) calc(var(--spessore-anello) * 2) rgb(27 36 48 / 22%);
+}
+/* Pallino: 28% del lato (raggio 28% del lato "closest-side"). Il colore dipende dalla casella (classe .scura, messa da scacchiera.ts):
+   #1B2430 al 35% sulle chiare (senza bordo bianco: contro #EEEED2 sarebbe 1,18:1), bianco al 45% con bordo bianco sulle scure (4,7:1). */
+.scacchiera cg-board square.move-dest {
+  background: radial-gradient(circle closest-side, rgb(27 36 48 / 35%) 0 27.5%, transparent 28.5%);
+}
+.scacchiera cg-board square.move-dest.scura {
+  background: radial-gradient(circle closest-side, rgb(255 255 255 / 45%) 0 22%, rgb(255 255 255 / 85%) 23% 28%, transparent 29%);
+}
+.scacchiera cg-board square.move-dest.oc {
+  background: radial-gradient(circle closest-side, transparent 0 70%, rgb(27 36 48 / 35%) 71% 92%, transparent 93%);
+}
+.scacchiera cg-board square.move-dest.oc.scura {
+  background: radial-gradient(circle closest-side, transparent 0 70%, rgb(255 255 255 / 55%) 71% 92%, transparent 93%);
+}
+/* Casella sotto il dito durante il trascinamento: velo scuro al 14% sulle caselle chiare, bianco al 18% sulle scure (classe .scura). */
+.scacchiera-sotto-dito {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: rgb(27 36 48 / 14%);
+  display: none;
+}
+.scacchiera-sotto-dito.scura { background: rgb(255 255 255 / 18%); }
+.scacchiera-sotto-dito.attivo { display: block; }
+.scacchiera cg-board square.check {
+  background: radial-gradient(circle, rgb(179 38 30 / 60%) 0, rgb(179 38 30 / 60%) 30%, transparent 75%);
+}
+.scacchiera cg-board square.check::after {
+  content: '!';
+  position: absolute;
+  top: 2%;
+  right: 6%;
+  font: 700 11px / 1 var(--font);
+  color: #fff;
+  background: #b3261e;
+  border-radius: 999px;
+  width: 1.5em;
+  height: 1.5em;
+  display: grid;
+  place-items: center;
+  z-index: 3;
+}
+
+/* Pezzo trascinato: sopra gli altri, ingrandito del 10% (proprietà `scale`, indipendente dal transform di chessground), con ombra. */
+.scacchiera cg-board piece.dragging { scale: 1.1; filter: drop-shadow(0 4px 4px rgb(0 0 0 / 35%)); }
+/* Arrivo: lieve compressione 1,0 -> 0,96 -> 1,0 in 120 ms. */
+.scacchiera cg-board piece.cade { animation: scacchiera-cade 120ms ease-out; }
+@keyframes scacchiera-cade {
+  0%, 100% { scale: 1; }
+  50% { scale: 0.96; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scacchiera cg-board piece.cade { animation: none; }
+  .scacchiera cg-board piece.dragging { scale: 1; }
+}
+:root[data-movimento='ridotto'] .scacchiera cg-board piece.cade { animation: none; }
+:root[data-movimento='ridotto'] .scacchiera cg-board piece.dragging { scale: 1; }
+.scacchiera-tavola.rifiutata cg-board { animation: scacchiera-scuoti var(--durata-media, 150ms) linear; }
+@keyframes scacchiera-scuoti {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scacchiera-tavola.rifiutata cg-board { animation: none; }
+}
+:root[data-movimento='ridotto'] .scacchiera-tavola.rifiutata cg-board { animation: none; }
+
+/* Coordinate dentro le caselle d'angolo (lettere in basso, numeri a sinistra). */
+.scacchiera .cg-wrap coords,
+.scacchiera .scacchiera-tavola coords {
+  font: 600 11px / 1 var(--font);
+  opacity: 1;
+  text-transform: none;
+  z-index: 4; /* sopra i pezzi (z 2) e sotto il velo di promozione (z 20) */
+  pointer-events: none;
+}
+.scacchiera coords.ranks {
+  top: 0;
+  left: 3px;
+  height: 100%;
+  width: 12px;
+  align-items: flex-start;
+}
+.scacchiera coords.ranks coord { transform: none; padding-top: 3px; }
+.scacchiera coords.files {
+  bottom: 3px;
+  left: 0;
+  width: 100%;
+  height: auto;
+  text-transform: lowercase;
+}
+.scacchiera coords.files coord { text-align: right; padding-right: 4px; }
+/* Alone nel colore della casella: la lettera resta leggibile anche dove tocca il pezzo. */
+.scacchiera coords coord { paint-order: stroke fill; -webkit-text-stroke: 2.5px var(--casella-chiara); }
+.scacchiera coords coord:nth-child(odd) { -webkit-text-stroke-color: var(--casella-scura); }
+.scacchiera coords.black coord { -webkit-text-stroke-color: var(--casella-scura); }
+.scacchiera coords.black coord:nth-child(odd) { -webkit-text-stroke-color: var(--casella-chiara); }
+/* Il colore dipende dalla casella: bianco su scure, scuro su chiare (vedi 4.1b). */
+.scacchiera coords coord { color: #1b2430; }
+.scacchiera coords coord:nth-child(odd) { color: #ffffff; }
+.scacchiera coords.black coord { color: #ffffff; }
+.scacchiera coords.black coord:nth-child(odd) { color: #1b2430; }
+
+/* Scelta del pezzo per la promozione. */
+.promozione {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(27 36 48 / 55%);
+}
+.promozione-scelta {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+  background: var(--colore-superficie, #fff);
+  border: 1px solid var(--colore-bordo, #d8d4ca);
+  border-radius: 12px;
+  box-shadow: var(--ombra-2, 0 8px 24px rgb(27 36 48 / 18%));
+}
+.promozione-scelta button {
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: var(--casella-chiara);
+  border: 1.5px solid var(--colore-bordo-controlli, #6f7888);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.promozione-scelta button:hover { background: var(--colore-primario-tenue, #e3eee7); }
+.promozione-scelta button:focus-visible { outline: 3px solid var(--colore-focus, #1f5fa8); outline-offset: 2px; }
+.pezzo-promozione { display: block; width: 48px; height: 48px; background-size: cover; }
+.scacchiera-annuncio {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

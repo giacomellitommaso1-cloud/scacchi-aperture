@@ -185,7 +185,7 @@ Formato di ogni compito:
 
 ### D. Scacchiera e motore
 
-- [~] V1-026 Scacchiera: mosse e aspetto — responsabile: board-dev — dipende da: V1-001, V1-003
+- [x] V1-026 Scacchiera: mosse e aspetto — responsabile: board-dev — dipende da: V1-001, V1-003
   Criteri di accettazione:
   - Chessground + chess.js: mosse con tocco (casella di partenza e casella di arrivo) e con trascinamento; solo mosse legali; promozione con scelta del pezzo; arrocco ed en passant; orientamento; ultima mossa evidenziata; pezzi cburnett (licenza in `docs/LICENSES.md`); colori di DESIGN 4.6.
   - Ridimensionamento da 360 px al PC senza scorrimento orizzontale; lato multiplo di 8 px.
@@ -196,6 +196,7 @@ Formato di ogni compito:
   - Frecce verdi piene e rosse tratteggiate, cerchi; animazione di una linea di mosse (400 ms per mossa) interrompibile; "movimento ridotto" rispettato.
   - Mosse da tastiera (es. `e2e4`) e navigazione come DESIGN 7.
   - Suoni sintetizzati con Web Audio, attivabili e disattivabili.
+  - Dal collaudo di V1-026: etichette in italiano per caselle e pezzi (DESIGN 4.7, es. "e4, pedone bianco") e uso completo da tastiera; dopo un trascinamento o un'animazione non deve restare un elemento pezzo in più (33 invece di 32); alone dello scacco più visibile sulle caselle scure (valore deciso dall'ux-designer).
   - Ritocchi dalla revisione di V1-026: in `scacchiera.ts` togliere l'assegnazione ripetuta di `data-bloccata` (riga ~311); quando `bloccata` diventa vera, chiudere il pannello di promozione (`chiudiPannello()`) e annullare una selezione attiva (`cg.cancelMove()`), con test e2e.
 
 - [ ] V1-028 Motore nel browser — responsabile: board-dev — dipende da: V1-001, V1-005

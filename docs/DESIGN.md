@@ -224,7 +224,7 @@ Tutti hanno pezzi con lo stesso set; cambiano solo caselle, cornice e evidenziaz
 - **Ultima mossa:** velo giallo #F2C94C al 45% sulle due caselle (testo e pezzi restano leggibili: #1B2430 su #F2C94C = 9,86:1).
 - **Casella selezionata:** **doppio anello** interno: 2 px #1B2430 fuori + 2 px #FFFFFF dentro, quindi visibile su qualunque casella (il solo blu sul verde scuro avrebbe un rapporto di 1,37:1 e non sarebbe sufficiente). Su Alto contrasto, anello di 4 px.
 - **Mosse legali:** pallino (casella vuota) o anello (casella con pezzo) in #1B2430 al 35%; sulle caselle scure #FFFFFF al 45%. Il pallino ha il 28% del lato della casella.
-- **Casella sotto il dito:** velo bianco al 18% (feedback immediato, prima del rilascio).
+- **Casella sotto il dito:** sulle caselle scure velo bianco al 18%; sulle chiare velo #1B2430 al 14% (il bianco su #EEEED2 non si vede). Feedback immediato, prima del rilascio.
 - **Scacco:** alone radiale rosso #B3261E al 60% attorno al re, più un segno «!» sulla casella (non solo colore).
 - **Frecce:** giusta/suggerita **verde #1E7A46 piena**; confutazione/errore **rosso #B3261E tratteggiata**; alternativa **blu #1F5FA8 puntinata**. Spessore 12% di una casella, punta chiara. Tre tratti diversi (piena, tratteggiata, puntinata) si distinguono senza colore.
 - **Cornice:** nessuna cornice su telefono; su tablet/PC 8 px nel colore della superficie, con raggio 8 px (le caselle restano a spigolo vivo, i quattro angoli esterni sono arrotondati a 8 px).
