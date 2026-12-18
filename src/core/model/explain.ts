@@ -3,7 +3,7 @@ import { add, clip, pushAll, at, checkFormatVersion, fArr, fEnum, fInt, fKey, fN
 import type { Errors, Rec } from './check';
 import { checkSrcId, checkSrc, hasSource } from './sources';
 import type { SourceCtx } from './sources';
-import { EXPLANATION_TYPES, FORMAT_VERSION, PRINCIPLE_CHECKS, STATIC_KINDS, WORD_SCALE } from './types';
+import { EXPLANATION_TYPES, FACT_TYPES, FORMAT_VERSION, METRIC_NAMES, PRINCIPLE_CHECKS, STATIC_KINDS, WORD_SCALE } from './types';
 import { FORBIDDEN_TEXT_WORDS, maxExplanationChars } from '../params';
 
 const COLORS = ['w', 'b'] as const;
@@ -17,7 +17,7 @@ export function validateFact(v: unknown, p = 'fact'): Errors {
   const e: Errors = [];
   const o = obj(v, p, e);
   if (!o) return e;
-  const type = fEnum(o, p, 'type', e, ['valutazione', 'migliore', 'perdita', 'materiale', 'matto', 'minaccia', 'frequenza', 'risultati', 'statico', 'principio', 'nome', 'tema']);
+  const type = fEnum(o, p, 'type', e, FACT_TYPES);
   if (!type) return e;
   const keys = (extra: string[]) => only(o, p, e, ['type', ...extra]);
   switch (type) {
@@ -74,6 +74,10 @@ export function validateFact(v: unknown, p = 'fact'): Errors {
     case 'tema':
       keys(['puzzleId', 'theme']);
       fStr(o, p, 'puzzleId', e); fStr(o, p, 'theme', e);
+      break;
+    case 'metrica':
+      keys(['treeId', 'metric', 'value']);
+      fStr(o, p, 'treeId', e); fEnum(o, p, 'metric', e, METRIC_NAMES); fNum(o, p, 'value', e);
       break;
   }
   return e;

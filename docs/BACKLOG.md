@@ -118,7 +118,7 @@ Formato di ogni compito:
   - Ritocchi dalla revisione di V1-010 (`scripts/lib/zstd.ts` e `zstd.test.ts`): riconoscere la prova del byte anche da `e.code` e non solo dal messaggio; test di troncamento con `toThrow(/troncato/)`; caso di archivio normale a due frame troncato nel secondo; frame saltabile dopo un frame normale saltato come da documentazione.
   - Ritocchi dalla revisione di V1-011 (`scripts/data-aperture.ts`, `scripts/lib/aperture.ts`): scrivere lo gzip finale con `scriviSicuro`; sha256 di ogni `.tsv` nel riepilogo; righe con fine riga CRLF o righe vuote finali gestite (o messaggio chiaro); test su ripetibilità (`jsonStabile` e gzip identici) e id unico; versione di Node annotata nel riepilogo.
 
-- [ ] V1-014 `data:frequenze`: conteggio — responsabile: data-engineer — dipende da: V1-013
+- [~] V1-014 `data:frequenze`: conteggio — responsabile: data-engineer — dipende da: V1-013
   Criteri di accettazione:
   - Statistiche per posizione e livello con trasposizioni unite, regola della sequenza "madre" con almeno 20 partite, mosse salvate come `storedMovesPerLevel`.
   - Test: somma delle partite delle mosse + `otherGames` = partite della posizione; conteggi identici rieseguendo.
@@ -152,7 +152,7 @@ Formato di ogni compito:
   - Su 500 posizioni dopo errori reali della fascia: mossa migliore e valutazione della versione leggera (stesse condizioni del browser) contro la versione completa della pipeline.
   - Rapporto in `reports/data/confronto-motori.json` e riassunto in linguaggio semplice per l'utente: in quanti casi la confutazione coincide, differenze di valutazione. Il confronto non decide più se costruire il motore completo nel browser (l'utente lo vuole comunque, 2026-12-18): serve a informare l'utente e a regolare i limiti di tempo.
 
-- [~] V1-019 `core/explain`: markup e verifica dei fatti — responsabile: data-engineer — dipende da: V1-004, V1-005
+- [x] V1-019 `core/explain`: markup e verifica dei fatti — responsabile: data-engineer — dipende da: V1-004, V1-005
   Criteri di accettazione:
   - Parser del markup `[[l:...]]` e `[[f:n]]`; verifica di ogni tipo di fatto di SPEC 3.8; regola dei giudizi con `data/manual/lessico-giudizi.json`; conteggio delle frasi.
   - Lo stesso codice gira in Node e nel browser.
@@ -328,6 +328,7 @@ Formato di ogni compito:
   Criteri di accettazione:
   - 3 spiegazioni (base e approfondita) su mosse del lotto ridotto, scritte dalle schede dei fatti; `npm run validate` al 100%.
   - Il director le mostra all'utente per un parere; il resto del lavoro non si ferma.
+  - Da V1-019: copia leggibile del lessico dei giudizi (`data/manual/lessico-giudizi.json`: radici, cosa le conferma, lato) nella sezione "Lessico dei giudizi" di `docs/CORSO_DA_APPROVARE.md`, perché l'utente la approvi.
 
 - [ ] V1-046 Spiegazioni: proposte del livello 1 — responsabile: coach-writer — dipende da: V1-025, V1-045
 - [ ] V1-047 Spiegazioni: proposte del livello 2 — responsabile: coach-writer — dipende da: V1-046

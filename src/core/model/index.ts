@@ -3,6 +3,7 @@ export * from './check';
 export * from './bucket';
 export * from './sources';
 export * from './explain';
+export * from './lexicon';
 export * from './data';
 export * from './repertoire';
 export * from './content';

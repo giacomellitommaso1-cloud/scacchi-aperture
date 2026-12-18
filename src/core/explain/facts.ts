@@ -1,0 +1,464 @@
+// Verifica dei fatti (SPEC 3.8, tabella dei tipi): ogni fatto si ricalcola dai dati collegati.
+// Regola n.1: un dato mancante, troppo poco profondo o non determinabile NON conferma nulla (il fatto è rifiutato).
+// Funzioni pure: niente DOM, niente `node:`.
+import {
+  analizzaStoria, applicaUci, attacchiDifese, caricaPosizione, centro, donnaPresto, materiale, pezziIndifesi,
+  positionKey, sicurezzaRe, stessoPezzo, sviluppo, torriCollegate, uciToSan,
+} from '../chess';
+import type { Lato } from '../chess';
+import type { Color, Evaluation, Fact, Opening, PositionRecord, Principle, Puzzle, RepertoireTree } from '../model';
+import { MIN_EVAL_DEPTH, MIN_TOLERANCE_CP, SOUND_LOSS_CP, TACTIC_GAIN, TRAP_LOSS_CP, WORD_SCALE_CP } from '../params';
+import { lineScore, otherColor, povScore, sideToMove, usableEval } from '../repertoire/score';
+
+/** Dati a cui i fatti sono collegati. Il chiamante li prende dai file (pipeline, validatore) o dall'analisi dal vivo. */
+export interface ExplainData {
+  position(key: string): PositionRecord | undefined;
+  tree?(id: string): RepertoireTree | undefined;
+  opening?(id: string): Opening | undefined;
+  puzzle?(id: string): Puzzle | undefined;
+  principle?(id: string): Principle | undefined;
+  /** Mosse UCI dalla posizione iniziale che portano a `key` (serve ai controlli con la storia: ha arroccato, stesso pezzo, donna presto). */
+  history?(key: string): readonly string[] | undefined;
+  /** Profondità minima delle valutazioni: può solo ALZARE il minimo di SPEC (MIN_EVAL_DEPTH = 18), mai abbassarlo. */
+  minDepth?: number;
+}
+
+export type FactCheck = { ok: true } | { ok: false; reason: string };
+const yes: FactCheck = { ok: true };
+const no = (reason: string): FactCheck => ({ ok: false, reason });
+
+const INITIAL_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+const PERCENT_TOLERANCE = 0.5; // SPEC 3.8: frequenza, tolleranza 0,5 punti
+
+/** FEN completa dalla chiave di posizione (4 campi). */
+export const keyToFen = (key: string): string => `${key} 0 1`;
+
+/** Tratto invertito (e niente en passant): la posizione della "minaccia" (SPEC 3.5). */
+export function flipTurn(key: string): string {
+  const f = key.split(' ');
+  f[1] = f[1] === 'w' ? 'b' : 'w';
+  f[3] = '-';
+  return f.join(' ');
+}
+
+/** Scala a parole (SPEC 3.1) per un punteggio dal punto di vista di un lato. */
+export function wordScaleOf(pov: number): 'equilibrio' | 'leggero-vantaggio' | 'vantaggio-chiaro' | 'vantaggio-decisivo' | undefined {
+  if (!Number.isFinite(pov)) return undefined;
+  const a = Math.abs(pov);
+  if (a < WORD_SCALE_CP.balanced) return 'equilibrio';
+  if (pov < 0) return undefined; // svantaggio: si dice dal punto di vista dell'altro lato
+  if (a < WORD_SCALE_CP.slight) return 'leggero-vantaggio';
+  if (a < WORD_SCALE_CP.clear) return 'vantaggio-chiaro';
+  return 'vantaggio-decisivo';
+}
+
+/** Profondità minima effettiva: mai sotto quella di SPEC/params (un `minDepth` più basso o non numerico è ignorato). */
+export function minDepthOf(data: ExplainData): number {
+  const d = data.minDepth;
+  return typeof d === 'number' && Number.isFinite(d) ? Math.max(d, MIN_EVAL_DEPTH) : MIN_EVAL_DEPTH;
+}
+
+function evalOf(data: ExplainData, key: string, which: 'eval' | 'threat' = 'eval'): Evaluation | undefined {
+  const e = data.position(key)?.[which];
+  return usableEval(e, minDepthOf(data)) ? e : undefined;
+}
+
+function tryFen(key: string): { fen: string } | { error: string } {
+  try {
+    const g = caricaPosizione(keyToFen(key));
+    return { fen: g.fen() };
+  } catch {
+    return { error: `posizione non valida: ${key}` };
+  }
+}
+
+/** Gioca una linea UCI (legale mossa per mossa); restituisce la FEN finale o l'errore. */
+export function playLine(fen: string, moves: readonly string[]): { fen: string } | { error: string } {
+  let cur = fen;
+  for (const m of moves) {
+    try {
+      cur = applicaUci(cur, m);
+    } catch {
+      return { error: `mossa illegale ${m}` };
+    }
+  }
+  return { fen: cur };
+}
+
+/** Punteggio netto del materiale per `side` (senza re, valori di MATERIAL_VALUES). */
+function net(fen: string, side: Color): number {
+  const m = materiale(fen);
+  return side === 'w' ? m.bianco - m.nero : m.nero - m.bianco;
+}
+
+function isPrefix(line: readonly string[], pv: readonly string[]): boolean {
+  return line.length <= pv.length && line.every((m, i) => pv[i] === m);
+}
+
+// ---- storia -------------------------------------------------------------------------------------
+
+/** Storia valida per `pos`: giocata dalla posizione iniziale arriva davvero a `pos`. */
+function historyFor(data: ExplainData, pos: string): readonly string[] | undefined {
+  const h = data.history?.(pos);
+  if (!h) return undefined;
+  const r = playLine(INITIAL_FEN, h);
+  if ('error' in r) return undefined;
+  return positionKey(r.fen) === pos ? h : undefined;
+}
+
+// ---- valori dei fatti statici e dei principi ----------------------------------------------------
+
+/** Valore (testo) di un campo di un controllo di principio per un lato, o `undefined` se non determinabile con i dati. */
+export function principleValue(check: Principle['check'], pos: string, lato: Lato, campo: string, history?: readonly string[]): string | undefined {
+  const t = tryFen(pos);
+  if ('error' in t) return undefined;
+  const sn = (b: boolean): string => (b ? 'si' : 'no');
+  switch (check) {
+    case 'sviluppo':
+      return campo === 'sviluppati' ? String(sviluppo(t.fen)[lato].sviluppati) : undefined;
+    case 'centro': {
+      const c = centro(t.fen)[lato];
+      return campo === 'pedoni' ? String(c.pedoni.length) : campo === 'attacchi' ? String(c.attacchi) : undefined;
+    }
+    case 'sicurezzaRe': {
+      const s = sicurezzaRe(t.fen)[lato];
+      if (campo === 'su-casa-iniziale') return sn(s.suCasaIniziale);
+      if (campo === 'diritto-corto') return sn(s.diritti.corto);
+      if (campo === 'diritto-lungo') return sn(s.diritti.lungo);
+      // `postoArrocco` descrive solo dove sta il re: NON dice che ha arroccato (limite V1-004).
+      if (campo === 'posto-arrocco') return s.postoArrocco ?? 'nessuno';
+      if (campo === 'ha-arroccato') {
+        if (!history) return undefined; // senza storia non si sa
+        return sn(analizzaStoria(history).some((m) => m.arrocco && m.lato === lato));
+      }
+      return undefined;
+    }
+    case 'stessoPezzo':
+      if (campo !== 'occorrenze' || !history) return undefined;
+      return String(stessoPezzo(history).filter((x) => x.lato === lato).length);
+    case 'donnaPresto':
+      if (campo !== 'presto' || !history) return undefined;
+      return sn(donnaPresto(history).some((x) => x.lato === lato));
+    case 'pezziIndifesi': {
+      if (campo !== 'numero') return undefined;
+      // Limite V1-004: con un pezzo del lato non determinabile (lato al tratto sotto scacco) il conteggio non vale.
+      if (attacchiDifese(t.fen).some((a) => a.lato === lato && !a.determinabile)) return undefined;
+      return String(pezziIndifesi(t.fen)[lato].length);
+    }
+    case 'torriCollegate':
+      return campo === 'collegate' ? sn(torriCollegate(t.fen)[lato].collegate) : undefined;
+  }
+}
+
+/** Esito canonico di un fatto `principio`: `<lato>:<campo>=<valore>` (es. `bianco:sviluppati=2`). `undefined` se non determinabile. */
+export function principleOutcome(check: Principle['check'], pos: string, lato: Lato, campo: string, history?: readonly string[]): string | undefined {
+  const v = principleValue(check, pos, lato, campo, history);
+  return v === undefined ? undefined : `${lato}:${campo}=${v}`;
+}
+
+function parseOutcome(outcome: string): { lato: Lato; campo: string; valore: string } | undefined {
+  const m = /^(bianco|nero):([a-z-]+)=([a-z0-9-]+)$/.exec(outcome);
+  return m ? { lato: m[1] as Lato, campo: m[2]!, valore: m[3]! } : undefined;
+}
+
+function exactParams(params: Record<string, string | number>, keys: readonly string[]): string | undefined {
+  const ks = Object.keys(params);
+  if (ks.length !== keys.length || !keys.every((k) => Object.hasOwn(params, k))) return `parametri attesi: ${keys.join(', ')}`;
+  return undefined;
+}
+const isLato = (v: unknown): v is Lato => v === 'bianco' || v === 'nero';
+const isSquare = (v: unknown): v is string => typeof v === 'string' && /^[a-h][1-8]$/.test(v);
+
+function checkStatico(f: Extract<Fact, { type: 'statico' }>, data: ExplainData): FactCheck {
+  const t = tryFen(f.pos);
+  if ('error' in t) return no(t.error);
+  const p = f.params;
+  const bad = (keys: readonly string[]): FactCheck | undefined => {
+    const r = exactParams(p, keys);
+    return r ? no(`fatto statico "${f.kind}": ${r}`) : undefined;
+  };
+  switch (f.kind) {
+    case 'attacca': {
+      const b = bad(['da', 'a']);
+      if (b) return b;
+      if (!isSquare(p['da']) || !isSquare(p['a'])) return no('attacca: "da" e "a" devono essere case');
+      const x = attacchiDifese(t.fen).find((a) => a.casa === p['a']);
+      if (!x) return no(`attacca: nessun pezzo sulla casa ${p['a']}`);
+      return x.attaccanti.includes(p['da']) ? yes : no(`attacca: ${p['da']} non ha una cattura legale su ${p['a']}`);
+    }
+    case 'indifeso': {
+      const b = bad(['casa']);
+      if (b) return b;
+      if (!isSquare(p['casa'])) return no('indifeso: "casa" non valida');
+      const x = attacchiDifese(t.fen).find((a) => a.casa === p['casa']);
+      if (!x) return no(`indifeso: nessun pezzo sulla casa ${p['casa']}`);
+      // Limite V1-004: con `determinabile: false` il fatto non si può verificare.
+      if (!x.determinabile || x.indifeso === null) return no('indifeso: non determinabile (lato del pezzo al tratto e sotto scacco)');
+      if (x.pezzo === 'k') return no('indifeso: il re non si cattura');
+      return x.indifeso ? yes : no(`indifeso: il pezzo in ${p['casa']} ha una ricattura per ogni cattura`);
+    }
+    case 'centro': {
+      const b = bad(['lato', 'casa']);
+      if (b) return b;
+      if (!isLato(p['lato']) || !isSquare(p['casa'])) return no('centro: "lato" o "casa" non validi');
+      return centro(t.fen)[p['lato']].pedoni.includes(p['casa']) ? yes : no(`centro: nessun pedone ${p['lato']} su ${p['casa']}`);
+    }
+    case 'sviluppo': {
+      const b = bad(['lato', 'sviluppati']);
+      if (b) return b;
+      if (!isLato(p['lato']) || typeof p['sviluppati'] !== 'number') return no('sviluppo: parametri non validi');
+      const v = sviluppo(t.fen)[p['lato']].sviluppati;
+      return v === p['sviluppati'] ? yes : no(`sviluppo: i pezzi sviluppati sono ${v}, non ${p['sviluppati']}`);
+    }
+    case 'arrocco': {
+      const b = bad(['lato', 'stato']);
+      if (b) return b;
+      if (!isLato(p['lato']) || typeof p['stato'] !== 'string') return no('arrocco: parametri non validi');
+      const campi: Record<string, [string, string]> = {
+        'diritto-corto': ['diritto-corto', 'si'], 'diritto-lungo': ['diritto-lungo', 'si'], 'casa-iniziale': ['su-casa-iniziale', 'si'],
+        'posto-corto': ['posto-arrocco', 'corto'], 'posto-lungo': ['posto-arrocco', 'lungo'], 'ha-arroccato': ['ha-arroccato', 'si'],
+      };
+      const c = campi[p['stato']];
+      if (!c) return no(`arrocco: stato sconosciuto "${p['stato']}"`);
+      const h = p['stato'] === 'ha-arroccato' ? historyFor(data, f.pos) : undefined;
+      if (p['stato'] === 'ha-arroccato' && !h) return no('arrocco: "ha arroccato" richiede la storia delle mosse che porta alla posizione (postoArrocco non basta)');
+      const v = principleValue('sicurezzaRe', f.pos, p['lato'], c[0], h);
+      return v === c[1] ? yes : no(`arrocco: ${p['stato']} non risulta dai dati`);
+    }
+  }
+}
+
+function checkPrincipio(f: Extract<Fact, { type: 'principio' }>, data: ExplainData): FactCheck {
+  const pr = data.principle?.(f.id);
+  if (!pr) return no(`principio sconosciuto: ${f.id}`);
+  const o = parseOutcome(f.outcome);
+  if (!o) return no(`esito del principio non valido: "${f.outcome}" (forma attesa: <lato>:<campo>=<valore>)`);
+  const needsHistory = pr.check === 'stessoPezzo' || pr.check === 'donnaPresto' || o.campo === 'ha-arroccato';
+  const h = needsHistory ? historyFor(data, f.pos) : undefined;
+  if (needsHistory && !h) return no('il controllo richiede la storia delle mosse che porta alla posizione');
+  const v = principleValue(pr.check, f.pos, o.lato, o.campo, h);
+  if (v === undefined) return no(`controllo "${pr.check}" non determinabile per il campo "${o.campo}"`);
+  return v === o.valore ? yes : no(`controllo "${pr.check}": ${o.campo} vale ${v}, non ${o.valore}`);
+}
+
+// ---- verifica di ogni tipo ----------------------------------------------------------------------
+
+const METRIC_FIELD = { solidity: 'solidityCp', popularity: 'popularity', theoryLoad: 'theoryLoad', coverage5: 'coverage5', S: 'S', T: 'T' } as const;
+
+/** Verifica un fatto contro i dati collegati. Mai eccezioni: un problema è un fatto rifiutato con il motivo. */
+export function verifyFact(f: Fact, data: ExplainData): FactCheck {
+  try {
+    return verifyFactUnsafe(f, data);
+  } catch (err) {
+    return no(`verifica impossibile: ${(err as Error).message}`);
+  }
+}
+
+function verifyFactUnsafe(f: Fact, data: ExplainData): FactCheck {
+  switch (f.type) {
+    case 'valutazione': {
+      const t = tryFen(f.pos);
+      if ('error' in t) return no(t.error);
+      const e = evalOf(data, f.pos);
+      if (!e) return no('valutazione non disponibile (assente o troppo poco profonda)');
+      const pov = povScore(lineScore(e.pvs[0])!, f.side);
+      return wordScaleOf(pov) === f.scale ? yes : no(`la valutazione per ${f.side} (${Math.round(pov)} cp) non è "${f.scale}"`);
+    }
+    case 'migliore': {
+      const t = tryFen(f.pos);
+      if ('error' in t) return no(t.error);
+      const e = evalOf(data, f.pos);
+      if (!e) return no('valutazione non disponibile');
+      if (e.pvs[0]!.moves[0] !== f.uci) return no(`la prima linea del motore non comincia con ${f.uci}`);
+      const r = playLine(t.fen, [f.uci]);
+      return 'error' in r ? no(r.error) : yes;
+    }
+    case 'perdita': {
+      // Una perdita da 0 (o sotto la tolleranza minima) non prova nulla: la mossa migliore non è un errore.
+      if (typeof f.minCp !== 'number' || !Number.isFinite(f.minCp) || f.minCp < MIN_TOLERANCE_CP) return no(`perdita: il minimo deve essere almeno ${MIN_TOLERANCE_CP} cp`);
+      const t = tryFen(f.pos);
+      if ('error' in t) return no(t.error);
+      const e = evalOf(data, f.pos);
+      if (!e) return no('valutazione della posizione non disponibile');
+      const r = playLine(t.fen, [f.uci]);
+      if ('error' in r) return no(r.error);
+      const mover = sideToMove(f.pos);
+      const best = povScore(lineScore(e.pvs[0])!, mover);
+      let after: number | undefined;
+      const pv = e.pvs.find((x) => x.moves[0] === f.uci);
+      if (pv && lineScore(pv) !== undefined) after = povScore(lineScore(pv)!, mover);
+      else {
+        const child = evalOf(data, positionKey(r.fen));
+        if (child) after = povScore(lineScore(child.pvs[0])!, mover);
+      }
+      if (after === undefined) return no('serve una linea MultiPV per la mossa o la valutazione della posizione figlia');
+      const loss = best - after;
+      return loss >= f.minCp ? yes : no(`la perdita è ${Math.round(loss)} cp, meno di ${f.minCp}`);
+    }
+    case 'materiale': {
+      const t = tryFen(f.base);
+      if ('error' in t) return no(t.error);
+      const e = evalOf(data, f.base);
+      if (!e) return no('valutazione della base non disponibile');
+      // Regola: la linea è un prefisso della PRIMA linea del motore e finisce "tranquilla": o coincide con la fine della PV,
+      // o la mossa seguente della PV non è una cattura né una promozione (la ricattura è dentro la linea).
+      const pv1 = e.pvs[0]!.moves;
+      if (f.line.length === 0 || !isPrefix(f.line, pv1)) return no('la linea non è l\'inizio della prima linea del motore');
+      const r = playLine(t.fen, f.line);
+      if ('error' in r) return no(r.error);
+      if (f.line.length < pv1.length) {
+        let san: string;
+        try {
+          san = uciToSan(r.fen, pv1[f.line.length]!);
+        } catch {
+          return no('la mossa seguente della linea del motore è illegale');
+        }
+        if (/[x=]/.test(san)) return no(`la linea finisce prima di una cattura o promozione (${san}): includere la ricattura`);
+      }
+      const delta = net(r.fen, f.side) - net(t.fen, f.side);
+      return delta === f.points ? yes : no(`il materiale per ${f.side} cambia di ${delta} punti, non di ${f.points}`);
+    }
+    case 'matto': {
+      const t = tryFen(f.base);
+      if ('error' in t) return no(t.error);
+      const e = evalOf(data, f.base);
+      if (!e) return no('valutazione non disponibile');
+      const mate = e.pvs[0]!.mate;
+      if (typeof mate !== 'number' || !Number.isInteger(mate) || mate === 0) return no('la prima linea del motore non è un matto');
+      const side: Color = mate > 0 ? 'w' : 'b';
+      if (side !== f.side) return no(`il matto è del lato ${side}, non ${f.side}`);
+      return Math.abs(mate) === f.inN ? yes : no(`il matto è in ${Math.abs(mate)}, non in ${f.inN}`);
+    }
+    case 'minaccia': {
+      const t = tryFen(f.pos);
+      if ('error' in t) return no(t.error);
+      const e = evalOf(data, f.pos, 'threat');
+      if (!e) return no('analisi della minaccia non disponibile');
+      const pv = e.pvs[0]!;
+      if (pv.moves[0] !== f.uci) return no(`la minaccia del motore non comincia con ${f.uci}`);
+      const flipped = flipTurn(f.pos);
+      const tf = tryFen(flipped);
+      if ('error' in tf) return no('posizione della minaccia non valida (tratto invertito)');
+      const threatSide = sideToMove(flipped);
+      const full = playLine(tf.fen, pv.moves);
+      if ('error' in full) return no(full.error);
+      if (f.effect === 'matto') {
+        const mate = pv.mate;
+        if (typeof mate !== 'number' || mate === 0) return no('la minaccia non è un matto');
+        return (mate > 0 ? 'w' : 'b') === threatSide ? yes : no('il matto della minaccia è dell\'altro lato');
+      }
+      // Materiale: servono almeno 2 semimosse (altrimenti la ricattura non si vede); il prefisso è pari (conta la risposta
+      // dell'avversario), al massimo TACTIC_GAIN.plies semimosse.
+      if (pv.moves.length < 2) return no('la linea della minaccia ha una sola semimossa: la ricattura non si vede');
+      let n = Math.min(pv.moves.length, TACTIC_GAIN.plies);
+      if (n % 2 === 1) n -= 1;
+      const r = playLine(tf.fen, pv.moves.slice(0, n));
+      if ('error' in r) return no(r.error);
+      const gain = net(r.fen, threatSide) - net(tf.fen, threatSide);
+      return gain >= TACTIC_GAIN.points ? yes : no(`la linea della minaccia guadagna ${gain} punti, meno di ${TACTIC_GAIN.points}`);
+    }
+    case 'frequenza': {
+      const t = tryFen(f.pos);
+      if ('error' in t) return no(t.error);
+      const ls = data.position(f.pos)?.stats?.[f.level];
+      if (!ls || !(ls.games > 0)) return no('statistiche non disponibili per questa fascia');
+      const mv = ls.moves.find((m) => m.uci === f.uci);
+      if (!mv) return no(`la mossa ${f.uci} non è tra quelle registrate`);
+      const r = playLine(t.fen, [f.uci]);
+      if ('error' in r) return no(r.error);
+      const pct = (mv.games / ls.games) * 100;
+      return Math.abs(pct - f.percent) <= PERCENT_TOLERANCE ? yes : no(`la frequenza è ${pct.toFixed(1)}%, non ${f.percent}%`);
+    }
+    case 'risultati': {
+      const t = tryFen(f.pos);
+      if ('error' in t) return no(t.error);
+      const ls = data.position(f.pos)?.stats?.[f.level];
+      if (!ls || !(ls.games > 0)) return no('statistiche non disponibili per questa fascia');
+      const w = (ls.white / ls.games) * 100, d = (ls.draws / ls.games) * 100, b = (ls.black / ls.games) * 100;
+      const okAll = Math.abs(w - f.white) <= PERCENT_TOLERANCE && Math.abs(d - f.draws) <= PERCENT_TOLERANCE && Math.abs(b - f.black) <= PERCENT_TOLERANCE;
+      return okAll ? yes : no(`i risultati sono ${w.toFixed(1)}/${d.toFixed(1)}/${b.toFixed(1)}, non ${f.white}/${f.draws}/${f.black}`);
+    }
+    case 'statico':
+      return checkStatico(f, data);
+    case 'principio':
+      return checkPrincipio(f, data);
+    case 'nome': {
+      const t = tryFen(f.pos);
+      if ('error' in t) return no(t.error);
+      const rec = data.position(f.pos);
+      if (rec?.openings?.includes(f.openingId)) return yes;
+      const op = data.opening?.(f.openingId);
+      return op && op.key === f.pos ? yes : no(`la posizione non corrisponde all'apertura ${f.openingId}`);
+    }
+    case 'tema': {
+      const pz = data.puzzle?.(f.puzzleId);
+      if (!pz) return no(`puzzle sconosciuto: ${f.puzzleId}`);
+      return pz.themes.includes(f.theme) ? yes : no(`il puzzle ${f.puzzleId} non ha il tema ${f.theme}`);
+    }
+    case 'metrica': {
+      const tree = data.tree?.(f.treeId);
+      if (!tree) return no(`albero sconosciuto: ${f.treeId}`);
+      const v = tree.metrics?.[METRIC_FIELD[f.metric]];
+      if (typeof v !== 'number' || !Number.isFinite(v)) return no(`metrica ${f.metric} non disponibile per l'albero`);
+      return Math.abs(v - f.value) <= 1e-9 * Math.max(1, Math.abs(v)) ? yes : no(`la metrica ${f.metric} vale ${v}, non ${f.value}`);
+    }
+  }
+}
+
+/**
+ * Chiavi con cui un fatto VERO può confermare un giudizio (`CONFIRM_KEYS` di core/model): dipendono dal tipo E dal contenuto.
+ * `valutazione:equilibrio` solo per l'equilibrio, `valutazione:vantaggio[-grado]` solo per un vantaggio, `materiale:+` solo se il
+ * materiale cambia (punti diversi da 0), `minaccia:matto` / `minaccia:materiale` secondo l'effetto, `perdita:errore` solo se
+ * il minimo supera `SOUND_LOSS_CP`, `perdita:grave` solo da `TRAP_LOSS_CP` (150 cp). Un fatto statico: `statico:<kind>` e, per l'arrocco, `statico:arrocco:<stato>`.
+ */
+export function factKeys(f: Fact): string[] {
+  switch (f.type) {
+    case 'valutazione':
+      return f.scale === 'equilibrio' ? ['valutazione:equilibrio'] : ['valutazione:vantaggio', `valutazione:${f.scale}`];
+    case 'materiale':
+      return typeof f.points === 'number' && f.points !== 0 ? ['materiale:+'] : [];
+    case 'minaccia':
+      return [`minaccia:${f.effect}`];
+    case 'perdita':
+      return f.minCp >= TRAP_LOSS_CP ? ['perdita', 'perdita:errore', 'perdita:grave'] : f.minCp > SOUND_LOSS_CP ? ['perdita', 'perdita:errore'] : ['perdita'];
+    case 'statico': {
+      const k = [`statico:${f.kind}`];
+      if (f.kind === 'arrocco' && typeof f.params['stato'] === 'string') k.push(`statico:arrocco:${f.params['stato']}`);
+      return k;
+    }
+    default:
+      return [f.type];
+  }
+}
+
+/** Il lato che il fatto favorisce (chi vince materiale, chi ha il vantaggio, chi dà matto o minaccia, chi non sbaglia), se c'è. */
+export function factFavored(f: Fact): Color | undefined {
+  switch (f.type) {
+    case 'valutazione':
+      return f.scale === 'equilibrio' ? undefined : f.side;
+    case 'materiale':
+      return f.points > 0 ? f.side : f.points < 0 ? otherColor(f.side) : undefined;
+    case 'matto':
+      return f.side;
+    case 'minaccia':
+      return sideToMove(flipTurn(f.pos));
+    case 'perdita':
+      return otherColor(sideToMove(f.pos));
+    default:
+      return undefined;
+  }
+}
+
+/** Posizioni a cui il fatto è legato (vuoto per `tema` e `metrica`): devono stare nella spiegazione (P, Q o una linea dichiarata). */
+export function factPositions(f: Fact): string[] {
+  switch (f.type) {
+    case 'materiale':
+    case 'matto':
+      return [f.base];
+    case 'tema':
+    case 'metrica':
+      return [];
+    default:
+      return [f.pos];
+  }
+}

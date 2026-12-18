@@ -198,6 +198,11 @@ export type ExplanationType = (typeof EXPLANATION_TYPES)[number];
 export const WORD_SCALE = ['equilibrio', 'leggero-vantaggio', 'vantaggio-chiaro', 'vantaggio-decisivo'] as const;
 export type WordScaleLabel = (typeof WORD_SCALE)[number];
 export const STATIC_KINDS = ['attacca', 'indifeso', 'centro', 'sviluppo', 'arrocco'] as const;
+/** Metriche d'albero (SPEC 3.6.4) citabili da un fatto `metrica` (V1-019, da V1-016). */
+export const METRIC_NAMES = ['solidity', 'popularity', 'theoryLoad', 'coverage5', 'S', 'T'] as const;
+export type MetricFactName = (typeof METRIC_NAMES)[number];
+/** Tipi di fatto (SPEC 3.8; `metrica` aggiunto da V1-019). */
+export const FACT_TYPES = ['valutazione', 'migliore', 'perdita', 'materiale', 'matto', 'minaccia', 'frequenza', 'risultati', 'statico', 'principio', 'nome', 'tema', 'metrica'] as const;
 
 export type Fact =
   | { type: 'valutazione'; pos: string; side: Color; scale: WordScaleLabel }
@@ -211,7 +216,9 @@ export type Fact =
   | { type: 'statico'; pos: string; kind: (typeof STATIC_KINDS)[number]; params: Record<string, string | number> }
   | { type: 'principio'; pos: string; id: string; outcome: string }
   | { type: 'nome'; pos: string; openingId: string }
-  | { type: 'tema'; puzzleId: string; theme: string };
+  | { type: 'tema'; puzzleId: string; theme: string }
+  // Metrica d'albero: `value` nell'unità salvata in `TreeMetrics` (solidity in cp; popularity, coverage5, S, T quote 0..1; theoryLoad numero di posizioni).
+  | { type: 'metrica'; treeId: string; metric: MetricFactName; value: number };
 export type FactType = Fact['type'];
 
 export interface Explanation {
