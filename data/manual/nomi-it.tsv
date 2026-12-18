@@ -1,0 +1,101 @@
+# fonte: team-text (coach-writer)
+# stato: bozza, da approvare dall'utente
+# data: 2026-12-18
+# formato: nome inglese<TAB>nome italiano<TAB>famiglia|variante
+Sicilian Defense	Difesa Siciliana	famiglia
+French Defense	Difesa Francese	famiglia
+Caro-Kann Defense	Difesa Caro-Kann	famiglia
+Scandinavian Defense	Difesa Scandinava	famiglia
+Alekhine Defense	Difesa Alekhine	famiglia
+Pirc Defense	Difesa Pirc	famiglia
+Modern Defense	Difesa Moderna	famiglia
+Philidor Defense	Difesa Philidor	famiglia
+Petrov's Defense	Difesa Russa	famiglia
+Nimzowitsch Defense	Difesa Nimzowitsch	famiglia
+Ruy Lopez	Partita Spagnola	famiglia
+Italian Game	Partita Italiana	famiglia
+Scotch Game	Partita Scozzese	famiglia
+Vienna Game	Partita Viennese	famiglia
+Four Knights Game	Partita dei Quattro Cavalli	famiglia
+Center Game	Partita del Centro	famiglia
+Bishop's Opening	Apertura dell'Alfiere	famiglia
+Ponziani Opening	Apertura Ponziani	famiglia
+King's Gambit	Gambetto di Re	famiglia
+Danish Gambit	Gambetto Danese	famiglia
+Latvian Gambit	Gambetto Lettone	famiglia
+Queen's Gambit	Gambetto di Donna	famiglia
+Queen's Gambit Declined	Gambetto di Donna rifiutato	famiglia
+Queen's Gambit Accepted	Gambetto di Donna accettato	famiglia
+Slav Defense	Difesa Slava	famiglia
+Semi-Slav Defense	Difesa Semi-Slava	famiglia
+Tarrasch Defense	Difesa Tarrasch	famiglia
+Nimzo-Indian Defense	Difesa Nimzo-Indiana	famiglia
+Queen's Indian Defense	Difesa Indiana di Donna	famiglia
+King's Indian Defense	Difesa Indiana di Re	famiglia
+Bogo-Indian Defense	Difesa Bogo-Indiana	famiglia
+Grünfeld Defense	Difesa Grünfeld	famiglia
+Dutch Defense	Difesa Olandese	famiglia
+Benoni Defense	Difesa Benoni	famiglia
+Benko Gambit	Gambetto Benko	famiglia
+Catalan Opening	Apertura Catalana	famiglia
+English Opening	Apertura Inglese	famiglia
+Réti Opening	Apertura Réti	famiglia
+London System	Sistema Londra	famiglia
+Trompowsky Attack	Attacco Trompowsky	famiglia
+King's Indian Attack	Attacco Indiano di Re	famiglia
+Blackmar-Diemer Gambit	Gambetto Blackmar-Diemer	famiglia
+Sicilian Defense: Najdorf Variation	Siciliana Najdorf	variante
+Sicilian Defense: Dragon Variation	Siciliana Dragone	variante
+Sicilian Defense: Accelerated Dragon	Siciliana Dragone accelerato	variante
+Sicilian Defense: Scheveningen Variation	Siciliana Scheveningen	variante
+Sicilian Defense: Taimanov Variation	Siciliana Taimanov	variante
+Sicilian Defense: Kan Variation	Siciliana Kan	variante
+Sicilian Defense: Alapin Variation	Siciliana Alapin	variante
+Sicilian Defense: Richter-Rauzer Variation	Siciliana Richter-Rauzer	variante
+Sicilian Defense: Smith-Morra Gambit	Gambetto Smith-Morra	variante
+Sicilian Defense: Closed	Siciliana chiusa	variante
+Sicilian Defense: Grand Prix Attack	Siciliana Grand Prix	variante
+French Defense: Advance Variation	Francese Avanzamento	variante
+French Defense: Exchange Variation	Francese Cambio	variante
+French Defense: Winawer Variation	Francese Winawer	variante
+French Defense: Tarrasch Variation	Francese Tarrasch	variante
+French Defense: Rubinstein Variation	Francese Rubinstein	variante
+Caro-Kann Defense: Advance Variation	Caro-Kann Avanzamento	variante
+Caro-Kann Defense: Exchange Variation	Caro-Kann Cambio	variante
+Caro-Kann Defense: Panov Attack	Caro-Kann Panov	variante
+Ruy Lopez: Berlin Defense	Spagnola Berlino	variante
+Ruy Lopez: Exchange Variation	Spagnola Cambio	variante
+Ruy Lopez: Closed	Spagnola chiusa	variante
+Ruy Lopez: Open	Spagnola aperta	variante
+Ruy Lopez: Marshall Attack	Spagnola Marshall	variante
+Ruy Lopez: Morphy Defense	Spagnola Morphy	variante
+Ruy Lopez: Steinitz Defense	Spagnola Steinitz	variante
+Ruy Lopez: Schliemann Defense	Spagnola Schliemann	variante
+Italian Game: Evans Gambit	Gambetto Evans	variante
+Italian Game: Two Knights Defense	Difesa dei Due Cavalli	variante
+Italian Game: Two Knights Defense, Fried Liver Attack	Due Cavalli Fegatello	variante
+Italian Game: Two Knights Defense, Max Lange Attack	Due Cavalli Max Lange	variante
+Scotch Game: Scotch Gambit	Gambetto Scozzese	variante
+Queen's Gambit Declined: Orthodox Defense	Gambetto di Donna rifiutato Ortodossa	variante
+Queen's Gambit Declined: Exchange Variation	Gambetto di Donna rifiutato Cambio	variante
+Queen's Gambit Declined: Cambridge Springs Defense	Gambetto di Donna rifiutato Cambridge Springs	variante
+Queen's Gambit Declined: Albin Countergambit	Controgambetto Albin	variante
+Queen's Gambit Declined: Tarrasch Defense	Gambetto di Donna rifiutato Tarrasch	variante
+Slav Defense: Exchange Variation	Slava Cambio	variante
+King's Indian Defense: Sämisch Variation	Indiana di Re Sämisch	variante
+King's Indian Defense: Four Pawns Attack	Indiana di Re Quattro Pedoni	variante
+King's Indian Defense: Fianchetto Variation	Indiana di Re Fianchetto	variante
+King's Indian Defense: Averbakh Variation	Indiana di Re Averbakh	variante
+Nimzo-Indian Defense: Sämisch Variation	Nimzo-Indiana Sämisch	variante
+Nimzo-Indian Defense: Leningrad Variation	Nimzo-Indiana Leningrado	variante
+Nimzo-Indian Defense: Classical Variation	Nimzo-Indiana Classica	variante
+Grünfeld Defense: Exchange Variation	Grünfeld Cambio	variante
+Dutch Defense: Leningrad Variation	Olandese Leningrado	variante
+Dutch Defense: Stonewall Variation	Olandese Stonewall	variante
+Pirc Defense: Austrian Attack	Pirc Austriaco	variante
+Philidor Defense: Hanham Variation	Philidor Hanham	variante
+Catalan Opening: Open Defense	Catalana aperta	variante
+Catalan Opening: Closed	Catalana chiusa	variante
+King's Gambit Accepted: Bishop's Gambit	Gambetto dell'Alfiere	variante
+King's Gambit Accepted: Allgaier Gambit	Gambetto Allgaier	variante
+King's Gambit Accepted: Kieseritzky Gambit	Gambetto Kieseritzky	variante

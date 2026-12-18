@@ -103,7 +103,7 @@ Formato di ogni compito:
   - Script `data:bundle` ripetibile (stessi input, stessi byte) che oggi copre `openings.json.gz` e che V1-023 estenderà a tutti i file; nessun token o percorso locale nei file.
   - `npm run validate` (severo) al 100% sui dati attuali; test unitari del manifest.
 
-- [ ] V1-012 Glossario dei nomi italiani (bozza) — responsabile: coach-writer — dipende da: V1-011
+- [x] V1-012 Glossario dei nomi italiani (bozza) — responsabile: coach-writer — dipende da: V1-011
   Criteri di accettazione:
   - `data/manual/nomi-it.tsv` con la forma italiana più conosciuta solo dove esiste; dove non esiste, nessuna voce (resta il nome inglese). Fonte `team-text`, stato bozza.
   - Ogni voce corrisponde esattamente a un nome dell'archivio (controllo V10).
@@ -168,6 +168,7 @@ Formato di ogni compito:
   Criteri di accettazione:
   - Controlli V4, V5 (ricostruzione di ogni albero con `core/repertoire`), V6, V8 e V10 di SPEC 6.
   - Test con file rotti per ciascun controllo.
+  - Da V1-012: V10 legge `data/manual/nomi-it.tsv` (righe `#` = commenti con fonte, stato e formato; poi `nome inglese<TAB>nome italiano<TAB>famiglia|variante`): ogni nome inglese esiste esattamente nell'archivio, nessun duplicato, niente CRLF o spazi ai bordi.
 
 - [ ] V1-022 `data:repertori` e `data:piani` — responsabile: data-engineer — dipende da: V1-016, V1-018
   Criteri di accettazione:
@@ -181,6 +182,7 @@ Formato di ogni compito:
   - Schede dei fatti per il coach-writer in `reports/schede/`.
   - `npm run validate` al 100% sul lotto; budget dei dati rispettati.
   - Dalla revisione di V1-065: `data:bundle` legge le citazioni `src` solo dai file JSON; i file non JSON (es. puzzle) vanno resi JSON o devono portare un campo `src` a livello di file, così nessuna fonte manca dal registro pubblicato senza avviso. Rivedere anche i falsi positivi di `PERCORSO_LOCALE_RE` (`/var/`, `node_modules`) sui dati veri.
+  - Da V1-012: `data:aperture` legge `data/manual/nomi-it.tsv` (formato sopra, in V1-021) e imposta `nameIt` solo sulle aperture con nome identico; la fonte `team-text` del glossario entra nel registro delle fonti; `openings.json.gz` rigenerato e ripetibile.
 
 - [ ] V1-024 Caricamento dei dati nell'app (`src/data`) — responsabile: data-engineer — dipende da: V1-005, V1-023
   Criteri di accettazione:
