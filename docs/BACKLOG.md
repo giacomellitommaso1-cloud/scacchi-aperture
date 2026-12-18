@@ -115,7 +115,7 @@ Formato di ogni compito:
   - Statistiche per posizione e livello con trasposizioni unite, regola della sequenza "madre" con almeno 20 partite, mosse salvate come `storedMovesPerLevel`.
   - Test: somma delle partite delle mosse + `otherGames` = partite della posizione; conteggi identici rieseguendo.
 
-- [ ] V1-015 `core/repertoire`: copertura e regole delle mosse — responsabile: trainer-dev — dipende da: V1-003, V1-005, risposte Q4-Q5
+- [x] V1-015 `core/repertoire`: copertura e regole delle mosse — responsabile: trainer-dev — dipende da: V1-003, V1-005, risposte Q4-Q5
   Criteri di accettazione:
   - `reach` e copertura; inclusione delle mosse dell'avversario (frequente + utile: solida, vantaggio, tattica, trappola) secondo la risposta Q4; esclusioni con motivo; foglie con motivo; regola della mia mossa (punizione, scelta, identità, migliore) e tolleranza (SPEC 3.6.1-3.6.3).
   - Test unitari per ogni regola e ogni motivo di foglia (dati sintetici solo nei test).
@@ -124,6 +124,7 @@ Formato di ogni compito:
   Criteri di accettazione:
   - Solidità, popolarità, carico di teoria, copertura alla mossa 5, indici S e T, idoneità, classificazione "sistema" / "classica e tattica", scelta delle proposte e fatti per pro e contro (SPEC 3.6.4).
   - Test: classificazione e casi di parità deterministici; messaggio "nessun sistema adatto trovato nei dati" quando manca.
+  - Ritocchi dalla revisione di V1-015: (1) `opponent.ts:199` confronto `reach * freq >= coverageMin` con una tolleranza (es. 1e-12) o in interi, con test sul confine; (2) test della tattica (materiale e matto) quando io sono il Nero; (3) funzione di aiuto sopra `opponentLoss` che applichi `soundLossCp` e tratti in modo esplicito la perdita mancante.
 
 - [ ] V1-017 `data:grafo` — responsabile: data-engineer — dipende da: V1-014, V1-016
   Criteri di accettazione:

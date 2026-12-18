@@ -1,0 +1,53 @@
+// La mia mossa: una sola per posizione (SPEC 3.6.3). Funzione pura e deterministica.
+import type { Color, Evaluation, MyMoveRule } from '../model/types';
+import type { LeafReason } from './leaf';
+import { MIN_EVAL_DEPTH } from '../params';
+import { candidatesWithinTolerance, clampToleranceCp } from './tolerance';
+import type { Candidate } from './tolerance';
+import { usableEval } from './score';
+
+export interface MyMoveInput {
+  myColor: Color;
+  /** Analisi MultiPV della posizione in cui muovo io (con profondità). */
+  evalP: Evaluation | undefined;
+  /** Vero se l'ultima mossa dell'avversario è un errore (perdita > soundLossCp). */
+  opponentMadeError: boolean;
+  /** Mossa scelta dall'utente in questa posizione (UCI), se c'è. */
+  userChoice?: string;
+  /** Chiave d'apertura del repertorio (SPEC 3.6.4), se c'è. */
+  identityKey?: string;
+  /** Nomi delle aperture (da `chess-openings`) della posizione che si ottiene giocando `uci`. */
+  namesAfter?: (uci: string) => readonly string[];
+  toleranceCp?: number;
+  minDepth?: number;
+}
+
+export type MyMoveResult =
+  | { ok: true; uci: string; rule: MyMoveRule; lossCp: number; candidates: Candidate[] }
+  | { ok: false; leaf: Extract<LeafReason, 'analisi-non-disponibile'> };
+
+/**
+ * Regola, nell'ordine: 1 punizione (migliore, sempre), 2 scelta dell'utente se è candidata,
+ * 3 identità dell'apertura (primo candidato il cui nome contiene la chiave), 4 migliore.
+ * Senza analisi utilizzabile: nessuna mossa e foglia `analisi-non-disponibile`.
+ */
+export function chooseMyMove(input: MyMoveInput): MyMoveResult {
+  if (!usableEval(input.evalP, input.minDepth ?? MIN_EVAL_DEPTH)) return { ok: false, leaf: 'analisi-non-disponibile' };
+  const candidates = candidatesWithinTolerance(input.evalP, input.myColor, clampToleranceCp(input.toleranceCp));
+  const best = candidates[0];
+  if (!best) return { ok: false, leaf: 'analisi-non-disponibile' };
+  const pick = (c: Candidate, rule: MyMoveRule): MyMoveResult => ({ ok: true, uci: c.uci, rule, lossCp: c.lossCp, candidates });
+
+  if (input.opponentMadeError) return pick(best, 'punizione');
+  if (input.userChoice !== undefined) {
+    const c = candidates.find((x) => x.uci === input.userChoice);
+    if (c) return pick(c, 'scelta');
+  }
+  if (input.identityKey && input.namesAfter) {
+    const key = input.identityKey;
+    const names = input.namesAfter;
+    const c = candidates.find((x) => names(x.uci).some((n) => n.includes(key)));
+    if (c) return pick(c, 'identita');
+  }
+  return pick(best, 'migliore');
+}
