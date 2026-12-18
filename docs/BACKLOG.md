@@ -118,11 +118,11 @@ Formato di ogni compito:
   - Ritocchi dalla revisione di V1-010 (`scripts/lib/zstd.ts` e `zstd.test.ts`): riconoscere la prova del byte anche da `e.code` e non solo dal messaggio; test di troncamento con `toThrow(/troncato/)`; caso di archivio normale a due frame troncato nel secondo; frame saltabile dopo un frame normale saltato come da documentazione.
   - Ritocchi dalla revisione di V1-011 (`scripts/data-aperture.ts`, `scripts/lib/aperture.ts`): scrivere lo gzip finale con `scriviSicuro`; sha256 di ogni `.tsv` nel riepilogo; righe con fine riga CRLF o righe vuote finali gestite (o messaggio chiaro); test su ripetibilità (`jsonStabile` e gzip identici) e id unico; versione di Node annotata nel riepilogo.
 
-- [~] V1-014 `data:frequenze`: conteggio — responsabile: data-engineer — dipende da: V1-013
+- [x] V1-014 `data:frequenze`: conteggio — responsabile: data-engineer — dipende da: V1-013
   Criteri di accettazione:
   - Statistiche per posizione e livello con trasposizioni unite, regola della sequenza "madre" con almeno 20 partite, mosse salvate come `storedMovesPerLevel`.
   - Test: somma delle partite delle mosse + `otherGames` = partite della posizione; conteggi identici rieseguendo.
-  - Ritocchi dalla revisione di V1-013 (`scripts/data-frequenze.ts`, `scripts/lib/frequenze.ts`), da fare **solo a corsa completa ferma** (la corsa lunga usa questi file): (1) checkpoint scritto prima dell'indice, o in due `try` separati, così un errore di `salvaIndice(false)` non salta `salvaCheckpoint(false)`; (2) `leggiFileFrequenze` controlla che `entries` esista e che `f.src` sia uguale a `idFonteLivello`, con messaggio chiaro; (3) un secondo segnale d'interruzione esce subito anche durante l'attesa di 60 s dopo un 429.
+  - (I ritocchi dalla revisione di V1-013 sono spostati in V1-025: si fanno a corsa ferma.)
 
 - [x] V1-015 `core/repertoire`: copertura e regole delle mosse — responsabile: trainer-dev — dipende da: V1-003, V1-005, risposte Q4-Q5
   Criteri di accettazione:
@@ -139,6 +139,7 @@ Formato di ogni compito:
   Criteri di accettazione:
   - Insieme delle posizioni da analizzare C1-C4 (SPEC 4.4) con tetto e riduzione documentata; riepilogo con i conteggi per gruppo.
   - C4 comprende le posizioni dopo **tutte** le mosse realmente giocate dalla fascia (soglia di SPEC) nelle mie posizioni degli alberi pubblicati, per precalcolare le confutazioni con Stockfish completo; il riepilogo riporta la quota di partite della fascia coperte.
+  - Da V1-014: aggiungere a `package.json` lo script `"data:conteggio": "tsx scripts/data-conteggio.ts"`; correggere il commento di `scripts/lib/conteggio.ts` ~riga 144 ("ogni figlio tenuto ha la sua mossa"): un figlio ammesso tramite la mossa non elencata (20ª, `figlioAmmesso` ~97-98) non ha la sua mossa in `s.moves`; documentarlo in DECISIONS.
 
 - [ ] V1-018 `data:valutazioni` — responsabile: data-engineer — dipende da: V1-009, V1-017
   Criteri di accettazione:
@@ -164,7 +165,7 @@ Formato di ogni compito:
   - Modelli in italiano per `mossa`, `errore-avversario`, `confutazione`, `piano`, `pro`, `contro`, `puzzle`, `fuori-repertorio`, in versione base e approfondita, con varianti scelte con hash deterministico.
   - Ogni testo generato nei test passa la verifica di V1-019; un fatto mancante produce "analisi non disponibile", mai un testo di riempimento.
 
-- [ ] V1-021 `validate`: aperture, repertori, spiegazioni e piani — responsabile: chess-validator — dipende da: V1-007, V1-016, V1-019
+- [~] V1-021 `validate`: aperture, repertori, spiegazioni e piani — responsabile: chess-validator — dipende da: V1-007, V1-016, V1-019
   Criteri di accettazione:
   - Controlli V4, V5 (ricostruzione di ogni albero con `core/repertoire`), V6, V8 e V10 di SPEC 6.
   - Test con file rotti per ciascun controllo.
@@ -197,6 +198,7 @@ Formato di ogni compito:
   - `npm run data:tutto` produce i dati di tutti e 5 i livelli entro i budget di SPEC 5 (≤ 25 MB compressi, ogni file ≤ 5 MB).
   - `npm run validate` al 100%; riepiloghi in `reports/data/` con fonti, conteggi e tempi.
   - Una voce in `docs/REPORT.md` (sezione fonti) con archivi, date e parametri usati.
+  - Ritocchi dalla revisione di V1-013 (`scripts/data-frequenze.ts`, `scripts/lib/frequenze.ts`), da fare **solo a corsa completa ferma** (la corsa lunga usa questi file): (1) checkpoint scritto prima dell'indice, o in due `try` separati, così un errore di `salvaIndice(false)` non salta `salvaCheckpoint(false)`; (2) `leggiFileFrequenze` controlla che `entries` esista e che `f.src` sia uguale a `idFonteLivello`, con messaggio chiaro; (3) un secondo segnale d'interruzione esce subito anche durante l'attesa di 60 s dopo un 429; (4) dal riavvio del 2026-12-18: la corsa si era fermata dopo un "fetch failed" senza ripartire (processo morto o bloccato, causa non accertata): aggiungere un controllo che esca con errore se nessuna risposta arriva per più di 10 minuti, così il ciclo di ripartenza la rilancia.
 
 ### D. Scacchiera e motore
 
