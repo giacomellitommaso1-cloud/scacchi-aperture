@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'preact/hooks';
 import { Sezione } from '../screens/Sezione';
 import { Icona } from '../ui/Icona';
 import { Marchio } from '../ui/Marchio';
+import { AvvisoAggiornamento } from './AvvisoAggiornamento';
 import { Navigazione } from './Navigazione';
 import { TITOLI } from './navigazione';
 import { avviaRouter, eraAutomatica, rottaCorrente, vai } from './router';
@@ -104,6 +105,7 @@ export function App() {
       <main id="contenuto" class="contenuto" key={rotta}>
         <Sezione rotta={rotta} />
       </main>
+      <AvvisoAggiornamento />
     </div>
   );
 }

@@ -135,7 +135,7 @@ Formato di ogni compito:
   - Test: classificazione e casi di parità deterministici; messaggio "nessun sistema adatto trovato nei dati" quando manca.
   - Ritocchi dalla revisione di V1-015: (1) `opponent.ts:199` confronto `reach * freq >= coverageMin` con una tolleranza (es. 1e-12) o in interi, con test sul confine; (2) test della tattica (materiale e matto) quando io sono il Nero; (3) funzione di aiuto sopra `opponentLoss` che applichi `soundLossCp` e tratti in modo esplicito la perdita mancante.
 
-- [ ] V1-017 `data:grafo` — responsabile: data-engineer — dipende da: V1-014, V1-016
+- [~] V1-017 `data:grafo` — responsabile: data-engineer — dipende da: V1-014, V1-016
   Criteri di accettazione:
   - Insieme delle posizioni da analizzare C1-C4 (SPEC 4.4) con tetto e riduzione documentata; riepilogo con i conteggi per gruppo.
   - C4 comprende le posizioni dopo **tutte** le mosse realmente giocate dalla fascia (soglia di SPEC) nelle mie posizioni degli alberi pubblicati, per precalcolare le confutazioni con Stockfish completo; il riepilogo riporta la quota di partite della fascia coperte.
@@ -229,6 +229,7 @@ Formato di ogni compito:
   - Prova di fattibilità su Chromium senza header COOP/COEP: la versione completa a un thread si avvia e analizza; misurate dimensione dei file, memoria usata e nodi al secondo con CPU rallentata 4 volte. Esito in `docs/DECISIONS.md`.
   - Se funziona: download con avanzamento, annullabile e ripartibile, salvato per l'uso offline; proposto al primo avvio come scelta principale (V1-037) e gestibile dalle impostazioni; quando è pronto il motore usa **sempre** la versione completa con gli stessi limiti di tempo; la versione leggera serve solo finché il download non è finito o se il dispositivo non regge. Se non funziona: resta la versione leggera e l'impostazione mostra "non disponibile su questo dispositivo" (decisione dell'utente del 2026-12-18 in `docs/DECISIONS.md`).
   - Dal collaudo di V1-028 (minori): (1) campo mosse, mossa SAN del lato che non ha il tratto (es. "Nf3" col Nero al tratto): messaggio "Tocca al bianco/nero" come per l'UCI, non "Mossa non legale"; (2) dopo "Ricomincia" (cambio della prop `fen`) nessuna casa resta selezionata e `aria-selected` torna false (visto una volta anche dopo "Blocca", non riprodotto: aggiungere un test); (3) `?dev=motore&profondita=0`: chiarire se 0 vuol dire "predefinito" (oggi analisi di 2,2 s e "pronta"); una profondità massima sotto la minima deve dare "analisi non disponibile" oppure essere rifiutata.
+  - Dalla revisione di design di V1-036 (minori, li fa il frontend-dev): (1) avviso di aggiornamento, «Più tardi» non va a capo (`white-space: nowrap`, area di tocco di almeno 44 px, larghezza di circa 96 px); (2) nelle icone `any` il cavallo è spostato a sinistra di circa il 5% del lato: ricentrarlo a occhio; (3) controllare che `apple-touch-icon.png` (180) sia a piena area, senza angoli arrotondati; (4) margine laterale dell'avviso: circa 12 px misurati contro gli 8 px del design, allineare il codice o DESIGN 4.11b.
 
 ### E. Motore di allenamento e archiviazione
 
@@ -278,7 +279,7 @@ Formato di ogni compito:
   - Pagina di sviluppo "Galleria dei componenti" (DESIGN), esclusa dalla build di produzione, con tutti i componenti nei due temi: è la base delle revisioni dell'ux-designer.
   - Note basse della revisione di V1-034: in `src/app/router.ts` azzerare il flag dei reindirizzamenti automatici dopo il primo render e riunire in una funzione la logica duplicata del primo segmento dell'hash; in `src/app/tema.ts` mantenere i `media` dei meta `theme-color` in modalità automatica. Note minori del collaudo di V1-034: con Shift+G la scorciatoia parte ancora (va ignorata); margine dell'etichetta "Impostazioni" nella barra tablet da ricontrollare con testo ingrandito. Dalla revisione di V1-027: togliere il `waitForTimeout` rimasto in `tests/e2e/guscio.spec.ts`.
 
-- [~] V1-036 PWA e funzionamento offline — responsabile: frontend-dev — dipende da: V1-034, V1-028
+- [x] V1-036 PWA e funzionamento offline — responsabile: frontend-dev — dipende da: V1-034, V1-028
   Criteri di accettazione:
   - `vite-plugin-pwa`: manifest (nome, icone 192 e 512, `start_url` e `scope` sotto `/scacchi-aperture/`), precache di app, motore e dati dopo l'evento `load`, avviso "Nuova versione pronta".
   - Test e2e: dopo il primo caricamento l'app funziona offline, compresi i dati; manifest e service worker validi.

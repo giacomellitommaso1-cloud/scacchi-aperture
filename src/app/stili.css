@@ -371,3 +371,28 @@ kbd { font: inherit; }
   .contenuto { animation-duration: 100ms; }
   .pulsante:active, .scheda-link:active { transform: none; }
 }
+
+/* Avviso «Nuova versione pronta» (DESIGN 4.11b) */
+.avviso-aggiornamento {
+  position: fixed;
+  z-index: 50;
+  inset-inline: var(--spazio-3);
+  bottom: calc(72px + 8px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: var(--spazio-2);
+  max-width: 360px;
+  max-height: 112px;
+  padding: var(--spazio-2) var(--spazio-3);
+  border: 1px solid var(--colore-bordo, currentColor);
+  border-radius: 12px;
+  background: var(--colore-superficie, Canvas);
+  color: var(--colore-testo, CanvasText);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.2);
+}
+.avviso-aggiornamento > span { font-weight: 600; }
+.avviso-azioni { display: flex; justify-content: space-between; align-items: center; gap: var(--spazio-2); }
+.avviso-azioni .pulsante { min-height: 44px; min-width: 44px; }
+@media (min-width: 600px), (orientation: landscape) and (max-height: 600px) {
+  .avviso-aggiornamento { inset-inline: auto 16px; bottom: 16px; max-height: none; width: 360px; }
+}

@@ -1,6 +1,7 @@
 import { render } from 'preact';
 import { App } from './App';
 import './stili.css';
+import { avviaPwa } from './pwa';
 import { avviaTema } from './tema';
 
 const radice = document.getElementById('app')!;
@@ -26,3 +27,5 @@ if (paginaDev === 'scacchiera') {
   render(<App />, radice);
   performance.mark('app-pronta');
 }
+
+avviaPwa();

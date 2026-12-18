@@ -313,6 +313,15 @@ Superficie, raggio 12, padding 16, titolo + contenuto + al massimo un'azione. Sc
 - **Marchio:** semplice monogramma geometrico (una casella verde con un contorno di cavallo stilizzato, disegnato dal team, non copiato da altre app), colore primario; nell'intestazione solo il monogramma, nel Benvenuto anche il nome.
 - **Illustrazioni dei vuoti:** 3-4 disegni a linea in stile unico (tratto 2 px come le icone, 1 colore primario + 1 tenue): scacchiera vuota (repertorio), lente (ricerca), grafico (statistiche), telefono con casa (installazione). 96 px di altezza, mai animate. Motivo: le schermate vuote sono la prima impressione, e un disegno le rende calde senza peso (ciascuna < 1 KB).
 
+### 4.11b Icone dell'app (PWA) e avviso di aggiornamento (V1-036)
+- **Icona dell'app:** stesso monogramma dell'intestazione (cavallo stilizzato, stessa path SVG), niente scacchiera 2x2. Fondo pieno `primario` chiaro #2F6B4F (nessun trasparente), cavallo in #F7F5F0 (contrasto 5,8:1). Uguale nei due temi (l'icona non cambia col tema).
+- `any` 192/512: quadrato con angoli arrotondati (raggio 22% del lato), cavallo alto il 62% del lato, centrato otticamente, margine >= 19% per lato.
+- `maskable` 192 e 512: fondo a piena area senza angoli arrotondati; cavallo dentro il cerchio sicuro, alto al massimo il 50% del lato (margine >= 25%).
+- `apple-touch-icon` 180: come `any`, ma a piena area senza angoli arrotondati.
+- Il manifest elenca 192 e 512 sia `any` sia `maskable` (quattro voci, `purpose` separati). Le icone si generano da script con la path del logo, senza immagini esterne.
+- **Manifest:** `background_color` #F7F5F0 (la schermata di avvio chiara non lampeggia di scuro; quella scura, rara, è accettata); `theme_color` #2F6B4F.
+- **Avviso «Nuova versione pronta»:** telefono: pulsanti **affiancati** sulla stessa riga («Più tardi» testuale a sinistra, «Aggiorna» primario a destra), titolo sopra; altezza massima 112 px (padding 16, titolo 24, riga pulsanti 44, spazio 8), margine 8 px sopra la barra inferiore. Tablet e PC (>= 600 px) e telefono in orizzontale: larghezza massima 360 px, in **basso a destra**, margine 16 px dai bordi (sopra la barra laterale non serve: a destra), mai in alto. `role=status`, non sparisce da solo.
+
 ### 4.12 Altri componenti
 - **Chip** (filtri, prime mosse): 44 px di area, 32 visibili. **Segmentato:** 44 px, scelta singola, la parte attiva scorre in 150 ms.
 - **Etichetta ECO:** fondo `primario-tenue` o superficie secondaria, testo 12 px.
