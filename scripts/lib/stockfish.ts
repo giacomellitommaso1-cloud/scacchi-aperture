@@ -133,7 +133,7 @@ export interface OpzioniAnalisi {
 }
 
 export interface RisultatoAnalisi {
-  /** Valutazione dal punto di vista del Bianco (SPEC 3.1); `depth` è la profondità realmente raggiunta (minima fra le linee). */
+  /** Valutazione dal punto di vista del Bianco (SPEC 3.1); `depth` è la profondità realmente raggiunta, unica per tutte le linee (la massima in cui ci sono tutte quelle attese). */
   evaluation: Evaluation;
   /** false se la profondità raggiunta è sotto la minima: il chiamante raddoppia i nodi o dichiara "analisi non disponibile". */
   sufficiente: boolean;
@@ -177,6 +177,8 @@ export class Processo {
 
   /** Invia i comandi e aspetta la riga che soddisfa `fineSe`; riceve tutte le righe in `perRiga`. */
   private attendi(fineSe: (r: string) => boolean, partenza: () => void, timeoutMs: number, cosa: string, perRiga?: (r: string) => void): Promise<void> {
+    // Se `chiudi()` è arrivata fra due `attendi` consecutive (non c'era nulla da rifiutare), la successiva rifiuta subito.
+    if (this.chiusoDefinitivo) return Promise.reject(new ErroreMotore('Pool chiuso'));
     return new Promise((ok, ko) => {
       const chiudi = (): void => {
         clearTimeout(t);
@@ -359,7 +361,8 @@ export class PoolStockfish {
             },
             (e2: Error) => {
               // Non si riesce a riavviare: il pool resta con meno processi; se non ne ha più, le richieste in coda falliscono.
-              this.tutti.splice(this.tutti.indexOf(n), 1);
+              const i = this.tutti.indexOf(n);
+              if (i >= 0) this.tutti.splice(i, 1);
               if (this.tutti.length === 0) this.coda.splice(0).forEach((q) => q.ko(e2));
             },
           );
@@ -385,12 +388,14 @@ export class PoolStockfish {
 
 /**
  * Analisi con la regola della SPEC 4.5: se la profondità è sotto la minima si raddoppiano i nodi (al massimo
- * `PIPELINE_ENGINE.maxDoublings` volte). Se resta insufficiente il risultato lo dice (`sufficiente: false`).
+ * `raddoppi` volte, predefinito `PIPELINE_ENGINE.maxDoublings`). Accetta anche un motore finto con la stessa forma di `analizza`. Se resta insufficiente il risultato lo dice (`sufficiente: false`).
  */
-export async function analizzaConRaddoppio(pool: PoolStockfish, fen: string, opzioni: OpzioniAnalisi): Promise<RisultatoAnalisi> {
+export async function analizzaConRaddoppio<O extends { nodi: number }, R extends { sufficiente: boolean }>(
+  pool: { analizza(fen: string, opzioni: O): Promise<R> }, fen: string, opzioni: O, raddoppi: number = PIPELINE_ENGINE.maxDoublings,
+): Promise<R> {
   let nodi = opzioni.nodi;
   let r = await pool.analizza(fen, { ...opzioni, nodi });
-  for (let i = 0; i < PIPELINE_ENGINE.maxDoublings && !r.sufficiente; i++) {
+  for (let i = 0; i < raddoppi && !r.sufficiente; i++) {
     nodi *= 2;
     r = await pool.analizza(fen, { ...opzioni, nodi });
   }

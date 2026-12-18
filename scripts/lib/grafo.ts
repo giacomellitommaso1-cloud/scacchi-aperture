@@ -11,8 +11,6 @@ import {
   atLeast, chooseMyMove, moveFreq, opponentErrorKind, oppRulesForLevel, selectOpponentMoves, sideToMove, usableEval,
 } from '../../src/core/repertoire';
 import type { AfterData, LeafReason } from '../../src/core/repertoire';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import type { GrafoC1 } from './frequenze';
 import { jsonStabile } from './segreti';
@@ -373,21 +371,7 @@ export function costruisciFileGrafo(
   };
 }
 
-// ---- Valutazioni già note (le produce V1-018; qui solo lettura) ---------------------------------
-/**
- * Legge `*.json` di una cartella, ognuno `{ "evals": { "<chiave>": Evaluation } }`. Cartella assente = nessuna valutazione.
- * Una voce senza fonte o senza profondità lancia un errore (Regola n.1: niente valutazioni senza metadati).
- */
-export function leggiValutazioniNote(cartella: string): Map<string, Evaluation> {
-  const out = new Map<string, Evaluation>();
-  if (!existsSync(cartella)) return out;
-  for (const nome of readdirSync(cartella).filter((n) => n.endsWith('.json')).sort()) {
-    const f = JSON.parse(readFileSync(join(cartella, nome), 'utf8')) as { evals?: Record<string, Evaluation> };
-    for (const [k, e] of Object.entries(f.evals ?? {})) {
-      if (typeof e?.src !== 'string' || !Number.isInteger(e.depth) || !Array.isArray(e.pvs)) throw new Error(`Valutazione senza fonte o profondità: "${k}" in ${nome}`);
-      const prima = out.get(k);
-      if (!prima || e.depth > prima.depth) out.set(k, e);
-    }
-  }
-  return out;
-}
+// ---- Valutazioni già note (le produce `data:valutazioni`, V1-018) ----------------------------------
+// Formato fissato in `scripts/lib/valutazioni.ts` (file `tipo: "valutazioni"`, compatto, con fonti nel file): ogni valutazione è
+// validata alla lettura (fonte nel registro, profondità >= 18). Cartella o checkpoint assenti = nessuna valutazione.
+export { leggiValutazioniNote } from './valutazioni';

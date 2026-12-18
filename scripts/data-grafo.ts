@@ -40,7 +40,8 @@ async function main(): Promise<void> {
   const grafoC1 = costruisciGrafoC1(aperture.map((o) => o.uci), FEN_INIZIALE);
   const nomi = nomiPerPosizione(aperture);
   const candidate = chiaviCandidate(aperture);
-  const evals = leggiValutazioniNote(cartellaEval);
+  // Valutazioni di data:valutazioni: checkpoint nel repository (se si usa la cartella predefinita) e cache (anche i figli trovati nell'archivio).
+  const evals = leggiValutazioniNote(cartellaEval, val('valutazioni') === undefined ? join(RADICE, 'data', 'checkpoint', 'valutazioni.json.gz') : undefined);
   const client = new ClientHttp({ soloCache: true });
 
   // ---- Livelli con dati: C1 (per C3) e fonte delle frequenze --------------------------------------

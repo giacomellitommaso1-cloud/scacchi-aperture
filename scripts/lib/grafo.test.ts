@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { applicaUci, positionKey } from '../../src/core/chess';
 import type { Evaluation, LevelStats, Opening } from '../../src/core/model';
 import { costruisciGrafoC1 } from './frequenze';
+import { scriviFileValutazioni, valutazioniVuote } from './valutazioni';
 import {
   aggiungiAllInsieme, applicaTetto, calcolaC3, chiaviCandidate, costruisciAlbero, costruisciFileGrafo, leggiValutazioniNote, nomiPerPosizione, partiteMossa, popolaritaLinea, quotaC4, scegliChiavi, sommaQuote,
 } from './grafo';
@@ -270,14 +271,28 @@ describe('valutazioni note', () => {
   let dir: string;
   beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'graf-')); });
   afterEach(() => { rmSync(dir, { recursive: true, force: true }); });
-  it('cartella assente: nessuna valutazione; voce senza profondità: errore', () => {
-    expect(leggiValutazioniNote(join(dir, 'no')).size).toBe(0);
+  const fonte = { id: 'lichess-eval-archive', kind: 'lichess-eval-archive' as const, url: 'https://database.lichess.org/lichess_db_eval.jsonl.zst', retrievedAt: '2026-12-18T00:00:00Z', version: 'prova sintetica', license: 'CC0-1.0', params: {} };
+  const evA = (cp: number, depth: number): Evaluation => ({ src: fonte.id, depth, multipv: 1, pvs: [{ moves: ['e2e4'], cp }] });
+  const scrivi = (nome: string, evals: Record<string, Evaluation>): void => {
+    const v = valutazioniVuote();
+    v.fonti[fonte.id] = fonte;
+    for (const [k, e] of Object.entries(evals)) v.evals.set(k, e);
+    scriviFileValutazioni(join(dir, nome), v);
+  };
+  it('cartella e checkpoint assenti: nessuna valutazione; file con voce non valida o formato sconosciuto: errore', () => {
+    expect(leggiValutazioniNote(join(dir, 'no'), join(dir, 'no.json.gz')).size).toBe(0);
     writeFileSync(join(dir, 'a.json'), JSON.stringify({ evals: { k: { src: 's', pvs: [] } } }));
-    expect(() => leggiValutazioniNote(dir)).toThrow(/profondità/);
+    expect(() => leggiValutazioniNote(dir)).toThrow(/formato non riconosciuto/);
+    rmSync(join(dir, 'a.json'));
+    scrivi('b.json.gz', { k: evA(5, 17) }); // sotto la profondità minima: rifiutata alla lettura
+    expect(() => leggiValutazioniNote(dir)).toThrow(/depth|non valida/);
   });
-  it('tiene la più profonda', () => {
-    writeFileSync(join(dir, 'a.json'), JSON.stringify({ evals: { k: ev([1], ['e2e4'], 18) } }));
-    writeFileSync(join(dir, 'b.json'), JSON.stringify({ evals: { k: ev([2], ['e2e4'], 25) } }));
-    expect(leggiValutazioniNote(dir).get('k')!.depth).toBe(25);
+  it('fra cache e checkpoint tiene la migliore (a parità di linee e fonte, la più profonda)', () => {
+    const K = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -';
+    scrivi('a.json.gz', { [K]: evA(1, 18) });
+    scrivi('b.json.gz', { [K]: evA(2, 25) });
+    expect(leggiValutazioniNote(dir).get(K)!.depth).toBe(25);
+    scrivi('ck.json.gz', { [K]: evA(3, 30) });
+    expect(leggiValutazioniNote(dir, join(dir, 'ck.json.gz')).get(K)!.depth).toBe(30);
   });
 });

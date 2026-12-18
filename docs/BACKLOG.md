@@ -141,7 +141,7 @@ Formato di ogni compito:
   - C4 comprende le posizioni dopo **tutte** le mosse realmente giocate dalla fascia (soglia di SPEC) nelle mie posizioni degli alberi pubblicati, per precalcolare le confutazioni con Stockfish completo; il riepilogo riporta la quota di partite della fascia coperte.
   - Da V1-014: aggiungere a `package.json` lo script `"data:conteggio": "tsx scripts/data-conteggio.ts"`; correggere il commento di `scripts/lib/conteggio.ts` ~riga 144 ("ogni figlio tenuto ha la sua mossa"): un figlio ammesso tramite la mossa non elencata (20ª, `figlioAmmesso` ~97-98) non ha la sua mossa in `s.moves`; documentarlo in DECISIONS.
 
-- [~] V1-018 `data:valutazioni` — responsabile: data-engineer — dipende da: V1-009, V1-017
+- [x] V1-018 `data:valutazioni` — responsabile: data-engineer — dipende da: V1-009, V1-017
   Criteri di accettazione:
   - Archivio delle valutazioni letto una volta in streaming (solo le chiavi dell'insieme), poi cloud eval (al massimo 500 posizioni), poi Stockfish in Node; profondità ≥ 18 e almeno 3 linee dove muovo io; `threat` dove previsto.
   - Ogni valutazione ha fonte e profondità; riepilogo con la quota per fonte e le posizioni rimaste senza analisi.
@@ -150,8 +150,9 @@ Formato di ogni compito:
   - Da V1-017:
     - si lavora a ondate: `data:grafo`, poi `data:valutazioni` sui pendenti (`.cache/grafo/pendenti.json.gz`), poi di nuovo `data:grafo`, fino a quando i pendenti sono vuoti o restano solo dati non ottenibili, contati nel riepilogo;
     - il formato provvisorio di `.cache/valutazioni/*.json` si fissa qui, insieme a `leggiValutazioniNote` di `grafo.ts`;
-    - il riepilogo riporta i numeri reali di C4 e la quota di partite coperte;
+    - il riepilogo riporta i numeri reali di C4 e la quota di partite coperte; questo punto è spostato in V1-023, perché è la prima esecuzione vera;
     - il giro completo a ondate va fatto dopo V1-066 (regola d'identità corretta); prima si possono costruire e provare i meccanismi.
+  - Chiuso il 2026-12-18 con il meccanismo provato in piccolo. I passaggi veri, cioè archivio, Stockfish e ondate, li lancia il director in background e servono a V1-023 e V1-025.
 
 - [ ] V1-064 Confronto tra Stockfish leggero e completo — responsabile: data-engineer — dipende da: V1-018, V1-009
   Criteri di accettazione:
@@ -165,7 +166,7 @@ Formato di ogni compito:
   - Test: mossa illegale nel markup, fatto falso, frase con giudizio senza fatto → rifiutati.
   - Da V1-016: in `src/core/model` un tipo di fatto per le metriche d'albero (carico di teoria, indici S e T, copertura, popolarità, solidità) con la sua verifica, così che pro e contro delle proposte (`ProCon` con `Evidence` in `core/repertoire/proposals.ts`) diventino `Explanation` con `Fact` verificabili.
 
-- [ ] V1-020 `core/explain`: modelli di frase automatici — responsabile: data-engineer — dipende da: V1-019
+- [~] V1-020 `core/explain`: modelli di frase automatici — responsabile: data-engineer — dipende da: V1-019
   Criteri di accettazione:
   - Modelli in italiano per `mossa`, `errore-avversario`, `confutazione`, `piano`, `pro`, `contro`, `puzzle`, `fuori-repertorio`, in versione base e approfondita, con varianti scelte con hash deterministico.
   - Ogni testo generato nei test passa la verifica di V1-019; un fatto mancante produce "analisi non disponibile", mai un testo di riempimento.
@@ -227,6 +228,7 @@ Formato di ogni compito:
 - [ ] V1-023 Lotto ridotto ma reale: spiegazioni, schede dei fatti e bundle — responsabile: data-engineer — dipende da: V1-020, V1-021, V1-022, V1-068
   Criteri di accettazione:
   - Pipeline intera su un lotto ridotto (livello 2, due proposte per colore) → `public/data/` con manifest, fonti, aperture, posizioni, alberi e piani.
+  - Da V1-017 e V1-018: ondate `data:grafo` → `data:valutazioni` sul livello 2 fino a quando i pendenti sono vuoti, o restano solo dati non ottenibili, contati; `reports/data/grafo.json` e `reports/data/valutazioni.json` con i numeri reali di C4, la quota di partite coperte e la quota per fonte.
   - Schede dei fatti per il coach-writer in `reports/schede/`.
   - `npm run validate` al 100% sul lotto; budget dei dati rispettati.
   - Dalla revisione di V1-065: `data:bundle` legge le citazioni `src` solo dai file JSON; i file non JSON (es. puzzle) vanno resi JSON o devono portare un campo `src` a livello di file, così nessuna fonte manca dal registro pubblicato senza avviso. Rivedere anche i falsi positivi di `PERCORSO_LOCALE_RE` (`/var/`, `node_modules`) sui dati veri.
@@ -244,6 +246,14 @@ Formato di ogni compito:
   - `npm run validate` al 100%; riepiloghi in `reports/data/` con fonti, conteggi e tempi.
   - Una voce in `docs/REPORT.md` (sezione fonti) con archivi, date e parametri usati.
   - Ritocchi dalla revisione di V1-013 (`scripts/data-frequenze.ts`, `scripts/lib/frequenze.ts`), da fare **solo a corsa completa ferma** (la corsa lunga usa questi file): (1) checkpoint scritto prima dell'indice, o in due `try` separati, così un errore di `salvaIndice(false)` non salta `salvaCheckpoint(false)`; (2) `leggiFileFrequenze` controlla che `entries` esista e che `f.src` sia uguale a `idFonteLivello`, con messaggio chiaro; (3) un secondo segnale d'interruzione esce subito anche durante l'attesa di 60 s dopo un 429; (4) dal riavvio del 2026-12-18: la corsa si era fermata dopo un "fetch failed" senza ripartire (processo morto o bloccato, causa non accertata): aggiungere un controllo che esca con errore se nessuna risposta arriva per più di 10 minuti, così il ciclo di ripartenza la rilancia.
+  - Ritocchi minori dalla seconda revisione di V1-018:
+    - (1) `scripts/verifica-segno-archivio.ts` ~37: togliere il filtro sul segno del materiale e stampare «uguale/diverso» con un controllo automatico;
+    - (2) `data-valutazioni.ts`: il commento su Ctrl+C (~15-16) va al suo posto, e i numeri scritti a mano (~219, 248) vanno presi da `MIN_PVS_MY_POSITION`;
+    - (3) `valutazioni.ts` ~582: `leggiValutazioniNote` chiede sempre 3 linee anche per le posizioni dell'avversario, dove ne basta 1; correggere oppure segnare DA RIVEDERE;
+    - (4) `valutazioni.ts` ~862: un motivo apposito per le valutazioni scartate oltre la profondità 200;
+    - (5) `valutazioni.ts` ~750: `continue` salta `s.dopoRisultato()`;
+    - (6) con `--senza-stockfish`, `--minacce` va segnalato e non ignorato in silenzio;
+    - (7) una prova manuale di Ctrl+C con `--prova --limite-righe`.
 
 ### D. Scacchiera e motore
 
@@ -283,6 +293,7 @@ Formato di ogni compito:
   - (3) Minori:
     - in `avvia()` (~478-485) `ricalcola()` va in try/catch («non lancia mai»);
     - test con due richieste in parallelo durante l'avvio lento.
+  - (4) Dalla revisione di design di V1-035: le coordinate della scacchiera (numeri di riga in alto a sinistra, lettere in basso a destra, CSS `.scacchiera coords` in `src/board`) coprono parte dei pezzi, per esempio la torre in a8. Vanno spostate o ridotte in modo che non coprano i pezzi, con uno screenshot su telefono a 360 px e un e2e che lo controlla.
 
 ### E. Motore di allenamento e archiviazione
 
