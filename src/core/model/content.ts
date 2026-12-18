@@ -38,6 +38,42 @@ export function validatePuzzlesFile(v: unknown, ctx: SourceCtx, p = 'puzzles'): 
   return e;
 }
 
+/** `puzzles/index.json.gz`: famiglie e temi con i conteggi per livello e difficoltà (SPEC 3.11). */
+export function validatePuzzleIndex(v: unknown, ctx: SourceCtx, p = 'puzzleIndex'): Errors {
+  const e: Errors = [];
+  const o = obj(v, p, e);
+  if (!o) return e;
+  only(o, p, e, ['formatVersion', 'src', 'families', 'themes']);
+  checkFormatVersion(o, p, e, FORMAT_VERSION);
+  checkSrc(o, p, 'src', ctx, e, ['lichess-puzzles']);
+  for (const [lista, chiave] of [['families', 'family'], ['themes', 'theme']] as const) {
+    const a = fArr(o, p, lista, e);
+    if (!a) continue;
+    a.forEach((x, i) => {
+      const q = idx(at(p, lista), i);
+      const r = obj(x, q, e);
+      if (!r) return;
+      only(r, q, e, [chiave, ...(lista === 'families' ? ['id'] : []), 'file', 'count', 'difficulty']);
+      fStr(r, q, chiave, e);
+      if (lista === 'families') fMatch(r, q, 'id', e, (s) => /^[a-z0-9_]+$/.test(s), 'identificativo (minuscole, cifre, "_")');
+      fMatch(r, q, 'file', e, (s) => /^[ft]-[A-Za-z0-9_]+$/.test(s), 'nome di file (f-... o t-...)');
+      fInt(r, q, 'count', e, 1);
+      const d = fObj(r, q, 'difficulty', e);
+      if (!d) return;
+      only(d, at(q, 'difficulty'), e, ['1', '2', '3', '4', '5']);
+      for (const [lv, c] of Object.entries(d)) {
+        const qq = at(at(q, 'difficulty'), lv);
+        const oc = obj(c, qq, e);
+        if (!oc) continue;
+        only(oc, qq, e, ['easy', 'medium', 'hard']);
+        for (const k of ['easy', 'medium', 'hard']) fInt(oc, qq, k, e, 0);
+      }
+    });
+    unique(a.map((x) => (isRec(x) && typeof x['file'] === 'string' ? x['file'] : undefined)), at(p, lista), e, 'file di puzzle');
+  }
+  return e;
+}
+
 function noSourceNames(text: string, path: string, e: Errors): void {
   const low = text.toLowerCase();
   for (const w of FORBIDDEN_TEXT_WORDS) if (low.includes(w)) add(e, path, `il testo per l'utente non può nominare le fonti ("${w}")`);

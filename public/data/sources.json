@@ -21,6 +21,40 @@
       "version": "48a8c0e733facfdc9a3723fe882e51ec28014074"
     },
     {
+      "id": "lichess-puzzles",
+      "kind": "lichess-puzzles",
+      "license": "CC0-1.0",
+      "params": {
+        "ampiezzaFascia": 100,
+        "byteArchivio": 311006374,
+        "byteCompressiLetti": 311006374,
+        "etag": "\"6b0f3441-128994a6\"",
+        "lastModified": "Tue, 01 Dec 2026 20:55:29 GMT",
+        "maxRd": 90,
+        "minPlays": 300,
+        "minPopularity": 80,
+        "mossaMaxTag": 20,
+        "perFascia": 10,
+        "ratingMax": 2900,
+        "ratingMaxCorso": 2000,
+        "ratingMin": 400,
+        "righeLette": 6217718,
+        "temiCorso": [
+          "hangingPiece",
+          "fork",
+          "pin",
+          "skewer",
+          "discoveredAttack",
+          "mateIn1",
+          "mateIn2",
+          "trappedPiece"
+        ]
+      },
+      "retrievedAt": "2026-12-18T08:44:32.315Z",
+      "url": "https://database.lichess.org/lichess_db_puzzle.csv.zst",
+      "version": "etag \"6b0f3441-128994a6\"; last-modified Tue, 01 Dec 2026 20:55:29 GMT"
+    },
+    {
       "id": "team-text",
       "kind": "team-text",
       "license": "GPL-3.0-or-later",

@@ -6,6 +6,7 @@ import {
   validatePlansFile,
   validatePositionBucket,
   validatePrinciplesFile,
+  validatePuzzleIndex,
   validatePuzzlesFile,
   validateRefutationBucket,
   validateRepertoireFile,
@@ -89,8 +90,13 @@ export const TIPI_FILE: readonly TipoFile[] = [
     voci: 'lezione',
   },
   {
+    nome: 'puzzle-indice',
+    riconosci: (r) => r === 'public/data/puzzles/index.json.gz',
+    valida: (v, ctx, p) => validatePuzzleIndex(v, ctx, p),
+  },
+  {
     nome: 'puzzle',
-    riconosci: (r) => /^public\/data\/puzzles\/[^/]+\.json\.gz$/.test(r),
+    riconosci: (r) => /^public\/data\/puzzles\/(?!index\.json\.gz$)[^/]+\.json\.gz$/.test(r),
     valida: (v, ctx, p) => validatePuzzlesFile(v, ctx, p),
     collezione: 'puzzles',
     voci: 'puzzle',

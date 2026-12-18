@@ -1,5 +1,5 @@
 {
-  "dataVersion": "47bbd060387f83d8",
+  "dataVersion": "6d562bf9bfcb7d66",
   "files": [
     {
       "bytes": 129673,
@@ -7,9 +7,744 @@
       "sha256": "637f6f11095e8d841b4d09151cdb2641f99a3bcc1ec8b163227743ff17349fd1"
     },
     {
-      "bytes": 831,
+      "bytes": 19869,
+      "path": "puzzles/f-alekhine_defense.json.gz",
+      "sha256": "b7cab6cbe5c4c8c7bfca1e970a91cdddcc6f4118d758c0175646dd8f4d567cb6"
+    },
+    {
+      "bytes": 7115,
+      "path": "puzzles/f-amar_opening.json.gz",
+      "sha256": "5d3867d452fc0c1fc9ccc386c2e80bba33a78995fa46ecb2eb0e2224ee324492"
+    },
+    {
+      "bytes": 7417,
+      "path": "puzzles/f-amazon_attack.json.gz",
+      "sha256": "3db5b54c1c6a5b90c1b4e5ea57c7014a4e0c05e8c67866457a5cabaccec35938"
+    },
+    {
+      "bytes": 330,
+      "path": "puzzles/f-amsterdam_attack.json.gz",
+      "sha256": "e18925391883bb703b02790cf8d5e50a5aa7de16b6fb53437a532ab797e791b9"
+    },
+    {
+      "bytes": 14730,
+      "path": "puzzles/f-anderssens_opening.json.gz",
+      "sha256": "b76454b0704cc8aef0a423df4d4cac427c7b444b97153c33dd24100ccc4b009b"
+    },
+    {
+      "bytes": 1058,
+      "path": "puzzles/f-australian_defense.json.gz",
+      "sha256": "590da2fb8e81c6a6805280f216256c944378e0de6eea23ced25871c1e2e4c0ba"
+    },
+    {
+      "bytes": 10541,
+      "path": "puzzles/f-barnes_defense.json.gz",
+      "sha256": "c017e8431b25b43e8cac817578170b3f1b7f34672db8385ab9d7081ae3380bf0"
+    },
+    {
+      "bytes": 13589,
+      "path": "puzzles/f-barnes_opening.json.gz",
+      "sha256": "5ecddc04c4005f604ad25325eec5e4af292e183e4ba72e9297b4620ba406d706"
+    },
+    {
+      "bytes": 16059,
+      "path": "puzzles/f-benko_gambit.json.gz",
+      "sha256": "9d5be65f3813261acb607f6d0fcd0a00475556a40ed4ddb9dd4f54f728ba280c"
+    },
+    {
+      "bytes": 14895,
+      "path": "puzzles/f-benko_gambit_accepted.json.gz",
+      "sha256": "47dc9fe74b75e324baa1babf44708df1224fdf70d267f2f93087113fd139a830"
+    },
+    {
+      "bytes": 8609,
+      "path": "puzzles/f-benko_gambit_declined.json.gz",
+      "sha256": "1f85e2fd4fbf9dad984bdc1b32f5a6b531291af11b1a6a41b2e8f4644d8efe02"
+    },
+    {
+      "bytes": 21112,
+      "path": "puzzles/f-benoni_defense.json.gz",
+      "sha256": "d59bcd0995732a637b4f9c20bc6752d57c549b4b6627fc7b5acff1ddb04d1e3f"
+    },
+    {
+      "bytes": 20353,
+      "path": "puzzles/f-bird_opening.json.gz",
+      "sha256": "d66cc2629d596d54da0fe0b059a0df4ea35985363c5774d739840db058b17b87"
+    },
+    {
+      "bytes": 21119,
+      "path": "puzzles/f-bishops_opening.json.gz",
+      "sha256": "ae90bca09eab835fbadedf6a0df46537177081e760730dfed36fab08aa9b8a63"
+    },
+    {
+      "bytes": 19915,
+      "path": "puzzles/f-blackmar_diemer_gambit.json.gz",
+      "sha256": "5f64ccd91f6aa67d4c147dc630f138783de3c15c7f925f04e37237f7825aab25"
+    },
+    {
+      "bytes": 17298,
+      "path": "puzzles/f-blackmar_diemer_gambit_accepted.json.gz",
+      "sha256": "ad5e28e64ce6be455e0ae5a784f9edd79f8fe626f75089c8e87816891fea4f5a"
+    },
+    {
+      "bytes": 14977,
+      "path": "puzzles/f-blackmar_diemer_gambit_declined.json.gz",
+      "sha256": "0d2078aaffe1f770be981a3b589a4b9d647324fe7e0eb5f1672baab9410f8284"
+    },
+    {
+      "bytes": 12344,
+      "path": "puzzles/f-blumenfeld_countergambit.json.gz",
+      "sha256": "21d4d5ddaa3043d512c008fca02d1e34a025a8ad3a889db6206e905d25a92927"
+    },
+    {
+      "bytes": 1504,
+      "path": "puzzles/f-blumenfeld_countergambit_accepted.json.gz",
+      "sha256": "7ce3d6d32a63f214bcd1e9d50cd82c6afab41e8df08424cfb6052a2ef4af8703"
+    },
+    {
+      "bytes": 15156,
+      "path": "puzzles/f-bogo_indian_defense.json.gz",
+      "sha256": "458e85b714adede93f43c7edd52788a484056c8eebfd8d3af6ac166f1341357f"
+    },
+    {
+      "bytes": 1528,
+      "path": "puzzles/f-bongcloud_attack.json.gz",
+      "sha256": "b90618c312fab9cfe21c0470699082f42bf0ef2e0e92dd8840b7203ec63e7aac"
+    },
+    {
+      "bytes": 14504,
+      "path": "puzzles/f-borg_defense.json.gz",
+      "sha256": "d534b6cc4562e20f3ae6c7865b26f3215c00c133603835e5701e340b4fb6a244"
+    },
+    {
+      "bytes": 13049,
+      "path": "puzzles/f-canard_opening.json.gz",
+      "sha256": "1a8e2647e50b233bc954fc40aa1c2ff61443f5d7a314612eefe98f25dff51d84"
+    },
+    {
+      "bytes": 21923,
+      "path": "puzzles/f-caro_kann_defense.json.gz",
+      "sha256": "747457a5fd9f0ebcbdaa3822b4152c25fbfc7f4f2a09d80387b20d7e07569c50"
+    },
+    {
+      "bytes": 11094,
+      "path": "puzzles/f-carr_defense.json.gz",
+      "sha256": "10b9b190b7cc379da74f2fcc56cf06860013c94c7b6faed79e92c33d89239a80"
+    },
+    {
+      "bytes": 18104,
+      "path": "puzzles/f-catalan_opening.json.gz",
+      "sha256": "03b110078a7860b4ea666785fd426dfb1cafcff073f564214d45225a857465e1"
+    },
+    {
+      "bytes": 19910,
+      "path": "puzzles/f-center_game.json.gz",
+      "sha256": "9620dbd2bbdc1d70f36d0ae46019e0b0a9c47bbac9ca142f603167d54bc5bb1c"
+    },
+    {
+      "bytes": 5497,
+      "path": "puzzles/f-center_game_accepted.json.gz",
+      "sha256": "e3f1b9bd30a226c8b3d0f1d6e2b2f9cf72c84bd775bdd772c8ecb394ec412a89"
+    },
+    {
+      "bytes": 12576,
+      "path": "puzzles/f-clemenz_opening.json.gz",
+      "sha256": "7ede92606499efcb8301e9c789d1dbdc4ef9a983f1547c4a57b5a0b01f46b6d7"
+    },
+    {
+      "bytes": 350,
+      "path": "puzzles/f-colle_system.json.gz",
+      "sha256": "425d1654f942504833d204a8f944fcc741c72e55e9a3faec431b28383fc9bc07"
+    },
+    {
+      "bytes": 4403,
+      "path": "puzzles/f-creepy_crawly_formation.json.gz",
+      "sha256": "ad6dce9c771148fc50e79958df912943f40873a284f5e91fd48671ff369fcf70"
+    },
+    {
+      "bytes": 16926,
+      "path": "puzzles/f-czech_defense.json.gz",
+      "sha256": "2446c1641252a832bef2c5e273530ae19696f365d63cbac6d7c0e9bedb9a4a63"
+    },
+    {
+      "bytes": 17869,
+      "path": "puzzles/f-danish_gambit.json.gz",
+      "sha256": "4505f94d7ab6fd96ba49bb26d09f3cbf0b5dd72977b1a2662e7ae664330c0d2f"
+    },
+    {
+      "bytes": 18323,
+      "path": "puzzles/f-danish_gambit_accepted.json.gz",
+      "sha256": "eb3c00849abf88f82ae4c1854ca2db6c3ff238faa65c76bc920e8af9ce420866"
+    },
+    {
+      "bytes": 14840,
+      "path": "puzzles/f-danish_gambit_declined.json.gz",
+      "sha256": "861ede7ed1018ef32799a40f180ddc5eaacb80c46075968b912a9a9ac0508552"
+    },
+    {
+      "bytes": 16618,
+      "path": "puzzles/f-duras_gambit.json.gz",
+      "sha256": "343d23b56859b55defccf4c45051e5355d103e9c47d56352059f1ed791137d7f"
+    },
+    {
+      "bytes": 20315,
+      "path": "puzzles/f-dutch_defense.json.gz",
+      "sha256": "a7ccfef8529c92f2b3733cec1a603a9198eccc4028c25272a5e967739b55c471"
+    },
+    {
+      "bytes": 16218,
+      "path": "puzzles/f-east_indian_defense.json.gz",
+      "sha256": "b0216111ca764f7e351a8b9111fcbc934b44232e3e83b23e5f927e33afaaf619"
+    },
+    {
+      "bytes": 19974,
+      "path": "puzzles/f-elephant_gambit.json.gz",
+      "sha256": "2ffd2245a837fa69389086b0e41fb999b8ae005792022275b2d745de55d89217"
+    },
+    {
+      "bytes": 18926,
+      "path": "puzzles/f-english_defense.json.gz",
+      "sha256": "51102d56727b3d671d21e1411d8e9fc100e1fcd65a59560915d8b0fdbbe1a011"
+    },
+    {
+      "bytes": 21426,
+      "path": "puzzles/f-english_opening.json.gz",
+      "sha256": "3f56e07d462477e02ae49b52888fc6315c6c97dbf96535de963ff5c03a298f90"
+    },
+    {
+      "bytes": 1553,
+      "path": "puzzles/f-english_orangutan.json.gz",
+      "sha256": "79d02016b7b32e4e5ebc9867bbf0863ee7d60d0729e77ed2cb89882df60caab5"
+    },
+    {
+      "bytes": 20202,
+      "path": "puzzles/f-englund_gambit.json.gz",
+      "sha256": "d934094fdb2f0de02bc3e576c14fecb8888de11c6dde027966ff3fee0c8a9134"
+    },
+    {
+      "bytes": 18928,
+      "path": "puzzles/f-englund_gambit_declined.json.gz",
+      "sha256": "c80a0e4289c3e9207a50b72e56b5e295d5f8f29d89a9b8f4bd0e9ba1888dc4f5"
+    },
+    {
+      "bytes": 21275,
+      "path": "puzzles/f-four_knights_game.json.gz",
+      "sha256": "37bacead597e3732302ad7d2b9111b4dfe0ee15342ca0e74e3b417b329823724"
+    },
+    {
+      "bytes": 22136,
+      "path": "puzzles/f-french_defense.json.gz",
+      "sha256": "cf7b5c6be0990a0022350335c6d4cf830e6d2b6063648d892b57f267a1a4564a"
+    },
+    {
+      "bytes": 4620,
+      "path": "puzzles/f-fried_fox_defense.json.gz",
+      "sha256": "c9c5331891a33cce0e9011cfd167f9aade7951f39f5f0dd27c163f8edbd69297"
+    },
+    {
+      "bytes": 1292,
+      "path": "puzzles/f-global_opening.json.gz",
+      "sha256": "ec394eb6230f0cdb0bceb01b7be2fd21d4a0139c5d180921b91d438a549b6fcc"
+    },
+    {
+      "bytes": 12597,
+      "path": "puzzles/f-goldsmith_defense.json.gz",
+      "sha256": "701e2a2766c9d6c2bae9a73ca2830950e8fa4cadc5bd05bab769d8c4347ef1b4"
+    },
+    {
+      "bytes": 18570,
+      "path": "puzzles/f-grob_opening.json.gz",
+      "sha256": "ba9974bb12d5b96f86d27a009a1006efa1abc8034383118bad17b8731d75ad28"
+    },
+    {
+      "bytes": 9428,
+      "path": "puzzles/f-gunderam_defense.json.gz",
+      "sha256": "6113ae8248f5accd13401f71a23964c3983c0b0d95998f394266bae7d4cd8231"
+    },
+    {
+      "bytes": 5305,
+      "path": "puzzles/f-hippopotamus_defense.json.gz",
+      "sha256": "b0203e644013139a32c4d77bb4e89476647afdae4b63e1f714a1dda5298c09be"
+    },
+    {
+      "bytes": 20802,
+      "path": "puzzles/f-horwitz_defense.json.gz",
+      "sha256": "2a82acf555d6403ca6d11d2077a3c048ff8c5db0f7bbdb438452a596eb178c05"
+    },
+    {
+      "bytes": 20063,
+      "path": "puzzles/f-hungarian_opening.json.gz",
+      "sha256": "204662eb9141eb33d05d850b6ec3cbb54f7b9b89122e022ed727e98b9335d6c4"
+    },
+    {
+      "bytes": 22083,
+      "path": "puzzles/f-indian_defense.json.gz",
+      "sha256": "fa93752b0d83eb9286c04428d3d3696bacb57bfd3beb14c0adb688a1aa1a4bee"
+    },
+    {
+      "bytes": 475,
+      "path": "puzzles/f-irish_gambit.json.gz",
+      "sha256": "08703cd60a1e2ecdcff5a5f550c801798a3779b5a5a39fcfe811a8e332004d1b"
+    },
+    {
+      "bytes": 21789,
+      "path": "puzzles/f-italian_game.json.gz",
+      "sha256": "ac28e242d5ecf834b0ea3859cd94f7e7f12e832366b99a701810c338bb86d225"
+    },
+    {
+      "bytes": 10063,
+      "path": "puzzles/f-kangaroo_defense.json.gz",
+      "sha256": "99e1c43d2d9610da162b06d18474d6e060b5066234c91026db584066bc856873"
+    },
+    {
+      "bytes": 17985,
+      "path": "puzzles/f-kings_gambit.json.gz",
+      "sha256": "6f0cc89963ca1efa204765483682fd9d324faff7aa7eb9e4277fe8b63a043781"
+    },
+    {
+      "bytes": 21612,
+      "path": "puzzles/f-kings_gambit_accepted.json.gz",
+      "sha256": "2e462b46739d0ae49216aeda2eec07c6f2082d3c790f465a5616dc961a38f638"
+    },
+    {
+      "bytes": 20673,
+      "path": "puzzles/f-kings_gambit_declined.json.gz",
+      "sha256": "e71c4704977d73c9a332e019e1baff3daca2e42473dd1028964d73077ddbe604"
+    },
+    {
+      "bytes": 19332,
+      "path": "puzzles/f-kings_indian_attack.json.gz",
+      "sha256": "837c42fad74c92aeb5f32dab4c61fff9ec8cbab9f5caca472ddab813ad4acfa2"
+    },
+    {
+      "bytes": 837,
+      "path": "puzzles/f-kings_indian_attack_with_bf5.json.gz",
+      "sha256": "cfa5d70895344bee9946b7facfcc03e69ad04aeee099764296f210498f17a782"
+    },
+    {
+      "bytes": 1221,
+      "path": "puzzles/f-kings_indian_attack_with_e6.json.gz",
+      "sha256": "78a5a5683bcad0988fb62d54dc51c28586b1c0379260aecd926b583703d636de"
+    },
+    {
+      "bytes": 20042,
+      "path": "puzzles/f-kings_indian_defense.json.gz",
+      "sha256": "e2f2283c29bd507ab8918698346547c6c55e8049a2194992687397670a453fa4"
+    },
+    {
+      "bytes": 18310,
+      "path": "puzzles/f-kings_knight_opening.json.gz",
+      "sha256": "cab78ea730a786af09fa5edd8a237c5b8a34009831f3bf2ba33b8cdbb98ed278"
+    },
+    {
+      "bytes": 21187,
+      "path": "puzzles/f-kings_pawn_game.json.gz",
+      "sha256": "8f5c5e5b75f0059038ee4fcc36c3a4ffc46898e605c1774a3a0788e60192bd22"
+    },
+    {
+      "bytes": 13519,
+      "path": "puzzles/f-kings_pawn_opening.json.gz",
+      "sha256": "8849593de5d923e9d5711bce60cdb5639a113919d7b282a4d0d93fd38ae8c7ff"
+    },
+    {
+      "bytes": 6256,
+      "path": "puzzles/f-lasker_simul_special.json.gz",
+      "sha256": "1e3cabc0810de79344900413af9a003df5678c3403e217226ad2446c5d69136e"
+    },
+    {
+      "bytes": 17146,
+      "path": "puzzles/f-latvian_gambit.json.gz",
+      "sha256": "7f372fe40cbd74d4e36dc0f9d79a349ea2b5182ad9769d3aabf57800e08ac600"
+    },
+    {
+      "bytes": 16964,
+      "path": "puzzles/f-latvian_gambit_accepted.json.gz",
+      "sha256": "0d00f87e88f8078c73617321f31bc3af004738e8ee754738c22b801ca3f8d0f3"
+    },
+    {
+      "bytes": 4685,
+      "path": "puzzles/f-lemming_defense.json.gz",
+      "sha256": "c7a73216c30870180381d2ac5f978082fdb4e6ab47ca5d2c2ca713cbe66906c2"
+    },
+    {
+      "bytes": 14047,
+      "path": "puzzles/f-lion_defense.json.gz",
+      "sha256": "3114aa1db6e5fa15dbe1b9dfeb6059ab750c9825da738644cbb34e30c84914a7"
+    },
+    {
+      "bytes": 17657,
+      "path": "puzzles/f-london_system.json.gz",
+      "sha256": "c3a74f291fcbedea012eddeed0e37c8ed5cf858093f07e1c130f17f6162f329c"
+    },
+    {
+      "bytes": 1571,
+      "path": "puzzles/f-london_system_with_bd3.json.gz",
+      "sha256": "8a136c6ad23c70149017eceb2ed5b8a2e32cd1f10fa60752b9a5476110a4d08b"
+    },
+    {
+      "bytes": 899,
+      "path": "puzzles/f-london_system_with_be2.json.gz",
+      "sha256": "61652f7d4246d21f8011733bb773cf9b4237c9b0e982eba379a7c1521aed2f11"
+    },
+    {
+      "bytes": 1232,
+      "path": "puzzles/f-marienbad_system.json.gz",
+      "sha256": "6118ab1a945adbde53369ee7b99c9fd95771808b7f50b9ef035f1bc7d3dba16f"
+    },
+    {
+      "bytes": 11823,
+      "path": "puzzles/f-mexican_defense.json.gz",
+      "sha256": "3a0b6557a91a9a02473850fef3ebcf5c318fa54a878908556b5ecc5472a98300"
+    },
+    {
+      "bytes": 17866,
+      "path": "puzzles/f-mieses_opening.json.gz",
+      "sha256": "dbd0fb95b01f55fd31a9b352c92cf8130e67305e394768c172e9ea6981aeaaed"
+    },
+    {
+      "bytes": 17659,
+      "path": "puzzles/f-mikenas_defense.json.gz",
+      "sha256": "a3f186e1f4bdcbd8ee67458e06ad91ba4a3ec366891a6e09f97df8cb4ac76248"
+    },
+    {
+      "bytes": 21505,
+      "path": "puzzles/f-modern_defense.json.gz",
+      "sha256": "24257d7d2947f85660c03f45cc5038826bdfb5e0a128b95a3cd49358bcc6a694"
+    },
+    {
+      "bytes": 1060,
+      "path": "puzzles/f-montevideo_defense.json.gz",
+      "sha256": "066547c701f10ce4dfab9b01a84a5df0b493c5af9ddc501b38cb32d20b3893b4"
+    },
+    {
+      "bytes": 20553,
+      "path": "puzzles/f-nimzo_indian_defense.json.gz",
+      "sha256": "886386ac52572758c7dede5e2eba404172eca1c887c702bd0955b340ff77aefb"
+    },
+    {
+      "bytes": 20796,
+      "path": "puzzles/f-nimzo_larsen_attack.json.gz",
+      "sha256": "63340af054c58b7b6fa44ff7de6a3bf61cc0e80e4b6ec4b431fefc904af33dba"
+    },
+    {
+      "bytes": 21211,
+      "path": "puzzles/f-nimzowitsch_defense.json.gz",
+      "sha256": "1082871408b966dc99d267a17e6d32bb4cb0272b944847ec936d1b43bcd865a9"
+    },
+    {
+      "bytes": 18806,
+      "path": "puzzles/f-old_indian_defense.json.gz",
+      "sha256": "0dc76d20695ce317e7d801bcb8537fa8f1db8987cd432f151da9d546db0d5031"
+    },
+    {
+      "bytes": 20114,
+      "path": "puzzles/f-owen_defense.json.gz",
+      "sha256": "aa52c1b44527d608bd0c0253a12845e5af86fd08fb4c272324db9e5c171076f0"
+    },
+    {
+      "bytes": 12266,
+      "path": "puzzles/f-paleface_attack.json.gz",
+      "sha256": "7e8fc461153a46782a1e7aae46fda55ececa19af0cd72e14bbc34b0034d940eb"
+    },
+    {
+      "bytes": 20293,
+      "path": "puzzles/f-petrovs_defense.json.gz",
+      "sha256": "a4f6274ac9f0d913f619ed8099de8f0546bb700c2609da7a1c02c46354356a46"
+    },
+    {
+      "bytes": 21114,
+      "path": "puzzles/f-philidor_defense.json.gz",
+      "sha256": "7a3920f68b6854e00a23b120e1e42bd2bb6dae998c9ca5c689c58e962e4e30ed"
+    },
+    {
+      "bytes": 21259,
+      "path": "puzzles/f-pirc_defense.json.gz",
+      "sha256": "b6a0cd05b71dd329407b6ccd15e4e8ab6fa763a346716c4958375ab22c583fd2"
+    },
+    {
+      "bytes": 14570,
+      "path": "puzzles/f-polish_defense.json.gz",
+      "sha256": "a3394179b6c375ac436be99ac73d49ade68a34dcfc306e82bd9dee11b2946f41"
+    },
+    {
+      "bytes": 19711,
+      "path": "puzzles/f-polish_opening.json.gz",
+      "sha256": "fd8395822c8a3e9c4b9505488ddddb7b4bf035d28bba68083b1922d15ea9882f"
+    },
+    {
+      "bytes": 2153,
+      "path": "puzzles/f-polish_opening_with_d5.json.gz",
+      "sha256": "43621a65a35e30f9e85d5eec9919f3d46ada4d0f0dde1bf9a601df7e6808df15"
+    },
+    {
+      "bytes": 19689,
+      "path": "puzzles/f-ponziani_opening.json.gz",
+      "sha256": "cacd2af974dcbc3e307d4b15035046095bf48656a59f72be8da8d834ecd8472a"
+    },
+    {
+      "bytes": 10396,
+      "path": "puzzles/f-portuguese_opening.json.gz",
+      "sha256": "616ec21f49b6254c09a098423388b9f915e67e2784feee3891c36d9947e14d57"
+    },
+    {
+      "bytes": 11901,
+      "path": "puzzles/f-pseudo_queens_indian_defense.json.gz",
+      "sha256": "98d830a39f41ff0eaefa526cf65abf1aa73a6ae04c9397f932954d3b4ab3dd02"
+    },
+    {
+      "bytes": 15204,
+      "path": "puzzles/f-pterodactyl_defense.json.gz",
+      "sha256": "254d3f3c07ddf330183f6295789f66bcac2cae5f0f3c8e87abef365888a78837"
+    },
+    {
+      "bytes": 14541,
+      "path": "puzzles/f-queens_gambit.json.gz",
+      "sha256": "e95b7d9d5ff78df7ce5941adca5f0a53538787f2c866c03d3e6c58b1385476c3"
+    },
+    {
+      "bytes": 20272,
+      "path": "puzzles/f-queens_gambit_accepted.json.gz",
+      "sha256": "53b3a623540b13b44530725a14586627702aec53e3b592addc3e7d88159a02b0"
+    },
+    {
+      "bytes": 21652,
+      "path": "puzzles/f-queens_gambit_declined.json.gz",
+      "sha256": "63b24ac763418cc17ebc9b86cd10f52cdc7562d83b3814efe5b3778f163b2677"
+    },
+    {
+      "bytes": 13566,
+      "path": "puzzles/f-queens_indian_accelerated.json.gz",
+      "sha256": "de3e8b7306b532e0f809714d1a45a98833a138368e23fcd2f45b2ee5a04bc138"
+    },
+    {
+      "bytes": 17031,
+      "path": "puzzles/f-queens_indian_defense.json.gz",
+      "sha256": "54b2ecbe7083827812c78db7cf8d67f93cf981c58f5192f79e788f0ab77ea464"
+    },
+    {
+      "bytes": 22030,
+      "path": "puzzles/f-queens_pawn_game.json.gz",
+      "sha256": "3d9b74a4b0521194afc7a6e69c0ff7dccdde4a62efaae5754c9790cfa466491a"
+    },
+    {
+      "bytes": 346,
+      "path": "puzzles/f-queens_pawn_mengarini_attack.json.gz",
+      "sha256": "a3321aaa537f96297398593d8604d6a657e953fbe716af734cc3fb127876cad8"
+    },
+    {
+      "bytes": 18866,
+      "path": "puzzles/f-rapport_jobava_system.json.gz",
+      "sha256": "f27c5fc0eb2e2edd57db7901ce14c9d57d128b4ff908ccf03970720b40900b7e"
+    },
+    {
+      "bytes": 14299,
+      "path": "puzzles/f-rapport_jobava_system_with_e6.json.gz",
+      "sha256": "1eea7e342535d6e2a74384a0c53c57554b54f0548a52f783d260e9c8aeb12910"
+    },
+    {
+      "bytes": 19566,
+      "path": "puzzles/f-rat_defense.json.gz",
+      "sha256": "37fa4e4a8fc0f62a64deaccd2a2a4ca1769d1adc3149fe1fcd382de07b8fa9c2"
+    },
+    {
+      "bytes": 16327,
+      "path": "puzzles/f-richter_veresov_attack.json.gz",
+      "sha256": "eeff40acb9e9c20db8cd588beb9bc31c680e3cd7280abb062c885712e8cb8e0a"
+    },
+    {
+      "bytes": 4820,
+      "path": "puzzles/f-robatsch_defense.json.gz",
+      "sha256": "666a03dfecb08f47405ebd27aedbc0bd33d21799a226e05cecd27cc0909a5ca2"
+    },
+    {
+      "bytes": 12517,
+      "path": "puzzles/f-rubinstein_opening.json.gz",
+      "sha256": "851715b61df0924eee85632b2f286396082f22020d20e20091e1d6660e9e1829"
+    },
+    {
+      "bytes": 21078,
+      "path": "puzzles/f-ruy_lopez.json.gz",
+      "sha256": "12f404f179ca9aca7eb6ace90085911e2b871e8eb0842a5bac9ae7cf4bdb8da0"
+    },
+    {
+      "bytes": 16628,
+      "path": "puzzles/f-saragossa_opening.json.gz",
+      "sha256": "0ca7be3982616d11b0b2d4556ee96657090f480eed398731125d8ccf5d0a9f8a"
+    },
+    {
+      "bytes": 21752,
+      "path": "puzzles/f-scandinavian_defense.json.gz",
+      "sha256": "30d3d32739ee801dd0648b14df44562e76cdf2f60838297427917efa03a5c9f7"
+    },
+    {
+      "bytes": 20733,
+      "path": "puzzles/f-scotch_game.json.gz",
+      "sha256": "d7ed985b87cea2cfe02f3b9fc00ced2ebd2565f4fedc920974ba424846abf636"
+    },
+    {
+      "bytes": 20284,
+      "path": "puzzles/f-semi_slav_defense.json.gz",
+      "sha256": "8779250d33cb0e7b9f6d9b54ae56d410644b21dd4a97dbd0595ab6228239682b"
+    },
+    {
+      "bytes": 4064,
+      "path": "puzzles/f-semi_slav_defense_accepted.json.gz",
+      "sha256": "e74477f569751b39080a875d1576e09852684d586edbaf7b6bb97bb3690b2da1"
+    },
+    {
+      "bytes": 22447,
+      "path": "puzzles/f-sicilian_defense.json.gz",
+      "sha256": "064e9e298c2838e804bd9699fd96afafe67e22db7c3c6f25e61560feb5c33dd6"
+    },
+    {
+      "bytes": 21040,
+      "path": "puzzles/f-slav_defense.json.gz",
+      "sha256": "f11adf0d3da11793033dea1fb11d057ea06be5ecfa4f1955a3b59e24fdcf25a0"
+    },
+    {
+      "bytes": 12773,
+      "path": "puzzles/f-slav_indian.json.gz",
+      "sha256": "221bae42645c1788d67a29c25d2431ad754057a9a8b76761d77c3db0c758ba92"
+    },
+    {
+      "bytes": 5653,
+      "path": "puzzles/f-sodium_attack.json.gz",
+      "sha256": "83a22411bb7717ec9583a3af55820e70a5edb4576da51f69419e3540ff85c8c3"
+    },
+    {
+      "bytes": 17944,
+      "path": "puzzles/f-st_george_defense.json.gz",
+      "sha256": "8e19d62f85546b9e8eec37de9895a199e44f17aa2acb75afcb947cc9efbdb62b"
+    },
+    {
+      "bytes": 17949,
+      "path": "puzzles/f-tarrasch_defense.json.gz",
+      "sha256": "ebedf9dfe0547049c07cb7a7306bd0c9a68a66b19dd75f14c379e38fecc461a5"
+    },
+    {
+      "bytes": 19720,
+      "path": "puzzles/f-three_knights_opening.json.gz",
+      "sha256": "7095b7202e471ff80b8d5d291e104df4135ab840df99ad16b34f38abb7c51b41"
+    },
+    {
+      "bytes": 16927,
+      "path": "puzzles/f-torre_attack.json.gz",
+      "sha256": "b0e243173df3418117e36175cb2313a49096ea76bb60b9178ab91fe187cc1288"
+    },
+    {
+      "bytes": 18849,
+      "path": "puzzles/f-trompowsky_attack.json.gz",
+      "sha256": "734463e1a877088e2dede372af753bfefe16063f9777f4269ce2e6cd3f79fb43"
+    },
+    {
+      "bytes": 3831,
+      "path": "puzzles/f-valencia_opening.json.gz",
+      "sha256": "c8c276cc4682bbc9b7d386377aa5587df7c4d4eeec8b01366cc6135095cf7afc"
+    },
+    {
+      "bytes": 19565,
+      "path": "puzzles/f-van_geet_opening.json.gz",
+      "sha256": "ff7809c9da2cc69d3d45d4694221dc86a9f59dde4111f16b5d4274e173ff44c7"
+    },
+    {
+      "bytes": 20037,
+      "path": "puzzles/f-vant_kruijs_opening.json.gz",
+      "sha256": "a3e77e966e7b8a355b19b52cb7ac2221df7e8e383c3950b8eceb4ec528221f57"
+    },
+    {
+      "bytes": 16965,
+      "path": "puzzles/f-vienna_gambit_with_max_lange_defense.json.gz",
+      "sha256": "4103912aede3e1490de05486b1238f6b7fdfbae170b1baa05dd2324d5e793611"
+    },
+    {
+      "bytes": 21025,
+      "path": "puzzles/f-vienna_game.json.gz",
+      "sha256": "9c69107e7ec44331cd8b5e74ec477ff888c53190ede4646f49b8d138172139c3"
+    },
+    {
+      "bytes": 1213,
+      "path": "puzzles/f-vulture_defense.json.gz",
+      "sha256": "c0d2c3afea005e56cc463d6e7571dac85b21f4e4283e8ae1b28cf3d3f8106029"
+    },
+    {
+      "bytes": 8394,
+      "path": "puzzles/f-wade_defense.json.gz",
+      "sha256": "e30bab0de9a0c7a17fdb46c222c39ecebb2c123f332c9a8b97bd4d4ec1eaf0ac"
+    },
+    {
+      "bytes": 12630,
+      "path": "puzzles/f-ware_defense.json.gz",
+      "sha256": "ceb629ff6c9a0beb21e3b4dd68edf833a196497c938be781fef2d3cd9c56b303"
+    },
+    {
+      "bytes": 14087,
+      "path": "puzzles/f-ware_opening.json.gz",
+      "sha256": "072ef4a6e48828edd301c0617d5c849ce537bcdeeecb8c0add079acc67425ba0"
+    },
+    {
+      "bytes": 14798,
+      "path": "puzzles/f-yusupov_rubinstein_system.json.gz",
+      "sha256": "8c37e93bfa2d2957eb9352b85404fca48414d0b1b02752ef4be7942875be2041"
+    },
+    {
+      "bytes": 591,
+      "path": "puzzles/f-zukertort_defense.json.gz",
+      "sha256": "2b0a2c338e79007b9ac158c2e8cff33d8df2e9c167f5e3a5d0cfa0112588456c"
+    },
+    {
+      "bytes": 21601,
+      "path": "puzzles/f-zukertort_opening.json.gz",
+      "sha256": "e23b5e4c01dfa61be2dee21f52b8877a88d8df3b6e936f274761e5dc23e27e34"
+    },
+    {
+      "bytes": 6067,
+      "path": "puzzles/index.json.gz",
+      "sha256": "c01b3af39f4a0ed2ccbb35e921111c4e6b3ccd534122fb5aa6b9fab81d0ea59e"
+    },
+    {
+      "bytes": 15826,
+      "path": "puzzles/t-discoveredAttack.json.gz",
+      "sha256": "cfcb4a8b6f26761dba0f116f89448a243eb9f058902dc4772de24e23ac191383"
+    },
+    {
+      "bytes": 16518,
+      "path": "puzzles/t-fork.json.gz",
+      "sha256": "9b81a4809ddaf6f2dc7dd8d6d3f9abf7fe7941f14890f93a997aa78243c14bb0"
+    },
+    {
+      "bytes": 16203,
+      "path": "puzzles/t-hangingPiece.json.gz",
+      "sha256": "a83cb1f41287f1b8426263f981a503723fcd9c096f1b873067b6061773394f62"
+    },
+    {
+      "bytes": 15331,
+      "path": "puzzles/t-mateIn1.json.gz",
+      "sha256": "037356f9c650063e7b39f7bc7ff05958968cf676de9f09f0985403aed3e67428"
+    },
+    {
+      "bytes": 15558,
+      "path": "puzzles/t-mateIn2.json.gz",
+      "sha256": "a889ff3b4c9fed2b1a599ef19eac68ef36b52d16412d3301c8ea734f9dc280e3"
+    },
+    {
+      "bytes": 15192,
+      "path": "puzzles/t-pin.json.gz",
+      "sha256": "f4d3359e7ce50ed019f731fb0a93829d85ab8eb375b7c75288caf7d5bfeadc5f"
+    },
+    {
+      "bytes": 14298,
+      "path": "puzzles/t-skewer.json.gz",
+      "sha256": "b62e230ffc1dea589d6dccf6b9faf722e35d847d13cd800df0d3e398c5fbe914"
+    },
+    {
+      "bytes": 14114,
+      "path": "puzzles/t-trappedPiece.json.gz",
+      "sha256": "54d74d767a36a55cc5427e3bf6fbc5935546c821f60b2ed6b681f14a9dd17615"
+    },
+    {
+      "bytes": 1833,
       "path": "sources.json",
-      "sha256": "e5c2abc84a09f4a7e870c676b8d4844b30139eaeb9ea94adcec305c6b1a557b2"
+      "sha256": "7511359ec7d23f9636810e27d6097ef30e99cca2a922ba88c735c29dd7e29078"
     }
   ],
   "formatVersion": 1,
