@@ -97,6 +97,10 @@
 .scacchiera cg-board square.check {
   background: radial-gradient(circle, rgb(179 38 30 / 60%) 0, rgb(179 38 30 / 60%) 30%, transparent 75%);
 }
+/* Sulle caselle scure il rosso al 60% si confondeva con il verde: alone più chiaro, più pieno e più largo (classe .scura, messa da scacchiera.ts). */
+.scacchiera cg-board square.check.scura {
+  background: radial-gradient(circle, #ff5a4d 0, rgb(255 90 77 / 92%) 38%, rgb(255 90 77 / 55%) 62%, transparent 80%);
+}
 .scacchiera cg-board square.check::after {
   content: '!';
   position: absolute;
@@ -105,6 +109,7 @@
   font: 700 11px / 1 var(--font);
   color: #fff;
   background: #b3261e;
+  box-shadow: 0 0 0 1.5px #fff; /* bordo bianco: stacca il segno anche dalle caselle scure */
   border-radius: 999px;
   width: 1.5em;
   height: 1.5em;
@@ -215,3 +220,66 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* Livello sopra le caselle: frecce, cerchi e griglia per la tastiera. Non intercetta i gesti. */
+.scacchiera-sopra { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+.scacchiera-segni { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+.scacchiera-caselle { position: absolute; inset: 0; display: grid; grid-template-rows: repeat(8, 1fr); }
+.scacchiera-riga { display: grid; grid-template-columns: repeat(8, 1fr); }
+.scacchiera-cella { outline: none; }
+/* Cursore da tastiera: anello blu di 3 px con bordo bianco interno (visibile su tutte le caselle). */
+.scacchiera-cella:focus-visible {
+  outline: 3px solid var(--colore-focus, #1f5fa8);
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 5px #fff;
+}
+.scacchiera[data-stile='contrasto'] .scacchiera-cella:focus-visible { outline-width: 4px; outline-offset: -4px; box-shadow: inset 0 0 0 6px #fff; }
+
+/* Frecce: si disegnano in 250 ms (solo le nuove); senza movimento compaiono subito. */
+.scacchiera-segni .segno-maschera { stroke-dasharray: var(--l); animation: scacchiera-disegna 250ms cubic-bezier(0.2, 0, 0, 1) both; }
+@keyframes scacchiera-disegna {
+  from { stroke-dashoffset: var(--l); }
+  to { stroke-dashoffset: 0; }
+}
+.scacchiera-segni .segno-cerchio.nuova { animation: scacchiera-appare 250ms cubic-bezier(0.2, 0, 0, 1) both; }
+@keyframes scacchiera-appare {
+  from { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scacchiera-segni .segno-maschera,
+  .scacchiera-segni .segno-cerchio.nuova { animation: none; }
+}
+:root[data-movimento='ridotto'] .scacchiera-segni .segno-maschera,
+:root[data-movimento='ridotto'] .scacchiera-segni .segno-cerchio.nuova { animation: none; }
+
+/* Campo per scrivere una mossa (tasto "/"). */
+.scacchiera-digita { display: grid; gap: 4px; padding: 8px 0 0; }
+.scacchiera-digita[hidden] { display: none; }
+.scacchiera-digita-etichetta { font: 600 14px / 20px var(--font); color: var(--colore-testo, #1b2430); }
+.scacchiera-digita-riga { display: flex; gap: 8px; }
+.scacchiera-digita input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  font: 400 16px / 24px var(--font);
+  color: var(--colore-testo, #1b2430);
+  background: var(--colore-superficie, #fff);
+  border: 1.5px solid var(--colore-bordo-controlli, #6f7888);
+  border-radius: 10px;
+}
+.scacchiera-digita input[aria-invalid='true'] { border-color: var(--colore-errore, #b3261e); }
+.scacchiera-digita input:focus-visible,
+.scacchiera-digita button:focus-visible { outline: 3px solid var(--colore-focus, #1f5fa8); outline-offset: 2px; }
+.scacchiera-digita-invia {
+  min-width: 64px;
+  min-height: 44px;
+  padding: 0 16px;
+  font: 600 16px / 24px var(--font);
+  color: var(--colore-su-primario, #fff);
+  background: var(--colore-primario, #2f6b4f);
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.scacchiera-digita-esito { margin: 0; min-height: 20px; font: 400 14px / 20px var(--font); color: var(--colore-errore, #b3261e); }

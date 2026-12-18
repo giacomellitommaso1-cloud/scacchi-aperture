@@ -17,12 +17,21 @@ function ascolta(page: Page): string[] {
 
 async function apri(page: Page, query = '') {
   await page.goto(PAGINA + query);
-  await expect(page.locator('cg-board')).toBeVisible();
+  await expect(page.locator('cg-board').first()).toBeVisible();
   await expect(page.locator('cg-board piece').first()).toBeVisible();
+}
+
+/** Lascia passare qualche fotogramma (le mutazioni del DOM e le animazioni iniziano subito): niente attese a tempo. */
+async function dopoFotogrammi(page: Page, n = 4) {
+  await page.evaluate(
+    (k) => new Promise<void>((ok) => { const g = (i: number) => (i <= 0 ? ok() : requestAnimationFrame(() => g(i - 1))); g(k); }),
+    n,
+  );
 }
 
 /** Centro di una casa in coordinate della pagina, tenendo conto dell'orientamento. */
 async function centro(page: Page, casa: string) {
+  await page.locator('.scacchiera-tavola').scrollIntoViewIfNeeded(); // i tocchi usano coordinate dello schermo
   const box = (await page.locator('.scacchiera-tavola').boundingBox())!;
   const nero = (await page.getByTestId('scacchiera').getAttribute('data-orientamento')) === 'nero';
   const f = FILE.indexOf(casa[0]!);
@@ -372,17 +381,17 @@ test.describe('scacchiera', () => {
     await page.evaluate(() => { document.documentElement.dataset.movimento = 'ridotto'; });
     await page.getByRole('button', { name: 'Mostra e2e4' }).click();
     await expect(page.getByTestId('scacchiera')).toHaveAttribute('data-fen', /4P3/);
-    await page.waitForTimeout(400);
+    await dopoFotogrammi(page);
     expect(await page.evaluate(() => (window as unknown as { animata: boolean }).animata)).toBe(false);
     // Impostazione del sistema, ancora dopo il montaggio: nuova pagina in movimento normale, poi ridotto.
     await page.evaluate(() => { delete document.documentElement.dataset.movimento; });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.getByRole('button', { name: 'Ricomincia' }).click();
-    await page.waitForTimeout(400);
+    await dopoFotogrammi(page);
     await page.evaluate(() => { (window as unknown as { animata: boolean }).animata = false; });
     await page.getByRole('button', { name: 'Mostra e2e4' }).click();
     await expect(page.getByTestId('scacchiera')).toHaveAttribute('data-fen', /4P3/);
-    await page.waitForTimeout(400);
+    await dopoFotogrammi(page);
     expect(await page.evaluate(() => (window as unknown as { animata: boolean }).animata)).toBe(false);
   });
 
@@ -397,5 +406,429 @@ test.describe('scacchiera', () => {
     expect(await fenAttuale(page)).toBe(INIZIALE);
     await expect(page.getByTestId('san')).toHaveText('nessuna');
     expect(errori).toEqual([]);
+  });
+
+  test('bloccata mentre il pannello di promozione è aperto: il pannello si chiude e la mossa non c\'è', async ({ page }) => {
+    const errori = ascolta(page);
+    await apri(page, `&fen=${PROMOZIONE}`);
+    await tocca(page, 'e7');
+    await tocca(page, 'e8');
+    await expect(page.getByTestId('promozione')).toBeVisible();
+    await page.getByRole('button', { name: 'Blocca', exact: true }).click();
+    await expect(page.getByTestId('promozione')).toHaveCount(0);
+    await expect(page.getByTestId('scacchiera')).toHaveAttribute('data-bloccata', 'si');
+    await expect(page.getByTestId('san')).toHaveText('nessuna');
+    await expect(page.getByTestId('scacchiera')).toHaveAttribute('data-fen', /4P3/); // il pedone è ancora su e7
+    await expect(page.locator('cg-board piece.pawn.white')).toHaveCount(1);
+    expect(errori).toEqual([]);
+  });
+
+  test('bloccata con una selezione attiva: la selezione e i pallini spariscono', async ({ page }) => {
+    await apri(page);
+    await tocca(page, 'e2');
+    await expect(page.locator('cg-board square.selected')).toHaveCount(1);
+    await page.getByRole('button', { name: 'Blocca', exact: true }).click();
+    await expect(page.locator('cg-board square.selected')).toHaveCount(0);
+    await expect(page.locator('cg-board square.move-dest')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Sblocca', exact: true }).click();
+    await expect(page.getByTestId('scacchiera')).toHaveAttribute('data-bloccata', 'no');
+    await tocca(page, 'e2');
+    await tocca(page, 'e4');
+    await expect(page.getByTestId('san')).toHaveText('e4');
+  });
+
+  test('etichette in italiano per le 64 caselle', async ({ page }) => {
+    await apri(page);
+    await expect(page.getByRole('grid', { name: 'Caselle' })).toBeAttached();
+    await expect(page.getByRole('gridcell')).toHaveCount(64);
+    await expect(page.getByRole('gridcell', { name: 'e2, pedone bianco' })).toHaveCount(1);
+    await expect(page.getByRole('gridcell', { name: 'e1, re bianco' })).toHaveCount(1);
+    await expect(page.getByRole('gridcell', { name: 'g8, cavallo nero' })).toHaveCount(1);
+    await expect(page.getByRole('gridcell', { name: 'e4, vuota' })).toHaveCount(1);
+    await tocca(page, 'e2');
+    await tocca(page, 'e4');
+    await expect(page.getByRole('gridcell', { name: 'e4, pedone bianco' })).toHaveCount(1);
+    await expect(page.getByRole('gridcell', { name: 'e2, vuota' })).toHaveCount(1);
+    // Girata: le etichette seguono la posizione, non lo schermo.
+    await page.getByRole('button', { name: 'Gira la scacchiera' }).click();
+    await expect(page.getByRole('gridcell', { name: 'e4, pedone bianco' })).toHaveCount(1);
+    await expect(page.getByRole('gridcell', { name: 'e8, re nero' })).toHaveCount(1);
+  });
+
+  test('tastiera: Tab entra, frecce spostano il cursore, Invio sceglie partenza e arrivo, Esc annulla', async ({ page }) => {
+    const errori = ascolta(page);
+    await apri(page);
+    // Un solo punto di sosta con Tab.
+    await expect(page.locator('.scacchiera-cella[tabindex="0"]')).toHaveCount(1);
+    await page.locator('.scacchiera-cella[tabindex="0"]').focus();
+    await expect(page.getByRole('gridcell', { name: 'e2, pedone bianco' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('cg-board square.selected')).toHaveCount(1);
+    await expect(page.getByRole('gridcell', { name: 'e2, pedone bianco' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('.scacchiera-annuncio[role=status]')).toContainText('Mosse possibili: e3, e4');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('cg-board square.selected')).toHaveCount(0);
+    // Riparte: e2, su, su = e4.
+    await page.keyboard.press('Space');
+    await page.keyboard.press('ArrowUp');
+    await expect(page.getByRole('gridcell', { name: 'e3, vuota' })).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(page.getByRole('gridcell', { name: 'e4, vuota' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('san')).toHaveText('e4');
+    await expect(page.getByRole('gridcell', { name: 'e4, pedone bianco' })).toBeFocused();
+    // Il nero: g8 -> f6 con le frecce.
+    await page.keyboard.press('ArrowUp'); await page.keyboard.press('ArrowUp'); await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowUp'); await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight');
+    await expect(page.getByRole('gridcell', { name: 'h8, torre nero' })).toBeFocused();
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.getByRole('gridcell', { name: 'g8, cavallo nero' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('san')).toHaveText('Nf6');
+    expect(errori).toEqual([]);
+  });
+
+  test('tastiera: una casa senza mosse non seleziona nulla; Tab esce dalla scacchiera', async ({ page }) => {
+    await apri(page);
+    await page.locator('.scacchiera-cella[tabindex="0"]').focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('gridcell', { name: 'e1, re bianco' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('cg-board square.selected')).toHaveCount(0);
+    await expect(page.locator('.scacchiera-annuncio[role=status]')).toContainText('nessuna mossa possibile');
+    await page.keyboard.press('Tab');
+    await expect(page.locator('.scacchiera-cella:focus')).toHaveCount(0);
+  });
+
+  test('tastiera: nero in basso, le frecce seguono lo schermo', async ({ page }) => {
+    await apri(page, '&lato=nero');
+    await page.locator('.scacchiera-cella[tabindex="0"]').focus();
+    await expect(page.getByRole('gridcell', { name: 'e7, pedone nero' })).toBeFocused();
+    await page.keyboard.press('ArrowUp'); // verso il centro dello schermo = riga 6
+    await expect(page.getByRole('gridcell', { name: 'e6, vuota' })).toBeFocused();
+    await page.keyboard.press('ArrowRight'); // a destra sullo schermo = colonna d
+    await expect(page.getByRole('gridcell', { name: 'd6, vuota' })).toBeFocused();
+  });
+
+  test('tastiera: promozione con le frecce e Invio', async ({ page }) => {
+    await apri(page, `&fen=${PROMOZIONE}`);
+    await page.locator('.scacchiera-cella[tabindex="0"]').focus(); // e2 (cursore iniziale)
+    await page.keyboard.press('ArrowUp'); await page.keyboard.press('ArrowUp'); await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowUp'); await page.keyboard.press('ArrowUp');
+    await expect(page.getByRole('gridcell', { name: 'e7, pedone bianco' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Enter');
+    const scelta = page.getByTestId('promozione');
+    await expect(scelta).toBeVisible();
+    await expect(scelta.getByRole('button', { name: 'Donna' })).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect(scelta.getByRole('button', { name: 'Torre' })).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect(scelta.getByRole('button', { name: 'Cavallo' })).toBeFocused();
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('san')).toHaveText('e8=N');
+  });
+
+  test('mosse digitate: "/" apre il campo, e2e4 gioca, mossa illegale dà un messaggio, Esc chiude', async ({ page }) => {
+    const errori = ascolta(page);
+    await apri(page);
+    const campo = page.getByTestId('campo-mosse');
+    await expect(campo).toBeHidden();
+    await page.keyboard.press('/');
+    await expect(campo).toBeVisible();
+    const ingresso = page.getByLabel('Scrivi una mossa, per esempio e2e4');
+    await expect(ingresso).toBeFocused();
+    await page.keyboard.type('e2e5');
+    await page.keyboard.press('Enter');
+    await expect(campo).toContainText('Mossa non legale');
+    await expect(page.getByTestId('san')).toHaveText('nessuna');
+    await ingresso.fill('e2e4');
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('san')).toHaveText('e4');
+    await expect(page.getByTestId('uci')).toHaveText(' (e2e4)');
+    await expect(ingresso).toHaveValue('');
+    // "/" dentro il campo si scrive come carattere e non riapre nulla.
+    await page.keyboard.type('/');
+    await expect(ingresso).toHaveValue('/');
+    await ingresso.fill('e7e5');
+    await page.getByRole('button', { name: 'Gioca', exact: true }).click();
+    await expect(page.getByTestId('san')).toHaveText('e5');
+    await page.keyboard.press('Escape');
+    await expect(campo).toBeHidden();
+    expect(errori).toEqual([]);
+  });
+
+  test('mosse digitate: promozione senza pezzo apre la scelta; con il pezzo la gioca', async ({ page }) => {
+    await apri(page, `&fen=${PROMOZIONE}`);
+    await page.keyboard.press('/');
+    await page.keyboard.type('e7e8');
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('promozione')).toBeVisible();
+    await page.getByTestId('promozione').getByRole('button', { name: 'Torre' }).click();
+    await expect(page.getByTestId('san')).toHaveText('e8=R+');
+  });
+
+  test('mosse digitate: a scacchiera bloccata "/" non apre il campo', async ({ page }) => {
+    await apri(page, '&bloccata=1');
+    await page.keyboard.press('/');
+    await expect(page.getByTestId('campo-mosse')).toBeHidden();
+  });
+
+  test('frecce e cerchi: verde piena, rossa tratteggiata, blu puntinata, descritte a parole', async ({ page }) => {
+    const errori = ascolta(page);
+    await apri(page, '&segni=1');
+    const frecce = page.locator('.scacchiera-segni .segno-freccia');
+    await expect(frecce).toHaveCount(3);
+    await expect(page.locator('.segno-freccia[data-tipo="giusta"] .segno-asta')).not.toHaveAttribute('stroke-dasharray', /.+/);
+    await expect(page.locator('.segno-freccia[data-tipo="errore"] .segno-asta')).toHaveAttribute('stroke-dasharray', '0.24 0.14');
+    await expect(page.locator('.segno-freccia[data-tipo="alternativa"] .segno-asta')).toHaveAttribute('stroke-linecap', 'round');
+    await expect(page.locator('.scacchiera-segni .segno-cerchio')).toHaveCount(3);
+    await expect(page.locator('.segno-freccia[data-tipo="giusta"] .segno-asta')).toHaveAttribute('stroke', '#1E7A46');
+    await expect(page.locator('.segno-freccia[data-tipo="errore"] .segno-asta')).toHaveAttribute('stroke', '#B3261E');
+    const testi = await page.getByTestId('descrizioni-segni').locator('li').allInnerTexts();
+    expect(testi).toContain('Freccia verde piena: Pedone in e4');
+    expect(testi).toContain('Freccia blu puntinata: Cavallo in f3');
+    expect(testi).toContain('Freccia rossa tratteggiata: Pedone in d4');
+    // Le frecce non bloccano i gesti: una mossa si gioca ugualmente.
+    await tocca(page, 'e2');
+    await tocca(page, 'e4');
+    await expect(page.getByTestId('san')).toHaveText('e4');
+    // Il livello dei segni non prende i tocchi.
+    expect(await page.locator('.scacchiera-sopra').evaluate((e) => getComputedStyle(e).pointerEvents)).toBe('none');
+    // Le frecce si tolgono togliendo le proprietà.
+    await page.getByRole('button', { name: 'Frecce e cerchi' }).click();
+    await expect(frecce).toHaveCount(0);
+    expect(errori).toEqual([]);
+  });
+
+  test('frecce girate con il nero in basso: la punta resta sulla casa giusta', async ({ page }) => {
+    await apri(page, '&segni=1&lato=nero');
+    const asta = page.locator('.segno-freccia[data-tipo="giusta"] .segno-asta');
+    // e2 con il nero in basso: colonna 7-4=3, riga 1 -> centro (3.5, 1.5)
+    await expect(asta).toHaveAttribute('x1', '3.5');
+    await expect(asta).toHaveAttribute('y1', '1.5');
+  });
+
+  test('frecce con movimento ridotto: compaiono subito, senza animazione', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await apri(page, '&segni=1');
+    await expect(page.locator('.scacchiera-segni mask')).toHaveCount(0);
+    await expect(page.locator('.segno-cerchio.nuova')).toHaveCount(0);
+    await expect(page.locator('.segno-freccia')).toHaveCount(3);
+  });
+
+  test('frecce che si disegnano: con il movimento normale hanno la maschera di 250 ms', async ({ page }) => {
+    await apri(page, '&segni=1');
+    // L'animazione dura 250 ms: la maschera può essere già finita, ma la regola CSS esiste.
+    const durata = await page.evaluate(() => {
+      const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      l.setAttribute('class', 'segno-maschera');
+      document.querySelector('.scacchiera-segni')!.appendChild(l);
+      const d = getComputedStyle(l).animationDuration;
+      l.remove();
+      return d;
+    });
+    expect(durata).toBe('0.25s');
+  });
+
+  test('linea animata: 400 ms per mossa, tutte le mosse, poi finita', async ({ page }) => {
+    const errori = ascolta(page);
+    await apri(page);
+    const t0 = Date.now();
+    await page.getByRole('button', { name: 'Anima linea' }).click();
+    await expect(page.getByTestId('scacchiera')).toHaveAttribute('data-fen', /4P3/);
+    // Dopo ~200 ms c'è solo la prima mossa; la linea non è ancora finita.
+    await expect(page.getByTestId('linea-stato')).toContainText('in corso');
+    await expect(page.getByTestId('linea-stato')).toContainText('finita', { timeout: 4000 });
+    const trascorso = Date.now() - t0;
+    expect(trascorso).toBeGreaterThanOrEqual(1100); // 3 attese da 400 ms tra 4 mosse
+    expect(trascorso).toBeLessThan(3500);
+    await expect(page.getByTestId('linea-stato')).toContainText('passi 4');
+    await expect(page.getByTestId('scacchiera')).toHaveAttribute('data-fen', /r1bqkbnr\/pppp1ppp\/2n5\/4p3\/4P3\/5N2\/PPPP1PPP\/RNBQKB1R w/);
+    await expect(page.getByTestId('san')).toHaveText('nessuna'); // non sono mosse dell'utente
+    // A fine linea si può giocare (tocca al bianco).
+    await tocca(page, 'f1');
+    await tocca(page, 'c4');
+    await expect(page.getByTestId('san')).toHaveText('Bc4');
+    expect(errori).toEqual([]);
+  });
+
+  test('linea animata: toccare la scacchiera la interrompe', async ({ page }) => {
+    await page.clock.install();
+    await apri(page);
+    await page.getByRole('button', { name: 'Anima linea' }).click();
+    await expect(page.getByTestId('scacchiera')).toHaveAttribute('data-fen', /4P3/);
+    await tocca(page, 'a3');
+    await expect(page.getByTestId('linea-stato')).toContainText('interrotta');
+    const stato = await page.getByTestId('linea-stato').innerText();
+    expect(stato).toMatch(/passi [12]$/);
+    const fen = await page.getByTestId('scacchiera').getAttribute('data-fen');
+    await page.clock.runFor(1000); // con l'orologio finto: se un timer fosse rimasto, la linea andrebbe avanti
+    expect(await page.getByTestId('scacchiera').getAttribute('data-fen')).toBe(fen); // non va avanti
+  });
+
+  test('linea animata: il pulsante "Ferma linea" e la mossa illegale la fermano', async ({ page }) => {
+    await apri(page);
+    await page.getByRole('button', { name: 'Anima linea' }).click();
+    await page.getByRole('button', { name: 'Ferma linea' }).click();
+    await expect(page.getByTestId('linea-stato')).toContainText('interrotta');
+    await apri(page);
+    await page.getByRole('button', { name: 'Linea con mossa illegale' }).click();
+    await expect(page.getByTestId('linea-stato')).toContainText('illegale');
+    await expect(page.getByTestId('linea-stato')).toContainText('passi 1');
+    await expect(page.getByTestId('scacchiera')).toHaveAttribute('data-fen', /4P3/); // e2e4 sì, la seconda no
+  });
+
+  test('linea animata con movimento ridotto: nessuno scivolamento (le mosse arrivano comunque)', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await apri(page);
+    await page.evaluate(() => {
+      (window as unknown as { animata: boolean }).animata = false;
+      new MutationObserver((ms) => {
+        for (const m of ms) if ((m.target as HTMLElement).classList?.contains('anim')) (window as unknown as { animata: boolean }).animata = true;
+      }).observe(document.querySelector('cg-board')!, { attributes: true, subtree: true, attributeFilter: ['class'] });
+    });
+    await page.getByRole('button', { name: 'Anima linea' }).click();
+    await expect(page.getByTestId('linea-stato')).toContainText('finita', { timeout: 4000 });
+    expect(await page.evaluate(() => (window as unknown as { animata: boolean }).animata)).toBe(false);
+  });
+
+  test('suoni: con l\'interruttore spento non suona nulla, acceso suona alla mossa', async ({ page }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { __suoni: number; AudioContext: unknown };
+      w.__suoni = 0;
+      class Finto {
+        currentTime = 0;
+        sampleRate = 8000;
+        state = 'running';
+        destination = {};
+        resume() { return Promise.resolve(); }
+        close() { return Promise.resolve(); }
+        private nodo(): Record<string, unknown> {
+          const param = { setValueAtTime() {}, exponentialRampToValueAtTime() {} };
+          return { connect() {}, start() { w.__suoni++; }, stop() {}, frequency: param, gain: param };
+        }
+        createOscillator() { return this.nodo(); }
+        createGain() { return this.nodo(); }
+        createBiquadFilter() { return this.nodo(); }
+        createBufferSource() { return this.nodo(); }
+        createBuffer() { return { getChannelData: () => new Float32Array(400) }; }
+      }
+      w.AudioContext = Finto;
+    });
+    await apri(page);
+    const conta = () => page.evaluate(() => (window as unknown as { __suoni: number }).__suoni);
+    await tocca(page, 'e2');
+    await tocca(page, 'e4');
+    await expect(page.getByTestId('san')).toHaveText('e4');
+    expect(await conta()).toBe(0);
+    await page.getByLabel('Suoni').check();
+    await tocca(page, 'e7');
+    await tocca(page, 'e5');
+    await expect(page.getByTestId('san')).toHaveText('e5');
+    expect(await conta()).toBeGreaterThan(0);
+    const dopo = await conta();
+    await page.getByLabel('Suoni').uncheck();
+    await tocca(page, 'g1');
+    await tocca(page, 'f3');
+    await expect(page.getByTestId('san')).toHaveText('Nf3');
+    expect(await conta()).toBe(dopo);
+  });
+
+  test('suoni: senza Web Audio la scacchiera funziona lo stesso', async ({ page }) => {
+    const errori = ascolta(page);
+    await page.addInitScript(() => {
+      (window as unknown as { AudioContext: unknown }).AudioContext = undefined;
+      (window as unknown as { webkitAudioContext: unknown }).webkitAudioContext = undefined;
+    });
+    await apri(page, '&suoni=1');
+    await tocca(page, 'e2');
+    await tocca(page, 'e4');
+    await expect(page.getByTestId('san')).toHaveText('e4');
+    expect(errori).toEqual([]);
+  });
+
+  test('scacco su una casa scura: alone con la classe "scura" e segno "!"', async ({ page }) => {
+    await apri(page, '&fen=4k3/8/8/8/8/8/4r3/4K3_w_-_-_0_1');
+    const scacco = page.locator('cg-board square.check');
+    await expect(scacco).toHaveCount(1);
+    await expect(scacco).toHaveClass(/scura/); // e1 è una casa scura
+    const fondo = await scacco.evaluate((e) => getComputedStyle(e).backgroundImage);
+    expect(fondo).toContain('255, 90, 77');
+  });
+
+  test('dopo un trascinamento e dopo un\'animazione i pezzi restano 32', async ({ page }) => {
+    await apri(page);
+    await trascina(page, 'e2', 'e4');
+    await expect(page.getByTestId('san')).toHaveText('e4');
+    await expect(page.locator('cg-board piece')).toHaveCount(32);
+    await expect(page.locator('.scacchiera piece')).toHaveCount(32);
+    await apri(page);
+    await page.getByRole('button', { name: 'Anima linea' }).click();
+    await expect(page.getByTestId('linea-stato')).toContainText('finita', { timeout: 4000 });
+    await expect(page.locator('.scacchiera piece')).toHaveCount(32);
+    // Nessuna ombra del trascinamento lasciata visibile.
+    await expect(page.locator('.scacchiera piece.ghost:visible')).toHaveCount(0);
+    await expect(page.locator('.scacchiera piece.dragging')).toHaveCount(0);
+  });
+
+  test('linea interrotta (tocco, tasto, rimozione): la scacchiera torna alla prop fen', async ({ page }) => {
+    const fenPagina = async () => (await page.getByTestId('fen').innerText()).trim();
+    const fenBoard = () => page.getByTestId('scacchiera').getAttribute('data-fen');
+    // Tocco.
+    await page.clock.install();
+    await apri(page);
+    await page.getByRole('button', { name: 'Anima linea' }).click();
+    await page.clock.runFor(450); // almeno una mossa mostrata
+    await expect(page.getByTestId('scacchiera')).toHaveAttribute('data-fen', /4P3/);
+    await tocca(page, 'a3');
+    await expect(page.getByTestId('linea-stato')).toContainText('interrotta');
+    expect(await fenBoard()).toBe(await fenPagina());
+    // Tasto.
+    await page.getByRole('button', { name: 'Anima linea' }).click();
+    await page.clock.runFor(450);
+    await expect(page.getByTestId('scacchiera')).toHaveAttribute('data-fen', /4P3/);
+    await page.locator('.scacchiera-cella').first().focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByTestId('linea-stato')).toContainText('interrotta');
+    expect(await fenBoard()).toBe(await fenPagina());
+    // Rimozione di lineaDaMostrare.
+    await page.getByRole('button', { name: 'Anima linea' }).click();
+    await page.clock.runFor(450);
+    await expect(page.getByTestId('scacchiera')).toHaveAttribute('data-fen', /4P3/);
+    await page.getByRole('button', { name: 'Ferma linea' }).click();
+    await expect(page.getByTestId('linea-stato')).toContainText('interrotta');
+    expect(await fenBoard()).toBe(await fenPagina());
+  });
+
+  test('linea interrotta: se il genitore segue i passi, resta sulla posizione intermedia', async ({ page }) => {
+    await page.clock.install();
+    await apri(page, '&segui=1');
+    await page.getByRole('button', { name: 'Anima linea' }).click();
+    await page.clock.runFor(450);
+    await expect(page.getByTestId('scacchiera')).toHaveAttribute('data-fen', /4P3/);
+    await page.getByRole('button', { name: 'Ferma linea' }).click();
+    await expect(page.getByTestId('linea-stato')).toContainText('interrotta');
+    expect(await page.getByTestId('scacchiera').getAttribute('data-fen')).toBe((await page.getByTestId('fen').innerText()).trim());
+    await expect(page.getByTestId('scacchiera')).toHaveAttribute('data-fen', /4P3/);
+  });
+
+  test('"/" con due scacchiere: agisce solo su quella attiva, su nessuna se non ce n\'e\' una', async ({ page }) => {
+    await apri(page, '&due=1');
+    await expect(page.locator('.scacchiera')).toHaveCount(2);
+    await page.keyboard.press('/');
+    await expect(page.locator('[data-testid="campo-mosse"]:visible')).toHaveCount(0);
+    // Tocco sulla seconda scacchiera: "/" apre il campo solo di quella.
+    await page.locator('.scacchiera-tavola').nth(1).click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press('/');
+    await expect(page.locator('[data-testid="campo-mosse"]:visible')).toHaveCount(1);
+    await expect(page.locator('.scacchiera').nth(1).getByTestId('campo-mosse')).toBeVisible();
+    await expect(page.locator('.scacchiera').nth(0).getByTestId('campo-mosse')).toBeHidden();
   });
 });

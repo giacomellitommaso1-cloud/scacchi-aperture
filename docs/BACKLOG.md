@@ -200,7 +200,7 @@ Formato di ogni compito:
   - Ridimensionamento da 360 px al PC senza scorrimento orizzontale; lato multiplo di 8 px.
   - Test unitari della logica e pagina di prova usata dagli e2e su telefono (tocco), tablet e PC.
 
-- [ ] V1-027 Scacchiera: frecce, linee, tastiera e suoni — responsabile: board-dev — dipende da: V1-026
+- [x] V1-027 Scacchiera: frecce, linee, tastiera e suoni — responsabile: board-dev — dipende da: V1-026
   Criteri di accettazione:
   - Frecce verdi piene e rosse tratteggiate, cerchi; animazione di una linea di mosse (400 ms per mossa) interrompibile; "movimento ridotto" rispettato.
   - Mosse da tastiera (es. `e2e4`) e navigazione come DESIGN 7.
@@ -213,6 +213,7 @@ Formato di ogni compito:
   - `scripts/copy-engine.mjs` (eseguito prima di build e dev); Web Worker con Stockfish lite single-thread; coda UCI; `go movetime 2000` con profondità massima 18; limite totale 5 s; annullamento; risultato in formato `Evaluation` con profondità.
   - Test e2e: l'interfaccia resta reattiva durante l'analisi; con tempo scaduto o profondità < 10 il risultato è "analisi non disponibile".
   - Ritocco dalla revisione di V1-027: in `src/board/scacchiera.ts` (circa riga 144) `colora` esce subito se `cgBoard()` è `null`.
+  - Dal collaudo di V1-027 (`src/board/`): (1) una nuova linea parte sempre dalla prop `fen`: dopo una linea `finita` la si può rifare (oggi dà "illegale, passi 0"); (2) un tasto interrompe la linea anche se il focus è fuori dalla scacchiera (es. sul pulsante che l'ha avviata), per la scacchiera attiva; (3) campo mosse: accetta UCI e SAN internazionale, il segnaposto mostra gli esempi ("es. e2e4 o Nf3"); (4) con due scacchiere, "/" chiude il campo aperto sull'altra; (5) "Blocca" riporta `aria-selected` a false; (6) mossa del lato che non ha il tratto: messaggio "Tocca al bianco/nero" invece di "Mossa non legale".
   - Decisione dell'utente del 2026-12-18 (DECISIONS): il motore completo diventa il predefinito quando è scaricato (V1-063); questo compito prepara il Worker in modo che possa caricare l'una o l'altra variante.
 
 - [ ] V1-063 Stockfish completo nel browser (predefinito, proposto al primo avvio) — responsabile: board-dev — dipende da: V1-028

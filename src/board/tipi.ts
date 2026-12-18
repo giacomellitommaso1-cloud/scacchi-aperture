@@ -1,4 +1,34 @@
-import type { MossaUtente, Orientamento } from './logica';
+import type { MossaUtente, Orientamento, TipoSuono } from './logica';
+
+/** Tipo di segno: giusta/suggerita (verde, piena), confutazione o errore (rossa, tratteggiata), alternativa (blu, puntinata). */
+export type TipoSegno = 'giusta' | 'errore' | 'alternativa';
+
+/** Freccia da disegnare. La scacchiera non sceglie mai le frecce: arrivano da chi la usa, dai dati. */
+export interface FrecciaScacchiera {
+  da: string;
+  a: string;
+  tipo: TipoSegno;
+}
+
+/** Cerchio attorno a una casa. */
+export interface CerchioScacchiera {
+  casa: string;
+  tipo: TipoSegno;
+}
+
+/** Linea di mosse da mostrare una dopo l'altra, a partire dalla posizione mostrata. */
+export interface LineaScacchiera {
+  /** Cambiando `id` la linea riparte (anche con le stesse mosse: "Ripeti"). */
+  id: string | number;
+  /** Mosse in UCI. */
+  mosse: string[];
+  /** Millisecondi per mossa (predefinito 400). */
+  passoMs?: number;
+}
+
+export type EsitoLinea = 'finita' | 'interrotta' | 'illegale';
+
+export type { TipoSuono };
 
 export type StileScacchiera = 'prato' | 'classico' | 'contrasto';
 
@@ -24,6 +54,27 @@ export interface ProprietaScacchiera {
    * Se restituisce `false` la mossa è rifiutata e la scacchiera torna alla `fen` ricevuta.
    */
   onMossa?: (mossa: MossaUtente) => boolean | void;
+  /** Frecce da mostrare (verde piena, rossa tratteggiata, blu puntinata). Si disegnano in 250 ms. */
+  frecce?: FrecciaScacchiera[];
+  /** Cerchi attorno alle caselle. */
+  cerchi?: CerchioScacchiera[];
+  /**
+   * Linea di mosse animata, 400 ms per mossa. Si interrompe toccando la scacchiera, premendo un tasto,
+   * con `interrompiLinea()` o togliendo la proprietà. Non chiama `onMossa`.
+   * La prop `fen` resta la fonte di verità: con esito `interrotta` la scacchiera torna a `fen` (e `ultimaMossa`).
+   * Chi vuole fermarsi sulla posizione intermedia segue i passi con `onPassoLinea` e aggiorna `fen`.
+   */
+  lineaDaMostrare?: LineaScacchiera;
+  /** Dopo ogni mossa della linea: `indice` parte da 0, `fen` è la posizione dopo la mossa. */
+  onPassoLinea?: (indice: number, uci: string, fen: string) => void;
+  /** Quando la linea finisce, viene interrotta o incontra una mossa illegale. `passi` = mosse mostrate. */
+  onLineaFinita?: (esito: EsitoLinea, passi: number) => void;
+  /** Suoni attivi (predefinito: no). */
+  suoni?: boolean;
+  /** Volume da 0 a 1 (predefinito 0,5). */
+  volume?: number;
+  /** Scorciatoia "/" per scrivere una mossa (predefinito: sì). Si ignora nei campi di testo e a scacchiera bloccata. */
+  tastiera?: boolean;
   /** Lato massimo in px (predefinito 640). Il lato reale è un multiplo di 8. */
   latoMassimo?: number;
   /** Testo per i lettori di schermo (predefinito: "Scacchiera, bianco in basso"). */
@@ -34,6 +85,12 @@ export interface ProprietaScacchiera {
 export interface ControlloScacchiera {
   /** Passa le proprietà nuove (tutte, anche quelle invariate). */
   aggiorna(proprieta: ProprietaScacchiera): void;
+  /** Ferma la linea animata, se c'è (la posizione resta dov'è). */
+  interrompiLinea(): void;
+  /** Suona un effetto (per esempio `giusto` o `errore`) se i suoni sono attivi. */
+  suona(tipo: TipoSuono): void;
+  /** Apre il campo per scrivere una mossa (es. e2e4) e vi porta il focus. */
+  apriCampoMosse(): void;
   /** Rimuove la scacchiera e i suoi ascoltatori. */
   distruggi(): void;
 }

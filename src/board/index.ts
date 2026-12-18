@@ -2,7 +2,17 @@
 // la scacchiera vera si carica con `import()` (pezzo `board-*.js`), così il primo caricamento resta leggero.
 import type { ControlloScacchiera, ProprietaScacchiera } from './tipi';
 
-export type { ControlloScacchiera, ProprietaScacchiera, StileScacchiera } from './tipi';
+export type {
+  CerchioScacchiera,
+  ControlloScacchiera,
+  EsitoLinea,
+  FrecciaScacchiera,
+  LineaScacchiera,
+  ProprietaScacchiera,
+  StileScacchiera,
+  TipoSegno,
+  TipoSuono,
+} from './tipi';
 export type { MossaUtente, Orientamento, PezzoPromozione } from './logica';
 
 type Monta = (contenitore: HTMLElement, proprieta: ProprietaScacchiera) => ControlloScacchiera;
