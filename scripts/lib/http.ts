@@ -108,6 +108,8 @@ export class ClientHttp {
   /** Coda per host: l'ultima promessa della catena. */
   private readonly code = new Map<string, Promise<unknown>>();
   private readonly ultimaFine = new Map<string, number>();
+  /** Indirizzo da cui è arrivata ogni risposta (dopo gli eventuali redirect). */
+  private readonly urlFinale = new WeakMap<Response, URL>();
   readonly statistiche = { rete: 0, daCache: 0, attese429: 0 };
 
   constructor(o: OpzioniClient = {}) {
@@ -175,6 +177,8 @@ export class ClientHttp {
         return dopo;
       }
       const r = await this.conTentativi(u, url, false, async (res) => ({ stato: res.status as 200 | 404, corpo: await res.text(), res }));
+      // Dopo un redirect la risposta può arrivare dall'host del token: il controllo `lip_` vale anche per quello.
+      const finale = this.urlFinale.get(r.res);
       const intestazioni: Record<string, string> = {};
       for (const k of INTESTAZIONI_UTILI) {
         const v = r.res.headers.get(k);
@@ -183,7 +187,7 @@ export class ClientHttp {
       const out: RispostaHttp = { url, stato: r.stato, corpo: r.corpo, intestazioni, scaricataIl: new Date(this.adesso()).toISOString(), daCache: false };
       const { daCache: _d, ...daSalvare } = out;
       // Il controllo sul pattern `lip_...` vale solo per le risposte dell'host del token; il valore esatto vale ovunque.
-      scriviSicuro(this.percorsoCache(url), JSON.stringify(daSalvare), { token: this.getToken(), pattern: this.haToken(u) });
+      scriviSicuro(this.percorsoCache(url), JSON.stringify(daSalvare), { token: this.getToken(), pattern: this.haToken(u) || (finale !== undefined && this.haToken(finale)) });
       return out;
     });
   }
@@ -204,7 +208,10 @@ export class ClientHttp {
     return this.inCoda(u.host, async () => {
       let risultato: { v: T } | undefined;
       await this.conTentativi(u, url, true, async (res, ctl, stato) => {
-        if (res.status === 404 || !res.body) throw new ErroreHttp(`Risposta ${res.status} senza corpo per ${url}`, res.status);
+        if (res.status === 404 || !res.body) {
+          await res.body?.cancel().catch(() => undefined);
+          throw new ErroreHttp(`Risposta ${res.status} senza corpo per ${url}`, res.status);
+        }
         const corpo = conInattivita(res.body, ctl, this.inattivitaMs, stato);
         try {
           risultato = { v: await uso(corpo, res.headers) };
@@ -212,6 +219,9 @@ export class ClientHttp {
           // Flusso fermo: errore di rete non ritentabile (gli effetti di `uso` sono già avvenuti).
           if (stato.fermo) throw new ErroreHttp(`Flusso fermo: nessun byte per ${Math.round(this.inattivitaMs / 1000)} s da ${url}`);
           throw new ErroreConsumatore(e);
+        } finally {
+          // Se `uso` non ha letto tutto il corpo, si chiude la richiesta (se il corpo è ancora bloccato da un lettore, si interrompe).
+          await corpo.cancel().catch(() => ctl.abort());
         }
         return null;
       });
@@ -246,7 +256,10 @@ export class ClientHttp {
       if (token && this.haToken(u)) intest['authorization'] = `Bearer ${token}`;
       this.statistiche.rete++;
       const res = await this.fetchFn(u.href, { headers: intest, signal, redirect: 'manual' });
-      if (![301, 302, 303, 307, 308].includes(res.status)) return res;
+      if (![301, 302, 303, 307, 308].includes(res.status)) {
+        this.urlFinale.set(res, u);
+        return res;
+      }
       await res.body?.cancel().catch(() => undefined);
       const dove = res.headers.get('location');
       if (!dove) throw new ErroreHttp(`Redirect senza destinazione per ${u0.href}`, res.status);

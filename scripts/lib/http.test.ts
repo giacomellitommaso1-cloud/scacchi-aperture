@@ -180,6 +180,53 @@ describe('flusso: errori, timeout e redirect', () => {
     expect(String((e as Error).message)).toMatch(/fermo/);
     expect(richieste.filter((r) => r.url === '/fermo')).toHaveLength(1);
   });
+  it('chiude la richiesta se il consumatore non legge tutto il corpo', async () => {
+    let chiusoPresto = false;
+    gestore = (_q, r) => {
+      r.on('close', () => { chiusoPresto = !r.writableFinished; });
+      r.write('x'.repeat(1000));
+      const t = setInterval(() => r.write('y'.repeat(1000)), 20);
+      r.on('close', () => clearInterval(t));
+    };
+    const { c } = client();
+    const letto = async (corpo: ReadableStream<Uint8Array>): Promise<number> => {
+      const lett = corpo.getReader();
+      const { value } = await lett.read();
+      return value?.length ?? 0; // non rilascia il lettore e non legge il resto
+    };
+    expect(await c.flusso(`${base}/lungo`, letto)).toBeGreaterThan(0);
+    await new Promise((x) => setTimeout(x, 300));
+    expect(chiusoPresto).toBe(true);
+    chiusoPresto = false;
+    const e = await c.flusso(`${base}/lungo2`, async (corpo) => { await corpo.getReader().read(); throw new Error('basta'); }).catch((x: unknown) => x);
+    expect(e).toBeInstanceOf(ErroreConsumatore);
+    await new Promise((x) => setTimeout(x, 300));
+    expect(chiusoPresto).toBe(true);
+  });
+  it('404 senza uso del corpo: il corpo viene annullato', async () => {
+    let chiusoPresto = false;
+    gestore = (_q, r) => {
+      r.statusCode = 404;
+      r.on('close', () => { chiusoPresto = !r.writableFinished; });
+      r.write('x'.repeat(1000));
+      const t = setInterval(() => r.write('y'.repeat(1000)), 20);
+      r.on('close', () => clearInterval(t));
+    };
+    const { c } = client();
+    await expect(c.flusso(`${base}/no`, () => Promise.resolve(1))).rejects.toBeInstanceOf(ErroreHttp);
+    await new Promise((x) => setTimeout(x, 300));
+    expect(chiusoPresto).toBe(true);
+  });
+  it('lip_ in un corpo arrivato dopo un redirect verso l\'host del token è rifiutato', async () => {
+    const porta = new URL(base).port;
+    gestore = (q, r) => {
+      if (q.url === '/va') { r.statusCode = 302; r.setHeader('location', `http://localhost:${porta}/dest`); r.end(); }
+      else r.end('{"testo":"lip_ABCDEFGHIJ"}');
+    };
+    const { c } = client({ hostConsentiti: ['127.0.0.1', 'localhost'], hostToken: [`localhost:${porta}`] });
+    await expect(c.get(`${base}/va`)).rejects.toBeInstanceOf(ErroreSegreto);
+    expect(tuttiIFile(join(dir, 'http'))).toEqual([]);
+  });
   it('redirect consentito seguito; senza token verso un altro host', async () => {
     const porta = new URL(base).port;
     gestore = (q, r) => {
@@ -394,6 +441,20 @@ describe('flusso e lettore zstd', () => {
     expect(out).toHaveLength(1000);
     expect(stato.byteLetti).toBe(zst.length);
     expect(tuttiIFile(join(dir, 'http'))).toEqual([]); // il flusso non va in cache
+  });
+  it('legge il formato pzstd (frame saltabili con la dimensione), anche a pezzettini', async () => {
+    const parte = (da: number): Buffer => zstdCompressSync(Buffer.from(Array.from({ length: 500 }, (_, i) => `riga${da + i}`).join('\n') + '\n'));
+    const saltabile = (dim: number): Buffer => { const b = Buffer.alloc(12); b.writeUInt32LE(0x184d2a50, 0); b.writeUInt32LE(4, 4); b.writeUInt32LE(dim, 8); return b; };
+    const a = parte(0), b = parte(500), c3 = parte(1000);
+    const file = Buffer.concat([saltabile(a.length), a, saltabile(b.length), b, saltabile(c3.length), c3]);
+    for (const passo of [file.length, 7, 1]) {
+      const stato = nuovoStato();
+      const righe = await tutte(righeZstd((async function* () { for (let i = 0; i < file.length; i += passo) yield file.subarray(i, i + passo); })(), stato));
+      expect(righe).toHaveLength(1500);
+      expect(righe[0]).toBe('riga0');
+      expect(righe[1499]).toBe('riga1499');
+      expect(stato.byteLetti).toBe(file.length);
+    }
   });
   it('un file corrotto dà errore', async () => {
     await expect(tutte(righeZstd((async function* () { yield Buffer.from('non è zstd'); })()))).rejects.toThrow();

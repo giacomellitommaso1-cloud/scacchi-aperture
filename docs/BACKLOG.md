@@ -79,12 +79,12 @@ Formato di ogni compito:
   - Registro delle fonti (`sources.json`) e riepiloghi in `reports/data/`.
   - Test con un server HTTP locale finto: coda, 429, cache, assenza del token nei file scritti.
 
-- [ ] V1-009 `scripts/lib`: Stockfish in Node — responsabile: data-engineer — dipende da: V1-001
+- [x] V1-009 `scripts/lib`: Stockfish in Node — responsabile: data-engineer — dipende da: V1-001
   Criteri di accettazione:
   - Pool di processi `stockfish` 19.0.2 full single-thread (`Threads 1`, `Hash 64`, `ucinewgame`, `go nodes`, MultiPV) che restituisce una `Evaluation` con profondità, nodi e linee (arrocco in UCI standard).
   - Test: due analisi della posizione iniziale con gli stessi parametri danno risultati identici.
 
-- [ ] V1-010 Misure di fattibilità — responsabile: data-engineer — dipende da: V1-008 (token disponibile nel file `.env` dal 2026-12-17, verificato con una richiesta: risposta 200)
+- [x] V1-010 Misure di fattibilità — responsabile: data-engineer — dipende da: V1-008 (token disponibile nel file `.env` dal 2026-12-17, verificato con una richiesta: risposta 200)
   Criteri di accettazione:
   - Velocità reale dell'explorer su 100 richieste con il token (una alla volta), risposte 429 incontrate, stima del tempo per l'intero insieme di richieste.
   - Dimensioni dell'archivio puzzle e dell'archivio valutazioni (richiesta HEAD); quota di `OpeningTags` riconosciuti su un campione di puzzle.
@@ -109,6 +109,7 @@ Formato di ogni compito:
   - Riepilogo con numero di richieste, risposte 429, tempi e parametri nella fonte (mai il token).
   - Prima esecuzione con un limite ridotto; esecuzione completa in background, ripartibile dalla cache.
   - Il piano B (archivi mensili) si costruisce solo se l'explorer risulta impraticabile, dopo averlo detto all'utente.
+  - Ritocchi dalla revisione di V1-010 (`scripts/lib/zstd.ts` e `zstd.test.ts`): riconoscere la prova del byte anche da `e.code` e non solo dal messaggio; test di troncamento con `toThrow(/troncato/)`; caso di archivio normale a due frame troncato nel secondo; frame saltabile dopo un frame normale saltato come da documentazione.
   - Ritocchi dalla revisione di V1-011 (`scripts/data-aperture.ts`, `scripts/lib/aperture.ts`): scrivere lo gzip finale con `scriviSicuro`; sha256 di ogni `.tsv` nel riepilogo; righe con fine riga CRLF o righe vuote finali gestite (o messaggio chiaro); test su ripetibilità (`jsonStabile` e gzip identici) e id unico; versione di Node annotata nel riepilogo.
 
 - [ ] V1-014 `data:frequenze`: conteggio — responsabile: data-engineer — dipende da: V1-013
@@ -137,6 +138,7 @@ Formato di ogni compito:
   - Archivio delle valutazioni letto una volta in streaming (solo le chiavi dell'insieme), poi cloud eval (al massimo 500 posizioni), poi Stockfish in Node; profondità ≥ 18 e almeno 3 linee dove muovo io; `threat` dove previsto.
   - Ogni valutazione ha fonte e profondità; riepilogo con la quota per fonte e le posizioni rimaste senza analisi.
   - Esecuzione ripartibile dalla cache.
+  - Ritocchi dalla revisione di V1-009 (`scripts/lib/stockfish.ts`): controllo `k >= 0` prima di `splice` (riga ~362); commento della profondità (riga ~136) aggiornato: ora è unica per tutte le linee; `chiudi()` fra due `attendi` consecutive rifiuta sempre con "Pool chiuso".
 
 - [ ] V1-064 Confronto tra Stockfish leggero e completo — responsabile: data-engineer — dipende da: V1-018, V1-009
   Criteri di accettazione:

@@ -1,6 +1,171 @@
 // Lettore zstd in streaming, a righe, con arresto anticipato e conteggio dei byte (SPEC 4.1).
-import { Readable, Transform, pipeline } from 'node:stream';
+import { Readable } from 'node:stream';
 import { createZstdDecompress } from 'node:zlib';
+
+const MAGIA_SALTABILE = 0x184d2a50; // frame "saltabile" (mascherato con 0xFFFFFFF0), usato da pzstd
+
+/** Decompressore di un solo frame, che restituisce l'output man mano che arriva. */
+class DecompressoreFrame {
+  private readonly dec = createZstdDecompress();
+  private readonly uscita: Buffer[] = [];
+  private errore: Error | undefined;
+  private finito = false;
+  private chiusoDaSonda = false;
+  constructor() {
+    this.dec.on('end', () => { this.finito = true; });
+    this.dec.on('data', (c: Buffer) => this.uscita.push(c));
+    this.fallita = new Promise<never>((_ok, ko) => this.dec.on('error', (e) => { this.errore ??= e; ko(e); }));
+    this.fallita.catch(() => undefined);
+  }
+  private readonly fallita: Promise<never>;
+  private preleva(): Buffer[] {
+    if (this.errore) throw this.errore;
+    return this.uscita.splice(0);
+  }
+  /**
+   * Scrive i byte. Il decompressore di Node si ferma alla fine del primo frame e ignora il resto in silenzio:
+   * `avanzo` sono i byte in coda a `b` che NON ha consumato (cioè appartengono a un altro frame o sono spazzatura).
+   */
+  async scrivi(b: Buffer): Promise<{ uscita: Buffer[]; avanzo: Buffer }> {
+    const prima = this.dec.bytesWritten;
+    await Promise.race([this.fallita, new Promise<void>((ok, ko) => this.dec.write(b, (e) => (e ? ko(e) : ok())))]);
+    const uscita = this.preleva();
+    const consumati = this.dec.bytesWritten - prima;
+    const avanzo = consumati >= b.length ? Buffer.alloc(0) : b.subarray(Math.max(0, consumati));
+    return { uscita, avanzo };
+  }
+  /**
+   * Node non segnala un frame troncato (restituisce solo meno dati, senza errore). Si scrive quindi un byte di prova
+   * (0x00) dopo l'ultimo dato: se il frame è finito, il decompressore lo prende come inizio di un nuovo frame e dà
+   * l'errore "Unknown frame descriptor" (o non lo consuma); se il frame è incompleto lo consuma come contenuto.
+   * Limite noto: un archivio non-pzstd troncato dentro i primi 1-3 byte dell'intestazione di un frame successivo
+   * non è distinguibile da un frame completo.
+   */
+  async frameCompleto(): Promise<boolean> {
+    try {
+      const { avanzo } = await this.scrivi(Buffer.from([0]));
+      return avanzo.length === 1;
+    } catch (e) {
+      const completo = e instanceof Error && e.message.includes('Unknown frame descriptor');
+      if (completo) { this.chiusoDaSonda = true; this.errore = undefined; }
+      return completo;
+    }
+  }
+  async chiudi(): Promise<Buffer[]> {
+    if (!this.finito && !this.chiusoDaSonda) {
+      await Promise.race([this.fallita, new Promise<void>((ok) => {
+        this.dec.once('end', ok);
+        this.dec.end();
+      })]);
+    }
+    return this.preleva();
+  }
+  distruggi(): void {
+    this.dec.destroy();
+  }
+}
+
+/** Frame saltabili (0x184D2A50..5F): solo quello con magia 0x184D2A50 e 4 byte è il marcatore di pzstd. */
+const èSaltabile = (magia: number): boolean => ((magia & 0xfffffff0) >>> 0) === MAGIA_SALTABILE;
+
+/**
+ * Decomprime un flusso zstd. Gli archivi di database.lichess.org sono scritti con pzstd: ogni frame compresso è
+ * preceduto da un frame saltabile di 4 byte con la dimensione del frame che segue. Il decompressore di Node non
+ * salta i frame saltabili ("Unknown frame descriptor") e si ferma dopo il primo frame (senza errore), quindi
+ * qui si separano i frame e ciascuno ha il suo decompressore.
+ * Un file zstd normale passa invariato; se ha più frame uno dopo l'altro, si leggono tutti in sequenza (i byte non
+ * consumati da un frame passano al decompressore successivo). Altri frame saltabili (altre magie o altra
+ * dimensione) vengono saltati. Mai troncamenti in silenzio: byte che non sono zstd valido, archivio vuoto o
+ * troncato danno un errore.
+ */
+export async function* decomprimi(fonte: AsyncIterable<Uint8Array>): AsyncGenerator<Buffer> {
+  let modo: 'intestazione' | 'saltare' | 'frame' | 'passa' = 'intestazione';
+  let tampone: Buffer = Buffer.alloc(0);
+  let resta = 0;
+  let magiaSalto = 0;
+  let payload: Buffer = Buffer.alloc(0);
+  let dec: DecompressoreFrame | undefined;
+  let vistoPzstd = false;
+  let totale = 0;
+  let frame = 0;
+  try {
+    for await (const grezzo of fonte) {
+      let dati: Buffer = Buffer.from(grezzo.buffer, grezzo.byteOffset, grezzo.byteLength);
+      totale += dati.length;
+      while (dati.length > 0) {
+        if (modo === 'passa') {
+          dec ??= new DecompressoreFrame();
+          const { uscita, avanzo } = await dec.scrivi(dati);
+          yield* uscita;
+          if (avanzo.length === 0) break;
+          // Il frame è finito e restano byte: si chiude e il resto va a un nuovo decompressore (errore se non è zstd).
+          yield* await dec.chiudi();
+          dec = new DecompressoreFrame();
+          frame++;
+          dati = avanzo;
+          continue;
+        }
+        if (modo === 'intestazione') {
+          const serve = 8 - tampone.length;
+          tampone = Buffer.concat([tampone, dati.subarray(0, serve)]);
+          dati = dati.subarray(Math.min(serve, dati.length));
+          if (tampone.length < 8) break;
+          const magia = tampone.readUInt32LE(0);
+          if (!èSaltabile(magia)) {
+            if (vistoPzstd) throw new Error('Formato pzstd non riconosciuto: manca il frame saltabile prima di un frame');
+            dati = Buffer.concat([tampone, dati]); // zstd normale (uno o più frame)
+            tampone = Buffer.alloc(0);
+            modo = 'passa';
+            frame++;
+            continue;
+          }
+          magiaSalto = magia;
+          resta = tampone.readUInt32LE(4);
+          payload = Buffer.alloc(0);
+          tampone = Buffer.alloc(0);
+          modo = 'saltare';
+        } else if (modo === 'saltare') {
+          const presi = dati.subarray(0, resta);
+          if (magiaSalto === MAGIA_SALTABILE && payload.length < 8) payload = Buffer.concat([payload, presi.subarray(0, 8 - payload.length)]);
+          dati = dati.subarray(presi.length);
+          resta -= presi.length;
+          if (resta > 0) break;
+          if (magiaSalto === MAGIA_SALTABILE && payload.length === 4) {
+            vistoPzstd = true;
+            resta = payload.readUInt32LE(0);
+            modo = 'frame';
+            dec = new DecompressoreFrame();
+            frame++;
+          } else {
+            modo = 'intestazione'; // altro frame saltabile: per specifica si ignora
+          }
+        } else {
+          const presi = dati.subarray(0, resta);
+          const { uscita, avanzo } = await dec!.scrivi(presi);
+          yield* uscita;
+          dati = dati.subarray(presi.length);
+          resta -= presi.length;
+          if (avanzo.length > 0) throw new Error('Frame pzstd con byte in più dopo la fine dei dati compressi');
+          if (resta > 0) break;
+          if (!(await dec!.frameCompleto())) throw new Error('Archivio zstd troncato: frame pzstd incompleto');
+          yield* await dec!.chiudi();
+          dec = undefined;
+          modo = 'intestazione';
+        }
+      }
+    }
+    if (totale === 0) throw new Error('Archivio vuoto');
+    if (modo === 'passa') {
+      if (!(await dec!.frameCompleto())) throw new Error('Archivio zstd troncato: ultimo frame incompleto');
+      yield* await dec!.chiudi();
+    }
+    else if (modo === 'frame' || modo === 'saltare' || tampone.length > 0) throw new Error('Archivio zstd troncato');
+    else if (frame === 0) throw new Error('Archivio zstd senza frame di dati');
+    dec = undefined;
+  } finally {
+    dec?.distruggi();
+  }
+}
 
 export type FonteByte = Readable | AsyncIterable<Uint8Array>;
 
@@ -26,23 +191,19 @@ export interface LimitiLettura {
  * limite, la fonte viene chiusa. `stato` si aggiorna durante la lettura.
  */
 export async function* righeZstd(fonte: FonteByte, stato: StatoLettura = nuovoStato(), limiti: LimitiLettura = {}): AsyncGenerator<string, StatoLettura> {
-  const src = fonte instanceof Readable ? fonte : Readable.from(fonte as AsyncIterable<Uint8Array>, { objectMode: false });
-  const conta = new Transform({
-    transform(chunk: Buffer, _enc, cb) {
-      stato.byteLetti += chunk.length;
-      cb(null, chunk);
-    },
-  });
-  const dec = createZstdDecompress();
-  let errorePipe: Error | undefined;
-  pipeline(src, conta, dec, (err) => {
-    errorePipe = err ?? undefined;
-  });
+  const src: AsyncIterable<Uint8Array> = fonte;
+  const contati = (async function* (): AsyncGenerator<Uint8Array> {
+    for await (const c of src) {
+      stato.byteLetti += c.length;
+      yield c;
+    }
+  })();
+  const dec = decomprimi(contati);
   const td = new TextDecoder('utf-8');
   let resto = '';
   let completo = false;
   try {
-    for await (const blocco of dec as AsyncIterable<Buffer>) {
+    for await (const blocco of dec) {
       stato.byteDecompressi += blocco.length;
       const testo = resto + td.decode(blocco, { stream: true });
       const parti = testo.split('\n');
@@ -70,8 +231,8 @@ export async function* righeZstd(fonte: FonteByte, stato: StatoLettura = nuovoSt
     return stato;
   } finally {
     if (!completo && stato.fine === 'in-corso') stato.fine = 'interrotta';
-    dec.destroy();
-    src.destroy();
-    void errorePipe; // errori da chiusura anticipata: attesi
+    await dec.return(undefined); // chiude i decompressori
+    await contati.return(undefined); // e la fonte
+    if (fonte instanceof Readable) fonte.destroy();
   }
 }
