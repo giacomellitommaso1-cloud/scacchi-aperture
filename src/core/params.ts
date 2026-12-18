@@ -184,3 +184,11 @@ export const MAX_BUCKET_RECORDS = 100_000;
 export const maxExplanationChars = 10_000;
 /** Lunghezza massima dei valori incollati nei messaggi d'errore. */
 export const MAX_ERROR_CLIP = 80;
+
+// ---- Principi dell'apertura (SPEC 3.9) ---------------------------------------------------------
+/**
+ * SPEC 3.9, `stessoPezzo` e `donnaPresto`: "prima di aver sviluppato almeno 2 pezzi leggeri".
+ * Numero di pezzi leggeri sviluppati da cui in poi muovere due volte lo stesso pezzo o la donna non è più "presto".
+ * Valore preso dalla SPEC, DA RIVEDERE (DECISIONS, V1-004).
+ */
+export const PRINCIPLES = { minLightDeveloped: 2 } as const;

@@ -1,2 +1,2 @@
 export * from "./chess";
-export { materialValues } from "./valoriMateriale";
+export * from "./principles";

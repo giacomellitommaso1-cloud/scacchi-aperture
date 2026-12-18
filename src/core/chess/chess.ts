@@ -1,6 +1,6 @@
 import { Chess } from "chess.js";
 import type { Move, PieceSymbol } from "chess.js";
-import { materialValues } from "./valoriMateriale";
+import { MATERIAL_VALUES } from "../params";
 
 /** Errore per mosse o posizioni non valide. */
 export class ErroreScacchi extends Error {
@@ -10,7 +10,8 @@ export class ErroreScacchi extends Error {
   }
 }
 
-function carica(fen: string): Chess {
+/** Carica una FEN con chess.js; una FEN non valida lancia `ErroreScacchi`. */
+export function caricaPosizione(fen: string): Chess {
   try {
     return new Chess(fen);
   } catch (e) {
@@ -22,12 +23,13 @@ function carica(fen: string): Chess {
 
 /**
  * Chiave di posizione: primi 4 campi della FEN; casa en passant solo se la presa è legale.
+ * FEN non valide: errore (i diritti di arrocco non vengono verificati).
  * chess.js 1.4 in `fen()` scrive la casa en passant solo se esiste una presa legale
  * (anche non inchiodata): lo verificano i test, comprese FEN esterne con il campo riscritto.
  */
 export function positionKey(fen: string): string {
-  // Tutti e quattro i campi vengono da chess.js, dopo la validazione (FEN incoerenti: errore).
-  return carica(fen).fen().split(" ").slice(0, 4).join(" ");
+  // Tutti e quattro i campi vengono da chess.js, dopo la validazione.
+  return caricaPosizione(fen).fen().split(" ").slice(0, 4).join(" ");
 }
 
 function parteUci(uci: string): {
@@ -69,7 +71,7 @@ function arroccoSuIstanza(g: Chess, uci: string): string {
  * convertita viene giocata (un arrocco senza diritti dà quindi "mossa illegale").
  */
 export function arroccoUciStandard(fen: string, uci: string): string {
-  return arroccoSuIstanza(carica(fen), uci);
+  return arroccoSuIstanza(caricaPosizione(fen), uci);
 }
 
 function trovaSu(g: Chess, fen: string, uci: string): Move {
@@ -89,7 +91,7 @@ function trovaSu(g: Chess, fen: string, uci: string): Move {
 
 /** UCI (anche Chess960 per l'arrocco) → SAN con lettere internazionali. */
 export function uciToSan(fen: string, uci: string): string {
-  return trovaSu(carica(fen), fen, uci).san;
+  return trovaSu(caricaPosizione(fen), fen, uci).san;
 }
 
 /**
@@ -97,7 +99,7 @@ export function uciToSan(fen: string, uci: string): string {
  * senza forme permissive). Le SAN dei dati esterni vanno quindi controllate in questa modalità.
  */
 export function sanToUci(fen: string, san: string): string {
-  const g = carica(fen);
+  const g = caricaPosizione(fen);
   let m: Move;
   try {
     m = g.move(san, { strict: true });
@@ -109,7 +111,7 @@ export function sanToUci(fen: string, san: string): string {
 
 /** FEN dopo aver giocato una mossa UCI (anche Chess960 per l'arrocco). */
 export function applicaUci(fen: string, uci: string): string {
-  const g = carica(fen);
+  const g = caricaPosizione(fen);
   trovaSu(g, fen, uci);
   return g.fen();
 }
@@ -157,15 +159,15 @@ export function parseSan(san: string): SanParti {
   };
 }
 
-/** Materiale (senza re) di ciascun colore, con i valori di `materialValues`. */
+/** Materiale (senza re) di ciascun colore, con i valori di `MATERIAL_VALUES` (core/params.ts). */
 export function materiale(fen: string): { bianco: number; nero: number } {
-  carica(fen); // valida la FEN (lancia ErroreScacchi se non valida)
+  caricaPosizione(fen); // valida la FEN (lancia ErroreScacchi se non valida)
   const campo = fen.trim().split(/\s+/)[0]!;
   const r = { bianco: 0, nero: 0 };
   for (const c of campo) {
     const t = c.toLowerCase() as PieceSymbol;
-    if (t in materialValues) {
-      const v = materialValues[t as keyof typeof materialValues];
+    if (t in MATERIAL_VALUES) {
+      const v = MATERIAL_VALUES[t as keyof typeof MATERIAL_VALUES];
       if (c === t) r.nero += v;
       else r.bianco += v;
     }
