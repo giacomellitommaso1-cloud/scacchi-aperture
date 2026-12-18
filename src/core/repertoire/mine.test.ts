@@ -69,64 +69,69 @@ describe('la mia mossa (SPEC 3.6.3)', () => {
   const nomi = (m: Record<string, string[]>) => (uci: string) => m[uci] ?? [];
 
   it('regola 4: senza altro gioco la migliore', () => {
-    const r = chooseMyMove({ myColor: 'w', evalP: evBianco, opponentMadeError: false });
+    const r = chooseMyMove({ myColor: 'w', evalP: evBianco, opponentError: 'no' });
     expect(r).toMatchObject({ ok: true, uci: 'f1b5', rule: 'migliore', lossCp: 0 });
   });
   it('regola 1: dopo un errore dell\'avversario la migliore, anche contro la scelta dell\'utente e l\'identità', () => {
     const r = chooseMyMove({
-      myColor: 'w', evalP: evBianco, opponentMadeError: true, userChoice: 'f1c4',
+      myColor: 'w', evalP: evBianco, opponentError: 'si', userChoice: 'f1c4',
       identityKey: 'Italian', namesAfter: nomi({ f1c4: ['Italian Game'] }),
     });
     expect(r).toMatchObject({ ok: true, uci: 'f1b5', rule: 'punizione' });
   });
   it('regola 2: la scelta dell\'utente se è candidata (anche la perdita di 30 esatta)', () => {
-    expect(chooseMyMove({ myColor: 'w', evalP: evBianco, opponentMadeError: false, userChoice: 'f1c4' }))
+    expect(chooseMyMove({ myColor: 'w', evalP: evBianco, opponentError: 'no', userChoice: 'f1c4' }))
       .toMatchObject({ uci: 'f1c4', rule: 'scelta', lossCp: 10 });
-    expect(chooseMyMove({ myColor: 'w', evalP: evBianco, opponentMadeError: false, userChoice: 'd2d4' }))
+    expect(chooseMyMove({ myColor: 'w', evalP: evBianco, opponentError: 'no', userChoice: 'd2d4' }))
       .toMatchObject({ uci: 'd2d4', rule: 'scelta', lossCp: 30 });
   });
   it('regola 2: la scelta fuori tolleranza o inesistente si ignora e si passa alle regole successive', () => {
-    expect(chooseMyMove({ myColor: 'w', evalP: evBianco, opponentMadeError: false, userChoice: 'b1c3' }))
+    expect(chooseMyMove({ myColor: 'w', evalP: evBianco, opponentError: 'no', userChoice: 'b1c3' }))
       .toMatchObject({ uci: 'f1b5', rule: 'migliore' });
     const r = chooseMyMove({
-      myColor: 'w', evalP: evBianco, opponentMadeError: false, userChoice: 'b1c3',
+      myColor: 'w', evalP: evBianco, opponentError: 'no', userChoice: 'b1c3',
       identityKey: 'Italian', namesAfter: nomi({ f1c4: ['Italian Game'] }),
     });
     expect(r).toMatchObject({ uci: 'f1c4', rule: 'identita' });
   });
   it('con tolleranza più larga la scelta prima fuori diventa valida', () => {
-    expect(chooseMyMove({ myColor: 'w', evalP: evBianco, opponentMadeError: false, userChoice: 'b1c3', toleranceCp: 50 }))
+    expect(chooseMyMove({ myColor: 'w', evalP: evBianco, opponentError: 'no', userChoice: 'b1c3', toleranceCp: 50 }))
       .toMatchObject({ uci: 'b1c3', rule: 'scelta' });
   });
   it('regola 3: identità, il primo candidato (ordine del motore) il cui nome contiene la chiave', () => {
     const n = nomi({ f1c4: ['Italian Game: Giuoco Piano'], d2d4: ['Italian Game: Scotch Gambit'] });
-    expect(chooseMyMove({ myColor: 'w', evalP: evBianco, opponentMadeError: false, identityKey: 'Italian Game', namesAfter: n }))
+    expect(chooseMyMove({ myColor: 'w', evalP: evBianco, opponentError: 'no', identityKey: 'Italian Game', namesAfter: n }))
       .toMatchObject({ uci: 'f1c4', rule: 'identita' });
   });
   it('regola 3: un candidato fuori tolleranza non conta; nessun nome corrispondente = migliore', () => {
     const n = nomi({ b1c3: ['Four Knights'] });
-    expect(chooseMyMove({ myColor: 'w', evalP: evBianco, opponentMadeError: false, identityKey: 'Four Knights', namesAfter: n }))
+    expect(chooseMyMove({ myColor: 'w', evalP: evBianco, opponentError: 'no', identityKey: 'Four Knights', namesAfter: n }))
       .toMatchObject({ uci: 'f1b5', rule: 'migliore' });
   });
   it('regola 3: se la migliore ha già il nome giusto è identità (la regola resta quella)', () => {
     const n = nomi({ f1b5: ['Ruy Lopez'] });
-    expect(chooseMyMove({ myColor: 'w', evalP: evBianco, opponentMadeError: false, identityKey: 'Ruy Lopez', namesAfter: n }))
+    expect(chooseMyMove({ myColor: 'w', evalP: evBianco, opponentError: 'no', identityKey: 'Ruy Lopez', namesAfter: n }))
       .toMatchObject({ uci: 'f1b5', rule: 'identita' });
   });
   it('funziona per il Nero', () => {
-    expect(chooseMyMove({ myColor: 'b', evalP: evNero, opponentMadeError: false, userChoice: 'e7e6' }))
+    expect(chooseMyMove({ myColor: 'b', evalP: evNero, opponentError: 'no', userChoice: 'e7e6' }))
       .toMatchObject({ uci: 'e7e6', rule: 'scelta', lossCp: 30 });
-    expect(chooseMyMove({ myColor: 'b', evalP: evNero, opponentMadeError: false, userChoice: 'd7d6' }))
+    expect(chooseMyMove({ myColor: 'b', evalP: evNero, opponentError: 'no', userChoice: 'd7d6' }))
       .toMatchObject({ uci: 'e7e5', rule: 'migliore' });
   });
   it('senza analisi, con analisi troppo poco profonda o senza punteggio: foglia analisi-non-disponibile', () => {
     const foglia = { ok: false, leaf: 'analisi-non-disponibile' };
-    expect(chooseMyMove({ myColor: 'w', evalP: undefined, opponentMadeError: false })).toEqual(foglia);
-    expect(chooseMyMove({ myColor: 'w', evalP: { ...evBianco, depth: 12 }, opponentMadeError: true })).toEqual(foglia);
-    expect(chooseMyMove({ myColor: 'w', evalP: ev(20, { moves: ['a2a3'] }), opponentMadeError: false })).toEqual(foglia);
+    expect(chooseMyMove({ myColor: 'w', evalP: undefined, opponentError: 'no' })).toEqual(foglia);
+    expect(chooseMyMove({ myColor: 'w', evalP: { ...evBianco, depth: 12 }, opponentError: 'si' })).toEqual(foglia);
+    expect(chooseMyMove({ myColor: 'w', evalP: ev(20, { moves: ['a2a3'] }), opponentError: 'no' })).toEqual(foglia);
+  });
+  it('errore dell\'avversario non determinabile: nessuna mossa inventata, foglia analisi-non-disponibile', () => {
+    const foglia = { ok: false, leaf: 'analisi-non-disponibile' };
+    expect(chooseMyMove({ myColor: 'w', evalP: evBianco, opponentError: 'non-determinabile' })).toEqual(foglia);
+    expect(chooseMyMove({ myColor: 'w', evalP: evBianco, opponentError: 'non-determinabile', userChoice: 'f1c4' })).toEqual(foglia);
   });
   it('il risultato elenca i candidati', () => {
-    const r = chooseMyMove({ myColor: 'w', evalP: evBianco, opponentMadeError: false });
+    const r = chooseMyMove({ myColor: 'w', evalP: evBianco, opponentError: 'no' });
     expect(r.ok && r.candidates.map((c) => c.uci)).toEqual(['f1b5', 'f1c4', 'd2d4']);
   });
 });

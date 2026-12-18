@@ -87,6 +87,14 @@ export const SYSTEM_INDEX_PLIES_MY_MOVES = 5;
 export const KEYS_PER_GROUP = 12;
 export const FIRST_MOVE_MIN_SHARE = 0.1;
 export const MIN_PROPOSALS_PER_COLOR_LEVEL = 2;
+/** Copertura "alla mossa 5" (SPEC 3.6.4, tabella delle metriche): numero della mia mossa. */
+export const COVERAGE_AT_MOVE = 5;
+/**
+ * Pro e contro (SPEC 3.6.4, "frasi generate dal confronto delle metriche"): la SPEC non dice quando una differenza conta.
+ * Per le metriche con scala a 5 punti conta un punto di scala di differenza; per copertura, S e T (quote 0..1) conta
+ * una differenza di almeno 5 punti percentuali. IPOTESI del team, DA RIVEDERE (DECISIONS, V1-016).
+ */
+export const PROS_CONS_MIN_SHARE_DIFF = 0.05;
 
 // ---- Obiettivo e piani (SPEC 3.7) --------------------------------------------------------------
 export const PLANS = { mainLineMinShare: 0.25, mainLineMinGames: 50, maxPlies: 12, pawnPushMinReach: 0.05 } as const;

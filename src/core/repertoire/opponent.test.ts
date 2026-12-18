@@ -3,7 +3,7 @@
 import { Chess } from 'chess.js';
 import { describe, expect, it } from 'vitest';
 import type { Evaluation } from '../model/types';
-import { oppMoveUsefulness, oppRulesForLevel, opponentLoss, selectOpponentMoves } from './opponent';
+import { oppMoveUsefulness, oppRulesForLevel, opponentErrorKind, opponentLoss, selectOpponentMoves } from './opponent';
 import type { AfterData, OpponentInput, PositionStats } from './opponent';
 
 const gioca = (...mosse: string[]): string => {
@@ -61,6 +61,23 @@ describe('perdita di una mossa dell\'avversario', () => {
   it('per l\'avversario Bianco il segno è quello giusto', () => {
     const start = ev(20, { moves: ['e2e4'], cp: 30 }, { moves: ['f2f3'], cp: -100 });
     expect(opponentLoss(start, undefined, 'f2f3', 'b')).toBe(130);
+  });
+});
+
+describe('opponentErrorKind: errore, non errore o non determinabile', () => {
+  it('la soglia è soundLossCp: 50 esatto non è errore, 51 sì', () => {
+    const e = (cp: number) => ev(20, { moves: ['b8c6'], cp: 30 }, { moves: ['f7f6'], cp: 30 + cp });
+    expect(opponentErrorKind(e(50), undefined, 'f7f6', 'w')).toBe('no');
+    expect(opponentErrorKind(e(51), undefined, 'f7f6', 'w')).toBe('si');
+    expect(opponentErrorKind(e(51), undefined, 'f7f6', 'w', 60)).toBe('no');
+  });
+  it('senza dati (nessuna valutazione, poco profonda, mossa assente) il risultato è non-determinabile', () => {
+    expect(opponentErrorKind(undefined, undefined, 'f7f6', 'w')).toBe('non-determinabile');
+    expect(opponentErrorKind(evP, undefined, 'a7a6', 'w')).toBe('non-determinabile');
+    expect(opponentErrorKind(ev(17, { moves: ['b8c6'], cp: 0 }), undefined, 'b8c6', 'w')).toBe('non-determinabile');
+  });
+  it('usa la valutazione di P+m se la mossa non è nella MultiPV di P', () => {
+    expect(opponentErrorKind(evP, ev(20, { moves: ['f3h4'], cp: 800 }), 'd8h4', 'w')).toBe('si');
   });
 });
 
@@ -133,6 +150,44 @@ describe('condizione 2: solida o errore utile', () => {
     const u = oppMoveUsefulness({ fen: start, myColor: 'b', uci: 'f2f3', evalP: e, after: { eval: ev(20, { moves: ['e7e5'], cp: -130 }) }, rules: R3 });
     expect(u).toMatchObject({ status: 'si', cls: 'errore-utile', lossCp: 130, why: ['vantaggio'] });
   });
+  describe('tattica quando io gioco col Nero', () => {
+    // P: 1.e4 e5 2.Bc4 Nf6, tocca al Bianco (l'avversario). Punteggi dal punto di vista del Bianco.
+    const PN = gioca('e4', 'e5', 'Bc4', 'Nf6');
+    const evPN = ev(20, { moves: ['b1c3'], cp: 30 }, { moves: ['c4f7'], cp: -40 }); // Bxf7+ perde 70 cp: errore
+    const unoN = (uci: string, e: Evaluation, after: Evaluation, fen = PN) =>
+      oppMoveUsefulness({ fen, myColor: 'b', uci, evalP: e, after: { eval: after }, rules: R3 });
+    it('materiale: dopo Bxf7+ Kxf7 il Nero guadagna 3 punti entro 6 semimosse (solo tattica, vantaggio < 50 cp)', () => {
+      const u = unoN('c4f7', evPN, ev(20, { moves: ['e8f7'], cp: -40 }));
+      expect(u).toEqual({ status: 'si', cls: 'errore-utile', lossCp: 70, why: ['tattica'] });
+    });
+    it('materiale: la soglia di punti e la finestra valgono anche per il Nero', () => {
+      const after = ev(20, { moves: ['e8f7'], cp: -40 });
+      const w = (r: Partial<typeof R3>) => {
+        const u = oppMoveUsefulness({ fen: PN, myColor: 'b', uci: 'c4f7', evalP: evPN, after: { eval: after }, rules: { ...R3, ...r } });
+        return u.status === 'si' && u.cls === 'errore-utile' ? u.why : u.status;
+      };
+      expect(w({ tacticPoints: 3 })).toEqual(['tattica']);
+      expect(w({ tacticPoints: 4 })).toBe('no');
+      expect(w({ tacticPlies: 1 })).toEqual(['tattica']); // la presa dell'alfiere è la prima semimossa della linea
+      expect(w({ tacticPlies: 0 })).toBe('no');
+    });
+    it('matto a favore del Nero (mate negativo): in 5 conta, in 6 no; il vantaggio resta', () => {
+      const P2 = gioca('f3', 'e5'); // tocca al Bianco
+      const e2 = ev(20, { moves: ['e2e4'], cp: 20 }, { moves: ['g2g4'], cp: -150 });
+      const why = (mate: number) => {
+        const u = unoN('g2g4', e2, ev(20, { moves: ['d8h4'], mate }), P2);
+        return u.status === 'si' && u.cls === 'errore-utile' ? u.why : u;
+      };
+      expect(why(-1)).toEqual(['vantaggio', 'tattica']);
+      expect(why(-5)).toEqual(['vantaggio', 'tattica']);
+      expect(why(-6)).toEqual(['vantaggio']);
+    });
+    it('un matto a favore del Bianco (mate positivo) non è né vantaggio né tattica per il Nero', () => {
+      const P2 = gioca('f3', 'e5');
+      const e2 = ev(20, { moves: ['e2e4'], cp: 20 }, { moves: ['g2g4'], cp: -150 });
+      expect(unoN('g2g4', e2, ev(20, { moves: ['d8h4'], mate: 3 }), P2)).toEqual({ status: 'no', lossCp: 170 });
+    });
+  });
   it('dati mancanti: decisione "mancante", mai un valore inventato', () => {
     expect(uso('d7d6', undefined, undefined)).toEqual({ status: 'mancante', why: 'valutazione-posizione' });
     expect(uso('a7a6', evP, undefined)).toEqual({ status: 'mancante', why: 'valutazione-posizione' }); // né linea né P+m
@@ -200,6 +255,20 @@ describe('inclusione, esclusioni e linea principale (SPEC 3.6.2)', () => {
     const s = selectOpponentMoves(inp({ stats: st, rules: r, reach: 0.099 }));
     expect(s.included.map((m) => m.uci)).toEqual(['b8c6']);
     expect(s.excluded).toEqual([{ uci: 'g8f6', freq: 0.1, reason: 'rara' }]);
+  });
+  it('condizione 3: confine esatto in virgola mobile (1/3 · 0,03 vale 0,01 ma in decimali viene 0,009999999999999998)', () => {
+    expect((1 / 3) * 0.03).toBeLessThan(0.01); // il caso che prima sbagliava
+    const st = stats(1000, ['b8c6', 500], ['g8f6', 30]);
+    const r = { ...R3, freqMin: 0.03 };
+    expect(selectOpponentMoves(inp({ stats: st, rules: r, reach: 1 / 3 })).included.map((m) => m.uci)).toEqual(['b8c6', 'g8f6']);
+    // appena sotto il confine (differenza reale molto più grande della tolleranza) resta fuori
+    const s = selectOpponentMoves(inp({ stats: st, rules: r, reach: 0.333 }));
+    expect(s.included.map((m) => m.uci)).toEqual(['b8c6']);
+    expect(s.excluded).toEqual([{ uci: 'g8f6', freq: 0.03, reason: 'rara' }]);
+  });
+  it('condizione 3: 0,1 · 0,1 contro 0,01 è incluso', () => {
+    const st = stats(1000, ['b8c6', 500], ['g8f6', 100]);
+    expect(selectOpponentMoves(inp({ stats: st, rules: { ...R3, freqMin: 0.05 }, reach: 0.1 })).included.map((m) => m.uci)).toEqual(['b8c6', 'g8f6']);
   });
   it('i livelli cambiano la frequenza minima (livello 1: 10%)', () => {
     const s = selectOpponentMoves(inp({ rules: oppRulesForLevel(1) }));

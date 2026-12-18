@@ -9,6 +9,7 @@ import {
 import type { Level } from '../model/types';
 import { reachedDepth } from './leaf';
 import type { LeafReason } from './leaf';
+import { atLeast } from './num';
 import { moveFreq } from './reach';
 import { findLine, lineScore, otherColor, povScore, usableEval } from './score';
 
@@ -96,6 +97,22 @@ export function opponentLoss(
   if (own) s = povScore(lineScore(own)!, opp);
   else if (usableEval(afterEval, minDepth)) s = povScore(lineScore(afterEval.pvs[0])!, opp);
   return s === undefined ? undefined : Math.max(0, best - s);
+}
+
+/** Esito della domanda "l'ultima mossa dell'avversario è un errore?": tre valori, il dato mancante non diventa un sì o un no. */
+export type OpponentError = 'si' | 'no' | 'non-determinabile';
+
+/**
+ * Applica `soundLossCp` a `opponentLoss`: perdita > soglia = errore (`si`), <= soglia = `no`.
+ * Con dati mancanti (valutazione assente o troppo poco profonda, linea e figlia senza punteggio) è `non-determinabile`.
+ */
+export function opponentErrorKind(
+  evalP: Evaluation | undefined, afterEval: Evaluation | undefined, uci: string, myColor: Color,
+  soundLossCp: number = SOUND_LOSS_CP, minDepth: number = MIN_EVAL_DEPTH,
+): OpponentError {
+  const loss = opponentLoss(evalP, afterEval, uci, myColor, minDepth);
+  if (loss === undefined) return 'non-determinabile';
+  return loss > soundLossCp ? 'si' : 'no';
 }
 
 /** Materiale (io meno avversario) dopo aver giocato fino a `plies` semimosse della linea. */
@@ -196,7 +213,7 @@ export function selectOpponentMoves(inp: OpponentInput): OpponentSelection {
   interface Ev { uci: string; games: number; freq: number; sample: boolean; covered: boolean; use?: Usefulness }
   const evs: Ev[] = sorted.map((m) => {
     const freq = moveFreq(m.games, stats.games);
-    return { uci: m.uci, games: m.games, freq, sample: m.games >= r.minGamesMove, covered: freq >= r.freqMin && inp.reach * freq >= r.coverageMin };
+    return { uci: m.uci, games: m.games, freq, sample: m.games >= r.minGamesMove, covered: atLeast(freq, r.freqMin) && atLeast(inp.reach * freq, r.coverageMin) };
   });
   const needUse = (e: Ev): boolean => e.sample && (e.covered || inp.onMainLine);
   for (const e of evs) {

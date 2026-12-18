@@ -4,14 +4,15 @@ import type { LeafReason } from './leaf';
 import { MIN_EVAL_DEPTH } from '../params';
 import { candidatesWithinTolerance, clampToleranceCp } from './tolerance';
 import type { Candidate } from './tolerance';
+import type { OpponentError } from './opponent';
 import { usableEval } from './score';
 
 export interface MyMoveInput {
   myColor: Color;
   /** Analisi MultiPV della posizione in cui muovo io (con profondità). */
   evalP: Evaluation | undefined;
-  /** Vero se l'ultima mossa dell'avversario è un errore (perdita > soundLossCp). */
-  opponentMadeError: boolean;
+  /** L'ultima mossa dell'avversario è un errore (perdita > soundLossCp)? Si ricava con `opponentErrorKind`. */
+  opponentError: OpponentError;
   /** Mossa scelta dall'utente in questa posizione (UCI), se c'è. */
   userChoice?: string;
   /** Chiave d'apertura del repertorio (SPEC 3.6.4), se c'è. */
@@ -33,12 +34,14 @@ export type MyMoveResult =
  */
 export function chooseMyMove(input: MyMoveInput): MyMoveResult {
   if (!usableEval(input.evalP, input.minDepth ?? MIN_EVAL_DEPTH)) return { ok: false, leaf: 'analisi-non-disponibile' };
+  // Se non si sa se l'ultima mossa dell'avversario è un errore, la regola 1 non si può applicare: nessuna mossa inventata.
+  if (input.opponentError === 'non-determinabile') return { ok: false, leaf: 'analisi-non-disponibile' };
   const candidates = candidatesWithinTolerance(input.evalP, input.myColor, clampToleranceCp(input.toleranceCp));
   const best = candidates[0];
   if (!best) return { ok: false, leaf: 'analisi-non-disponibile' };
   const pick = (c: Candidate, rule: MyMoveRule): MyMoveResult => ({ ok: true, uci: c.uci, rule, lossCp: c.lossCp, candidates });
 
-  if (input.opponentMadeError) return pick(best, 'punizione');
+  if (input.opponentError === 'si') return pick(best, 'punizione');
   if (input.userChoice !== undefined) {
     const c = candidates.find((x) => x.uci === input.userChoice);
     if (c) return pick(c, 'scelta');

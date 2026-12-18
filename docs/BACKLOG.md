@@ -120,7 +120,7 @@ Formato di ogni compito:
   - `reach` e copertura; inclusione delle mosse dell'avversario (frequente + utile: solida, vantaggio, tattica, trappola) secondo la risposta Q4; esclusioni con motivo; foglie con motivo; regola della mia mossa (punizione, scelta, identità, migliore) e tolleranza (SPEC 3.6.1-3.6.3).
   - Test unitari per ogni regola e ogni motivo di foglia (dati sintetici solo nei test).
 
-- [ ] V1-016 `core/repertoire`: metriche e proposte — responsabile: trainer-dev — dipende da: V1-015
+- [x] V1-016 `core/repertoire`: metriche e proposte — responsabile: trainer-dev — dipende da: V1-015
   Criteri di accettazione:
   - Solidità, popolarità, carico di teoria, copertura alla mossa 5, indici S e T, idoneità, classificazione "sistema" / "classica e tattica", scelta delle proposte e fatti per pro e contro (SPEC 3.6.4).
   - Test: classificazione e casi di parità deterministici; messaggio "nessun sistema adatto trovato nei dati" quando manca.
@@ -147,6 +147,7 @@ Formato di ogni compito:
   - Parser del markup `[[l:...]]` e `[[f:n]]`; verifica di ogni tipo di fatto di SPEC 3.8; regola dei giudizi con `data/manual/lessico-giudizi.json`; conteggio delle frasi.
   - Lo stesso codice gira in Node e nel browser.
   - Test: mossa illegale nel markup, fatto falso, frase con giudizio senza fatto → rifiutati.
+  - Da V1-016: in `src/core/model` un tipo di fatto per le metriche d'albero (carico di teoria, indici S e T, copertura, popolarità, solidità) con la sua verifica, così che pro e contro delle proposte (`ProCon` con `Evidence` in `core/repertoire/proposals.ts`) diventino `Explanation` con `Fact` verificabili.
 
 - [ ] V1-020 `core/explain`: modelli di frase automatici — responsabile: data-engineer — dipende da: V1-019
   Criteri di accettazione:
@@ -161,6 +162,7 @@ Formato di ogni compito:
 - [ ] V1-022 `data:repertori` e `data:piani` — responsabile: data-engineer — dipende da: V1-016, V1-018
   Criteri di accettazione:
   - Alberi per ogni chiave candidata e livello, metriche, almeno 2 proposte per colore e livello (per il Nero, per ogni prima mossa principale del Bianco).
+  - Da V1-016: la scelta delle chiavi candidate (`KEYS_PER_GROUP`, le più popolari per gruppo) si fa qui, prima di costruire gli alberi.
   - Schede "obiettivo e piani" dall'insieme di riferimento scelto con Q1; "Scheda non ancora disponibile" dove mancano i dati.
 
 - [ ] V1-023 Lotto ridotto ma reale: spiegazioni, schede dei fatti e bundle — responsabile: data-engineer — dipende da: V1-020, V1-021, V1-022
