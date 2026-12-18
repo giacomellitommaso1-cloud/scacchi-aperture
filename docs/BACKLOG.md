@@ -58,7 +58,7 @@ Formato di ogni compito:
   - Un dato senza `src`, o una valutazione senza `depth`, viene rifiutato (test).
   - Tutti i parametri di SPEC 3.3 in `src/core/params.ts`, aggiornati con le risposte Q2-Q6; test sui valori predefiniti.
 
-- [ ] V1-006 Principi dell'apertura (bozza) — responsabile: coach-writer — dipende da: V1-004
+- [x] V1-006 Principi dell'apertura (bozza) — responsabile: coach-writer — dipende da: V1-004
   Criteri di accettazione:
   - `data/manual/principi.json`: un testo breve e originale per ogni controllo di SPEC 3.9, stato `bozza`, fonte `team-text`.
   - Copia leggibile nella sezione "Principi dell'apertura" di `docs/CORSO_DA_APPROVARE.md`, perché l'utente la approvi.
@@ -182,7 +182,8 @@ Formato di ogni compito:
   - Schede dei fatti per il coach-writer in `reports/schede/`.
   - `npm run validate` al 100% sul lotto; budget dei dati rispettati.
   - Dalla revisione di V1-065: `data:bundle` legge le citazioni `src` solo dai file JSON; i file non JSON (es. puzzle) vanno resi JSON o devono portare un campo `src` a livello di file, così nessuna fonte manca dal registro pubblicato senza avviso. Rivedere anche i falsi positivi di `PERCORSO_LOCALE_RE` (`/var/`, `node_modules`) sui dati veri.
-  - Da V1-012: `data:aperture` legge `data/manual/nomi-it.tsv` (formato sopra, in V1-021) e imposta `nameIt` solo sulle aperture con nome identico; la fonte `team-text` del glossario entra nel registro delle fonti; `openings.json.gz` rigenerato e ripetibile.
+  - Da V1-012: `data:aperture` legge `data/manual/nomi-it.tsv` (formato sopra, in V1-021) e imposta `nameIt` solo sulle aperture con nome identico; da fare: le voci con `nameIt` citano anche `team-text` (oggi `data:bundle` registra `team-text` solo dalle citazioni dei `.json` di `data/manual/`, cioè da `principi.json`); `openings.json.gz` rigenerato e ripetibile.
+  - Dalla revisione della fonte `team-text` (V1-006, `scripts/lib/bundle.ts`, `scripts/data-bundle.ts`): avviso a console per i file non `.json` presenti in `data/manual/` (oggi ignorati in silenzio da `citazioniCartella`); test del caso "nessun file cita `team-text` → la fonte non si pubblica" (l'`if` di `data-bundle.ts` ~riga 20 va reso testabile).
 
 - [ ] V1-024 Caricamento dei dati nell'app (`src/data`) — responsabile: data-engineer — dipende da: V1-005, V1-023
   Criteri di accettazione:
@@ -333,7 +334,7 @@ Formato di ogni compito:
 
 ### I. Puzzle
 
-- [ ] V1-050 `data:puzzle` — responsabile: data-engineer — dipende da: V1-008, V1-011
+- [~] V1-050 `data:puzzle` — responsabile: data-engineer — dipende da: V1-008, V1-011
   Criteri di accettazione:
   - Archivio puzzle letto in streaming (mai salvato intero); filtro di qualità, collegamento alle famiglie tramite `OpeningTags`, selezione e file di SPEC 3.11; quota di tag riconosciuti riportata.
   - Posizione mostrata = posizione dopo la prima mossa; fonte con data ed ETag.
@@ -378,6 +379,7 @@ Formato di ogni compito:
 - [ ] V1-060 Pubblicazione su GitHub Pages — responsabile: release-engineer — dipende da: V1-058
   Criteri di accettazione:
   - Workflow GitHub Actions che pubblica solo dal ramo `main` (cioè dopo che l'utente unisce la pull request); percorso `/scacchi-aperture/` corretto; istruzioni per l'utente in `docs/DEPLOY.md` (compreso l'eventuale passo da fare una volta nelle impostazioni del repository).
+  - Da V1-006: la fonte `team-text` (`fonteTeamText()` in `scripts/lib/bundle.ts`) ha come url il generico `https://github.com/`; sostituirlo con l'indirizzo del repository o della pagina "Crediti e licenze" pubblicata, poi rigenerare `data:bundle`.
 
 - [ ] V1-061 Collaudo finale completo — responsabile: qa-tester — dipende da: tutti i compiti precedenti
   Criteri di accettazione:

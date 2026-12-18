@@ -19,6 +19,17 @@
       "retrievedAt": "2026-12-18T01:48:41.547Z",
       "url": "https://github.com/lichess-org/chess-openings",
       "version": "48a8c0e733facfdc9a3723fe882e51ec28014074"
+    },
+    {
+      "id": "team-text",
+      "kind": "team-text",
+      "license": "GPL-3.0-or-later",
+      "params": {
+        "author": "coach-writer"
+      },
+      "retrievedAt": "2026-12-18T00:00:00.000Z",
+      "url": "https://github.com/",
+      "version": "data/manual"
     }
   ]
 }

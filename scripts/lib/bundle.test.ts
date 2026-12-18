@@ -3,9 +3,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { validateManifest } from '../../src/core/model';
+import { validateManifest, validateSourceRef } from '../../src/core/model';
 import type { SourceRef, SourcesFile } from '../../src/core/model';
-import { citazioni, confrontaManifest, contienePercorsoLocale, controllaTestoPubblico, costruisciManifest, descriviFile, elencaFile, fontiPubblicate, leggiContenuto, sha256, versioneDati } from './bundle';
+import { citazioni, confrontaManifest, contienePercorsoLocale, controllaTestoPubblico, costruisciManifest, citazioniCartella, descriviFile, elencaFile, fonteTeamText, fontiPubblicate, leggiContenuto, sha256, versioneDati } from './bundle';
 import { jsonStabile } from './segreti';
 
 let dir = '';
@@ -93,5 +93,19 @@ describe('token e percorsi locali', () => {
     expect(() => controllaTestoPubblico('x', '{"a":"/home/user/progetto"}')).toThrow(/percorso locale/);
     expect(() => controllaTestoPubblico('x', '{"a":"https://github.com/lichess-org/chess-openings"}')).not.toThrow();
     expect(contienePercorsoLocale('.cache/fonti')).toBe(true);
+  });
+});
+
+describe('team-text', () => {
+  it('la fonte è valida e stabile', () => {
+    expect(validateSourceRef(fonteTeamText())).toEqual([]);
+    expect(fonteTeamText()).toEqual(fonteTeamText());
+    expect(fonteTeamText().params).toEqual({ author: 'coach-writer' });
+  });
+  it('citazioniCartella legge i json e ignora il resto; cartella assente = vuoto', () => {
+    scrivi('m/principi.json', JSON.stringify({ principles: [{ src: 'team-text' }] }));
+    scrivi('m/nomi.tsv', 'src');
+    expect([...citazioniCartella(join(dir, 'm'))]).toEqual(['team-text']);
+    expect(citazioniCartella(join(dir, 'assente')).size).toBe(0);
   });
 });

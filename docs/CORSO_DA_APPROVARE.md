@@ -116,3 +116,15 @@ Bozza del coach-writer (fonte `team-text`, stato bozza), da approvare. Solo dove
 | Gambetto dell'Alfiere | King's Gambit Accepted: Bishop's Gambit |
 | Gambetto Allgaier | King's Gambit Accepted: Allgaier Gambit |
 | Gambetto Kieseritzky | King's Gambit Accepted: Kieseritzky Gambit |
+
+## Principi dell'apertura
+
+Bozza del coach-writer (fonte `team-text`, stato bozza), da approvare. File: `data/manual/principi.json`. Sono principi generali, non giudizi su una posizione: l'app segnala ogni principio solo quando lo vede davvero nella posizione, e solo per il fatto indicato alla fine di ciascun testo.
+
+1. **Porta in gioco cavalli e alfieri** (`sviluppo`). Cavalli e alfieri partono chiusi dietro i pedoni. Portarli presto fuori dalle case di partenza vuol dire avere più pezzi pronti a muoversi e a collaborare. Si contano i cavalli e gli alfieri che sono ancora in gioco e non stanno più sulla loro casa iniziale (da 0 a 4 per lato): un pezzo catturato non conta.
+2. **Occupa e controlla il centro** (`centro`). Le quattro case centrali (d4, e4, d5, e5) sono quelle da cui i pezzi raggiungono più facilmente entrambi i lati della scacchiera. Per questo nell'apertura si cerca di mettervi dei pedoni o di controllarle con i pezzi. Conta quanti pedoni stanno su quelle case e quanti pezzi le attaccano.
+3. **Metti al sicuro il re** (`sicurezzaRe`). Al centro il re di solito resta più esposto, e in più blocca le torri. Arroccare lo sposta di lato e mette una torre in gioco. Si guarda se il re è ancora sulla casa di partenza, se ha ancora il diritto di arroccare e se si trova in una posizione tipica dopo l'arrocco: in g con la torre in f, oppure in c con la torre in d. Questo non dice se hai già arroccato.
+4. **Non muovere più volte lo stesso pezzo** (`stessoPezzo`). Nell'apertura, in genere, conviene far muovere pezzi nuovi invece di spostare ancora lo stesso, perché gli altri restano fermi. Si segnala la seconda mossa dello stesso pezzo, o le successive (pedoni, re e arrocco esclusi), quando hai meno di 2 tra cavalli e alfieri già sviluppati.
+5. **Sviluppa la donna dopo i pezzi leggeri** (`donnaPresto`). La donna è il pezzo più mobile, ma di solito conviene portare fuori prima cavalli e alfieri e solo dopo la donna. Si segnala la prima mossa della donna quando hai meno di 2 tra cavalli e alfieri già sviluppati.
+6. **Controlla che i tuoi pezzi siano difesi** (`pezziIndifesi`). Prima di muovere vale la pena guardare quali pezzi sono attaccati e quali difesi. Si elencano i pezzi (il re no) che l'avversario può catturare senza che tu possa ricatturare. Se chi deve muovere è sotto scacco, questo non si può stabilire.
+7. **Collega le torri** (`torriCollegate`). Due torri sulla prima traversa senza pezzi in mezzo si proteggono a vicenda e possono muoversi insieme. Per collegarle di solito bisogna prima aver spostato i pezzi che stanno in mezzo. Si guarda solo se le due torri sono collegate.

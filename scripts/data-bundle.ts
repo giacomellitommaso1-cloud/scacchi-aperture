@@ -3,8 +3,8 @@
 // Legge: i file in public/data/ e il registro di lavoro .cache/fonti/sources.json.
 // Produce: public/data/sources.json (solo fonti citate) e public/data/manifest.json (byte e SHA-256). Ripetibile.
 import { join } from 'node:path';
-import { FILE_FONTI, leggiFonti } from './lib/fonti';
-import { citazioni, controllaTestoPubblico, costruisciManifest, descriviFile, elencaFile, fontiPubblicate, leggiContenuto, sha256 } from './lib/bundle';
+import { FILE_FONTI, leggiFonti, registraFonte } from './lib/fonti';
+import { ID_TEAM_TEXT, citazioni, citazioniCartella, fonteTeamText, controllaTestoPubblico, costruisciManifest, descriviFile, elencaFile, fontiPubblicate, leggiContenuto, sha256 } from './lib/bundle';
 import { jsonStabile, scriviSicuro } from './lib/segreti';
 import { RADICE } from './lib/token';
 
@@ -14,6 +14,10 @@ if (percorsi.length === 0) throw new Error('public/data è vuota: esegui prima i
 
 const citate = new Set<string>();
 for (const p of percorsi) citazioni(leggiContenuto(CARTELLA, p), citate);
+
+// I file di data/manual/ citano le loro fonti: team-text si registra qui, con valori fissi.
+for (const id of citazioniCartella(join(RADICE, 'data', 'manual'))) citate.add(id);
+if (citate.has(ID_TEAM_TEXT)) registraFonte(fonteTeamText(), FILE_FONTI);
 
 const fonti = fontiPubblicate(leggiFonti(FILE_FONTI), citate);
 const testoFonti = jsonStabile(fonti);

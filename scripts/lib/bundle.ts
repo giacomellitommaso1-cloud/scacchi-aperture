@@ -1,7 +1,7 @@
 // data:bundle (SPEC 3.15, 4.2): manifest e registro delle fonti pubblicati di `public/data/`.
 // Funzioni pure o quasi: lo script `scripts/data-bundle.ts` le assembla. Stessi input, stessi byte.
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { FORMAT_VERSION, hasSecret, validateManifest, validateSourcesFile } from '../../src/core/model';
@@ -127,4 +127,28 @@ export function fontiPubblicate(lavoro: SourcesFile, citate: ReadonlySet<string>
 export function controllaTestoPubblico(nome: string, testo: string): void {
   if (hasSecret(testo) || /\blip_[A-Za-z0-9_]{6,}/.test(testo)) throw new Error(`${nome}: contiene un token o un dato riservato`);
   if (contienePercorsoLocale(testo)) throw new Error(`${nome}: contiene un percorso locale`);
+}
+
+/** Id della fonte dei testi scritti dal team (principi, SPEC 3.2): `src: "team-text"` nei file di `data/manual/`. */
+export const ID_TEAM_TEXT = 'team-text';
+
+/** Fonte `team-text`. Valori fissi (nessuna data di sistema): stessi input, stessi byte. */
+export function fonteTeamText(): SourceRef {
+  return {
+    id: ID_TEAM_TEXT,
+    kind: 'team-text',
+    url: 'https://github.com/',
+    retrievedAt: '2026-12-18T00:00:00.000Z',
+    version: 'data/manual',
+    license: 'GPL-3.0-or-later',
+    params: { author: 'coach-writer' },
+  };
+}
+
+/** Id citati dai file `.json` di una cartella (es. `data/manual/`); cartella assente = nessuna citazione. */
+export function citazioniCartella(cartella: string): Set<string> {
+  const out = new Set<string>();
+  if (!existsSync(cartella)) return out;
+  for (const nome of readdirSync(cartella).sort(cmp)) if (nome.endsWith('.json')) citazioni(leggiContenuto(cartella, nome), out);
+  return out;
 }
