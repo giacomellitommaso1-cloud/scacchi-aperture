@@ -15,7 +15,9 @@
     "test:e2e": "playwright test --trace off",
     "validate": "tsx scripts/validate.ts",
     "data:aperture": "tsx scripts/data-aperture.ts",
-    "data:frequenze": "tsx scripts/data-frequenze.ts",
+    "data:frequenze": "NODE_USE_ENV_PROXY=1 tsx scripts/data-frequenze.ts",
+    "data:bundle": "tsx scripts/data-bundle.ts",
+    "data:puzzle": "NODE_USE_ENV_PROXY=1 tsx scripts/data-puzzle.ts",
     "lighthouse": "node scripts/lighthouse.mjs",
     "postbuild": "node scripts/build-size.mjs"
   },
@@ -35,6 +37,7 @@
     "chess.js": "~1.4.0",
     "chessground": "~9.2.1",
     "preact": "~11.3.0",
-    "stockfish": "19.0.2"
+    "stockfish": "19.0.2",
+    "ts-fsrs": "5.4.2"
   }
 }

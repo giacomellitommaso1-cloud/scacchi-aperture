@@ -228,7 +228,7 @@ Formato di ogni compito:
 
 ### E. Motore di allenamento e archiviazione
 
-- [ ] V1-029 `core/srs`: pianificazione dei ripassi — responsabile: trainer-dev — dipende da: V1-005, risposta Q6
+- [x] V1-029 `core/srs`: pianificazione dei ripassi — responsabile: trainer-dev — dipende da: V1-005, risposta Q6
   Criteri di accettazione:
   - Adattatore `Scheduler` su ts-fsrs 5.4.2: voti Good, Hard, Again; ritenzione 0,9; intervallo massimo 365 giorni; fuzz spento.
   - "Piano di oggi": scadute entro la mezzanotte locale più posizioni nuove, con limiti di default 10 nuove e 100 ripassi (modificabili); l'utente può fermarsi prima o continuare oltre il piano; ordine per scadenza e poi `reach`; una scheda sbagliata torna dopo 3 posizioni.
@@ -238,6 +238,7 @@ Formato di ogni compito:
   Criteri di accettazione:
   - Schema v1 di SPEC 3.13 con `idb`: `createdAt`, `updatedAt`, `deleted`; registro dei ripassi solo in aggiunta; migrazioni; `persist()` secondo SPEC con lo stato salvato.
   - Archiviazione piena o non disponibile gestita con un errore chiaro; test con fake-indexeddb.
+  - Ritocchi dalla revisione di V1-029 (`src/core/srs/`): (1) `plan.ts` ~36: una scheda con `due` non valida (NaN) non sparisce in silenzio dal piano: inclusa o scartata in modo esplicito, con test; (2) `day.ts` ~34-36: `now` non valido → errore con messaggio chiaro invece di un `RangeError` generico; (3) `day.ts` ~5: `fmtCache` con un limite (trascurabile, facoltativo).
 
 - [ ] V1-031 Backup e promemoria — responsabile: trainer-dev — dipende da: V1-030
   Criteri di accettazione:

@@ -192,3 +192,7 @@ export const MAX_ERROR_CLIP = 80;
  * Valore preso dalla SPEC, DA RIVEDERE (DECISIONS, V1-004).
  */
 export const PRINCIPLES = { minLightDeveloped: 2 } as const;
+
+// ---- Piano di oggi: dettagli (V1-029) ----------------------------------------------------------
+/** Finestra (ore) in cui `core/srs` cerca la mezzanotte locale: i giorni durano 23-25 ore. */
+export const DAY_SEARCH_WINDOW_HOURS = 49;
