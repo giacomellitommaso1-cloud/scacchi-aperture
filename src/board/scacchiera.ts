@@ -681,6 +681,9 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
     if (p.fen !== vecchie.fen || p.ultimaMossa !== vecchie.ultimaMossa) {
       if (linea && p.fen !== fenMostrata) fermaLinea('interrotta'); // un'altra posizione ferma la linea
       chiudiPannello();
+      // Un'altra posizione (es. "Ricomincia"): nessuna casa resta selezionata. Se `fen` raggiunge solo la posizione già
+      // mostrata (mossa dell'utente) la selezione è già stata tolta da Chessground.
+      if (p.fen !== fenMostrata) cg.cancelMove();
       // Dopo una mossa dell'utente `fen` raggiunge la posizione già mostrata: l'evidenziazione resta.
       const mossa = p.ultimaMossa ? daUci(p.ultimaMossa) : p.fen === fenMostrata ? evidenziata : undefined;
       mostra(p.fen, mossa);

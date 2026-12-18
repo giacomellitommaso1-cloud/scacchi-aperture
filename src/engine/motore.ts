@@ -5,7 +5,7 @@
 // Regola n.1: con tempo scaduto, profondità < `minDepth`, analisi annullata o errore il risultato è
 // sempre `non-disponibile`; non si restituisce mai un risultato parziale.
 import type { Evaluation } from '../core/model';
-import { LIVE_ENGINE } from '../core/params';
+import { ENGINE_FULL, LIVE_ENGINE } from '../core/params';
 import { caricaPosizione } from '../core/chess';
 import { daInfo, leggiInfo, ultimaLinea } from './uci';
 import type { InfoMotore } from './uci';
@@ -66,6 +66,13 @@ export interface OpzioniMotore {
   urlScript?: string;
   /** Hash in MB (predefinito 16). */
   hashMb?: number;
+  /**
+   * Avviso sull'avvio del Worker: `riuscito` quando risponde `readyok`, `fallito` se il Worker dà errore,
+   * non parte o non risponde entro `avvioMaxMs`. Serve a tornare alla lite se il completo non regge (V1-063).
+   */
+  alAvvio?: (esito: 'riuscito' | 'fallito') => void;
+  /** Tempo massimo per l'avvio, solo se c'è `alAvvio` (predefinito `ENGINE_FULL.startTimeoutMs`). */
+  avvioMaxMs?: number;
   /** Per i test: crea il Worker al posto di `new Worker(url)`. */
   creaLavoratore?: (url: string) => LavoratoreUci;
 }
@@ -119,6 +126,7 @@ export function creaMotore(o: OpzioniMotore = {}): Motore {
   let annullata = false;
   let scaduta = false;
   let timerStop: ReturnType<typeof setTimeout> | undefined;
+  let timerAvvio: ReturnType<typeof setTimeout> | undefined;
 
   const invia = (riga: string) => lav?.postMessage(riga);
 
@@ -142,6 +150,7 @@ export function creaMotore(o: OpzioniMotore = {}): Motore {
       lav = crea(urlDi(variante, o.urlScript));
     } catch {
       lav = null;
+      o.alAvvio?.('fallito');
       guasto();
       return;
     }
@@ -154,12 +163,19 @@ export function creaMotore(o: OpzioniMotore = {}): Motore {
       if (lav === questo) guasto();
     };
     fase = 'avvio';
+    if (o.alAvvio) {
+      timerAvvio = setTimeout(() => {
+        if (lav === questo && !pronto) guasto();
+      }, o.avvioMaxMs ?? ENGINE_FULL.startTimeoutMs);
+    }
     invia('uci');
   }
 
   /** Il Worker non parte o si rompe: tutto ciò che è in attesa è "non disponibile" e si riparte alla prossima richiesta. */
   function guasto() {
     clearTimeout(timerStop);
+    clearTimeout(timerAvvio);
+    if (lav && !pronto && !terminato) o.alAvvio?.('fallito');
     try {
       lav?.terminate();
     } catch {
@@ -197,6 +213,8 @@ export function creaMotore(o: OpzioniMotore = {}): Motore {
       } else if (r === 'readyok') {
         pronto = true;
         fase = 'pronto';
+        clearTimeout(timerAvvio);
+        o.alAvvio?.('riuscito');
         prossima();
       }
       return;
@@ -275,6 +293,9 @@ export function creaMotore(o: OpzioniMotore = {}): Motore {
       } catch {
         return Promise.resolve(nonDisp('posizione-non-valida'));
       }
+      // Una profondità massima sotto la minima non può mai dare un risultato accettabile (0 non vuol dire "predefinita").
+      const massima = opzioni.maxDepth ?? LIVE_ENGINE.maxDepth;
+      if (!(massima >= (opzioni.minDepth ?? LIVE_ENGINE.minDepth))) return Promise.resolve(nonDisp('profondita-insufficiente'));
       return new Promise<EsitoAnalisi>((ok) => {
         const richiesta: Richiesta = {
           fen,
@@ -315,6 +336,7 @@ export function creaMotore(o: OpzioniMotore = {}): Motore {
       if (terminato) return;
       terminato = true;
       clearTimeout(timerStop);
+      clearTimeout(timerAvvio);
       for (const r of coda.splice(0)) risolvi(r, nonDisp('annullata'));
       if (corrente) chiudiCorrente(nonDisp('annullata'));
       try {

@@ -119,6 +119,28 @@ export const PIPELINE_ENGINE = {
 export const CLOUD_EVAL_MAX_PER_RUN = 500;
 export const CLOUD_EVAL_MULTIPV = 5;
 export const LIVE_ENGINE = { movetimeMs: 2000, maxDepth: 18, hashMb: 16, totalLimitMs: 5000, minDepth: 10, liveMaxPlies: 8 } as const;
+/**
+ * Motore completo nel browser (V1-063, SPEC 3.10.5): download a pezzi, verifica e uso offline.
+ * I nomi dei file e la dimensione dei pezzi li decide `scripts/copy-engine.mjs` (il manifest li descrive).
+ */
+export const ENGINE_FULL = {
+  version: '19.0.2',
+  /** Cache Storage in cui stanno script e wasm: il service worker risponde a `engine/full/stockfish-19-single.*` da qui. */
+  cacheName: 'motore-completo-19.0.2',
+  dir: 'engine/full/',
+  scriptFile: 'stockfish-19-single.js',
+  wasmFile: 'stockfish-19-single.wasm',
+  manifestFile: 'manifest.json',
+  /** Spazio libero richiesto prima di iniziare: pezzi e file finale esistono insieme per un momento. */
+  minFreeBytes: 250 * 1024 * 1024,
+  /** Memoria del dispositivo (GB, `navigator.deviceMemory`): sotto questo valore il motore completo non si propone. */
+  minDeviceMemoryGb: 4,
+  /** Avvii falliti di seguito dopo i quali si torna alla lite e lo stato diventa `non-disponibile`. */
+  maxFailedStarts: 2,
+  /** Un Worker che non risponde `readyok` entro questo tempo conta come avvio fallito (prova: avvio stimato 4,5 s a CPU 4x). */
+  startTimeoutMs: 20_000,
+} as const;
+
 export const GRAPH_CAP_POSITIONS = 150_000;
 export const FIRST_STEP_SHARE = { c3MinShare: 0.1, c3MinGames: 50 } as const;
 export const BUCKET_COUNT = 256;

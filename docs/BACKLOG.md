@@ -269,12 +269,20 @@ Formato di ogni compito:
   - Dal collaudo di V1-027 (`src/board/`): (1) una nuova linea parte sempre dalla prop `fen`: dopo una linea `finita` la si può rifare (oggi dà "illegale, passi 0"); (2) un tasto interrompe la linea anche se il focus è fuori dalla scacchiera (es. sul pulsante che l'ha avviata), per la scacchiera attiva; (3) campo mosse: accetta UCI e SAN internazionale, il segnaposto mostra gli esempi ("es. e2e4 o Nf3"); (4) con due scacchiere, "/" chiude il campo aperto sull'altra; (5) "Blocca" riporta `aria-selected` a false; (6) mossa del lato che non ha il tratto: messaggio "Tocca al bianco/nero" invece di "Mossa non legale".
   - Decisione dell'utente del 2026-12-18 (DECISIONS): il motore completo diventa il predefinito quando è scaricato (V1-063); questo compito prepara il Worker in modo che possa caricare l'una o l'altra variante.
 
-- [~] V1-063 Stockfish completo nel browser (predefinito, proposto al primo avvio) — responsabile: board-dev — dipende da: V1-028
+- [x] V1-063 Stockfish completo nel browser (predefinito, proposto al primo avvio) — responsabile: board-dev — dipende da: V1-028
   Criteri di accettazione:
   - Prova di fattibilità su Chromium senza header COOP/COEP: la versione completa a un thread si avvia e analizza; misurate dimensione dei file, memoria usata e nodi al secondo con CPU rallentata 4 volte. Esito in `docs/DECISIONS.md`.
   - Se funziona: download con avanzamento, annullabile e ripartibile, salvato per l'uso offline; proposto al primo avvio come scelta principale (V1-037) e gestibile dalle impostazioni; quando è pronto il motore usa **sempre** la versione completa con gli stessi limiti di tempo; la versione leggera serve solo finché il download non è finito o se il dispositivo non regge. Se non funziona: resta la versione leggera e l'impostazione mostra "non disponibile su questo dispositivo" (decisione dell'utente del 2026-12-18 in `docs/DECISIONS.md`).
   - Dal collaudo di V1-028 (minori): (1) campo mosse, mossa SAN del lato che non ha il tratto (es. "Nf3" col Nero al tratto): messaggio "Tocca al bianco/nero" come per l'UCI, non "Mossa non legale"; (2) dopo "Ricomincia" (cambio della prop `fen`) nessuna casa resta selezionata e `aria-selected` torna false (visto una volta anche dopo "Blocca", non riprodotto: aggiungere un test); (3) `?dev=motore&profondita=0`: chiarire se 0 vuol dire "predefinito" (oggi analisi di 2,2 s e "pronta"); una profondità massima sotto la minima deve dare "analisi non disponibile" oppure essere rifiutata.
-  - Dalla revisione di design di V1-036 (minori, li fa il frontend-dev): (1) avviso di aggiornamento, «Più tardi» non va a capo (`white-space: nowrap`, area di tocco di almeno 44 px, larghezza di circa 96 px); (2) nelle icone `any` il cavallo è spostato a sinistra di circa il 5% del lato: ricentrarlo a occhio; (3) controllare che `apple-touch-icon.png` (180) sia a piena area, senza angoli arrotondati; (4) margine laterale dell'avviso: circa 12 px misurati contro gli 8 px del design, allineare il codice o DESIGN 4.11b.
+  - I ritocchi di design di V1-036 sono stati spostati in V1-037 (li fa il frontend-dev).
+
+- [ ] V1-069 Motore completo: ritocchi dopo la revisione — responsabile: board-dev — dipende da: V1-063
+  Criteri di accettazione (dal controllo finale di V1-063):
+  - (1) Avvio lento ripetuto (`src/engine/completo.ts` ~549-556, `motore.ts` ~335-340): `termina()` cancella `timerAvvio`, quindi un completo abbandonato a 5 s non conta mai come avvio fallito. Un wasm rovinato o un telefono sempre lento non arrivano mai a `non-disponibile`, e a ogni sessione si perdono 5 s e si ricaricano 99 MB. Serve un contatore separato degli abbandoni (per esempio `non-disponibile` dopo 3 sessioni di fila), con test. In alternativa, correggere DECISIONS e segnare il limite DA RIVEDERE.
+  - (2) Download con manifest di un'altra versione (`completo.ts` ~402-405, 459, 285): se `m.version !== ENGINE_FULL.version`, errore prima di scaricare, così 79 MB non vanno buttati. Con test.
+  - (3) Minori:
+    - in `avvia()` (~478-485) `ricalcola()` va in try/catch («non lancia mai»);
+    - test con due richieste in parallelo durante l'avvio lento.
 
 ### E. Motore di allenamento e archiviazione
 
@@ -316,7 +324,7 @@ Formato di ogni compito:
   - Uso completo da tastiera; aree di tocco ≥ 44 px; nessuno scorrimento orizzontale a 360 px.
   - Note basse della revisione di V1-001 applicate a `src/architettura*`: import `node:` vietati in `src/` fuori dai test; rimozione dei commenti in un solo passaggio che salta le stringhe; alternativa `export … from` ridondante tolta; elenco dei globali vietati in `core` completato (`self`, `globalThis`, `indexedDB`, `fetch`, `location`, `sessionStorage`).
 
-- [ ] V1-035 Componenti condivisi e pannello spiegazioni — responsabile: frontend-dev — dipende da: V1-034, V1-019, V1-026
+- [~] V1-035 Componenti condivisi e pannello spiegazioni — responsabile: frontend-dev — dipende da: V1-034, V1-019, V1-026
   Criteri di accettazione:
   - Pulsanti, schede, chip, segmentato, stepper, stati vuoto, caricamento ed errore (DESIGN 3.12, 4.4-4.9).
   - Pannello spiegazioni: interruttore base/approfondita; chip delle linee in notazione (Q11) che animano la scacchiera; "Analisi non disponibile"; scheda a scorrimento su telefono, colonna su PC.
@@ -334,6 +342,12 @@ Formato di ogni compito:
   Criteri di accettazione:
   - Benvenuto, scelta del livello (5 schede), colore, invito a installare (solo se c'è `beforeinstallprompt`), richiesta di archiviazione persistente con lo stato reale, passo «Analisi più forte» con «Scarica il motore completo» come pulsante principale (dimensione e consiglio Wi-Fi visibili, download in background che continua mentre si usa l'app; passo assente se V1-063 dice "non disponibile"); "Più tardi" sempre disponibile; arrivo in Oggi. Il passo va prima disegnato dall'ux-designer in `docs/DESIGN.md` (3.1 e P9).
   - Dopo una ricarica il primo avvio non ricompare (test).
+  - I testi d'errore del download vengono da `MESSAGGI_ERRORE` e `MESSAGGI_NON_DISPONIBILE` di `src/engine` (V1-063): non si riscrivono.
+  - Ritocchi minori dalla revisione di design di V1-036:
+    - (1) nell'avviso di aggiornamento «Più tardi» non va a capo (`white-space: nowrap`, area di tocco di almeno 44 px, larghezza circa 96 px);
+    - (2) nelle icone `any` il cavallo è spostato a sinistra di circa il 5% del lato: va ricentrato a occhio;
+    - (3) controllare che `apple-touch-icon.png` (180) sia a piena area, senza angoli arrotondati;
+    - (4) il margine laterale dell'avviso misura circa 12 px contro gli 8 del design: allineare il codice o DESIGN 4.11b.
 
 - [ ] V1-038 Impostazioni e Crediti — responsabile: frontend-dev — dipende da: V1-035, V1-031, V1-063
   Criteri di accettazione:
@@ -346,11 +360,13 @@ Formato di ogni compito:
   Criteri di accettazione:
   - Ricerca per nome italiano, nome inglese e codice ECO; chip della prima mossa; pagine da 30 con "Mostra altre"; nome italiano con l'inglese accanto; stato vuoto della ricerca.
   - Scheda apertura con "Obiettivo e piani" oppure "Scheda non ancora disponibile per questa apertura".
+  - Dalla revisione di design di V1-035: elenco mosse a tre colonne (DESIGN 4.10, PC e tablet) e fila di chip con «1.» davanti alla coppia (telefono), da aggiungere anche alla galleria `?dev=componenti`.
 
 - [ ] V1-040 Posizione (Esplora) — responsabile: frontend-dev — dipende da: V1-039, V1-027
   Criteri di accettazione:
   - Mosse più giocate alla fascia del livello, con barra di frequenza o "Poche partite"; valutazione; pannello spiegazioni; tocco su una mossa per giocarla; indietro, avanti, gira; "Aggiungi al repertorio".
   - Posizione senza dati: "Analisi non disponibile", nessun contenuto riempitivo.
+  - Dalla revisione di design di V1-035: contenuto «Approfondita» del pannello (DESIGN 4.8: «Alternative» con «mossa · valutazione» e «Linee concrete»), solo dai dati; anche in galleria.
 
 - [ ] V1-041 Repertorio: proposte e scelta — responsabile: frontend-dev — dipende da: V1-040, V1-016, V1-030
   Criteri di accettazione:
@@ -364,6 +380,7 @@ Formato di ogni compito:
   Criteri di accettazione:
   - Flussi: mossa giusta; errore (mossa annullata, confutazione con frecce rosse tratteggiate animata, "Perché non funziona", "Vedi la mossa giusta", freccia verde, "Perché sì"); suggerimento; salta; avversario fuori repertorio; fine sessione con riepilogo; barra di navigazione nascosta e "Esci".
   - Test e2e su tre viewport con risposte giuste e sbagliate apposta e ricarica a metà sessione.
+  - Dalla revisione di design di V1-035: se lo usa, elenco mosse a tre colonne e fila di chip con «1.» (vedi V1-039).
 
 - [ ] V1-044 Oggi e Statistiche — responsabile: frontend-dev — dipende da: V1-043, V1-031
   Criteri di accettazione:

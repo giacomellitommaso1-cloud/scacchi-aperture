@@ -249,4 +249,58 @@ describe('motore (Worker finto)', () => {
     const { m: m2 } = motoreFinto((x) => (x.daDire = ['info depth 12 score mate 3 nodes 5 pv e7e5', 'bestmove e7e5']));
     expect(await m2.analizza(NERO)).toMatchObject({ tipo: 'ok', evaluation: { pvs: [{ moves: ['e7e5'], mate: -3 }] } });
   });
+
+  it('profondità massima sotto la minima (anche 0): analisi non disponibile, nessun comando al Worker', async () => {
+    const { m, f } = motoreFinto();
+    for (const maxDepth of [0, 5, 9]) expect(await m.analizza(INIZIALE, { maxDepth })).toEqual({ tipo: 'non-disponibile', motivo: 'profondita-insufficiente' });
+    expect(f.inviati).toEqual([]);
+    // con la minima abbassata la stessa profondità è accettata
+    expect((await m.analizza(INIZIALE, { maxDepth: 5, minDepth: 1 })).tipo).toBe('ok');
+  });
+
+  it('alAvvio: riuscito con readyok', async () => {
+    const f = new Finto();
+    const avvisi: string[] = [];
+    const m = creaMotore({ creaLavoratore: () => f, alAvvio: (e) => avvisi.push(e) });
+    expect((await m.analizza(INIZIALE)).tipo).toBe('ok');
+    expect(avvisi).toEqual(['riuscito']);
+  });
+
+  it('alAvvio: errore del Worker prima di readyok = fallito (una volta sola)', async () => {
+    const f = new Finto();
+    f.rispondiAvvio = false;
+    const avvisi: string[] = [];
+    const m = creaMotore({ creaLavoratore: () => f, alAvvio: (e) => avvisi.push(e) });
+    const p = m.analizza(INIZIALE);
+    await vi.advanceTimersByTimeAsync(5);
+    f.onerror?.({});
+    expect(await p).toEqual({ tipo: 'non-disponibile', motivo: 'errore' });
+    expect(avvisi).toEqual(['fallito']);
+  });
+
+  it('alAvvio: Worker che non risponde entro il tempo di avvio = fallito', async () => {
+    const f = new Finto();
+    f.rispondiAvvio = false;
+    const avvisi: string[] = [];
+    const m = creaMotore({ creaLavoratore: () => f, alAvvio: (e) => avvisi.push(e), avvioMaxMs: 8000 });
+    void m.analizza(INIZIALE, { totaleMs: 1000 });
+    await vi.advanceTimersByTimeAsync(7999);
+    expect(avvisi).toEqual([]);
+    await vi.advanceTimersByTimeAsync(2);
+    expect(avvisi).toEqual(['fallito']);
+    expect(f.chiuso).toBe(true);
+  });
+
+  it('alAvvio: il Worker non si può creare = fallito; errore dopo readyok non conta come avvio', async () => {
+    const avvisi: string[] = [];
+    const m = creaMotore({ creaLavoratore: () => { throw new Error('no'); }, alAvvio: (e) => avvisi.push(e) });
+    expect(await m.analizza(INIZIALE)).toEqual({ tipo: 'non-disponibile', motivo: 'errore' });
+    expect(avvisi).toEqual(['fallito']);
+    const f = new Finto();
+    const a2: string[] = [];
+    const m2 = creaMotore({ creaLavoratore: () => f, alAvvio: (e) => a2.push(e) });
+    await m2.analizza(INIZIALE);
+    f.onerror?.({});
+    expect(a2).toEqual(['riuscito']);
+  });
 });

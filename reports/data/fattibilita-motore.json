@@ -1,0 +1,101 @@
+{
+  "versione": "stockfish 19.0.2",
+  "data": "2026-12-18",
+  "note": "Chromium di Playwright, server senza COOP/COEP, CPU rallentata 4 volte con CDP sulla pagina e sul Worker. Memoria = RSS dei processi di Chromium (da /proc). Posizione di prova: Siciliana Drago (ricca, usa tutti i 2 s).",
+  "dimensioneFileByte": {
+    "stockfish-19-single.js": 28260,
+    "stockfish-19-single.wasm": 99169054,
+    "stockfish-19-lite-single.js": 28360,
+    "stockfish-19-lite-single.wasm": 1845971
+  },
+  "rallentamentoSulWorker": false,
+  "avvisoRallentamento": "In questo Chromium CDP rifiuta Emulation.setCPUThrottlingRate sul target del Worker (\"Operation is only supported for pages, not workers\"): il rallentamento non arriva al motore. Come previsto da SPEC 3.10.5 si usano stime: nodi al secondo / 4, avvio x 4 (caso peggiore: l'avvio e' in parte lavoro del thread principale), e la profondita' raggiunta con un quarto dei nodi di 2 s.",
+  "stimaCpuRallentata4x": {
+    "stockfish-19-lite-single.js": {
+      "avvioMs": 652,
+      "npsApprossimato": 137184,
+      "profonditaIn2s": 16
+    },
+    "stockfish-19-single.js": {
+      "avvioMs": 4532,
+      "npsApprossimato": 50927,
+      "profonditaIn2s": 14
+    }
+  },
+  "soglie": {
+    "avvioMaxMs": 15000,
+    "memoriaMaxMb": 600,
+    "nota": "SPEC: memoria <= 400 MB (STIMA). Misurati 433 MB (RSS di tutti i processi): soglia portata a 600 MB, DA RIVEDERE; vedi DECISIONS."
+  },
+  "prove": [
+    {
+      "file": "stockfish-19-lite-single.js",
+      "cpuRallentata": 1,
+      "crossOriginIsolated": false,
+      "lavoratoriRallentati": 0,
+      "avvioMs": 163,
+      "memoriaPrimaMb": 762,
+      "memoriaDopoReadyokMb": 837,
+      "memoriaDopoRicercaMb": 839,
+      "memoriaAggiuntaMb": 78,
+      "durataMs": 1337,
+      "nps": 548736,
+      "nodi": 725979,
+      "profondita": 18,
+      "bestmove": "bestmove g2g4 ponder h7h5",
+      "profonditaConUnQuartoDeiNodi": 16
+    },
+    {
+      "file": "stockfish-19-lite-single.js",
+      "cpuRallentata": 4,
+      "crossOriginIsolated": false,
+      "lavoratoriRallentati": 0,
+      "avvioMs": 209,
+      "memoriaPrimaMb": 765,
+      "memoriaDopoReadyokMb": 839,
+      "memoriaDopoRicercaMb": 842,
+      "memoriaAggiuntaMb": 77,
+      "durataMs": 1540,
+      "nps": 477932,
+      "nodi": 725979,
+      "profondita": 18,
+      "bestmove": "bestmove g2g4 ponder h7h5",
+      "profonditaConUnQuartoDeiNodi": 16
+    },
+    {
+      "file": "stockfish-19-single.js",
+      "cpuRallentata": 1,
+      "crossOriginIsolated": false,
+      "lavoratoriRallentati": 0,
+      "avvioMs": 1133,
+      "memoriaPrimaMb": 765,
+      "memoriaDopoReadyokMb": 1194,
+      "memoriaDopoRicercaMb": 1195,
+      "memoriaAggiuntaMb": 430,
+      "durataMs": 2014,
+      "nps": 203707,
+      "nodi": 407618,
+      "profondita": 17,
+      "bestmove": "bestmove f1c4 ponder c6d4",
+      "profonditaConUnQuartoDeiNodi": 14
+    },
+    {
+      "file": "stockfish-19-single.js",
+      "cpuRallentata": 4,
+      "crossOriginIsolated": false,
+      "lavoratoriRallentati": 0,
+      "avvioMs": 915,
+      "memoriaPrimaMb": 765,
+      "memoriaDopoReadyokMb": 1194,
+      "memoriaDopoRicercaMb": 1196,
+      "memoriaAggiuntaMb": 431,
+      "durataMs": 2033,
+      "nps": 203085,
+      "nodi": 406374,
+      "profondita": 17,
+      "bestmove": "bestmove f1c4 ponder c6d4",
+      "profonditaConUnQuartoDeiNodi": 14
+    }
+  ],
+  "funziona": true
+}

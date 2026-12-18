@@ -91,6 +91,16 @@ describe('mosse scritte a mano', () => {
     expect(mossaDaTesto(INIZIALE, 'e2e5')).toEqual({ tipo: 'errore', motivo: 'Mossa non legale in questa posizione.' });
   });
 
+  it('SAN del lato che non ha il tratto: "Tocca al ..." come per l\'UCI', () => {
+    const nero = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
+    expect(mossaDaTesto(nero, 'Nf3')).toEqual({ tipo: 'errore', motivo: 'Tocca al nero.' });
+    expect(mossaDaTesto(INIZIALE, 'Nf6')).toEqual({ tipo: 'errore', motivo: 'Tocca al bianco.' });
+    expect(mossaDaTesto(INIZIALE, 'e5')).toEqual({ tipo: 'errore', motivo: 'Tocca al bianco.' });
+    // SAN che non è legale per nessuno dei due lati, o testo senza senso: resta "non legale"
+    expect(mossaDaTesto(INIZIALE, 'Nf5')).toEqual({ tipo: 'errore', motivo: 'Mossa non legale in questa posizione.' });
+    expect(mossaDaTesto(INIZIALE, 'pippo')).toEqual({ tipo: 'errore', motivo: 'Mossa non legale in questa posizione.' });
+  });
+
   it('promozione: senza pezzo chiede la scelta, con il pezzo la gioca', () => {
     const fen = '7k/4P3/8/8/8/8/8/K7 w - - 0 1';
     expect(mossaDaTesto(fen, 'e7e8')).toEqual({ tipo: 'promozione', da: 'e7', a: 'e8' });

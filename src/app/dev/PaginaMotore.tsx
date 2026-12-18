@@ -1,9 +1,12 @@
 // Pagina di prova del motore: SOLO sviluppo e test e2e (vedi main.tsx). Non è nella build di produzione.
 // Indirizzo: /scacchi-aperture/?dev=motore  (facoltativi: &fen=<FEN con _ al posto degli spazi>,
-// &totale=<ms> limite totale, &profondita=<n> profondità massima, &minima=<n> profondità minima)
+// &totale=<ms> limite totale, &profondita=<n> profondità massima (0 non vuol dire «predefinita»: sotto la minima il motore dà «analisi non disponibile»),
+// &minima=<n> profondità minima, &motore=auto per la scelta automatica completo/lite)
+// In fondo ci sono i controlli del motore completo (V1-063): stato, scarica, annulla, rimuovi.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { creaMotore } from '../../engine';
-import type { EsitoAnalisi, Motore } from '../../engine';
+import { creaMotore, formattaMb, MESSAGGI_ERRORE, MESSAGGI_NON_DISPONIBILE } from '../../engine';
+import type { EsitoAnalisi, Motore, StatoMotoreCompleto } from '../../engine';
+import { gestoreMotoreCompleto, motoreAutomatico } from '../motore-completo';
 
 const INIZIALE = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const SECONDARIO = { border: '1.5px solid var(--colore-bordo-controlli)', background: 'transparent', color: 'var(--colore-testo)' };
@@ -28,6 +31,16 @@ export function PaginaMotore() {
   const [fotogrammi, setFotogrammi] = useState(0);
   const [pausaMax, setPausaMax] = useState(0);
   const [clic, setClic] = useState(0);
+  const [completo, setCompleto] = useState<StatoMotoreCompleto | null>(null);
+  const [esitoDownload, setEsitoDownload] = useState('');
+
+  // Stato del motore completo: letto all'apertura e a ogni cambiamento.
+  useEffect(() => {
+    const g = gestoreMotoreCompleto();
+    const smetti = g.osserva(setCompleto);
+    void g.stato();
+    return smetti;
+  }, []);
 
   // Contatore di fotogrammi e pausa più lunga tra due fotogrammi: se il motore bloccasse l'interfaccia, salirebbe.
   useEffect(() => {
@@ -54,7 +67,7 @@ export function PaginaMotore() {
   }, []);
 
   async function analizza() {
-    motore.current ??= creaMotore();
+    motore.current ??= q.get('motore') === 'auto' ? motoreAutomatico({ avvioMaxMs: numero('avvio') }) : creaMotore();
     setStato('in corso');
     setEsito(null);
     const t0 = performance.now();
@@ -97,6 +110,23 @@ export function PaginaMotore() {
           <p data-testid="durata">Durata: {durata} ms</p>
         </section>
       )}
+      <section aria-labelledby="titolo-completo" style={{ marginTop: '16px' }}>
+        <h2 id="titolo-completo" style={{ font: '700 16px/24px var(--font)', margin: '8px 0' }}>Motore completo</h2>
+        <p data-testid="completo-stato">Stato: {completo ? completo.stato : '...'}{completo?.inCorso ? ' (download attivo)' : ''}</p>
+        <p data-testid="completo-disponibile">{completo ? (completo.disponibile ? 'Disponibile' : `Non disponibile (${completo.motivoNonDisponibile})`) : ''}</p>
+        <p data-testid="completo-messaggio">
+          {completo?.errore ? MESSAGGI_ERRORE[completo.errore] : completo?.motivoNonDisponibile ? MESSAGGI_NON_DISPONIBILE[completo.motivoNonDisponibile] : ''}
+        </p>
+        <p data-testid="completo-avanzamento">
+          {completo && completo.byteTotali > 0 ? `${formattaMb(completo.byteScaricati)} di ${formattaMb(completo.byteTotali)} MB, pezzi ${completo.pezziPresenti.length} di ${completo.pezziTotali}` : ''}
+        </p>
+        <p data-testid="completo-esito">{completo?.errore ? `Errore: ${completo.errore}` : esitoDownload}</p>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <button type="button" class="pulsante" onClick={() => { setEsitoDownload(''); void gestoreMotoreCompleto().avvia().then((e) => setEsitoDownload(e.tipo)); }}>Scarica motore completo</button>
+          <button type="button" class="pulsante" style={SECONDARIO} onClick={() => gestoreMotoreCompleto().annulla()}>Annulla download</button>
+          <button type="button" class="pulsante" style={SECONDARIO} onClick={() => { setEsitoDownload(''); void gestoreMotoreCompleto().rimuovi(); }}>Rimuovi motore completo</button>
+        </div>
+      </section>
     </main>
   );
 }

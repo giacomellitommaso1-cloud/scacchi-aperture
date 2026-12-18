@@ -93,7 +93,7 @@ test.describe('motore nel browser', () => {
     await page.goto(PAGINA);
     await page.getByRole('button', { name: 'Analizza' }).click();
     await expect(page.getByTestId('stato')).toHaveText('Stato: in corso');
-    await page.getByRole('button', { name: 'Annulla' }).click();
+    await page.getByRole('button', { name: 'Annulla', exact: true }).click();
     await expect(page.getByTestId('motivo')).toHaveText(' (annullata)', { timeout: 3000 });
     await page.getByRole('button', { name: 'Analizza' }).click();
     await expect(page.getByTestId('durata')).toBeVisible();

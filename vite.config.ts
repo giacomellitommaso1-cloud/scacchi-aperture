@@ -4,6 +4,7 @@ import { defineConfig, type Plugin } from 'vite';
 import preact from '@preact/preset-vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { BASE, BOARD_CHUNK } from './scripts/build-config.mjs';
+import { ENGINE_FULL } from './src/core/params';
 
 const LIMITE_CACHE = 6 * 1024 * 1024; // sopra il massimo di 5 MB per file della SPEC
 
@@ -64,6 +65,20 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: LIMITE_CACHE,
         navigateFallback: `${BASE}index.html`,
         cleanupOutdatedCaches: true,
+        // Con la prima installazione il service worker prende subito il controllo della pagina: serve perché il
+        // motore completo, scaricato nella stessa visita, si usi dalla cache senza ricaricare. L'aggiornamento di una
+        // versione già installata resta in attesa del consenso (registerType 'prompt').
+        clientsClaim: true,
+        // Motore completo (V1-063): script e wasm si servono dalla cache `motore-completo-*` riempita dal download
+        // dell'app (src/engine/completo.ts); non sono in precache. Manifest e pezzi `wasm-N.gz` vanno in rete.
+        runtimeCaching: [
+          {
+            // Espressione regolare e non funzione: il service worker non vede le costanti di questo file.
+            urlPattern: new RegExp(`${BASE}${ENGINE_FULL.dir}(${ENGINE_FULL.scriptFile}|${ENGINE_FULL.wasmFile})$`.replace(/\./g, '\\.')),
+            handler: 'CacheFirst',
+            options: { cacheName: ENGINE_FULL.cacheName },
+          },
+        ],
       },
     }),
   ],

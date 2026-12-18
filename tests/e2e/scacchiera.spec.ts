@@ -883,6 +883,26 @@ test.describe('scacchiera', () => {
     await expect(page.locator('[role="gridcell"][aria-selected="true"]')).toHaveCount(0);
   });
 
+  test('"Ricomincia" (cambio della posizione): nessuna casa resta selezionata', async ({ page }) => {
+    await apri(page);
+    await tocca(page, 'e2');
+    await tocca(page, 'e4'); // il Nero ha il tratto
+    await tocca(page, 'd7');
+    await expect(page.locator('[role="gridcell"][aria-selected="true"]')).toHaveCount(1);
+    await page.getByRole('button', { name: 'Ricomincia' }).click();
+    await expect(page.getByTestId('scacchiera')).toHaveAttribute('data-fen', /^rnbqkbnr\/pppppppp\/8\/8\/8\/8\/PPPPPPPP/);
+    await expect(page.locator('[role="gridcell"][aria-selected="true"]')).toHaveCount(0);
+  });
+
+  test('mossa SAN del lato che non ha il tratto: "Tocca al bianco", non "non legale"', async ({ page }) => {
+    await apri(page);
+    await page.keyboard.press('/');
+    await page.keyboard.type('Nf6');
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('campo-mosse')).toContainText('Tocca al bianco');
+    await expect(page.getByTestId('campo-mosse')).not.toContainText('non legale');
+  });
+
   test('mossa scritta per il lato che non ha il tratto: "Tocca al bianco", non "non legale"', async ({ page }) => {
     await apri(page);
     await page.keyboard.press('/');

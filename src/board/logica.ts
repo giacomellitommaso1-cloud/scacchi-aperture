@@ -197,7 +197,23 @@ export function mossaDaTesto(fen: string, testo: string): MossaDigitata {
     const mossa = giocaMossa(fen, u.slice(0, 2), u.slice(2, 4), (u[4] || undefined) as PezzoPromozione | undefined);
     return mossa ? { tipo: 'mossa', mossa } : { tipo: 'errore', motivo: 'Mossa non legale in questa posizione.' };
   } catch {
+    // Mossa scritta in SAN che sarebbe legale per l'altro lato (es. "Nf3" col Nero al tratto): come per l'UCI si dice di chi tocca.
+    if (sanDelLatoSenzaTratto(fen, t)) return { tipo: 'errore', motivo: `Tocca al ${latoAlTratto(fen)}.` };
     return { tipo: 'errore', motivo: 'Mossa non legale in questa posizione.' };
+  }
+}
+
+/** Vero se `san` sarebbe una mossa legale per l'altro colore (stessa posizione, tratto invertito, senza presa al varco). */
+function sanDelLatoSenzaTratto(fen: string, san: string): boolean {
+  const parti = fen.trim().split(/\s+/);
+  if (parti.length < 4) return false;
+  parti[1] = parti[1] === 'w' ? 'b' : 'w';
+  parti[3] = '-';
+  try {
+    sanToUci(parti.join(' '), san);
+    return true;
+  } catch {
+    return false;
   }
 }
 
