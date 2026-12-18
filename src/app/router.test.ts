@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { avviaRouter, hashDaRotta, ROTTE, rottaCorrente, rottaDaHash, vai } from './router';
+import { avviaRouter, eraAutomatica, hashDaRotta, primoSegmento, ROTTE, rottaCorrente, rottaDaHash, vai } from './router';
 
 describe('router con #', () => {
   it('riconosce ogni rotta nota', () => {
@@ -21,6 +21,11 @@ describe('router con #', () => {
     expect(hashDaRotta('statistiche')).toBe('#/statistiche');
   });
 
+  it('primoSegmento è unico per hash, maiuscole e parametri', () => {
+    expect(primoSegmento('#/Puzzle/12?x=1')).toBe('puzzle');
+    expect(primoSegmento('#')).toBe('');
+  });
+
   describe('nel browser', () => {
     beforeEach(() => {
       window.location.hash = '';
@@ -34,6 +39,14 @@ describe('router con #', () => {
       expect(rottaCorrente.value).toBe('puzzle');
       vai('altro', true);
       expect(rottaCorrente.value).toBe('altro');
+      stop();
+    });
+    it('indirizzo sconosciuto: reindirizzamento automatico, letto una sola volta', () => {
+      window.location.hash = '#/boh';
+      const stop = avviaRouter();
+      expect(window.location.hash).toBe('#/oggi');
+      expect(eraAutomatica('oggi')).toBe(true);
+      expect(eraAutomatica('oggi')).toBe(false);
       stop();
     });
   });

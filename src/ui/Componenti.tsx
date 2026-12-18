@@ -1,0 +1,297 @@
+// Componenti condivisi (DESIGN 3.12 e 4.4-4.9, 4.12): pulsanti, schede, chip, segmentato, stepper e stati.
+// Gli stili stanno in `componenti.css` e usano solo i token di `app/stili.css`. Tutto è usabile da tastiera, con aree di tocco >= 44 px.
+import type { ComponentChildren } from 'preact';
+import { useRef } from 'preact/hooks';
+import { Icona } from './Icona';
+import type { NomeIcona } from './icone';
+
+// ---- Pulsanti (4.5) ---------------------------------------------------------------------------
+
+export type VariantePulsante = 'primario' | 'secondario' | 'testuale' | 'pericolo';
+
+interface PropsPulsante {
+  variante?: VariantePulsante;
+  icona?: NomeIcona;
+  /** Mentre lavora: l'etichetta cambia (es. «Salvo...») e il pulsante non cambia larghezza. */
+  inCorso?: boolean;
+  disabilitato?: boolean;
+  /** Motivo (sempre leggibile vicino al pulsante disabilitato): collegato con aria-describedby. */
+  idMotivo?: string;
+  href?: string;
+  tipo?: 'button' | 'submit';
+  onClick?: (e: MouseEvent) => void;
+  class?: string;
+  children: ComponentChildren;
+  'aria-label'?: string;
+  'aria-pressed'?: boolean;
+  'data-testid'?: string;
+}
+
+/** Pulsante o collegamento con l'aspetto di un pulsante. Disabilitato = `aria-disabled` (resta nell'ordine del Tab), il clic non fa nulla. */
+export function Pulsante({ variante = 'secondario', icona, inCorso, disabilitato, idMotivo, href, tipo = 'button', onClick, class: extra, children, ...resto }: PropsPulsante) {
+  const spento = !!disabilitato || !!inCorso;
+  const classe = `pulsante pulsante-${variante}${spento ? ' pulsante-spento' : ''}${extra ? ` ${extra}` : ''}`;
+  const dentro = (
+    <>
+      {icona && <Icona nome={icona} dimensione={20} />}
+      <span>{children}</span>
+    </>
+  );
+  const clic = (e: MouseEvent) => {
+    if (spento) {
+      e.preventDefault();
+      return;
+    }
+    onClick?.(e);
+  };
+  if (href !== undefined && !spento) {
+    return <a class={classe} href={href} onClick={onClick} {...resto}>{dentro}</a>;
+  }
+  return (
+    <button
+      type={tipo}
+      class={classe}
+      aria-disabled={spento ? 'true' : undefined}
+      aria-busy={inCorso ? 'true' : undefined}
+      aria-describedby={spento ? idMotivo : undefined}
+      onClick={clic}
+      {...resto}
+    >
+      {dentro}
+    </button>
+  );
+}
+
+interface PropsPulsanteIcona {
+  icona: NomeIcona;
+  /** Etichetta accessibile e suggerimento (sempre obbligatoria: l'icona da sola non basta). */
+  etichetta: string;
+  onClick?: (e: MouseEvent) => void;
+  disabilitato?: boolean;
+  premuto?: boolean;
+  class?: string;
+}
+
+/** Pulsante con la sola icona: 44x44 px, nome accessibile e suggerimento. */
+export function PulsanteIcona({ icona, etichetta, onClick, disabilitato, premuto, class: extra }: PropsPulsanteIcona) {
+  return (
+    <button
+      type="button"
+      class={`pulsante-icona${disabilitato ? ' pulsante-spento' : ''}${extra ? ` ${extra}` : ''}`}
+      aria-label={etichetta}
+      title={etichetta}
+      aria-pressed={premuto}
+      aria-disabled={disabilitato ? 'true' : undefined}
+      onClick={(e) => { if (!disabilitato) onClick?.(e); }}
+    >
+      <Icona nome={icona} />
+    </button>
+  );
+}
+
+// ---- Schede (4.6) -----------------------------------------------------------------------------
+
+interface PropsScheda {
+  titolo?: string;
+  /** Livello dell'intestazione (predefinito 3: la pagina ha un solo h1). */
+  livello?: 2 | 3 | 4;
+  azione?: ComponentChildren;
+  children?: ComponentChildren;
+  class?: string;
+}
+
+/** Scheda semplice: titolo, contenuto e al massimo un'azione. */
+export function Scheda({ titolo, livello = 3, azione, children, class: extra }: PropsScheda) {
+  const Titolo = `h${livello}` as 'h3';
+  return (
+    <section class={`scheda${extra ? ` ${extra}` : ''}`}>
+      {titolo && <Titolo class="scheda-titolo">{titolo}</Titolo>}
+      {children}
+      {azione}
+    </section>
+  );
+}
+
+interface PropsSchedaLink {
+  titolo: string;
+  descrizione?: string;
+  icona?: NomeIcona;
+  href?: string;
+  onClick?: () => void;
+  /** Scheda «selezionata»: bordo 2 px, fondo tenue e spunta. Se c'è, la scheda è un'opzione da scegliere. */
+  selezionata?: boolean;
+}
+
+/** Scheda toccabile intera (>= 56 px): collegamento, oppure pulsante se si sceglie tra più opzioni. */
+export function SchedaLink({ titolo, descrizione, icona, href, onClick, selezionata }: PropsSchedaLink) {
+  const contenuto = (
+    <>
+      {icona && <span class="scheda-icona"><Icona nome={icona} /></span>}
+      <span class="scheda-testo">
+        <span class="scheda-nome">{titolo}</span>
+        {descrizione && <span class="scheda-desc">{descrizione}</span>}
+      </span>
+      {selezionata ? <Icona nome="spunta" /> : <Icona nome="freccia" dimensione={20} />}
+    </>
+  );
+  const classe = `scheda-link${selezionata ? ' scheda-selezionata' : ''}`;
+  if (href !== undefined) return <a class={classe} href={href} onClick={onClick}>{contenuto}</a>;
+  return (
+    <button type="button" class={classe} aria-pressed={selezionata === undefined ? undefined : selezionata} onClick={onClick}>
+      {contenuto}
+    </button>
+  );
+}
+
+// ---- Chip (4.12) ------------------------------------------------------------------------------
+
+interface PropsChip {
+  children: ComponentChildren;
+  /** Se presente il chip è un interruttore (filtro): `aria-pressed`. */
+  selezionato?: boolean;
+  onClick?: (e: MouseEvent) => void;
+  /** Nome accessibile, se diverso dal testo visibile. */
+  etichetta?: string;
+  class?: string;
+}
+
+/** Chip: area di tocco 44 px, parte visibile 32 px. */
+export function Chip({ children, selezionato, onClick, etichetta, class: extra }: PropsChip) {
+  return (
+    <button
+      type="button"
+      class={`chip${selezionato ? ' chip-selezionato' : ''}${extra ? ` ${extra}` : ''}`}
+      aria-pressed={selezionato}
+      aria-label={etichetta}
+      onClick={onClick}
+    >
+      <span class="chip-corpo">{children}</span>
+    </button>
+  );
+}
+
+// ---- Segmentato (4.12) ------------------------------------------------------------------------
+
+export interface OpzioneSegmentato<T extends string> {
+  valore: T;
+  etichetta: string;
+}
+
+interface PropsSegmentato<T extends string> {
+  opzioni: readonly OpzioneSegmentato<T>[];
+  valore: T;
+  onCambia: (v: T) => void;
+  /** Nome del gruppo per i lettori di schermo. */
+  etichetta: string;
+}
+
+/** Scelta singola con frecce (gruppo `radiogroup`): la parte attiva scorre in 150 ms. */
+export function Segmentato<T extends string>({ opzioni, valore, onCambia, etichetta }: PropsSegmentato<T>) {
+  const radice = useRef<HTMLDivElement>(null);
+  const indice = Math.max(0, opzioni.findIndex((o) => o.valore === valore));
+  const sposta = (verso: number) => {
+    const i = (indice + verso + opzioni.length) % opzioni.length;
+    onCambia(opzioni[i]!.valore);
+    radice.current?.querySelectorAll<HTMLElement>('[role=radio]')[i]?.focus();
+  };
+  const tasto = (e: KeyboardEvent) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); sposta(1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); sposta(-1); }
+  };
+  return (
+    <div
+      ref={radice}
+      class="segmentato"
+      role="radiogroup"
+      aria-label={etichetta}
+      style={`--n:${opzioni.length};--i:${indice}`}
+      onKeyDown={tasto}
+    >
+      <span class="segmentato-attivo" aria-hidden="true" />
+      {opzioni.map((o) => (
+        <button
+          key={o.valore}
+          type="button"
+          role="radio"
+          aria-checked={o.valore === valore}
+          tabIndex={o.valore === valore ? 0 : -1}
+          class="segmentato-parte"
+          onClick={() => onCambia(o.valore)}
+        >
+          {o.etichetta}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// ---- Stepper (4.12) ---------------------------------------------------------------------------
+
+interface PropsStepper {
+  valore: number;
+  min: number;
+  max: number;
+  passo?: number;
+  onCambia: (v: number) => void;
+  /** Nome del valore, per i lettori di schermo (es. «Mosse al giorno»). */
+  etichetta: string;
+  /** Testo del valore (predefinito: il numero). */
+  formato?: (v: number) => string;
+}
+
+/** Pulsanti «-» e «+» da 44 px con il valore al centro. */
+export function Stepper({ valore, min, max, passo = 1, onCambia, etichetta, formato }: PropsStepper) {
+  const vai = (d: number) => onCambia(Math.min(max, Math.max(min, valore + d * passo)));
+  const testo = formato ? formato(valore) : String(valore);
+  return (
+    <div class="stepper" role="group" aria-label={etichetta}>
+      <PulsanteIcona icona="meno" etichetta={`Diminuisci: ${etichetta}`} disabilitato={valore <= min} onClick={() => vai(-1)} />
+      <output class="stepper-valore" aria-live="polite">{testo}</output>
+      <PulsanteIcona icona="piu" etichetta={`Aumenta: ${etichetta}`} disabilitato={valore >= max} onClick={() => vai(1)} />
+    </div>
+  );
+}
+
+// ---- Stati trasversali (3.12) -----------------------------------------------------------------
+
+/** Scheletri per liste e schede: blocchi con pulsazione lenta (ferma con movimento ridotto). Nessuno spinner a schermo intero. */
+export function StatoCaricamento({ righe = 3, etichetta = 'Caricamento in corso' }: { righe?: number; etichetta?: string }) {
+  return (
+    <div class="scheletro" role="status" aria-label={etichetta} aria-busy="true">
+      {Array.from({ length: righe }, (_, i) => (
+        <span key={i} class="scheletro-blocco" style={{ width: i === righe - 1 ? '60%' : '100%' }} />
+      ))}
+    </div>
+  );
+}
+
+interface PropsErrore {
+  frase?: string;
+  onRiprova?: () => void;
+  /** Collegamento «Torna a Oggi» (predefinito `#/oggi`); `null` lo toglie. */
+  tornaA?: string | null;
+}
+
+/** Errore: icona di avviso, frase chiara, «Riprova» e «Torna a Oggi». Mai codici tecnici. */
+export function StatoErrore({ frase = 'Non riesco ad aprire questi dati. Riprova.', onRiprova, tornaA = '#/oggi' }: PropsErrore) {
+  return (
+    <section class="stato-errore" role="alert">
+      <Icona nome="avviso" dimensione={32} />
+      <p>{frase}</p>
+      <div class="stato-azioni">
+        {onRiprova && <Pulsante variante="secondario" onClick={onRiprova}>Riprova</Pulsante>}
+        {tornaA !== null && <Pulsante variante="testuale" href={tornaA}>Torna a Oggi</Pulsante>}
+      </div>
+    </section>
+  );
+}
+
+/** «Analisi non disponibile»: blocco neutro, bordo tratteggiato, icona «i». Non riempie mai il vuoto con altro. */
+export function StatoNonDisponibile({ testo = 'Analisi non disponibile per questa posizione.' }: { testo?: string }) {
+  return (
+    <div class="non-disponibile" role="status">
+      <Icona nome="info" dimensione={24} />
+      <p>{testo}</p>
+    </div>
+  );
+}

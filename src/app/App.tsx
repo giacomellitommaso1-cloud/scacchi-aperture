@@ -54,11 +54,12 @@ export function App() {
   // Titolo della scheda e focus sul titolo dopo un cambio di sezione (non al primo caricamento).
   useEffect(() => {
     document.title = `${TITOLI[rotta]} · Scacchi Aperture`;
+    const automatica = eraAutomatica(rotta); // letto sempre, così il flag si azzera anche al primo render
     if (primaVolta.current) {
       primaVolta.current = false;
       return;
     }
-    if (eraAutomatica(rotta)) return;
+    if (automatica) return;
     document.getElementById('titolo-pagina')?.focus({ preventScroll: true });
   }, [rotta]);
 

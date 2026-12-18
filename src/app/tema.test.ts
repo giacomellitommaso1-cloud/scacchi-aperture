@@ -34,15 +34,23 @@ describe('tema', () => {
     impostaTema('chiaro');
     expect(barra()).toBe('#2F6B4F');
   });
-  it('in automatico segue il sistema e smette dopo la pulizia', () => {
+  it('in automatico ogni meta tiene il suo media e il colore del suo tema', () => {
+    document.head.innerHTML =
+      '<meta name="theme-color" content="#000" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000" media="(prefers-color-scheme: dark)">';
     const asc = sistema(false);
     const stop = avviaTema();
+    const metas = [...document.querySelectorAll('meta[name="theme-color"]')];
     expect(temaCorrente.value).toBe('automatico');
-    expect(barra()).toBe('#2F6B4F');
-    sistema(true);
-    asc.forEach((f) => f());
-    expect(barra()).toBe('#14181F');
+    expect(metas.map((m) => m.getAttribute('content'))).toEqual(['#2F6B4F', '#14181F']);
+    expect(metas.map((m) => m.getAttribute('media'))).toEqual(['(prefers-color-scheme: light)', '(prefers-color-scheme: dark)']);
     stop();
     expect(asc.size).toBe(0);
+  });
+  it('dopo un tema scelto, tornando ad automatico i media tornano', () => {
+    sistema(false);
+    impostaTema('scuro');
+    expect(document.querySelector('meta[name="theme-color"]')!.hasAttribute('media')).toBe(false);
+    impostaTema('automatico');
+    expect(document.querySelector('meta[name="theme-color"]')!.getAttribute('media')).toBe('(prefers-color-scheme: light)');
   });
 });

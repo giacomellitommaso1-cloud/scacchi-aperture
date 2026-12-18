@@ -137,8 +137,7 @@ test.describe('guscio', () => {
     expect(await sfondo()).toBe('rgb(247, 245, 240)');
   });
 
-  test('tema forzato prevale sul sistema e aggiorna theme-color', async ({ page }) => {
-    const barra = () => page.evaluate(() => [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.getAttribute('content')));
+  test('tema forzato prevale sul sistema; il tema automatico lascia i theme-color del sistema', async ({ page }) => {
     const sfondo = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     await page.emulateMedia({ colorScheme: 'light' });
     await page.goto(BASE);
@@ -149,7 +148,11 @@ test.describe('guscio', () => {
     expect(await sfondo()).toBe('rgb(247, 245, 240)');
     await page.evaluate(() => document.documentElement.setAttribute('data-tema', 'automatico'));
     expect(await sfondo()).toBe('rgb(20, 24, 31)');
-    expect((await barra()).length).toBeGreaterThanOrEqual(1);
+    // Il tema automatico lascia ogni meta con il proprio `media` e il proprio colore (la scelta manuale si prova nella galleria).
+    expect(await page.evaluate(() => [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => [m.getAttribute('media'), m.getAttribute('content')]))).toEqual([
+      ['(prefers-color-scheme: light)', '#2F6B4F'],
+      ['(prefers-color-scheme: dark)', '#14181F'],
+    ]);
   });
 });
 
@@ -158,7 +161,29 @@ test('screenshot per la revisione di design', async ({ page }, info) => {
   for (const tema of ['chiaro', 'scuro'] as const) {
     await page.emulateMedia({ colorScheme: tema === 'scuro' ? 'dark' : 'light' });
     await page.goto(BASE + '#/oggi');
-    await page.waitForTimeout(500);
+    await expect(page.getByRole('heading', { level: 1, name: 'Oggi' })).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: `qa/screenshots/v1-034/${info.project.name}-${tema}.png` });
   }
+});
+
+test('Shift+G non fa partire la scorciatoia', async ({ page }) => {
+  await page.goto(BASE);
+  await page.keyboard.press('Shift+G');
+  await page.keyboard.press('p');
+  await expect(page.getByRole('heading', { level: 1, name: 'Oggi' })).toBeVisible();
+  await page.keyboard.press('g');
+  await page.keyboard.press('p');
+  await expect(page.getByRole('heading', { level: 1, name: 'Puzzle' })).toBeVisible();
+});
+
+test('etichette della barra tablet con testo più grande restano dentro la barra', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 600 || (page.viewportSize()?.width ?? 0) >= 1024, 'solo tablet');
+  await page.goto(BASE);
+  await page.addStyleTag({ content: '.nav-laterale .nav-voce { font-size: 14px !important; }' });
+  const nav = page.locator('nav.nav-laterale');
+  const l = (await nav.boundingBox())!;
+  const e = (await nav.getByRole('link', { name: /^Impostazioni/ }).locator('.nav-etichetta').boundingBox())!;
+  expect(e.x - l.x).toBeGreaterThanOrEqual(4);
+  expect(l.x + l.width - (e.x + e.width)).toBeGreaterThanOrEqual(4);
 });

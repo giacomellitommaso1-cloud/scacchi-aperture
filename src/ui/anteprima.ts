@@ -1,0 +1,43 @@
+// Collega il pannello delle spiegazioni alla scacchiera: toccando un chip la linea si anima sulla scacchiera
+// (`lineaDaMostrare` di `src/ui/Scacchiera.tsx`); «Ripristina» riporta la posizione di partenza.
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import type { LineaScacchiera, ProprietaScacchiera } from '../board';
+
+export interface LineaDaMostrare {
+  /** FEN da cui parte la linea. */
+  fen: string;
+  /** Mosse in UCI. */
+  mosse: string[];
+}
+
+/**
+ * `proprieta` si distribuisce sulla scacchiera (`<Scacchiera fen={...} {...proprieta} />`: `fen` è già dentro).
+ * `fenBase` è la posizione normale della schermata.
+ */
+export function useAnteprimaLinea(fenBase: string) {
+  const [fen, setFen] = useState(fenBase);
+  const [linea, setLinea] = useState<LineaScacchiera | undefined>();
+  const contatore = useRef(0);
+
+  const ripristina = useCallback(() => {
+    setLinea(undefined);
+    setFen(fenBase);
+  }, [fenBase]);
+
+  // Posizione di base nuova (es. un'altra mossa): si torna a lei.
+  useEffect(() => { ripristina(); }, [ripristina]);
+
+  const mostra = useCallback((l: LineaDaMostrare) => {
+    contatore.current += 1;
+    setFen(l.fen);
+    setLinea({ id: contatore.current, mosse: l.mosse });
+  }, []);
+
+  const proprieta: Pick<ProprietaScacchiera, 'fen' | 'lineaDaMostrare' | 'onPassoLinea'> = {
+    fen,
+    lineaDaMostrare: linea,
+    // La `fen` resta la fonte di verità: segue i passi, così la scacchiera si ferma sull'ultima posizione.
+    onPassoLinea: (_i, _uci, f) => setFen(f),
+  };
+  return { proprieta, mostra, ripristina, attiva: linea !== undefined };
+}

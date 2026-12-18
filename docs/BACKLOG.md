@@ -179,7 +179,7 @@ Formato di ogni compito:
   - Da V1-019: collegare `validateLexiconFile` (`src/core/model/lexicon.ts`) in `scripts/lib/validate/file-tipi.ts` per `data/manual/lessico-giudizi.json` (oggi solo avviso "tipo non ancora controllato").
   - Dalla revisione di V1-051 (`scripts/lib/validate/v7-puzzle.ts`): in modalità severa, `openings.json.gz` illeggibile o assente → scarto, non avviso né salto silenzioso (~righe 148-150); con `--profondo` in modalità severa la cache dei puzzle mancante → scarto (~209-211); test con indice illeggibile e puzzle illegali, `rating` mancante o non numerico, `openings.json.gz` illeggibile.
 
-- [ ] V1-066 `core/repertoire`: costruzione unica dell'albero — responsabile: data-engineer — dipende da: V1-016, V1-017
+- [~] V1-066 `core/repertoire`: costruzione unica dell'albero — responsabile: data-engineer — dipende da: V1-016, V1-017
   Criteri di accettazione:
   - Funzione pura in `src/core/repertoire` (es. `tree.ts`, `buildTree`), con un fornitore di dati iniettato (frequenze, valutazioni, nomi d'apertura) e senza import di Node. Produce un `RepertoireTree` di SPEC 3.6.5 completo: `main`, `my` con regola, `opp` con `cls`, `why` ed `ext`, `excluded` con motivo, `leaf`. Restituisce anche l'elenco dei dati mancanti (pendenti) per le ondate.
   - Decisioni del director del 2026-12-18 (DECISIONS):
@@ -335,7 +335,7 @@ Formato di ogni compito:
   - Uso completo da tastiera; aree di tocco ≥ 44 px; nessuno scorrimento orizzontale a 360 px.
   - Note basse della revisione di V1-001 applicate a `src/architettura*`: import `node:` vietati in `src/` fuori dai test; rimozione dei commenti in un solo passaggio che salta le stringhe; alternativa `export … from` ridondante tolta; elenco dei globali vietati in `core` completato (`self`, `globalThis`, `indexedDB`, `fetch`, `location`, `sessionStorage`).
 
-- [~] V1-035 Componenti condivisi e pannello spiegazioni — responsabile: frontend-dev — dipende da: V1-034, V1-019, V1-026
+- [x] V1-035 Componenti condivisi e pannello spiegazioni — responsabile: frontend-dev — dipende da: V1-034, V1-019, V1-026
   Criteri di accettazione:
   - Pulsanti, schede, chip, segmentato, stepper, stati vuoto, caricamento ed errore (DESIGN 3.12, 4.4-4.9).
   - Pannello spiegazioni: interruttore base/approfondita; chip delle linee in notazione (Q11) che animano la scacchiera; "Analisi non disponibile"; scheda a scorrimento su telefono, colonna su PC.
@@ -364,6 +364,22 @@ Formato di ogni compito:
   Criteri di accettazione:
   - Tutte le sezioni di DESIGN 3.11: in primo piano livello (con conferma), notazione (simboli o lettere), tema, stile scacchiera, spiegazione predefinita, suoni, piano di studio, esporta/importa backup con anteprima, promemoria, persistenza, "Analisi più forte" (V1-063), crediti, versione; tolleranza e profondità massima nella sezione "Avanzate", chiusa di default. Ogni modifica vale subito e resta dopo una ricarica.
   - Pagina "Crediti e licenze" generata da `data/manual/crediti.json`; test e2e: i nomi delle fonti (Lichess, Stockfish) compaiono solo in questa pagina.
+  - Dalla seconda revisione di V1-035 (minori, componenti in `src/ui`):
+    - (1) dialogo sopra un foglio: Esc e Tab devono agire solo sul pannello in cima (pila dei pannelli o `stopImmediatePropagation`);
+    - (2) `CampoRicerca` dentro un foglio: Esc svuota prima il campo;
+    - (3) l'interruttore usa `aria-labelledby` solo sul nome, perché la descrizione è già letta da `aria-describedby`;
+    - (4) un clic sul velo dopo una selezione di testo trascinata fuori non deve chiudere il dialogo;
+    - (5) il toast si ferma quando ci passa sopra il puntatore o il focus (WCAG 2.2.1) e non finisce sotto il velo di un foglio aperto;
+    - (6) i tasti A e B del pannello si disattivano con un dialogo aperto;
+    - (7) `scripts/build-budget.test.ts` esegue anche `copy-engine` come `npm run build` e controlla che `sw.js` elenchi i 10 SVG dei pezzi;
+    - (8) `<AreaToast/>` va montata una volta sola in `App.tsx`.
+  - Dal collaudo di V1-035 (minori):
+    - (1) nel segmentato Home ed End devono portare alla prima e all'ultima voce;
+    - (2) nella scheda spiegazioni, Esc con il focus su un chip deve riportare il focus alla maniglia e non al body;
+    - (3) nella galleria, la barra laterale a 360 px ha le etichette attaccate e il testo tagliato: nasconderla sotto i 600 px;
+    - (4) il riquadro della voce attiva del segmentato a volte sborda di qualche pixel («Approfondita», selettori a 4 voci a 360 px);
+    - (5) nei chip a simboli non ci devono essere spazi attorno a «+» e «#» (deve risultare «xe7+», «e8=♛#»);
+    - (6) un doppio clic rapido crea due toast uguali: unire i duplicati.
 
 ### G. Schermate
 
@@ -378,6 +394,8 @@ Formato di ogni compito:
   - Mosse più giocate alla fascia del livello, con barra di frequenza o "Poche partite"; valutazione; pannello spiegazioni; tocco su una mossa per giocarla; indietro, avanti, gira; "Aggiungi al repertorio".
   - Posizione senza dati: "Analisi non disponibile", nessun contenuto riempitivo.
   - Dalla revisione di design di V1-035: contenuto «Approfondita» del pannello (DESIGN 4.8: «Alternative» con «mossa · valutazione» e «Linee concrete»), solo dai dati; anche in galleria.
+  - Dal controllo di design di V1-035: su PC il pannello accanto alla scacchiera ha una larghezza minima di circa 320 px. Quando manca spazio si restringe prima la scacchiera. Il titolo non va a capo parola per parola e il segmentato non esce dal bordo.
+  - Toast sopra la barra inferiore, con un margine di sicurezza, mai sovrapposto alla barra (vale per tutte le schermate).
 
 - [ ] V1-041 Repertorio: proposte e scelta — responsabile: frontend-dev — dipende da: V1-040, V1-016, V1-030
   Criteri di accettazione:
@@ -431,6 +449,10 @@ Formato di ogni compito:
   Criteri di accettazione:
   - Filtri per apertura ("Le mie aperture" in cima) e difficoltà (Facile, Medio, Difficile da SPEC 3.11); risoluzione mossa per mossa (nei matti in 1 vale ogni matto); un secondo tentativo, poi "Vedi la soluzione" con le mosse animate e la spiegazione automatica; serie da 5 con "Ancora 5"; tentativi salvati.
   - Test di risoluzione con promozione e scacco matto; stato "Nessun puzzle con questi filtri".
+  - Decisione del director del 2026-12-18 (DECISIONS), dal limite 2 di V1-020:
+    - spiegazione della soluzione con fatti verificati **sulla soluzione** dell'archivio dei puzzle, come da SPEC 3.11: `materiale` si ricava rigiocando le mosse della soluzione con chess.js, `matto` vale se la posizione finale è scacco matto secondo chess.js;
+    - serve un'estensione di `core/explain` (verifica di questi due fatti su una linea data, senza valutazione del motore), con test, perché oggi `verifyFact` li controlla solo su una valutazione;
+    - finché non c'è, per i puzzle si usano solo `tema` e le frasi senza giudizio.
 
 ### J. Corso di fondamenti
 

@@ -16,9 +16,14 @@ export type Rotta = (typeof ROTTE)[number];
 
 export const ROTTA_INIZIALE: Rotta = 'oggi';
 
+/** Primo segmento dell'hash, in minuscolo: `#/Puzzle/12?x=1` -> `puzzle`. */
+export function primoSegmento(hash: string): string {
+  return hash.replace(/^#\/?/, '').split(/[/?]/)[0]!.toLowerCase();
+}
+
 /** Converte un hash (es. `#/esplora`, `#/puzzle/qualcosa`) in una rotta nota; altrimenti Oggi. */
 export function rottaDaHash(hash: string): Rotta {
-  const primo = hash.replace(/^#\/?/, '').split(/[/?]/)[0]!.toLowerCase();
+  const primo = primoSegmento(hash);
   return (ROTTE as readonly string[]).includes(primo) ? (primo as Rotta) : ROTTA_INIZIALE;
 }
 
@@ -43,7 +48,7 @@ export function avviaRouter(): () => void {
     const hash = window.location.hash;
     const rotta = rottaDaHash(hash);
     // Indirizzo sconosciuto: lo si corregge senza aggiungere voci alla cronologia.
-    if (hash !== '' && hash !== '#' && hash !== '#/' && hash.replace(/^#\/?/, '').split(/[/?]/)[0]!.toLowerCase() !== rotta) {
+    if (hash !== '' && hash !== '#' && hash !== '#/' && primoSegmento(hash) !== rotta) {
       window.history.replaceState(null, '', hashDaRotta(rotta));
       automaticaVerso = rotta;
     }

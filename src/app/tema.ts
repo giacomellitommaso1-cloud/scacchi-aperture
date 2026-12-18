@@ -10,12 +10,24 @@ function scuroAttivo(tema: Tema): boolean {
   return tema === 'scuro' || (tema === 'automatico' && window.matchMedia('(prefers-color-scheme: dark)').matches);
 }
 
+// Valori originali dei meta (media di `index.html`), per ripristinarli in modalità automatica.
+const ORIGINALI = new WeakMap<HTMLMetaElement, string | null>();
+
 function aggiornaBarra(tema: Tema): void {
-  const colore = COLORE_BARRA[scuroAttivo(tema) ? 'scuro' : 'chiaro'];
-  // Tutti i meta (con media chiaro/scuro) ricevono lo stesso colore, così la scelta dell'utente prevale sul sistema.
+  const scuro = scuroAttivo(tema);
   for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
-    meta.removeAttribute('media');
-    meta.setAttribute('content', colore);
+    if (!ORIGINALI.has(meta)) ORIGINALI.set(meta, meta.getAttribute('media'));
+    const media = ORIGINALI.get(meta) ?? null;
+    if (tema === 'automatico') {
+      // Il sistema sceglie: ogni meta tiene il suo `media` e il colore del suo tema.
+      if (media === null) meta.removeAttribute('media');
+      else meta.setAttribute('media', media);
+      meta.setAttribute('content', COLORE_BARRA[media?.includes('dark') ? 'scuro' : 'chiaro']);
+    } else {
+      // Tema scelto dall'utente: prevale sul sistema, quindi niente `media`.
+      meta.removeAttribute('media');
+      meta.setAttribute('content', COLORE_BARRA[scuro ? 'scuro' : 'chiaro']);
+    }
   }
 }
 

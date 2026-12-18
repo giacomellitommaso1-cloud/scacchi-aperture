@@ -346,6 +346,27 @@ Misure in `reports/data/fattibilita-motore.json` (script ripetibile: `node scrip
 - 2026-12-18 — Server che decomprimono da soli (anche `vite preview` lo fa con i `.gz`): il download riconosce i pezzi non gzip dai primi byte e verifica comunque lo SHA-256; l'avanzamento non supera mai il totale.
 - 2026-12-18 — I 3 ritocchi di V1-028: SAN del lato senza tratto → «Tocca al bianco/nero»; «Ricomincia» (nuova `fen` diversa da quella mostrata) toglie la selezione con `cg.cancelMove()`; profondità massima sotto la minima (anche `profondita=0`: 0 **non** vuol dire «predefinita») → «analisi non disponibile» senza avviare il Worker.
 
+## V1-035 Componenti e pannello spiegazioni
+
+- **Galleria su `?dev=componenti`** (come `?dev=motore`), attiva solo con `npm run dev` o `VITE_DEV_PAGES=1`; non è in `#/dev/componenti` come scritto in DESIGN 9. Motivo: stesso meccanismo delle altre pagine di sviluppo. **DA RIVEDERE**
+- **Galleria parziale rispetto a DESIGN 9**: ci sono pulsanti, schede, chip, segmentato, stepper, stati, barra di valutazione, pannello, notazione, scacchiera con linea animata, icone. Mancano token con contrasto, tipografia, interruttore, dialogo, toast, foglio inferiore, «Analisi più forte», navigazione: arrivano con i componenti relativi. **DA RIVEDERE**
+- **Pannello**: nessun testo scacchistico proprio. Il markup (SPEC 3.8) diventa segmenti con `segmentiDaMarkup`; se è malformato o una linea è illegale mostra «Analisi non disponibile», mai un testo a metà. Con valutazione ma senza testo: «Spiegazione non disponibile». Il collegamento alla scacchiera passa dall'API pubblica (`useAnteprimaLinea` -> `lineaDaMostrare`); `src/board` non è toccato.
+- **Notazione (Q11)**: simboli predefiniti come icone SVG (set della scacchiera), lettere in alternativa; nome accessibile in italiano ("Cavallo in f3").
+- **Stili dei componenti** in `src/ui/componenti.css`, importato da `main.tsx` (pochi KB nel pacchetto principale). **DA RIVEDERE**
+- **Segmentato** a 44 px pieni (bordo disegnato con ombra interna, niente padding), pensato per il tocco.
+- **Tema automatico**: i meta `theme-color` tengono il proprio `media`; l'originale è ricordato e ripristinato dopo una scelta manuale.
+- **Router**: funzione unica `primoSegmento`; il flag dei reindirizzamenti si legge (e quindi si azzera) anche al primo render.
+- **Shift+G** era già ignorata dal controllo `shiftKey`: aggiunto il test. Etichetta «Impostazioni» sul tablet: test con testo a 14 px, nessuna modifica al CSS servita.
+- Screenshot con `SCREENSHOT=1` in `qa/screenshots/v1-035/` (scala 2). Per non toccare una porta occupata si usa `PORTA_E2E=4181`.
+- Correzioni dopo la revisione (annotate dal director in base al rapporto del frontend-dev):
+  - **Galleria fuori dalla produzione.** `scripts/build-budget.test.ts` controlla che i file di `dist/` non contengano «dev=componenti», `PaginaComponenti` o «Galleria dei componenti», né nel contenuto né nei nomi, `sw.js` compreso. Vitest imposta `NODE_ENV=test`, quindi la build di quel test includeva le pagine di prova: ora la build si fa con `NODE_ENV=production` e senza `VITE_DEV_PAGES`. Così anche il budget misura la vera build di produzione.
+  - **Icone dei pezzi** importate con `?no-inline`: sono 10 file SVG a parte e non più data-URI nel CSS, che passa da 31 a 22 KB. Un test controlla che siano file separati. **DA RIVEDERE**.
+  - **«Approfondita»** in galleria: c'è solo un segnaposto etichettato «di prova» (prop `approfondimento`, con «Alternative» e «Linee concrete»). Il contenuto vero, solo dai dati, arriva con V1-040.
+  - **Nuovi componenti condivisi**: `Interruttore`, `Casella`, `CampoRicerca`, `Comprimibile` (`src/ui/Controlli.tsx`); `Dialogo`, `FoglioInferiore`, `AreaToast` con `mostraToast` (`src/ui/Sovrapposti.tsx`, `toast.ts`). Dialogo e foglio intrappolano il focus, si chiudono con Esc e restituiscono il focus dove era. `<AreaToast/>` va montata una sola volta nell'app.
+  - **Chip**: il nome accessibile inizia con il testo visibile (WCAG 2.5.3), per esempio «f3, Cavallo in f3». Niente margini negativi: le righe con chip sono alte 44 px.
+  - **`matto: 0`** è trattato come dato mancante.
+  - **Coordinate sopra i pezzi**: numeri e lettere coprono parte dei pezzi. La causa è nel CSS di `src/board` (`.scacchiera coords`), non nella galleria. Compito per il board-dev in V1-069.
+
 ## V1-018 data:valutazioni
 
 Meccanismo costruito e provato in piccolo; **il giro completo non è stato fatto** (si fa dopo V1-066, a ondate con `data:grafo`). Codice: `scripts/data-valutazioni.ts`, `scripts/lib/valutazioni.ts`, test in `scripts/lib/valutazioni.test.ts`.
@@ -375,3 +396,11 @@ Meccanismo costruito e provato in piccolo; **il giro completo non è stato fatto
 - **Errori**: le minacce con errore del motore si registrano (log, `primoErrore`, stop dopo 5 di seguito); una minaccia sotto la profondità minima si segna in `minacceFallite` (nuovo campo del file, non si riprova senza `--ritenta-fallite`). Nel cloud la causa dell'errore (429 esaurito, rete) resta in `fermatoDaErrore` e si stampa.
 - **Fonte cloud**: `retrievedAt` = data **minima** di scaricamento delle risposte usate (dalle date originali delle risposte in cache), `params.scaricateAl` = massima; si uniscono a quelle già nel checkpoint e si aggiornano a ogni salvataggio. I **404** non sono dati usati: restano in `cloudAssenti` ("non nel cloud quando abbiamo chiesto"), non entrano nelle date e non si richiedono più finché c'è la cache o il checkpoint. **DA RIVEDERE**: un 404 resta tale per sempre; il cloud può aggiungere posizioni, se serve si cancella `cloudAssenti` dal checkpoint.
 - Logica estratta in `valutazioni.ts` per poterla testare: `letturaCompleta`, `limiteCloud` (tetto 500), `applicaPassaggioArchivio`, `promuoviFigli`, `assicuraFonti`, `fonteCloudAggiornata`.
+
+## Director, 2026-12-18: fatti dei puzzle verificati sulla soluzione — DA RIVEDERE
+- Da V1-020, limite 2. SPEC 3.11 chiede per i puzzle i fatti `materiale` (lungo la soluzione) e `matto` (con chess.js). Oggi `verifyFact` li controlla solo su una valutazione del motore, e l'archivio dei puzzle non ne ha una.
+- Decisione: questi due fatti si verificano **sulla soluzione pubblicata dell'archivio dei puzzle**, che è un dato verificabile.
+  - `materiale` si ricava rigiocando le mosse con chess.js.
+  - `matto` vale se la posizione finale è scacco matto secondo chess.js.
+- Nessuna valutazione inventata e nessun giudizio oltre ciò che la linea mostra.
+- Lo fa il puzzle-dev nel compito V1-052, con un'estensione di `core/explain` e i suoi test. Fino ad allora, per i puzzle si usano solo `tema` e le frasi senza giudizio.

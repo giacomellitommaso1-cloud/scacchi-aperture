@@ -1,0 +1,85 @@
+// Dal markup delle spiegazioni (SPEC 3.8, `core/explain`) ai segmenti da mostrare. Funzioni pure, senza DOM.
+// Questo file NON contiene testi scacchistici: trasforma soltanto testi che arrivano come dati.
+import { applicaUci, caricaPosizione, uciToSan } from '../core/chess';
+import { parseMarkup } from '../core/explain';
+
+export interface MossaLinea {
+  uci: string;
+  /** SAN con lettere internazionali (la presentazione la sceglie `ui/notazione`). */
+  san: string;
+}
+
+export type Segmento =
+  | { tipo: 'testo'; testo: string }
+  | {
+      tipo: 'linea';
+      /** FEN da cui parte la linea. */
+      fen: string;
+      mosse: MossaLinea[];
+    };
+
+export interface DatiSpiegazione {
+  /** Chiave della posizione prima della mossa spiegata (4 campi della FEN). */
+  pos: string;
+  /** Mossa spiegata (UCI), se c'è: serve alla base `Q`. */
+  move?: string;
+  base: string;
+  deep: string;
+}
+
+export interface Paragrafo {
+  segmenti: Segmento[];
+}
+
+/** Da una chiave (o FEN) a una FEN completa. */
+export function fenDaChiave(chiave: string): string {
+  return chiave.trim().split(/\s+/).length >= 6 ? chiave : `${chiave} 0 1`;
+}
+
+function fenDiBase(base: string, pos: string, move: string | undefined): string {
+  if (base === 'P') return fenDaChiave(pos);
+  if (base === 'Q') {
+    if (!move) throw new Error('base Q senza mossa');
+    return applicaUci(fenDaChiave(pos), move);
+  }
+  return fenDaChiave(base);
+}
+
+/**
+ * Converte un testo con markup in paragrafi di segmenti (i paragrafi sono separati da una riga vuota).
+ * `[[f:n]]` sparisce. Se il markup è malformato o una linea è illegale restituisce `null`:
+ * l'app mostra allora "Analisi non disponibile", non un testo a metà (Regola n.1).
+ */
+export function segmentiDaMarkup(testo: string, pos: string, move?: string): Paragrafo[] | null {
+  if (testo.trim() === '') return null;
+  const { tokens, errors } = parseMarkup(testo);
+  if (errors.length > 0) return null;
+  const paragrafi: Paragrafo[] = [{ segmenti: [] }];
+  const corrente = (): Segmento[] => paragrafi[paragrafi.length - 1]!.segmenti;
+  try {
+    for (const t of tokens) {
+      if (t.kind === 'fact') continue;
+      if (t.kind === 'line') {
+        const fen = fenDiBase(t.base, pos, move);
+        caricaPosizione(fen);
+        let f = fen;
+        const mosse: MossaLinea[] = [];
+        for (const uci of t.moves) {
+          mosse.push({ uci, san: uciToSan(f, uci) });
+          f = applicaUci(f, uci);
+        }
+        corrente().push({ tipo: 'linea', fen, mosse });
+        continue;
+      }
+      const pezzi = t.text.split(/\n\s*\n/);
+      pezzi.forEach((pezzo, i) => {
+        if (i > 0) paragrafi.push({ segmenti: [] });
+        if (pezzo !== '') corrente().push({ tipo: 'testo', testo: pezzo.replace(/\s*\n\s*/g, ' ') });
+      });
+    }
+  } catch {
+    return null;
+  }
+  const pieni = paragrafi.filter((p) => p.segmenti.some((s) => s.tipo === 'linea' || s.testo.trim() !== ''));
+  return pieni.length > 0 ? pieni : null;
+}

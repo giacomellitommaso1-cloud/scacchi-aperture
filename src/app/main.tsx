@@ -1,6 +1,7 @@
 import { render } from 'preact';
 import { App } from './App';
 import './stili.css';
+import '../ui/componenti.css';
 import { avviaPwa } from './pwa';
 import { avviaTema } from './tema';
 
@@ -21,6 +22,12 @@ if (paginaDev === 'scacchiera') {
   avviaTema();
   void import('./dev/PaginaMotore').then(({ PaginaMotore }) => {
     render(<PaginaMotore />, radice);
+    performance.mark('app-pronta');
+  });
+} else if (paginaDev === 'componenti') {
+  avviaTema();
+  void import('./dev/PaginaComponenti').then(({ PaginaComponenti }) => {
+    render(<PaginaComponenti />, radice);
     performance.mark('app-pronta');
   });
 } else {

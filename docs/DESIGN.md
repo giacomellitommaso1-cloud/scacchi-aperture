@@ -442,7 +442,7 @@ Una schermata è approvata dall'ux-designer quando non ha difetti Bloccanti o Al
 
 ## 9. Galleria dei componenti (sviluppo)
 
-- **Pagina:** `#/dev/componenti`, disponibile **solo in sviluppo** (si carica con importazione dinamica protetta da `import.meta.env.DEV`); la build di produzione non la contiene né la collega. Un test automatico controlla che la stringa «dev/componenti» non compaia nei file di `dist/`.
+- **Pagina:** `?dev=componenti` (stesso meccanismo di `?dev=motore`; approvato in revisione V1-035), disponibile **solo in sviluppo** (`npm run dev` o `VITE_DEV_PAGES=1`); la build di produzione non la contiene né la collega. Un test automatico controlla che la stringa «dev=componenti» e il nome della pagina non compaiano nei file di `dist/`.
 - **Contenuto**, tutto in una pagina con indice a sinistra e interruttori in alto («Chiaro / Scuro», «Telefono 360 / 412 / Tablet / PC» come larghezza dell'area, «Notazione: simboli / lettere», «Movimento ridotto»):
   1. Colori e token (tutti, con rapporto di contrasto calcolato e segno AA).
   2. Tipografia (la scala con testo d'esempio).

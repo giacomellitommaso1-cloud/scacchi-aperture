@@ -62,7 +62,7 @@ test.describe('motore nel browser', () => {
     await contatore.click();
     await expect(contatore).toHaveText('Contatore: 1', { timeout: 500 });
     expect(Date.now() - t0).toBeLessThan(800);
-    await page.waitForTimeout(600);
+    await expect.poll(async () => Number((await page.getByTestId('fotogrammi').innerText()).replace(/\D/g, ''))).toBeGreaterThan(f0 + 5);
     const f1 = Number((await page.getByTestId('fotogrammi').innerText()).replace(/\D/g, ''));
     expect(f1).toBeGreaterThan(f0 + 5); // i fotogrammi continuano
     await expect(page.getByTestId('durata')).toBeVisible({ timeout: 8000 });
