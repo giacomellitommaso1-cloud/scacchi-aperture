@@ -86,14 +86,18 @@ export function validateProposal(v: unknown, ctx: SourceCtx, p = 'proposal'): Er
   only(o, p, e, ['id', 'treeId', 'category', 'pros', 'cons', 'planId']);
   fStr(o, p, 'id', e); fStr(o, p, 'treeId', e); fStr(o, p, 'planId', e, true);
   fEnum(o, p, 'category', e, ['sistema', 'classica-tattica']);
+  // Almeno uno tra pro e contro non vuoto: una lista può essere vuota (l'interfaccia mostra solo ciò che c'è).
+  const lunghezze: number[] = [];
   for (const k of ['pros', 'cons'] as const) {
-    const a = fArr(o, p, k, e, false, 1);
+    const a = fArr(o, p, k, e, false, 0);
+    if (a) lunghezze.push(a.length);
     a?.forEach((x, i) => {
       const xp = idx(at(p, k), i);
       pushAll(e, validateExplanation(x, ctx, xp));
       if (isRec(x) && x['type'] !== (k === 'pros' ? 'pro' : 'contro')) add(e, at(xp, 'type'), `in "${k}" il tipo deve essere ${k === 'pros' ? 'pro' : 'contro'}`);
     });
   }
+  if (lunghezze.length === 2 && lunghezze[0] === 0 && lunghezze[1] === 0) add(e, at(p, 'pros'), 'serve almeno un pro o un contro');
   return e;
 }
 

@@ -9,7 +9,7 @@ import { applicaUci, caricaPosizione, positionKey } from '../chess';
 import type { Color, Evaluation, Level, LevelStats, Opening, RepertoireTree, TreeNode } from '../model/types';
 import { EXPLORER_MOVES_REQUESTED, MIN_EVAL_DEPTH, MIN_PVS_MY_POSITION, WRONG_MOVE_MIN_FREQ } from '../params';
 import { computeMetrics, toTreeMetrics } from './metrics';
-import type { KeyStep, TreeMetricsResult } from './metrics';
+import type { KeyStep, MetricName, TreeMetricsResult } from './metrics';
 import { atLeast } from './num';
 import { oppRulesForLevel, opponentErrorKind, selectOpponentMoves } from './opponent';
 import type { AfterData } from './opponent';
@@ -66,9 +66,13 @@ export type MotivoNonIdonea =
   | 'mossa-fuori-tolleranza' // una mia mossa della chiave non è tra i candidati entro la tolleranza
   | 'mossa-non-scelta' // è candidata ma la regola «punizione» ha scelto un'altra mossa
   | 'mossa-avversario-non-inclusa' // una mossa dell'avversario sulla linea della chiave non entra nell'albero
+  | 'frequenza-non-nota' // una mia mossa della chiave non ha una frequenza nemmeno nella risposta senza filtro (oltre le 20 mosse, o posizione senza partite): non si può mai conoscere
   | 'profondita'; // la profondità massima ferma la linea prima della chiave
 
 export interface NonIdonea { motivo: MotivoNonIdonea; ply: number; uci: string }
+
+/** Una metrica (o l'albero) che non si calcola anche con tutti i dati: serve una decisione, non altro scaricamento. */
+export interface NonCalcolabile { metrica: MetricName | 'albero'; motivo: string }
 
 export interface PendentiAlbero {
   /** Valutazioni che servono e mancano (o sono troppo poco profonde): chiave -> linee richieste, in ordine di chiave. */
@@ -78,9 +82,14 @@ export interface PendentiAlbero {
 }
 
 export interface BuildTreeResult {
-  /** `non-idonea`: la chiave non raggiunge la sua posizione (nessuna metrica). `incompleto`: ci sono dati da ottenere. */
-  stato: 'completo' | 'incompleto' | 'non-idonea';
+  /**
+   * `non-idonea`: la chiave non raggiunge la sua posizione, o una sua mossa non ha una frequenza conoscibile (nessuna metrica).
+   * `incompleto`: ci sono dati da ottenere (almeno un pendente). `non-calcolabile`: nessun dato da ottenere, ma una metrica
+   * non si calcola (ragione in `nonCalcolabile`, presa da `metrics`). Mai `incompleto` senza pendenti.
+   */
+  stato: 'completo' | 'incompleto' | 'non-calcolabile' | 'non-idonea';
   nonIdonea?: NonIdonea;
+  nonCalcolabile?: NonCalcolabile[];
   /** Albero di SPEC 3.6.5: solo se la chiave è raggiunta e tutte le metriche sono calcolabili. */
   tree?: RepertoireTree;
   nodes: TreeNode[];
@@ -123,6 +132,8 @@ export function partiteMossa(s: LevelStats, uci: string, filtrata: boolean): num
 }
 
 const slug = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+/** Identificativo di un albero: colore e livello, nome della chiave, prima mossa del Bianco (alberi del Nero). */
+export const idAlbero = (color: Color, level: Level, key: string, firstMove?: string): string => `${color}${level}-${slug(key)}${firstMove ? `-${firstMove}` : ''}`;
 
 interface Interno {
   fen: string;
@@ -266,6 +277,11 @@ export async function buildTree(o: BuildTreeOptions, dati: TreeDataProvider): Pr
   const baseCon = (p: PendentiAlbero) => ({ nodes, fens: ints.map((x) => x.fen), pendenti: p, appoggio, c4, mie, mieSenzaMossa });
   if (o.key === undefined) return { stato: conPendenti() ? 'incompleto' : 'completo', ...baseCon(pendenti()) };
   const base = baseCon(pendenti());
+  // `incompleto` ha senso solo se c'è qualcosa da ottenere: altrimenti sarebbe uno stato che non si chiude mai.
+  const fermoSenzaPendenti = (): BuildTreeResult => ({
+    stato: 'non-calcolabile', ...base,
+    nonCalcolabile: [{ metrica: 'albero', motivo: 'la linea della chiave si ferma per un dato mancante che nessun pendente richiede' }],
+  });
 
   // ---- La chiave raggiunge la sua posizione? Si segue la linea dalla radice.
   let cur = 0;
@@ -280,7 +296,7 @@ export async function buildTree(o: BuildTreeOptions, dati: TreeDataProvider): Pr
     const nodo = nodes[cur]!;
     const int = ints[cur]!;
     const uci = keyLine[j]!;
-    if (int.mancaDato || int.mancanti.includes(uci)) return { stato: 'incompleto', ...base };
+    if (int.mancaDato || int.mancanti.includes(uci)) return base.pendenti.valutazioni.length + base.pendenti.frequenze.length > 0 ? { stato: 'incompleto', ...base } : fermoSenzaPendenti();
     const mio = sideToMove(nodo.key) === o.color;
     const motivo: MotivoNonIdonea = nodo.leaf === 'profondita' ? 'profondita'
       : mio ? (int.candidati?.includes(uci) ? 'mossa-non-scelta' : 'mossa-fuori-tolleranza') : 'mossa-avversario-non-inclusa';
@@ -289,6 +305,7 @@ export async function buildTree(o: BuildTreeOptions, dati: TreeDataProvider): Pr
 
   // ---- Metriche (SPEC 3.6.4) sull'albero e sulla linea della chiave
   const passi: KeyStep[] = [];
+  let nonNota: NonIdonea | undefined;
   let fen = fen0;
   for (const [idx, uci] of keyLine.entries()) {
     const pos = positionKey(fen);
@@ -300,12 +317,17 @@ export async function buildTree(o: BuildTreeOptions, dati: TreeDataProvider): Pr
         const g = partiteMossa(s, uci, filtrata(pos));
         if (g !== undefined) { step.games = g; step.gamesPosition = s.games; }
       }
-      // Dato non noto (frequenze assenti, mossa non nota da checkpoint filtrato o da 20 mosse, nessuna partita): la posizione è un pendente.
-      if (step.games === undefined) frequenze.add(pos);
+      if (step.games === undefined) {
+        // Frequenze assenti o mossa «non nota» da un checkpoint filtrato: la posizione è un pendente (da scaricare, senza filtro).
+        // Già senza filtro e ancora non nota (oltre le 20 mosse, o posizione senza partite): scaricare non serve più, la chiave non è idonea.
+        if (s !== null && !filtrata(pos)) nonNota ??= { motivo: 'frequenza-non-nota', ply: idx, uci };
+        else frequenze.add(pos);
+      }
     }
     passi.push(step);
     fen = applicaUci(fen, uci);
   }
+  if (nonNota !== undefined) return { stato: 'non-idonea', nonIdonea: nonNota, ...base };
   const keyPos = positionKey(fen);
   const startEval = await dati.valutazione(nodes[0]!.key);
   const keyEval = await dati.valutazione(keyPos);
@@ -316,11 +338,20 @@ export async function buildTree(o: BuildTreeOptions, dati: TreeDataProvider): Pr
   if (!usableEval(keyEval, MIN_EVAL_DEPTH)) chiedi(keyPos, 1);
   const params: Record<string, number> = { ...rules, toleranceCp, minPvsMyPosition: MIN_PVS_MY_POSITION };
   const tree: RepertoireTree | undefined = tm === undefined ? undefined : {
-    id: o.id ?? `${o.color}${o.level}-${slug(o.key)}${o.firstMove ? `-${o.firstMove}` : ''}`, color: o.color, level: o.level,
+    id: o.id ?? idAlbero(o.color, o.level, o.key, o.firstMove), color: o.color, level: o.level,
     key: o.key, ...(o.firstMove !== undefined ? { firstMove: o.firstMove } : {}), params, nodes, metrics: tm,
   };
   const fin = pendenti();
-  // `completo` solo se l'albero c'è e non resta nulla da ottenere.
-  const stato = tree !== undefined && fin.valutazioni.length === 0 && fin.frequenze.length === 0 ? 'completo' : 'incompleto';
-  return { stato, ...base, pendenti: fin, metrics, ...(tree ? { tree } : {}) };
+  const senzaPendenti = fin.valutazioni.length === 0 && fin.frequenze.length === 0;
+  // `completo` solo se l'albero c'è e non resta nulla da ottenere. Senza albero: con pendenti `incompleto` (i dati possono cambiare
+  // l'albero); senza pendenti la metrica non si calcola neanche con tutti i dati: `non-calcolabile`, con la ragione di `metrics`.
+  if (tree !== undefined) return { stato: senzaPendenti ? 'completo' : 'incompleto', ...base, pendenti: fin, metrics, tree };
+  if (!senzaPendenti) return { stato: 'incompleto', ...base, pendenti: fin, metrics };
+  const nomi: MetricName[] = ['solidity', 'popularity', 'theoryLoad', 'coverage5', 'S', 'T'];
+  const motivi: NonCalcolabile[] = [];
+  for (const n of nomi) {
+    const m = metrics[n];
+    if (!m.available) motivi.push({ metrica: n, motivo: m.reason });
+  }
+  return { stato: 'non-calcolabile', ...base, pendenti: fin, metrics, nonCalcolabile: motivi };
 }

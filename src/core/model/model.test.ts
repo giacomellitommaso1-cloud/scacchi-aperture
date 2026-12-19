@@ -290,7 +290,9 @@ describe('RepertoireTree, Proposal, file dei repertori', () => {
   });
   it('proposta e file rotti', () => {
     bad(M.validateProposal({ ...prop(), category: 'altro' }, ctx), 'category');
-    bad(M.validateProposal({ ...prop(), pros: [] }, ctx), 'pros');
+    ok(M.validateProposal({ ...prop(), pros: [] }, ctx)); // una lista vuota è ammessa se l'altra ha qualcosa
+    ok(M.validateProposal({ ...prop(), cons: [] }, ctx));
+    bad(M.validateProposal({ ...prop(), pros: [], cons: [] }, ctx), 'pros');
     bad(M.validateProposal({ ...prop(), pros: [{ ...explanation(), type: 'contro', move: undefined }] }, ctx), 'pros[0].type');
     bad(M.validateRepertoireFile({ formatVersion: 1, level: 3, trees: [tree()], proposals: [] }, ctx), 'trees[0].level');
     bad(M.validateRepertoireFile({ formatVersion: 1, level: 2, trees: [tree()], proposals: [{ ...prop(), treeId: 'zz' }] }, ctx), 'treeId');

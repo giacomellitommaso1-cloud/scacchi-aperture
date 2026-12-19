@@ -1,6 +1,6 @@
 // DATI DI PROVA SINTETICI: frequenze e valutazioni inventate solo per provare le regole dell'albero (non sono dati scacchistici reali).
 import { describe, expect, it } from 'vitest';
-import { applicaUci, positionKey } from '../chess';
+import { applicaUci, caricaPosizione, positionKey } from '../chess';
 import { validateRepertoireTree } from '../model';
 import type { Evaluation, LevelStats } from '../model';
 import { buildTree, keyLineOf, partiteMossa } from './tree';
@@ -202,6 +202,67 @@ describe('dati mancanti', () => {
   });
 });
 
+describe('stati senza ambiguità: da scaricare, non conoscibile, non calcolabile', () => {
+  const p2 = chiave(['d2d4', 'd7d5']);
+  const venti = (): [string, number][] => {
+    const mosse = caricaPosizione(`${p2} 0 1`).moves({ verbose: true }).map((m) => `${m.from}${m.to}${m.promotion ?? ''}`).filter((u) => u !== 'c1f4');
+    return mosse.slice(0, 20).map((u, i) => [u, 30 - i]);
+  };
+  it('solidità non calcolabile con la chiave raggiunta: incompleto, la valutazione della chiave è un pendente, nessun albero', async () => {
+    const s = londra();
+    s.evals.delete(chiave(LINEA_LONDRA));
+    const e = await buildTree(opzLondra, fornitore(s));
+    expect(e.nonIdonea).toBeUndefined();
+    expect(e.nodes.find((n) => n.key === chiave(LINEA_LONDRA))).toBeDefined(); // la chiave è raggiunta
+    expect(e.metrics?.solidity).toEqual({ available: false, reason: 'valutazione della posizione della chiave non disponibile' });
+    expect(e.metrics?.popularity.available).toBe(true);
+    expect(pend(e, chiave(LINEA_LONDRA))).toBe(1);
+    expect(e.stato).toBe('incompleto');
+    expect(e.nonCalcolabile).toBeUndefined();
+    expect(e.tree).toBeUndefined();
+  });
+  it('mossa della chiave non nemmeno nella risposta senza filtro (20 mosse elencate): non idonea, non un pendente', async () => {
+    const s = londra();
+    s.stats.set(p2, stat(700, venti())); // 20 mosse elencate, c1f4 no, otherGames > 0
+    const e = await buildTree(opzLondra, fornitore(s));
+    expect(e.stato).toBe('non-idonea');
+    expect(e.nonIdonea).toEqual({ motivo: 'frequenza-non-nota', ply: 2, uci: 'c1f4' });
+    expect(e.pendenti.frequenze).not.toContain(p2);
+    expect(e.tree).toBeUndefined();
+    // Se la stessa risposta viene da un checkpoint filtrato resta da scaricare: dopo lo scaricamento senza filtro il caso sopra la chiude.
+    const f = fornitore(s);
+    const filtrato = await buildTree(opzLondra, { ...f, filtrata: (k) => k === p2 });
+    expect(filtrato.stato).toBe('incompleto');
+    expect(filtrato.pendenti.frequenze).toContain(p2);
+  });
+  it('posizione senza partite nella risposta senza filtro: la mossa della chiave non ha una frequenza, non idonea', async () => {
+    const s = londra();
+    s.stats.set(p2, stat(0, []));
+    const e = await buildTree(opzLondra, fornitore(s));
+    expect(e.stato).toBe('non-idonea');
+    expect(e.nonIdonea).toEqual({ motivo: 'frequenza-non-nota', ply: 2, uci: 'c1f4' });
+    expect(e.pendenti.frequenze).not.toContain(p2);
+  });
+  it('popolarità incoerente (più partite della mossa che della posizione) senza pendenti: non-calcolabile con la ragione, mai incompleto vuoto', async () => {
+    const s = londra();
+    s.stats.set(p2, stat(100, [['c1f4', 140], ['g1f3', 20]]));
+    const e = await buildTree(opzLondra, fornitore(s));
+    expect(e.pendenti).toEqual({ valutazioni: [], frequenze: [] });
+    expect(e.stato).toBe('non-calcolabile');
+    expect(e.nonCalcolabile).toEqual([{ metrica: 'popularity', motivo: 'frequenza della mossa c1f4 non disponibile' }]);
+    expect(e.tree).toBeUndefined();
+    expect(e.metrics?.popularity.available).toBe(false);
+  });
+  it('con pendenti e una metrica incoerente resta incompleto (i dati possono ancora cambiare l\'albero)', async () => {
+    const s = londra();
+    s.stats.set(p2, stat(100, [['c1f4', 140], ['g1f3', 20]]));
+    s.evals.delete(chiave(LINEA_LONDRA));
+    const e = await buildTree(opzLondra, fornitore(s));
+    expect(e.stato).toBe('incompleto');
+    expect(e.pendenti.valutazioni.length).toBeGreaterThan(0);
+  });
+});
+
 describe('alberi del Nero: firstMove', () => {
   const linea = ['d2d4', 'd7d5', 'c2c4', 'c7c6']; // Slav: la chiave finisce con una mossa del Nero
   const scenario = (): Scenario => ({
@@ -238,7 +299,8 @@ describe('alberi del Nero: firstMove', () => {
     expect(e.nodes[0]!.leaf).toBeDefined();
     expect(e.nodes[0]!.opp).toBeUndefined();
     expect(e.tree).toBeUndefined();
-    expect(e.stato).not.toBe('completo');
+    expect(e.stato).toBe('non-idonea'); // la prima mossa è nota (elenco completo): non c'è niente da scaricare, la chiave non si raggiunge
+    expect(e.nonIdonea).toEqual({ motivo: 'mossa-avversario-non-inclusa', ply: 0, uci: 'h2h3' });
   });
   it('firstMove diversa dalla prima mossa della linea della chiave: errore del chiamante', async () => {
     await expect(buildTree({ color: 'b', level: 2, key: 'Slav Defense', keyLine: linea, firstMove: 'e2e4' }, fornitore(scenario()))).rejects.toThrow(/firstMove/);

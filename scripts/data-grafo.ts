@@ -3,22 +3,22 @@
 // Dove un dato manca l'albero si ferma e il dato finisce nei "pendenti" (da scaricare / valutare, poi si rilancia: a ondate).
 // Uso: npx tsx scripts/data-grafo.ts [--livelli=2,3] [--uscita=CARTELLA] [--valutazioni=CARTELLA] [--tetto=N]
 // Uscita predefinita: .cache/grafo/ (non nel repertorio). Riepilogo: reports/data/grafo.json.
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import type { LevelStats, Opening } from '../src/core/model';
 import { FINESTRA, GRAPH_CAP_POSITIONS, KEYS_PER_GROUP, MIN_EVAL_DEPTH, MIN_PVS_MY_POSITION, WRONG_MOVE_MIN_FREQ } from '../src/core/params';
 import { buildTree, sideToMove } from '../src/core/repertoire';
-import type { TreeDataProvider } from '../src/core/repertoire';
 import { applicaMadre, leggiGrezze } from './lib/conteggio';
 import type { Grezze, PerLivello } from './lib/conteggio';
 import { scriviRiepilogo } from './lib/fonti';
-import { FonteExplorer, costruisciGrafoC1, espandi, fileCheckpoint, idFonteLivello, leggiFileFrequenze, sha256 } from './lib/frequenze';
+import { costruisciGrafoC1, idFonteLivello, sha256 } from './lib/frequenze';
 import {
   GRUPPI, LIVELLI_TUTTI, aggiungiAllInsieme, applicaTetto, calcolaC3, chiaviCandidate, costruisciFileGrafo, leggiValutazioniNote, nomiPerPosizione, quotaC4, scegliChiavi, sommaQuote,
 } from './lib/grafo';
 import type { Insieme, MiaPosizione, QuotaC4, VoceC4 } from './lib/grafo';
 import { ClientHttp } from './lib/http';
+import { creaFornitoreLivello } from './lib/repertori';
 import { scriviSicuro } from './lib/segreti';
 import { RADICE } from './lib/token';
 
@@ -75,29 +75,11 @@ async function main(): Promise<void> {
   const idFonti = new Set<string>(['chess-openings']);
   for (const l of livelli) {
     idFonti.add(idFonteLivello(l));
-    const pCheck = fileCheckpoint(l);
-    const checkpoint = new Map<string, LevelStats>();
-    let dataCheckpoint: string | undefined;
-    if (existsSync(pCheck)) {
-      const f = leggiFileFrequenze(pCheck, l);
-      for (const [k, v] of Object.entries(f.entries)) checkpoint.set(k, espandi(v, f.src));
-      dataCheckpoint = f.fonte.retrievedAt;
-    }
-    const fonte = new FonteExplorer({ client, checkpoint: { [l]: checkpoint }, ...(dataCheckpoint ? { dataCheckpoint: { [l]: dataCheckpoint } } : {}) });
-    const mancanti = new Set<string>();
-    const daCheckpoint = new Set<string>(); // frequenze prese da un checkpoint (può avere mosse tolte): l'assenza di una mossa non vuol dire zero
-    const stats: TreeDataProvider['stats'] = async (key, fen) => {
-      const prima = fonte.contatori.assenti, primaCheck = fonte.contatori.checkpoint;
-      const s = await fonte.stats(key, fen, l);
-      if (fonte.contatori.assenti > prima) mancanti.add(key);
-      if (fonte.contatori.checkpoint > primaCheck) daCheckpoint.add(key);
-      return s;
-    };
-    const filtrata = (k: string): boolean => daCheckpoint.has(k);
-    const dati: TreeDataProvider = { stats, valutazione: (k) => evals.get(k), nomi: (k) => nomi.get(k) ?? [], filtrata };
+    // Stesso lettore di `data:repertori` (scripts/lib/repertori.ts): cache dell'explorer e checkpoint, senza rete.
+    const { dati, stats, filtrata, mancanti } = creaFornitoreLivello(l, client, evals, nomi);
 
     const scelte = await scegliChiavi(candidate, l, FEN_INIZIALE, stats, filtrata);
-    let alberi = 0, nodiTot = 0, appoggioTot = 0, senzaMossa = 0, nonIdonee = 0;
+    let alberi = 0, nodiTot = 0, appoggioTot = 0, senzaMossa = 0, nonIdonee = 0, nonCalcolabili = 0;
     const foglie: Record<string, number> = {};
     const c2 = new Set<string>();
     const pendFreqAlberi = new Set<string>(); // frequenze richieste dagli alberi (incluse quelle «non note» da checkpoint filtrato)
@@ -109,8 +91,10 @@ async function main(): Promise<void> {
         if (!linea) throw new Error(`Chiave senza linea: ${ch.nome}`);
         const e = await buildTree({ color: sc.gruppo.color, level: l, key: ch.nome, keyLine: linea, ...(sc.gruppo.primaMossa ? { firstMove: sc.gruppo.primaMossa } : {}) }, dati);
         alberi++;
-        // Un albero non idoneo non si pubblica: le sue posizioni non entrano in C2, C4, nelle mie posizioni né nei pendenti (DECISIONS V1-066).
+        // Un albero non idoneo (o con una metrica che non si calcola nemmeno con tutti i dati) non si pubblica: le sue posizioni non
+        // entrano in C2, C4, nelle mie posizioni né nei pendenti (DECISIONS V1-066, V1-022).
         if (e.stato === 'non-idonea') { nonIdonee++; continue; }
+        if (e.stato === 'non-calcolabile') { nonCalcolabili++; continue; }
         nodiTot += e.nodes.length;
         senzaMossa += e.mieSenzaMossa;
         for (const [i, n] of e.nodes.entries()) {
@@ -128,14 +112,15 @@ async function main(): Promise<void> {
     c2PerLivello[l] = c2;
     c4PerLivello[l] = c4L;
     miePerLivello[l] = mieL;
-    pendFrequenze[l] = [...new Set([...mancanti, ...pendFreqAlberi])].sort(ordina);
+    // Solo le frequenze richieste dagli alberi che si pubblicano: non quelle di `scegliChiavi` né degli alberi non idonei (V1-022).
+    pendFrequenze[l] = [...pendFreqAlberi].sort(ordina);
     perLivello[l] = {
       chiaviScelte: scelte.map((s) => ({ colore: s.gruppo.color, primaMossa: s.gruppo.primaMossa ?? null, chiavi: s.chiavi.map((c) => ({ nome: c.nome, popolarita: arrotonda(c.popolarita) })), candidateConDati: s.candidateConDati, senzaDati: s.senzaDati, maiGiocate: s.maiGiocate })),
-      alberi, alberiNonIdonei: nonIdonee, nodiAlberi: nodiTot, posizioniDiAppoggioViste: appoggioTot, c2Distinte: c2.size,
+      alberi, alberiNonIdonei: nonIdonee, alberiNonCalcolabili: nonCalcolabili, nodiAlberi: nodiTot, posizioniDiAppoggioViste: appoggioTot, c2Distinte: c2.size,
       foglie: Object.fromEntries(Object.entries(foglie).sort(([a], [b]) => ordina(a, b))),
       mieSenzaMossaPerMancanzaDiValutazione: senzaMossa, c4Voci: c4L.length, frequenzeMancanti: pendFrequenze[l]!.length,
     };
-    console.log(`Livello ${l}: ${alberi} alberi, ${nodiTot} nodi, C4 ${c4L.length}, frequenze mancanti ${mancanti.size}`);
+    console.log(`Livello ${l}: ${alberi} alberi, ${nodiTot} nodi, C4 ${c4L.length}, frequenze da scaricare per gli alberi ${pendFrequenze[l]!.length} (assenti in cache e checkpoint, in tutto: ${mancanti.size})`);
   }
 
   // ---- Tetto e conteggi ------------------------------------------------------------------------------
