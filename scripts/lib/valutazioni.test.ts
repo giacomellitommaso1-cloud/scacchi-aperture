@@ -3,11 +3,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gunzipSync, zstdCompressSync } from 'node:zlib';
 import { Chess } from 'chess.js';
+import { applicaUci, arroccoUciStandard } from '../../src/core/chess';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Evaluation, SourceRef } from '../../src/core/model';
 import { ClientHttp } from './http';
 import {
-  FonteCloud, ID_FONTE, accettabile, applicaPassaggioArchivio, assicuraFonti, chiaveDaRiga, daArchivio, daCloud, fenMinaccia, filtraArchivio, fonteCloudAggiornata,
+  FiltroArchivio, FonteCloud, ID_FONTE, accettabile, applicaPassaggioArchivio, assicuraFonti, chiaveDaRiga, daArchivio, daCloud, fenMinaccia, filtraArchivio, fonteCloudAggiornata,
   leggiFileValutazioni, leggiValutazioniNote, letturaCompleta, limiteCloud, lineaUciStandard, migliore, ordinaLavoro, promuoviFigli, riepilogoValutazioni,
   scegliFonte, scriviFileValutazioni, stadioCloud, stadioMinacce, stadioStockfish, testoValutazioni, urlCloud, valutazioniVuote,
 } from './valutazioni';
@@ -557,5 +558,81 @@ describe('errori che non si perdono', () => {
   it('scegliFonte conserva il messaggio dell\'errore', async () => {
     const r = await scegliFonte(K_E4, 1, [{ nome: 'cloud', ottieni: async () => { throw new Error('rete giù'); } }]);
     expect(r.tentativi[0]).toEqual({ fonte: 'cloud', motivo: 'errore', errore: 'rete giù' });
+  });
+});
+
+describe('filtro veloce (V1-070): stessa scelta di righe del filtro con JSON.parse', () => {
+  // FEN con casa en passant (e3 dopo 1.e4 con presa possibile: d4xe3), diritti d'arrocco di ogni tipo e nessuno.
+  const FEN_EP = 'rnbqkbnr/ppp1pppp/8/8/3pP3/5N2/PPPP1PPP/RNBQKB1R b KQkq e3';
+  const chiaviTutte = [K_INIZIO, K_E4, K_ROQUE, FEN_EP, '4k3/8/8/8/8/8/8/4K2R w K -', '4k3/8/8/8/8/8/8/R3K2R w Qk -', 'r3k2r/8/8/8/8/8/8/R3K2R b - -', '8/8/8/8/8/8/8/K6k w - -'];
+  const treLinee = (k: string): string[] => new Chess(`${k} 0 1`).moves({ verbose: true }).slice(0, 3).map((m) => `${m.from}${m.to}${m.promotion ?? ''}`);
+  const righe = chiaviTutte.map((k) => riga(k, [grezza(30, treLinee(k))]));
+  const cercate = new Set([K_E4, FEN_EP, K_ROQUE, '4k3/8/8/8/8/8/8/R3K2R w Qk -', 'r3k2r/8/8/8/8/8/8/R3K2R b - -']);
+
+  it('la chiave estratta con le stringhe è quella di JSON.parse, per ogni riga', () => {
+    for (const r of righe) expect(chiaveDaRiga(r)).toBe((JSON.parse(r) as { fen: string }).fen);
+    // anche con un escape JSON nella FEN: si ripiega su JSON.parse
+    expect(chiaveDaRiga('{"fen":"a\\/b c d e","evals":[]}')).toBe('a/b c d e'); // JSON.parse legge l'escape
+    expect(chiaveDaRiga('{"fen":"unita')).toBeNull();
+    expect(chiaveDaRiga('{"evals":[],"fen":"x y z w"}')).toBeNull(); // altro formato: si segnala come riga malformata
+  });
+  it('le righe che passano il filtro veloce sono esattamente quelle che passerebbero con JSON.parse', () => {
+    const veloci = righe.filter((r) => { const k = chiaveDaRiga(r); return k !== null && cercate.has(k); });
+    const lente = righe.filter((r) => cercate.has((JSON.parse(r) as { fen: string }).fen));
+    expect(veloci).toEqual(lente);
+    expect(veloci).toHaveLength(cercate.size);
+  });
+  it('filtraArchivio dà lo stesso risultato sulle righe filtrate a mano con JSON.parse', async () => {
+    const completo = await filtraArchivio(daElenco(righe), cercate);
+    const lente = righe.filter((r) => cercate.has((JSON.parse(r) as { fen: string }).fen));
+    const soloLente = await filtraArchivio(daElenco(lente), cercate);
+    expect(completo.trovate).toEqual(soloLente.trovate);
+    expect(completo.stat.corrispondenze).toBe(lente.length);
+    expect(completo.stat.righe).toBe(righe.length);
+    expect(completo.trovate.size).toBe(lente.length);
+  });
+  it('il filtro a stato esterno (preleva) dà le stesse valutazioni di filtraArchivio', () => {
+    const f = new FiltroArchivio(cercate);
+    const viste = new Map<string, unknown>();
+    for (const r of righe) {
+      f.riga(r);
+      for (const [k, e] of f.preleva()) viste.set(k, e);
+    }
+    return filtraArchivio(daElenco(righe), cercate).then((r) => {
+      expect(viste).toEqual(r.trovate);
+      expect(f.stat).toEqual({ ...r.stat });
+    });
+  });
+});
+
+describe('lineaUciStandard con una sola istanza di chess.js (V1-070): stesso esito della versione per mossa', () => {
+  const vecchia = (fen: string, linea: string): { moves: string[]; arrocchi: number } => {
+    const moves: string[] = [];
+    let arrocchi = 0;
+    let f = fen;
+    for (const m of linea.split(' ')) {
+      const u = arroccoUciStandard(f, m);
+      if (u !== m) arrocchi++;
+      f = applicaUci(f, u);
+      moves.push(u);
+    }
+    return { moves, arrocchi };
+  };
+  it('su linee reali, con arrocchi, en passant e promozioni', () => {
+    const casi: [string, string][] = [
+      [FEN_ROQUE, 'e1h1 d7d6 d2d3 g8f6 c2c3 e8h8'],
+      ['r3k2r/pppqbppp/2npbn2/4p3/4P3/2NPBN2/PPPQBPPP/R3K2R b KQkq - 0 1', 'e8a8 e1h1 d6d5'],
+      ['rnbqkbnr/ppp1pppp/8/8/3pP3/5N2/PPPP1PPP/RNBQKB1R b KQkq e3 0 3', 'd4e3 d2e3 d8d1 e1d1'],
+      ['8/P6k/8/8/8/8/p6K/8 w - - 0 1', 'a7a8q a2a1n a8a1 h7h6'],
+      [K_INIZIO + ' 0 1', 'e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5c6 d7c6 e1g1'],
+    ];
+    for (const [fen, linea] of casi) expect(lineaUciStandard(fen, linea)).toEqual(vecchia(fen, linea));
+  });
+  it('rifiuta come prima: mossa illegale, promozione superflua, UCI malformato', () => {
+    for (const [fen, linea] of [[K_INIZIO + ' 0 1', 'e2e5'], [K_INIZIO + ' 0 1', 'e2e4q'], [K_INIZIO + ' 0 1', 'e2e4 e7e5 z9z9'], [K_INIZIO + ' 0 1', 'e2e4 e2e4']] as [string, string][]) {
+      expect(() => vecchia(fen, linea)).toThrow();
+      expect(() => lineaUciStandard(fen, linea)).toThrow(/non legale/);
+    }
+    expect(() => lineaUciStandard('non è una fen', 'e2e4')).toThrow(/non legale/);
   });
 });

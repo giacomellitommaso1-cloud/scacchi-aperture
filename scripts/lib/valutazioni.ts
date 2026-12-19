@@ -6,7 +6,6 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { Chess } from 'chess.js';
-import { applicaUci, arroccoUciStandard } from '../../src/core/chess';
 import { FORMAT_VERSION, registryFrom, validateEvaluation, validateSourceRef } from '../../src/core/model';
 import type { Evaluation, PvLine, SourceRef } from '../../src/core/model';
 import { CLOUD_EVAL_MAX_PER_RUN, CLOUD_EVAL_MULTIPV, MAX_PV_PLIES, MIN_EVAL_DEPTH, MIN_PVS_MY_POSITION } from '../../src/core/params';
@@ -48,25 +47,45 @@ export class ErroreLinea extends Error {
 /**
  * Converte una linea UCI scritta come Chess960 (arrocco = re che cattura la propria torre, es. e1h1) in UCI standard
  * (e1g1), rigiocando ogni mossa con chess.js. Una mossa illegale lancia `ErroreLinea`. Al massimo `max` semimosse.
+ * Una sola istanza di chess.js per linea (V1-070: prima si ricaricava la FEN tre volte per mossa, ~4 ms per riga che corrisponde).
+ * Stesse regole di `arroccoUciStandard` e `applicaUci` di `src/core/chess`: re che prende la propria torre sulla stessa traversa,
+ * a distanza di almeno 2 colonne; una promozione superflua (es. e2e4q) è rifiutata.
  */
 export function lineaUciStandard(fen: string, linea: string | readonly string[], max: number = MAX_PV_PLIES): { moves: string[]; arrocchi: number } {
   const token = typeof linea === 'string' ? linea.split(' ').filter((t) => t !== '') : [...linea];
   if (token.length === 0) throw new ErroreLinea('linea vuota');
   const moves: string[] = [];
   let arrocchi = 0;
-  let f = fen;
+  let g: Chess;
+  try {
+    g = new Chess(fen);
+  } catch (e) {
+    throw new ErroreLinea(`mossa "${token[0]}" non legale in "${fen}": FEN non valida (${(e as Error).message})`);
+  }
   for (const m of token.slice(0, max)) {
-    try {
-      const u = arroccoUciStandard(f, m);
-      if (u !== m) arrocchi++;
-      f = applicaUci(f, u); // lancia se illegale
-      moves.push(u);
-    } catch (e) {
-      throw new ErroreLinea(`mossa "${m}" non legale in "${f}": ${(e as Error).message}`);
+    const p = REGEX_UCI.exec(m);
+    if (!p) throw new ErroreLinea(`mossa "${m}" non legale in "${g.fen()}": UCI non valido: "${m}"`);
+    const da = p[1]!, a = p[2]!, promo = p[3];
+    let verso = a;
+    if (!promo && da[1] === a[1] && Math.abs(a.charCodeAt(0) - da.charCodeAt(0)) >= 2) {
+      const re = g.get(da as never), bersaglio = g.get(a as never);
+      if (re && re.type === 'k' && bersaglio && bersaglio.type === 'r' && bersaglio.color === re.color) {
+        verso = `${a[0]! > da[0]! ? 'g' : 'c'}${da[1]}`;
+        arrocchi++;
+      }
     }
+    try {
+      const mossa = g.move({ from: da, to: verso, promotion: promo });
+      if ((mossa.promotion ?? undefined) !== promo) throw new Error('promozione non valida');
+    } catch (e) {
+      // Dopo un errore `g` può avere già giocato la mossa (promozione superflua): la FEN del messaggio è solo indicativa.
+      throw new ErroreLinea(`mossa "${m}" non legale in "${g.fen()}": ${(e as Error).message}`);
+    }
+    moves.push(verso === a ? m : `${da}${verso}`);
   }
   return { moves, arrocchi };
 }
+const REGEX_UCI = /^([a-h][1-8])([a-h][1-8])([qrbn])?$/;
 
 /** Una valutazione serve se ha la profondità minima e abbastanza linee (o tutte le mosse legali se sono meno). */
 export function accettabile(e: Evaluation | undefined, linee: number, legali: number, minDepth: number = MIN_EVAL_DEPTH): boolean {
@@ -153,7 +172,17 @@ const INIZIO_RIGA = '{"fen":"';
 export function chiaveDaRiga(riga: string): string | null {
   if (!riga.startsWith(INIZIO_RIGA)) return null;
   const fine = riga.indexOf('"', INIZIO_RIGA.length);
-  return fine < 0 ? null : riga.slice(INIZIO_RIGA.length, fine);
+  if (fine < 0) return null;
+  const k = riga.slice(INIZIO_RIGA.length, fine);
+  if (k.includes('\\')) { // escape JSON nella FEN (mai visto nell'archivio): si legge il JSON, come prima del filtro veloce
+    try {
+      const f = (JSON.parse(riga) as { fen?: unknown }).fen;
+      return typeof f === 'string' ? f : null;
+    } catch {
+      return null;
+    }
+  }
+  return k;
 }
 
 function leggiEvalGrezze(riga: string): EvalGrezza[] | null {
@@ -210,33 +239,66 @@ export interface RisultatoFiltro {
  * chess.js perché l'archivio la scrive solo se la presa è legale (verificato su 1.158 righe, nessuna differenza).
  */
 export async function filtraArchivio(righe: AsyncIterable<string>, chiavi: ReadonlySet<string>, o: { minDepth?: number; inizia?: Map<string, Evaluation> } = {}): Promise<RisultatoFiltro> {
-  const minDepth = o.minDepth ?? MIN_EVAL_DEPTH;
-  const stat = statFiltroVuote();
-  const trovate = o.inizia ?? new Map<string, Evaluation>();
-  const sotto = new Set<string>();
-  for await (const riga of righe) {
+  const f = new FiltroArchivio(chiavi, o.minDepth, o.inizia);
+  for await (const riga of righe) f.riga(riga);
+  return f.risultato();
+}
+
+/**
+ * Il filtro dell'archivio riga per riga, con lo stato fuori dal ciclo (V1-070): chi legge può salvare le valutazioni trovate e le
+ * statistiche anche se il flusso cade a metà. Il filtro è veloce perché la chiave si estrae con operazioni sulle stringhe
+ * (`chiaveDaRiga`) e `JSON.parse` e il rigioco con chess.js si fanno solo per le righe la cui chiave è cercata.
+ */
+export class FiltroArchivio {
+  readonly stat = statFiltroVuote();
+  /** Valutazioni trovate dall'ultimo `preleva` (o tutte, se non si preleva mai). */
+  private trovate: Map<string, Evaluation>;
+  private readonly sotto = new Set<string>();
+  /** Tempo speso sulle righe che corrispondono (JSON.parse + chess.js), in ms. Solo misura, non entra nei dati. */
+  msCorrispondenze = 0;
+  constructor(private readonly chiavi: ReadonlySet<string>, private readonly minDepth: number = MIN_EVAL_DEPTH, inizia?: Map<string, Evaluation>) {
+    this.trovate = inizia ?? new Map<string, Evaluation>();
+  }
+
+  get numeroChiavi(): number { return this.chiavi.size; }
+
+  riga(riga: string): void {
+    const stat = this.stat;
     stat.righe++;
     const k = chiaveDaRiga(riga);
     if (k === null) {
       if (riga !== '') stat.righeMalformate++;
-      continue;
+      return;
     }
     if (stat.righe <= 100 && k.split(' ').length !== 4) throw new Error(`Formato dell'archivio inatteso: la chiave "${k}" non ha 4 campi`);
-    if (!chiavi.has(k)) continue;
+    if (!this.chiavi.has(k)) return;
+    const t0 = performance.now();
+    try {
+      this.corrisponde(k, riga);
+    } finally {
+      this.msCorrispondenze += performance.now() - t0;
+    }
+  }
+
+  private corrisponde(k: string, riga: string): void {
+    const { stat, trovate } = this;
     stat.corrispondenze++;
     const grezze = leggiEvalGrezze(riga);
     if (grezze === null) {
       stat.righeMalformate++;
-      continue;
+      return;
     }
     let legali: number | undefined;
     const assai = (e: EvalGrezza): boolean => e.pvs.length >= MIN_PVS_MY_POSITION || e.pvs.length >= (legali ??= mosseLegali(k));
-    const profonde = grezze.filter((e) => e.depth >= minDepth && e.depth <= MAX_EVAL_DEPTH);
+    const profonde = grezze.filter((e) => e.depth >= this.minDepth && e.depth <= MAX_EVAL_DEPTH);
     stat.oltreProfondita += grezze.filter((e) => e.depth > MAX_EVAL_DEPTH).length;
     stat.valutazioniProfonde += profonde.length;
     if (profonde.length === 0) {
-      sotto.add(k);
-      continue;
+      if (!this.sotto.has(k) && !trovate.has(k)) {
+        this.sotto.add(k);
+        stat.soloSottoProfondita++;
+      }
+      return;
     }
     // Ordine di preferenza: abbastanza linee, profondità, linee, nodi (poi l'ordine nella riga).
     const ordinate = profonde.map((e, i) => ({ e, i, a: assai(e) ? 1 : 0 }))
@@ -254,14 +316,26 @@ export async function filtraArchivio(righe: AsyncIterable<string>, chiavi: Reado
       const nuova = migliore(prima, c.evaluation, MIN_PVS_MY_POSITION, legali ?? (legali = mosseLegali(k)));
       if (nuova !== prima) {
         trovate.set(k, nuova!);
+        if (prima === undefined) stat.scelte++;
         stat.arrocchiConvertiti += c.arrocchi;
       }
+      if (this.sotto.delete(k)) stat.soloSottoProfondita--;
       break;
     }
   }
-  stat.scelte = trovate.size;
-  for (const k of sotto) if (!trovate.has(k)) stat.soloSottoProfondita++;
-  return { trovate, stat };
+
+  /** Valutazioni trovate dall'ultimo prelievo; il filtro riparte con una mappa vuota (chi preleva le mette nei dati). */
+  preleva(): Map<string, Evaluation> {
+    const t = this.trovate;
+    this.trovate = new Map();
+    return t;
+  }
+
+  /** Esito se non si è mai prelevato (uso di `filtraArchivio`). */
+  risultato(): RisultatoFiltro {
+    this.stat.scelte = this.trovate.size;
+    return { trovate: this.trovate, stat: this.stat };
+  }
 }
 
 // ---- Passaggio sull'archivio: esito e registrazione -----------------------------------------------------------
@@ -429,6 +503,8 @@ export function fenMinaccia(chiave: string): string | null {
  *  - `archivio`: misure dell'ultimo passaggio completo.
  */
 export interface Valutazioni {
+  /** Lettura dell'archivio interrotta, da cui riprendere (V1-070); `null` se non c'è. */
+  lettura: LetturaParziale | null;
   fonti: Record<string, SourceRef>;
   evals: Map<string, Evaluation>;
   threat: Map<string, Evaluation>;
@@ -439,7 +515,7 @@ export interface Valutazioni {
   minacceFallite: Map<string, [number, number]>;
   archivio: Record<string, unknown> | null;
 }
-export const valutazioniVuote = (): Valutazioni => ({ fonti: {}, evals: new Map(), threat: new Map(), cercate: new Set(), genitori: new Set(), cloudAssenti: new Set(), fallite: new Map(), minacceFallite: new Map(), archivio: null });
+export const valutazioniVuote = (): Valutazioni => ({ lettura: null, fonti: {}, evals: new Map(), threat: new Map(), cercate: new Set(), genitori: new Set(), cloudAssenti: new Set(), fallite: new Map(), minacceFallite: new Map(), archivio: null });
 
 /**
  * Registra nel registro delle fonti ogni fonte usata da una valutazione (`evals` o `threat`) di `v`, prima di ogni scrittura:
@@ -481,6 +557,22 @@ export function fonteCloudAggiornata(esistente: SourceRef | undefined, date: rea
   };
 }
 
+/**
+ * Stato di un passaggio dell'archivio interrotto (V1-070), salvato nel checkpoint a ogni salvataggio periodico e a ogni caduta.
+ * `offset` è l'inizio (in byte, nel file compresso) del primo frame pzstd non ancora elaborato: tutte le righe dei frame
+ * precedenti sono già state filtrate e le valutazioni trovate stanno nei dati. `resto` è l'inizio di riga già letto e non finito
+ * (le righe non coincidono con i confini dei frame). `stat` si riferisce alla lettura fino a `offset`.
+ */
+export interface LetturaParziale {
+  identita: IdentitaArchivio;
+  /** Impronta dell'insieme di chiavi cercate: se cambia, la lettura riparte da 0 (vedi DECISIONS, V1-070). */
+  impronta: string;
+  offset: number;
+  resto: string;
+  stat: StatFiltro;
+}
+export interface IdentitaArchivio { contentLength: number; etag: string; lastModified: string }
+
 type Compatta = [number, number, number | null, number | null, [number | null, number | null, string][]];
 export function compattaEval(e: Evaluation): Compatta {
   const codice = NOMI_FONTE.findIndex((n) => ID_FONTE[n] === e.src);
@@ -512,6 +604,7 @@ export function testoValutazioni(v: Valutazioni): string {
   return JSON.stringify({
     formatVersion: FORMAT_VERSION, tipo: 'valutazioni', fonti,
     archivio: v.archivio,
+    ...(v.lettura ? { lettura: v.lettura } : {}),
     cercate: [...v.cercate].sort(ord), genitori: [...v.genitori].sort(ord), cloudAssenti: [...v.cloudAssenti].sort(ord),
     fallite: ordinata(v.fallite, (x) => x), minacceFallite: ordinata(v.minacceFallite, (x) => x),
     evals: ordinata(v.evals, compattaEval), threat: ordinata(v.threat, compattaEval),
@@ -562,6 +655,11 @@ export function leggiFileValutazioni(percorso: string): Valutazioni {
   for (const [k, x] of Object.entries((f['fallite'] ?? {}) as Record<string, [number, number]>)) v.fallite.set(k, x);
   for (const [k, x] of Object.entries((f['minacceFallite'] ?? {}) as Record<string, [number, number]>)) v.minacceFallite.set(k, x);
   v.archivio = (f['archivio'] ?? null) as Record<string, unknown> | null;
+  const l = f['lettura'] as LetturaParziale | undefined;
+  if (l !== undefined) {
+    if (!l || !Number.isInteger(l.offset) || l.offset < 0 || typeof l.resto !== 'string' || typeof l.impronta !== 'string' || typeof l.identita?.contentLength !== 'number') throw new Error(`${percorso}: "lettura" non valida`);
+    v.lettura = l;
+  }
   return v;
 }
 

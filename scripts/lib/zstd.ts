@@ -76,6 +76,14 @@ class DecompressoreFrame {
 /** Frame saltabili (0x184D2A50..5F): solo quello con magia 0x184D2A50 e 4 byte è il marcatore di pzstd. */
 const èSaltabile = (magia: number): boolean => ((magia & 0xfffffff0) >>> 0) === MAGIA_SALTABILE;
 
+export interface OpzioniDecompressione {
+  /**
+   * Chiamata quando un frame pzstd è finito e tutti i suoi dati sono già stati consegnati a chi consuma: `offset` = byte (dall'inizio
+   * di `fonte`) in cui comincia il frame saltabile successivo. Da lì un nuovo flusso può ripartire (ripresa con `Range`).
+   */
+  fineFrame?: (offset: number) => void;
+}
+
 /**
  * Decomprime un flusso zstd. Gli archivi di database.lichess.org sono scritti con pzstd: ogni frame compresso è
  * preceduto da un frame saltabile di 4 byte con la dimensione del frame che segue. Il decompressore di Node non
@@ -86,7 +94,7 @@ const èSaltabile = (magia: number): boolean => ((magia & 0xfffffff0) >>> 0) ===
  * dimensione) vengono saltati. Mai troncamenti in silenzio: byte che non sono zstd valido, archivio vuoto o
  * troncato danno un errore.
  */
-export async function* decomprimi(fonte: AsyncIterable<Uint8Array>): AsyncGenerator<Buffer> {
+export async function* decomprimi(fonte: AsyncIterable<Uint8Array>, o: OpzioniDecompressione = {}): AsyncGenerator<Buffer> {
   let modo: 'intestazione' | 'saltare' | 'frame' | 'passa' = 'intestazione';
   let tampone: Buffer = Buffer.alloc(0);
   let resta = 0;
@@ -160,6 +168,7 @@ export async function* decomprimi(fonte: AsyncIterable<Uint8Array>): AsyncGenera
           yield* await dec!.chiudi();
           dec = undefined;
           modo = 'intestazione';
+          o.fineFrame?.(totale - dati.length);
         }
       }
     }
@@ -189,7 +198,21 @@ export interface StatoLettura {
 }
 export const nuovoStato = (): StatoLettura => ({ byteLetti: 0, byteDecompressi: 0, righe: 0, fine: 'in-corso' });
 
+export interface PuntoSicuro {
+  /** Byte (dall'inizio della fonte) in cui comincia il frame successivo. */
+  offset: number;
+  /** Inizio di riga già letto e non ancora finito: va dato come `restoIniziale` per ripartire da `offset`. */
+  resto: string;
+}
+
 export interface LimitiLettura {
+  /** Ripresa da un punto sicuro: la fonte comincia a `PuntoSicuro.offset` e questa riga incompleta va rimessa davanti. */
+  restoIniziale?: string;
+  /**
+   * Chiamata a ogni fine di frame pzstd, quando tutte le righe complete lette fino a lì sono già state consumate.
+   * Non si chiama se l'ultimo byte decompresso è sopra 0x7F (un carattere UTF-8 potrebbe essere tagliato a metà).
+   */
+  puntoSicuro?: (p: PuntoSicuro) => void;
   maxRighe?: number;
   /** Ferma quando i byte compressi letti raggiungono questo valore (controllo a blocchi). */
   maxByteLetti?: number;
@@ -207,13 +230,15 @@ export async function* righeZstd(fonte: FonteByte, stato: StatoLettura = nuovoSt
       yield c;
     }
   })();
-  const dec = decomprimi(contati);
+  let resto = limiti.restoIniziale ?? '';
+  let ultimoAscii = true;
+  const dec = decomprimi(contati, limiti.puntoSicuro ? { fineFrame: (offset) => { if (ultimoAscii) limiti.puntoSicuro!({ offset, resto }); } } : {});
   const td = new TextDecoder('utf-8');
-  let resto = '';
   let completo = false;
   try {
     for await (const blocco of dec) {
       stato.byteDecompressi += blocco.length;
+      if (blocco.length > 0) ultimoAscii = blocco[blocco.length - 1]! < 0x80;
       const testo = resto + td.decode(blocco, { stream: true });
       const parti = testo.split('\n');
       resto = parti.pop() ?? '';

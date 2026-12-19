@@ -460,3 +460,33 @@ describe('flusso e lettore zstd', () => {
     await expect(tutte(righeZstd((async function* () { yield Buffer.from('non è zstd'); })()))).rejects.toThrow();
   });
 });
+
+describe('flusso con Range (V1-070)', () => {
+  it('manda Range e If-Range, accetta 206 e passa lo stato a chi consuma; il comportamento senza Range non cambia', async () => {
+    const viste: { range?: string; ifRange?: string; ae?: string }[] = [];
+    gestore = (q, r) => {
+      viste.push({ range: q.headers.range, ifRange: q.headers['if-range'] as string | undefined, ae: q.headers['accept-encoding'] as string | undefined });
+      if (q.headers.range) { r.statusCode = 206; r.setHeader('content-range', 'bytes 5-9/10'); r.end('56789'); } else r.end('0123456789');
+    };
+    const { c } = client();
+    const leggi = async (corpo: ReadableStream<Uint8Array>, _h: Headers, stato: number): Promise<[number, string]> => [stato, Buffer.concat(await tutti(corpo)).toString()];
+    expect(await c.flusso(`${base}/r`, leggi, { range: 5, ifRange: '"abc"' })).toEqual([206, '56789']);
+    expect(viste[0]).toEqual({ range: 'bytes=5-', ifRange: '"abc"' , ae: expect.stringContaining('identity') });
+    expect(await c.flusso(`${base}/r`, leggi)).toEqual([200, '0123456789']);
+    expect(viste[1]!.range).toBeUndefined();
+  });
+  it('un 206 senza che si sia chiesto un Range resta un errore; un 416 è un errore con lo stato', async () => {
+    gestore = (_q, r) => { r.statusCode = 206; r.end('x'); };
+    const { c } = client();
+    await expect(c.flusso(`${base}/s`, () => Promise.resolve(1))).rejects.toBeInstanceOf(ErroreHttp);
+    gestore = (_q, r) => { r.statusCode = 416; r.end(); };
+    const e = await c.flusso(`${base}/t`, () => Promise.resolve(1), { range: 99 }).catch((x: unknown) => x);
+    expect(e).toBeInstanceOf(ErroreHttp);
+    expect((e as ErroreHttp).stato).toBe(416);
+  });
+});
+async function tutti(corpo: ReadableStream<Uint8Array>): Promise<Buffer[]> {
+  const out: Buffer[] = [];
+  for await (const x of corpo as unknown as AsyncIterable<Uint8Array>) out.push(Buffer.from(x));
+  return out;
+}

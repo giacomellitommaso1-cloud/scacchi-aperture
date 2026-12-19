@@ -154,7 +154,7 @@ Formato di ogni compito:
     - il giro completo a ondate va fatto dopo V1-066 (regola d'identità corretta); prima si possono costruire e provare i meccanismi.
   - Chiuso il 2026-12-18 con il meccanismo provato in piccolo. I passaggi veri, cioè archivio, Stockfish e ondate, li lancia il director in background e servono a V1-023 e V1-025.
 
-- [~] V1-070 `data:valutazioni`: lettura dell'archivio veloce e ripartibile — responsabile: data-engineer — dipende da: V1-018
+- [x] V1-070 `data:valutazioni`: lettura dell'archivio veloce e ripartibile — responsabile: data-engineer — dipende da: V1-018
   Criteri di accettazione (dalla prima lettura vera, 2026-12-18):
   - La lettura andava a 0,7 MB/s (2,7 GB in 3.808 s, cioè il 12% del file) con la CPU all'85%: un passaggio completo durerebbe circa 9-11 ore.
   - Dopo 1 ora e 11 minuti il flusso si è chiuso («Errore del consumatore del flusso: terminated»), il programma è uscito con errore e **non ha salvato nulla**.
@@ -211,7 +211,7 @@ Formato di ogni compito:
     - dato mancante → foglia `analisi-non-disponibile` più pendente, mai uno zero;
     - stesso risultato a parità di dati.
 
-- [ ] V1-067 `core/chess`: struttura dei pedoni — responsabile: board-dev — dipende da: V1-004
+- [~] V1-067 `core/chess`: struttura dei pedoni — responsabile: board-dev — dipende da: V1-004
   Criteri di accettazione:
   - Funzione pura dalla FEN, per ciascun colore: pedoni centrali (colonne d ed e), colonne aperte e semiaperte, pedoni isolati, doppiati e passati, con definizioni scritte nel codice e in DECISIONS.
   - Test su posizioni costruite apposta, in cui ogni caso si verifica dalla definizione (anche pedoni passati bloccati e pedoni doppiati e isolati insieme).
@@ -262,6 +262,12 @@ Formato di ogni compito:
   - `npm run validate` al 100%; riepiloghi in `reports/data/` con fonti, conteggi e tempi.
   - Una voce in `docs/REPORT.md` (sezione fonti) con archivi, date e parametri usati.
   - Ritocchi dalla revisione di V1-013 (`scripts/data-frequenze.ts`, `scripts/lib/frequenze.ts`), da fare **solo a corsa completa ferma** (la corsa lunga usa questi file): (1) checkpoint scritto prima dell'indice, o in due `try` separati, così un errore di `salvaIndice(false)` non salta `salvaCheckpoint(false)`; (2) `leggiFileFrequenze` controlla che `entries` esista e che `f.src` sia uguale a `idFonteLivello`, con messaggio chiaro; (3) un secondo segnale d'interruzione esce subito anche durante l'attesa di 60 s dopo un 429; (4) dal riavvio del 2026-12-18: la corsa si era fermata dopo un "fetch failed" senza ripartire (processo morto o bloccato, causa non accertata): aggiungere un controllo che esca con errore se nessuna risposta arriva per più di 10 minuti, così il ciclo di ripartenza la rilancia.
+  - Ritocchi minori dalla revisione di V1-070. Vanno fatti **solo quando nessuna lettura dell'archivio è in corso**, perché la lettura usa questi file:
+    - (1) `scripts/lib/archivio-ripartibile.ts:224`: non mandare `If-Range` con un etag debole (`W/…`); affidarsi a `Content-Range` e alla dimensione;
+    - (2) `scripts/lib/valutazioni.ts:256` e `:297`: quando si ripristinano le statistiche dopo una caduta, azzerare o salvare anche l'insieme `sotto`;
+    - (3) test per la risposta 416, per un 206 senza `Content-Range` e per un frame che finisce con un carattere non ASCII;
+    - (4) `ritentabile` (`archivio-ripartibile.ts:80`): riconoscere «flusso fermo» con una classe di errore dedicata, non dal testo del messaggio;
+    - (5) i file `.tmp-<pid>` lasciati da `scriviSicuro` dopo un `kill -9` vanno ignorati da git, oppure ripuliti all'avvio.
   - Da V1-066: `data:frequenze` deve leggere `frequenzeDaScaricare` (scritto da `data:grafo`) e, per le chiavi segnate come filtrate, rifare la richiesta all'explorer senza filtro invece di rileggere il checkpoint, con un test. Va fatto **solo a corsa completa ferma**, come i ritocchi di V1-013.
   - Ritocchi minori dalla seconda revisione di V1-018:
     - (1) `scripts/verifica-segno-archivio.ts` ~37: togliere il filtro sul segno del materiale e stampare «uguale/diverso» con un controllo automatico;

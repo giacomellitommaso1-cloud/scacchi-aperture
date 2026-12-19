@@ -11,6 +11,7 @@
 //   --senza-archivio | --senza-cloud | --senza-stockfish | --solo-cache (nessuna rete)
 //   --senza-figli                nell'archivio cerca solo le posizioni dell'insieme, non i loro figli
 //   --max-cloud=N (<= 500)  --max-stockfish=N  --pool=N (predefinito 3: un core resta libero)
+//   --ogni-minuti=N              checkpoint periodico durante la lettura dell'archivio (predefinito 5)
 //   --ritenta-fallite            riprova anche le posizioni e le minacce che Stockfish non aveva portato alla profondità minima
 // Ctrl+C / SIGTERM: si finisce il lavoro in corso (o si chiude la lettura dell'archivio, che allora non vale come passaggio),
 // si salva e si esce; un secondo segnale esce subito.
@@ -21,21 +22,21 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
-import { CLOUD_EVAL_MULTIPV, MIN_EVAL_DEPTH, PIPELINE_ENGINE } from '../src/core/params';
+import { CLOUD_EVAL_MULTIPV, MIN_EVAL_DEPTH, MIN_PVS_MY_POSITION, PIPELINE_ENGINE } from '../src/core/params';
 import type { Evaluation, SourceRef } from '../src/core/model';
 import { CARTELLA_RIEPILOGHI, registraFonte, scriviRiepilogo } from './lib/fonti';
+import { leggiArchivio, improntaChiavi } from './lib/archivio-ripartibile';
 import { ClientHttp } from './lib/http';
 import { PoolStockfish, parametriFonteMotore } from './lib/stockfish';
 import {
-  ID_FONTE, URL_ARCHIVIO, FonteCloud, applicaPassaggioArchivio, assicuraFonti, chiaviFiglie, daValutare, filtraArchivio, figliDi, fonteCloudAggiornata,
-  leggiFileValutazioni, leggiInsieme, leggiPendenti, letturaCompleta, limiteCloud, ordinaLavoro, promuoviFigli, riepilogoValutazioni,
-  scriviFileValutazioni, stadioCloud, stadioMinacce, stadioStockfish, statFiltroVuote, valutazioniVuote,
+  ID_FONTE, URL_ARCHIVIO, FonteCloud, FiltroArchivio, applicaPassaggioArchivio, assicuraFonti, chiaviFiglie, daValutare, figliDi, fonteCloudAggiornata,
+  leggiFileValutazioni, leggiInsieme, leggiPendenti, limiteCloud, ordinaLavoro, promuoviFigli, riepilogoValutazioni,
+  scriviFileValutazioni, stadioCloud, stadioMinacce, stadioStockfish, valutazioniVuote,
 } from './lib/valutazioni';
-import type { FabbricheFonti, MotorePool, Valutazioni, VoceInsieme } from './lib/valutazioni';
+import type { FabbricheFonti, IdentitaArchivio, LetturaParziale, MotorePool, Valutazioni, VoceInsieme } from './lib/valutazioni';
 import { RADICE } from './lib/token';
-import { nuovoStato, righeZstd } from './lib/zstd';
 
-const NOMI_OPZIONI = ['prova', 'limite-righe', 'limite-byte', 'senza-archivio', 'senza-cloud', 'senza-stockfish', 'solo-cache', 'senza-figli', 'max-cloud', 'max-stockfish', 'pool', 'solo-pendenti', 'ritenta-fallite', 'gruppi', 'minacce', 'insieme', 'pendenti', 'checkpoint', 'cache'];
+const NOMI_OPZIONI = ['prova', 'limite-righe', 'limite-byte', 'senza-archivio', 'senza-cloud', 'senza-stockfish', 'solo-cache', 'senza-figli', 'max-cloud', 'max-stockfish', 'pool', 'solo-pendenti', 'ritenta-fallite', 'gruppi', 'minacce', 'insieme', 'pendenti', 'checkpoint', 'cache', 'ogni-minuti'];
 const argv = process.argv.slice(2);
 for (const a of argv) {
   const nome = /^--([a-z-]+)(=.*)?$/.exec(a)?.[1];
@@ -126,6 +127,7 @@ async function main(): Promise<void> {
   };
   const client = new ClientHttp({ soloCache, log: (m) => console.log(`  [avviso] ${m}`) });
   const riepilogoEsecuzione: Record<string, unknown> = {};
+  let letturaFallita = '';
 
   // ---- 1. Archivio -------------------------------------------------------------------------------------------------------
   if (usaArchivio) {
@@ -139,57 +141,79 @@ async function main(): Promise<void> {
       for (const k of chiaviInsieme) if (!coperta(k)) chiavi.add(k);
       if (conFigli) for (const k of chiaviInsieme) for (const f of figliDi(k)) if (!coperta(f)) chiavi.add(f);
       console.log(`  chiavi da cercare: ${chiavi.size} (${conFigli ? 'insieme e figli' : 'solo insieme'}); memoria ${(process.memoryUsage().heapUsed / 1e6).toFixed(0)} MB`);
-      let etag = '', lastModified = '', byteTotali = 0;
-      const statoLettura = nuovoStato();
-      let esito = { trovate: new Map<string, Evaluation>(), stat: statFiltroVuote() };
-      await client.flusso(URL_ARCHIVIO, async (corpo, intest) => {
-        etag = intest.get('etag') ?? '';
-        lastModified = intest.get('last-modified') ?? '';
-        byteTotali = Number(intest.get('content-length') ?? 0);
-        const righe = righeZstd(corpo as unknown as AsyncIterable<Uint8Array>, statoLettura, {
-          ...(limiteRighe !== undefined ? { maxRighe: limiteRighe } : {}), ...(limiteByte !== undefined ? { maxByteLetti: limiteByte } : {}),
-        });
-        const conLog = (async function* (): AsyncGenerator<string> {
-          let n = 0;
-          for await (const r of righe) {
-            if (fermo) { console.log('  lettura dell\'archivio fermata su richiesta (non vale come passaggio)'); break; } // `break` chiude il generatore e quindi lo stream
-            if (++n % 10_000_000 === 0) console.log(`  ${(n / 1e6).toFixed(0)} M righe, ${(statoLettura.byteLetti / 1e9).toFixed(2)} GB letti (${((statoLettura.byteLetti / byteTotali) * 100).toFixed(1)}%), ${secondi()}`);
-            yield r;
-          }
-        })();
-        esito = await filtraArchivio(conLog, chiavi);
-        return null;
+      // Ripresa (V1-070): si riparte dall'ultimo frame completo solo se l'insieme di chiavi cercate è lo stesso di prima.
+      const impronta = improntaChiavi(chiavi, `v1;minDepth=${MIN_EVAL_DEPTH};linee=${MIN_PVS_MY_POSITION};figli=${conFigli ? 1 : 0}`);
+      let partenza = prova ? null : v.lettura; // in prova si parte sempre da 0: si scrive solo nella cartella di prova
+      if (partenza && partenza.impronta !== impronta) {
+        console.log(`  [avviso] l'insieme delle chiavi cercate è cambiato dall'interruzione (altro insieme, altri figli o altre soglie): la lettura salvata a ${partenza.offset} byte non vale, si riparte da 0. Le valutazioni già trovate restano.`);
+        partenza = null;
+      }
+      v.lettura = null;
+      const filtro = new FiltroArchivio(chiavi);
+      const fonteArchivio = (id: IdentitaArchivio, byteLetti: number, righeLette: number, completo: boolean): SourceRef => ({
+        id: ID_FONTE.archivio, kind: 'lichess-eval-archive', url: URL_ARCHIVIO, retrievedAt: adesso(), version: `etag ${id.etag}; last-modified ${id.lastModified}`, license: 'CC0-1.0',
+        params: { etag: id.etag, lastModified: id.lastModified, byteArchivio: id.contentLength, byteLetti, righeLette, minDepth: MIN_EVAL_DEPTH, conFigli: conFigli ? 'si' : 'no', parziale: completo ? 'no' : 'si' },
       });
-      const completo = letturaCompleta(statoLettura, byteTotali);
-      if (byteTotali === 0) console.log('  [avviso] manca `content-length`: non si può verificare che la lettura sia completa, il passaggio non si registra');
-      const durata = (Date.now() - inizio) / 1000;
-      const mbs = statoLettura.byteLetti / 1e6 / durata;
-      console.log(`  letti ${(statoLettura.byteLetti / 1e6).toFixed(0)} MB compressi (${(statoLettura.byteDecompressi / 1e6).toFixed(0)} MB decompressi), ${statoLettura.righe} righe in ${durata.toFixed(0)} s: ${mbs.toFixed(1)} MB/s, ${(statoLettura.righe / durata).toFixed(0)} righe/s; fine: ${statoLettura.fine}`);
-      console.log(`  stima grezza di un passaggio completo (${(byteTotali / 1e9).toFixed(2)} GB): ${(byteTotali / 1e6 / mbs / 60).toFixed(0)} minuti (per eccesso: le righe che corrispondono costano ~8 ms l'una e non possono superare ${chiavi.size}, mentre le altre passano a ~14 MB/s)`);
-      console.log(`  trovate ${esito.trovate.size} posizioni su ${chiavi.size} cercate; ${JSON.stringify(esito.stat)}`);
-      riepilogoEsecuzione['archivio'] = { completo, byteLetti: statoLettura.byteLetti, righe: statoLettura.righe, secondi: Math.round(durata), stat: esito.stat, chiaviCercate: chiavi.size, trovate: esito.trovate.size };
-      if (!completo) console.log(`  [avviso] lettura incompleta (${statoLettura.fine}, ${statoLettura.byteLetti}/${byteTotali} byte): le valutazioni trovate si salvano, ma il passaggio NON si registra (cercate, genitori) e si rifarà`);
-      // Le valutazioni trovate sono dati veri anche se la lettura è parziale: si salvano. La copertura solo se completo.
-      const daRegistrare = [...chiaviInsieme].filter((k) => !coperta(k));
-      const app = applicaPassaggioArchivio({
-        v, figli, trovate: esito.trovate, linee: lineeInsieme, daRegistrare, conFigli, completo,
-        archivio: { etag, lastModified, byteArchivio: byteTotali, righeLette: statoLettura.righe, chiaviCercate: chiavi.size, trovate: esito.trovate.size, conFigli, ...esito.stat },
-      });
-      console.log(`  salvate ${app.salvateInsieme} valutazioni dell'insieme e ${app.salvateFigli} dei figli; ${app.scartatePerLinee} scartate perché con meno linee del necessario; passaggio ${app.registrato ? 'registrato' : 'NON registrato'}`);
-      riepilogoEsecuzione['archivio'] = { ...(riepilogoEsecuzione['archivio'] as object), ...app };
-      const fonte: SourceRef = {
-        id: ID_FONTE.archivio, kind: 'lichess-eval-archive', url: URL_ARCHIVIO, retrievedAt: adesso(), version: `etag ${etag}; last-modified ${lastModified}`, license: 'CC0-1.0',
-        params: { etag, lastModified, byteArchivio: byteTotali, byteLetti: statoLettura.byteLetti, righeLette: statoLettura.righe, minDepth: MIN_EVAL_DEPTH, conFigli: conFigli ? 'si' : 'no', parziale: completo ? 'no' : 'si' },
+      // Mette nei dati le valutazioni trovate finora e scrive i file: prima i figli, poi il checkpoint con l'offset
+      // (se si interrompe fra i due, l'offset salvato è più vecchio dei dati: si rilegge qualcosa, mai si perde).
+      const salvaLettura = (p: LetturaParziale | null, motivo: string, id: IdentitaArchivio | null, byteLetti: number, righeLette: number): void => {
+        const trovate = filtro.preleva();
+        const app = applicaPassaggioArchivio({ v, figli, trovate, linee: lineeInsieme, daRegistrare: [], conFigli, completo: false, archivio: {} });
+        v.lettura = p;
+        if (id && (trovate.size > 0 || v.fonti[ID_FONTE.archivio])) {
+          const f = fonteArchivio(id, byteLetti, righeLette, false);
+          if (!v.fonti[ID_FONTE.archivio] || v.fonti[ID_FONTE.archivio]!.params?.['parziale'] === 'si') v.fonti[ID_FONTE.archivio] = f;
+          if (!figli.fonti[ID_FONTE.archivio] || figli.fonti[ID_FONTE.archivio]!.params?.['parziale'] === 'si') figli.fonti[ID_FONTE.archivio] = f;
+        }
+        console.log(`  [salvataggio: ${motivo}] ${p ? `offset ${p.offset} (${(p.offset / 1e9).toFixed(2)} GB), ` : ''}${app.salvateInsieme} valutazioni dell'insieme e ${app.salvateFigli} dei figli aggiunte`);
+        if (conFigli || figli.evals.size > 0) scriviFileValutazioni(USCITA_FIGLI, figli);
+        salva();
       };
-      // Una lettura incompleta non sostituisce la voce di un passaggio completo già registrato.
-      if (completo || !v.fonti[ID_FONTE.archivio]) v.fonti[ID_FONTE.archivio] = fonte;
-      if (completo || !figli.fonti[ID_FONTE.archivio]) figli.fonti[ID_FONTE.archivio] = fonte;
-      salva();
-      if (conFigli || figli.evals.size > 0) {
-        const r = scriviFileValutazioni(USCITA_FIGLI, figli);
-        console.log(`  [cache dei figli] ${figli.evals.size} valutazioni, ${(r.byte / 1e6).toFixed(1)} MB`);
+      const esitoLettura = await leggiArchivio({
+        client, url: URL_ARCHIVIO, filtro, partenza, impronta, fermo: () => fermo,
+        ...(limiteRighe !== undefined ? { maxRighe: limiteRighe } : {}), ...(limiteByte !== undefined ? { maxByteLetti: limiteByte } : {}),
+        salva: (p, motivo) => salvaLettura(p, motivo, p.identita, p.offset, p.stat.righe),
+        ogniMs: (intero('ogni-minuti', 1) ?? 5) * 60_000, log: (m) => console.log(m),
+      });
+      const { completo } = esitoLettura;
+      const identita = esitoLettura.identita;
+      const byteTotali = identita?.contentLength ?? 0;
+      const durata = esitoLettura.tempi.totaleMs / 1000;
+      const mbs = esitoLettura.byteLetti / 1e6 / Math.max(durata, 0.001);
+      const stat = filtro.stat;
+      console.log(`  letti ${(esitoLettura.byteLetti / 1e6).toFixed(0)} MB compressi (${(esitoLettura.byteDecompressi / 1e6).toFixed(0)} MB decompressi) in questa esecuzione, ${esitoLettura.righeLette} righe in ${durata.toFixed(0)} s: ${mbs.toFixed(2)} MB/s (${(esitoLettura.righeLette / Math.max(durata, 0.001)).toFixed(0)} righe/s); fine: ${esitoLettura.fine}; riprese ${esitoLettura.riprese}, ripartenze da capo ${esitoLettura.ripartenzeDaCapo}`);
+      const t = esitoLettura.tempi;
+      console.log(`  dove va il tempo: rete ${(t.reteMs / 1000).toFixed(0)} s, decompressione e righe ${(t.decompressioneMs / 1000).toFixed(0)} s, filtro delle righe che corrispondono (JSON.parse + chess.js) ${(t.filtroMs / 1000).toFixed(0)} s`);
+      console.log(`  trovate ${stat.scelte} posizioni su ${chiavi.size} cercate; ${JSON.stringify(stat)}`);
+      riepilogoEsecuzione['archivio'] = { completo, byteLetti: esitoLettura.byteLetti, righe: esitoLettura.righeLette, secondi: Math.round(durata), stat, chiaviCercate: chiavi.size, trovate: stat.scelte, riprese: esitoLettura.riprese, ripartenzeDaCapo: esitoLettura.ripartenzeDaCapo, tempiSecondi: { rete: Math.round(t.reteMs / 1000), decompressione: Math.round(t.decompressioneMs / 1000), filtro: Math.round(t.filtroMs / 1000) } };
+      if (!completo) console.log(`  [avviso] lettura incompleta (${esitoLettura.fine}${esitoLettura.errore ? `: ${esitoLettura.errore}` : ''}, offset ${esitoLettura.offset}/${byteTotali} byte): le valutazioni trovate sono salvate insieme all'offset, ma il passaggio NON si registra (cercate, genitori); rilancia lo stesso comando per riprendere`);
+      if (esitoLettura.fine === 'errore') letturaFallita = esitoLettura.errore ?? 'errore di lettura';
+      if (completo && identita) {
+        // Fine del passaggio: le ultime valutazioni, poi la copertura (cercate, genitori) e la voce di fonte definitiva.
+        const trovate = filtro.preleva();
+        const daRegistrare = [...chiaviInsieme].filter((k) => !coperta(k));
+        const app = applicaPassaggioArchivio({
+          v, figli, trovate, linee: lineeInsieme, daRegistrare, conFigli, completo: true,
+          archivio: { etag: identita.etag, lastModified: identita.lastModified, byteArchivio: byteTotali, righeLette: stat.righe, chiaviCercate: chiavi.size, trovate: stat.scelte, conFigli, ...stat },
+        });
+        v.lettura = null;
+        console.log(`  ultime ${app.salvateInsieme} valutazioni dell'insieme e ${app.salvateFigli} dei figli; passaggio ${app.registrato ? 'REGISTRATO (completo)' : 'NON registrato'}`);
+        const fonte = fonteArchivio(identita, byteTotali, stat.righe, true);
+        v.fonti[ID_FONTE.archivio] = fonte;
+        figli.fonti[ID_FONTE.archivio] = fonte;
+        riepilogoEsecuzione['archivio'] = { ...(riepilogoEsecuzione['archivio'] as object), ...app };
+        salva();
+        if (conFigli || figli.evals.size > 0) {
+          const r = scriviFileValutazioni(USCITA_FIGLI, figli);
+          console.log(`  [cache dei figli] ${figli.evals.size} valutazioni, ${(r.byte / 1e6).toFixed(1)} MB`);
+        }
       }
     }
+  }
+
+  if (letturaFallita) {
+    console.error(`ERRORE: lettura dell'archivio non finita (${letturaFallita}). Stato salvato nel checkpoint; cloud e Stockfish non si avviano. Rilancia lo stesso comando per riprendere.`);
+    process.exit(1);
   }
 
   // ---- 2. Cloud eval ---------------------------------------------------------------------------------------------------------

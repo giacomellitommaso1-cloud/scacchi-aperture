@@ -85,6 +85,13 @@ export interface OpzioniClient {
   log?: (msg: string) => void;
 }
 
+export interface OpzioniFlusso {
+  /** Offset in byte da cui riprendere (`Range: bytes=N-`). */
+  range?: number;
+  /** Etag della versione che si sta leggendo (`If-Range`): se il file è cambiato il server manda il file intero (200). */
+  ifRange?: string;
+}
+
 const dormi = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 const èLichess = (h: string): boolean => /(^|\.)lichess\.(org|ovh)$/.test(h.split(':')[0]!);
 
@@ -201,8 +208,10 @@ export class ClientHttp {
   /**
    * Risposta in streaming (archivi grandi): non va in cache, ma occupa il posto in coda dell'host finché
    * `uso` non termina. In --solo-cache non fa richieste.
+   * Con `opzioni.range` la richiesta è `Range: bytes=N-` (con `If-Range` se c'è `ifRange`): si accetta anche 206, e `uso` riceve lo stato
+   * (206 = il server ha dato solo la parte chiesta, 200 = ha mandato il file intero dall'inizio).
    */
-  async flusso<T>(url: string, uso: (corpo: ReadableStream<Uint8Array>, intestazioni: Headers) => Promise<T>): Promise<T> {
+  async flusso<T>(url: string, uso: (corpo: ReadableStream<Uint8Array>, intestazioni: Headers, stato: number) => Promise<T>, opzioni: OpzioniFlusso = {}): Promise<T> {
     const u = this.controlla(url);
     if (this.soloCache) throw new ErroreCacheAssente(url);
     return this.inCoda(u.host, async () => {
@@ -214,7 +223,7 @@ export class ClientHttp {
         }
         const corpo = conInattivita(res.body, ctl, this.inattivitaMs, stato);
         try {
-          risultato = { v: await uso(corpo, res.headers) };
+          risultato = { v: await uso(corpo, res.headers, res.status) };
         } catch (e) {
           // Flusso fermo: errore di rete non ritentabile (gli effetti di `uso` sono già avvenuti).
           if (stato.fermo) throw new ErroreHttp(`Flusso fermo: nessun byte per ${Math.round(this.inattivitaMs / 1000)} s da ${url}`);
@@ -224,7 +233,7 @@ export class ClientHttp {
           await corpo.cancel().catch(() => ctl.abort());
         }
         return null;
-      });
+      }, opzioni);
       return risultato!.v;
     });
   }
@@ -249,10 +258,10 @@ export class ClientHttp {
   }
 
   /** Una richiesta, con al massimo MAX_REDIRECT salti, solo verso host consentiti; il token solo agli host del token. */
-  private async richiedi(u0: URL, token: string | undefined, signal: AbortSignal): Promise<Response> {
+  private async richiedi(u0: URL, token: string | undefined, signal: AbortSignal, extra?: Record<string, string>): Promise<Response> {
     let u = u0;
     for (let salto = 0; ; salto++) {
-      const intest: Record<string, string> = { 'user-agent': USER_AGENT, accept: '*/*' };
+      const intest: Record<string, string> = { 'user-agent': USER_AGENT, accept: '*/*', ...extra };
       if (token && this.haToken(u)) intest['authorization'] = `Bearer ${token}`;
       this.statistiche.rete++;
       const res = await this.fetchFn(u.href, { headers: intest, signal, redirect: 'manual' });
@@ -274,7 +283,8 @@ export class ClientHttp {
     }
   }
 
-  private async conTentativi<T>(u: URL, url: string, flusso: boolean, elabora: (res: Response, ctl: AbortController, stato: { fermo: boolean }) => Promise<T>): Promise<T> {
+  private async conTentativi<T>(u: URL, url: string, flusso: boolean, elabora: (res: Response, ctl: AbortController, stato: { fermo: boolean }) => Promise<T>, opzioni: OpzioniFlusso = {}): Promise<T> {
+    const extra: Record<string, string> | undefined = opzioni.range === undefined ? undefined : { range: `bytes=${opzioni.range}-`, ...(opzioni.ifRange ? { 'if-range': opzioni.ifRange } : {}) };
     const conToken = this.haToken(u);
     let attesa = this.attesa429;
     let ultimoErrore = '';
@@ -291,11 +301,11 @@ export class ClientHttp {
       const timer = flusso ? setTimeout(() => ctl.abort(), this.timeoutMs) : undefined;
       try {
         try {
-          res = await this.richiedi(u, token, signal);
+          res = await this.richiedi(u, token, signal, extra);
         } finally {
           clearTimeout(timer);
         }
-        if (res.status === 200 || res.status === 404) return await elabora(res, ctl, stato);
+        if (res.status === 200 || res.status === 404 || (res.status === 206 && extra !== undefined)) return await elabora(res, ctl, stato);
         if (res.status === 401 && conToken) throw new ErroreTokenRifiutato();
         if (res.status === 429 || res.status >= 500) {
           motivo = `risposta ${res.status}`;

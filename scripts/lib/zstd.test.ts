@@ -1,6 +1,6 @@
 import { zstdCompressSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { decomprimi, righeZstd, èFrameSconosciuto } from './zstd';
+import { decomprimi, nuovoStato, righeZstd, èFrameSconosciuto } from './zstd';
 
 const z = (t: string): Buffer => zstdCompressSync(Buffer.from(t));
 const u32 = (n: number): Buffer => { const b = Buffer.alloc(4); b.writeUInt32LE(n >>> 0); return b; };
@@ -110,3 +110,53 @@ describe('righeZstd', () => {
     expect(out).toEqual(['a', 'bc', 'd']);
   });
 });
+
+describe('punti sicuri e ripresa da un offset (V1-070)', () => {
+  // Righe che attraversano i confini dei frame: i frame tagliano il testo a metà riga.
+  const righe = Array.from({ length: 300 }, (_, i) => `riga numero ${i} con del testo per allungarla un po' ${'x'.repeat(i % 17)}`);
+  const testo = righe.join('\n') + '\n';
+  const tagli = [0, 137, 701, 1500, 2203, 3900, testo.length];
+  const frammenti = tagli.slice(1).map((t, i) => testo.slice(tagli[i], t)).filter((f) => f !== '');
+  const archivio = pzstd(...frammenti);
+
+  async function tutte(g: AsyncGenerator<string>): Promise<string[]> {
+    const o: string[] = [];
+    for await (const r of g) o.push(r);
+    return o;
+  }
+
+  it('a ogni fine di frame dà offset e resto; ripartire da lì dà le stesse righe di una lettura unica', async () => {
+    const punti: { offset: number; resto: string; fatte: number }[] = [];
+    const viste: string[] = [];
+    const g = righeZstd(pezzi(archivio, 53), nuovoStato(), { puntoSicuro: (p) => punti.push({ ...p, fatte: viste.length }) });
+    for await (const r of g) viste.push(r);
+    expect(viste).toEqual(righe);
+    expect(punti).toHaveLength(frammenti.length - 1 + 1); // anche l'ultimo frame finisce con un punto
+    expect(punti.some((p) => p.resto !== '')).toBe(true); // almeno un frame finisce a metà riga
+    for (const p of punti.filter((x) => x.offset < archivio.length)) { // dalla fine non si riparte: non c'è più nulla da leggere
+      const dopo = await tutte(righeZstd(pezzi(archivio.subarray(p.offset), 41), nuovoStato(), { restoIniziale: p.resto }));
+      expect([...viste.slice(0, p.fatte), ...dopo]).toEqual(righe);
+    }
+  });
+
+  it('gli offset sono confini di frame: il primo byte è un frame saltabile pzstd', async () => {
+    const offset: number[] = [];
+    await tutte(righeZstd(unico(archivio), nuovoStato(), { puntoSicuro: (p) => offset.push(p.offset) }));
+    for (const o of offset.slice(0, -1)) expect(archivio.readUInt32LE(o)).toBe(0x184d2a50);
+    expect(offset[offset.length - 1]).toBe(archivio.length);
+  });
+
+  it('un frame che finisce a metà di un carattere UTF-8 non è un punto sicuro', async () => {
+    const testo2 = 'àè\n'; // 2 byte per lettera
+    const buf = Buffer.from(testo2);
+    const a = pzstd2(buf.subarray(0, 1), buf.subarray(1));
+    const punti: number[] = [];
+    const out = await tutte(righeZstd(unico(a), nuovoStato(), { puntoSicuro: (p) => punti.push(p.offset) }));
+    expect(out).toEqual(['àè']);
+    expect(punti).toEqual([a.length]); // solo la fine dell'archivio, non il confine nel mezzo di "à"
+  });
+});
+
+function pzstd2(...pezzi: Buffer[]): Buffer {
+  return Buffer.concat(pezzi.map((t) => { const f = zstdCompressSync(t); return Buffer.concat([saltabile(0x184d2a50, u32(f.length)), f]); }));
+}
