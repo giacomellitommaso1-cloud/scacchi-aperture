@@ -27,10 +27,11 @@ Novità della revisione 2: notazione a simboli (3.11, 4.10), impostazioni più s
 1. Benvenuto (una frase + «Inizia»).
 2. Scelta del livello: 5 schede (3.1). Le fasce sono rating Lichess; nessuna conversione con altri siti. Una sola scelta, modificabile poi.
 3. Colore da studiare per primo: «Bianco», «Nero», «Entrambi».
-4. Invito a installare l'app e richiesta di archiviazione persistente (una frase ciascuno, «Più tardi» sempre disponibile; si salta dove non è possibile).
-5. Arrivo a Oggi con l'invito «Scegli il tuo primo repertorio» (porta a P3).
+4. **Analisi più forte** (motore completo, circa 79 MB): scelta principale proposta qui, con «Scarica il motore completo» e «Più tardi» sempre disponibile (3.1). Il passo non compare se lo stato è `non-disponibile` (dispositivo che non regge, browser vecchio, poco spazio): si passa direttamente al passo 5.
+5. Invito a installare l'app e richiesta di archiviazione persistente (una frase ciascuno, «Più tardi» sempre disponibile; si salta dove non è possibile).
+6. Arrivo a Oggi con l'invito «Scegli il tuo primo repertorio» (porta a P3). Se il download è in corso continua in background (indicatore in 3.1).
 
-Il motore completo non viene proposto qui: è un'opzione facoltativa in Impostazioni (P9).
+Il motore completo è il predefinito (DECISIONS, 2026-12-18 «Stockfish completo anche sul telefono»): quando è scaricato si usa sempre lui; la versione leggera resta come riserva finché il download non finisce, o se il dispositivo non regge. Si gestisce da Impostazioni (P9).
 
 ### P2. Esplorare un'apertura
 Esplora → cerca per nome **oppure** tocca una prima mossa → elenco aperture → scheda apertura → Posizione: mosse più giocate alla fascia, valutazione, spiegazione. Da ogni posizione: «Aggiungi al repertorio».
@@ -53,8 +54,8 @@ Impostazioni → Backup → «Esporta» (scarica un file) / «Importa» (scegli 
 ### P8. Corso di fondamenti
 Corso → modulo → lezione: concetto → esempio interattivo → esercizi → completata → successiva. Compaiono solo le lezioni approvate dall'utente.
 
-### P9. Analisi più forte (facoltativa)
-Impostazioni → Analisi → «Scarica il motore completo» → conferma con dimensione e consiglio Wi-Fi → avanzamento con «Annulla» → «Pronto». Si può tornare indietro in ogni momento e rimuoverlo.
+### P9. Analisi più forte (predefinita, gestibile)
+Proposta al primo avvio (P1, passo 4). Chi ha detto «Più tardi», o ha annullato, la ritrova in Impostazioni → Analisi più forte → «Scarica il motore completo» → avanzamento con «Annulla» → «Pronto». Si può annullare in ogni momento, riprendere se interrotto e rimuovere (con conferma). Finché non è pronto, o se non regge, l'app usa la versione leggera senza avvisi allarmanti. Nessuna schermata è bloccata dal download.
 
 ---
 
@@ -78,6 +79,14 @@ Impostazioni → Analisi → «Scarica il motore completo» → conferma con dim
 - **Benvenuto:** marchio (4.11), nome, una frase di presentazione, «Inizia» (primario).
 - **Livello:** titolo «Come giochi oggi?», sottotitolo fisso **«Le fasce sono rating Lichess. I rating degli altri siti sono diversi: scegli quella che ti sembra più vicina.»** (nessuna tabella di conversione). 5 schede: «Livello 1 · fino a 999», «Livello 2 · 1000-1399», «Livello 3 · 1400-1799», «Livello 4 · 1800-2199», «Livello 5 · 2200 e oltre». Ogni scheda ha una seconda riga su cosa cambia [testo coerente con i dati]. Il numero del livello è nel titolo di scheda, quindi nessuna etichetta («Principiante», «Maestro») che possa offendere o sembrare un giudizio. Sotto: «Potrai cambiarlo quando vuoi in Impostazioni». Primario «Continua» (inattivo finché non si sceglie; motivo dell'inattività leggibile: «Scegli un livello»).
 - **Telefono:** schede a tutta larghezza impilate, alte almeno 72 px, selezione con bordo 2 px + spunta; «Continua» fisso in basso. **PC:** colonna centrata di 560 px su sfondo vuoto.
+- **Analisi più forte** (quarto passo, dopo Colore e prima di Installa: il download parte subito e prosegue mentre si completano gli altri passi; DA RIVEDERE, scelta del director). Si mostra solo se lo stato è `assente`; con `non-disponibile` il passo non compare e non si dice nulla (nessun errore al primo avvio; il motivo, `MESSAGGI_NON_DISPONIBILE`, si legge in Impostazioni). Con `pronto` o `in-corso` (ripresa) non compare.
+  - **Disposizione:** illustrazione semplice (4.11), titolo «Analisi più forte», testo «Per consigli più precisi, scarica il motore completo sul tuo dispositivo. Poi funziona anche senza internet.», riga di dettaglio «Circa 79 MB. Meglio con il Wi-Fi.» (la dimensione viene dai dati del motore, non scritta a mano), riga calma «Puoi continuare a usare l'app mentre si scarica.»
+  - **Azioni:** primario «Scarica il motore completo»; sotto, testuale «Più tardi» (sempre presente, mai nascosto, stessa altezza di tocco 44 px). «Più tardi» non chiede conferma e non si ripresenta da solo: resta disponibile in Impostazioni.
+  - **Al tocco di «Scarica»:** il download parte e si passa al passo Installa, senza dialogo di conferma (la dimensione e il Wi-Fi sono già scritti sulla schermata). Se si è su rete a consumo e il browser lo dichiara, la riga Wi-Fi diventa «Stai usando i dati del telefono: meglio aspettare il Wi-Fi.» e il primario resta attivo.
+  - **Avanzamento in background:** piccolo indicatore in alto a destra delle schermate (cerchio di 24 px con percentuale, tocco 44 px; nelle schermate con intestazione fissa sta a destra del titolo, sul PC in fondo alla barra laterale). Al tocco apre un `FoglioInferiore` (telefono) o un `Dialogo` (PC) con barra, «[x] di [y] MB» e «Annulla». Niente popup ripetuti, nessun suono.
+  - **Fine del download:** `Toast` breve «Analisi più forte pronta», poi l'indicatore sparisce. Se in quel momento c'è una posizione in analisi, la prossima analisi usa il motore completo; non si interrompe quella in corso.
+  - **Errore:** `Toast` con la frase di `MESSAGGI_ERRORE` (da riusare, non riscrivere) e l'indicatore resta con «Riprendi» nel foglio; l'app usa la versione leggera. Se l'errore rende il motore non disponibile il passo e l'indicatore spariscono e vale la frase di `MESSAGGI_NON_DISPONIBILE` in Impostazioni.
+  - **Tastiera/lettori di schermo:** il pulsante principale prende il focus all'apertura del passo; avanzamento annunciato al 25%, 50%, 75% e a fine (6).
 - **Installa:** illustrazione semplice (4.11) + «Aggiungi l'app alla schermata Home per usarla offline». «Installa» (primario) e «Più tardi». **Archiviazione persistente:** «Chiedi al browser di non cancellare i tuoi progressi» + «Consenti» / «Più tardi». Se rifiutata, nota discreta in Impostazioni.
 
 ### 3.2 Oggi (Home)
@@ -145,11 +154,12 @@ Indice con 3 moduli (Basi, Tattica, Principi) come schede con barra di avanzamen
 7. **Piano di studio:** posizioni nuove al giorno (default 10) e ripassi al giorno (default 100), con stepper. Spiegazione di una riga: «È una proposta: puoi sempre fare di più o di meno.»
 8. **Backup:** «Esporta», «Importa», promemoria settimanale on/off, stato archiviazione persistente con «Richiedi».
 
-**Analisi** (sezione propria, dopo Backup): riga «Analisi più forte» con descrizione «Scarica il motore completo per analisi più precise. Download facoltativo e pesante: circa «[da SPEC]». Meglio con il Wi-Fi.» Stati:
-- *Non scaricato:* pulsante secondario «Scarica». Al tocco, dialogo con dimensione e consiglio Wi-Fi; azione «Scarica» e «Non ora».
-- *Download in corso:* barra di avanzamento con percentuale e MB («[x] di [y] MB»), pulsante «Annulla»; l'app resta usabile; lo stato si ricorda se si esce dalla schermata. Se la rete cade: «Download interrotto. Puoi riprendere quando vuoi.» + «Riprendi».
-- *Pronto:* spunta + «Analisi più forte attiva», interruttore per disattivarla e «Rimuovi dal dispositivo» (testuale, con conferma).
-- *Non disponibile su questo dispositivo:* riga grigia con icona «i» e «Non disponibile su questo dispositivo»; nessun pulsante. L'app funziona comunque con il motore leggero.
+**Analisi** (sezione propria, dopo Backup): riga «Analisi più forte» con descrizione «Consigli più precisi, anche senza internet. Circa 79 MB: meglio con il Wi-Fi.» (dimensione dai dati del motore). Nell'interfaccia non compare mai la parola «Stockfish» (solo in «Crediti e licenze»). Il motore completo è il predefinito: quando è pronto si usa sempre lui. Stati (corrispondono a `assente`, `in-corso`, `pronto`, `non-disponibile`):
+- *Non scaricato (`assente`):* pulsante primario «Scarica il motore completo» (anche se al primo avvio si era scelto «Più tardi»). Al tocco parte subito, senza conferma; stato sotto: «Per ora uso l'analisi di base.»
+- *Download in corso (`in-corso`):* barra di avanzamento con percentuale e MB («[x] di [y] MB»), pulsante «Annulla»; l'app resta usabile; lo stato si ricorda se si esce dalla schermata. Dopo «Annulla» si torna a «Non scaricato» (il download parziale si può riprendere dove era arrivato, se possibile). Se la rete cade o c'è un errore: frase da `MESSAGGI_ERRORE` (per la rete: «Non riesco a scaricare il motore. Controlla la connessione a internet e riprova.») + «Riprendi»; nel frattempo vale la versione leggera.
+- *Pronto (`pronto`):* spunta + «Analisi più forte attiva». Pulsante testuale «Rimuovi dal dispositivo» che apre un `Dialogo` di conferma: titolo «Rimuovere il motore completo?», testo «Libererai circa 79 MB. Userò l'analisi di base. Potrai scaricarlo di nuovo quando vuoi.», azioni «Rimuovi» e «Annulla» (focus su «Annulla»); dopo la rimozione `Toast` «Motore rimosso» e stato *Non scaricato*. Nessun interruttore per disattivarlo (decisione dell'utente: quando c'è, si usa sempre; per non usarlo si rimuove).
+- *Non disponibile (`non-disponibile`):* riga grigia con icona «i» e la frase di `MESSAGGI_NON_DISPONIBILE` per il motivo (memoria, spazio, browser, avvio fallito); nessun pulsante di download, tranne per «avvio fallito» e «spazio insufficiente», dove compare «Riprova» / «Rimuovi e riprova». L'app funziona con l'analisi di base. Con meno di 250 MB liberi si usa la frase di spazio insufficiente.
+- **Ritorno alla versione leggera:** automatico e silenzioso (nessuna schermata di errore) in caso di download non finito, rimozione o motore che non parte; la riga di stato lo dice con «Per ora uso l'analisi di base.»
 
 **Avanzate** (sezione chiusa di default, con freccia e testo «Per esperti»): soglia di tolleranza (stepper, default 0,3 pedoni, intervallo [da SPEC]), profondità massima delle linee (stepper), «Ripristina i valori predefiniti». In testa, una riga: «Cambiare questi valori ricalcola le linee del tuo repertorio.» Il «chiuso di default» si ricorda per la sessione.
 
@@ -453,7 +463,7 @@ Una schermata è approvata dall'ux-designer quando non ha difetti Bloccanti o Al
   7. Pannello spiegazioni: Base, Approfondita, «Analisi non disponibile», «Spiegazione non disponibile» (con testo segnaposto etichettato come prova).
   8. Chip delle mosse ed elenco mosse nelle due notazioni.
   9. Controlli: segmentato, interruttore, stepper, casella di scelta, campo di ricerca, sezione comprimibile.
-  10. Analisi più forte: i quattro stati (non scaricato, in corso al 0/40/100%, pronto, non disponibile).
+  10. Analisi più forte: i quattro stati (non scaricato, in corso al 0/40/100%, pronto, non disponibile) più il passo del primo avvio e il foglio dell'indicatore. Resta nel compito V1-059; per V1-037 e V1-038 non è bloccante (le schermate usano i componenti `Pulsante`, `Dialogo`, `FoglioInferiore`, `Toast`, già in `src/ui`), ma la voce va completata per la revisione visiva.
   11. Toast, dialogo, foglio inferiore, scheletri, stati vuoti con illustrazioni, errore.
   12. Barra di navigazione (telefono, tablet, PC) con voce attiva.
   13. Icone (tutto lo sprite con il nome).
