@@ -3,6 +3,7 @@
 import { isKey, isUci } from '../model';
 import { applicaUci, caricaPosizione, positionKey } from '../chess';
 import { maxExplanationChars } from '../params';
+import { composizioneMateriale, parolaProvata, pezziProvati } from './composizione';
 import { factFavored, factKeys } from './facts';
 import { sideToMove } from '../repertoire/score';
 import { hasForeignScript, isNegated, judgmentHits, normalizeText, words } from './lexicon';
@@ -241,8 +242,13 @@ const PIECE_WORDS: Record<string, { value: number; plural: boolean }> = {
   qualita: { value: 2, plural: false },
 };
 
+/** Formula neutra «l'equivalente di N pedoni» (solo pedone/pedoni, con la cifra N subito dopo «di»): parla di punti, non di pezzi. */
+function equivalente(ws: string[], i: number, q: number): boolean {
+  return /^pedon[ei]$/.test(ws[i]!) && ws[i - 1] === String(q) && ws[i - 2] === 'di' && ws[i - 3] === 'equivalente';
+}
+
 /** Quanti punti di materiale nomina la frase: `points`, oppure `error` se la quantità non è certa; `undefined` se non c'è materiale. */
-function materialQuantity(plain: string, materialJudgment: boolean): { points: number } | { error: string } | undefined {
+function materialQuantity(plain: string, materialJudgment: boolean): { points: number; word: string; count: number; circa: boolean } | { error: string } | undefined {
   const ws = words(plain);
   const pieces: number[] = [];
   ws.forEach((w, i) => { if (Object.hasOwn(PIECE_WORDS, w)) pieces.push(i); });
@@ -268,7 +274,23 @@ function materialQuantity(plain: string, materialJudgment: boolean): { points: n
   if (pieces.length > 1) return { error: 'più quantità di materiale nella stessa frase: riformulare' };
   const q = qtys[0]!;
   if (typeof q !== 'number') return { error: `quantità di materiale ${q === 'ambigua' ? 'ambigua' : 'non indicata'}: riformulare` };
-  return { points: q * PIECE_WORDS[ws[pieces[0]!]!]!.value };
+  const word = ws[pieces[0]!]!;
+  return { points: q * PIECE_WORDS[word]!.value, word, count: q, circa: equivalente(ws, pieces[0]!, q) };
+}
+
+/**
+ * Il nome del pezzo («un pezzo», «due pedoni»...) è provato dalla linea del fatto? Un fatto VERO (verificato) ha sempre un saldo uguale
+ * a quello della composizione; se i due saldi non coincidono il fatto non è stato verificato (analisi di prova con `factOk` forzato)
+ * e si lascia il solo controllo dei punti. Se la linea non si può rigiocare o ha una promozione, nessun nome è provato.
+ */
+function composizioneConferma(f: Extract<Fact, { type: 'materiale' }>, parola: string, quanti: number): boolean {
+  const comp = composizioneMateriale(f.base, f.line);
+  if (comp === undefined) return false;
+  const val: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9 };
+  const saldo = (c: Color): number => Object.entries(comp.persi[c === 'w' ? 'b' : 'w']).reduce((a, [t, n]) => a + n * val[t]!, 0)
+    - Object.entries(comp.persi[c]).reduce((a, [t, n]) => a + n * val[t]!, 0);
+  if (saldo(f.side) !== f.points) return false;
+  return parolaProvata(parola, quanti, pezziProvati(comp, factFavored(f)));
 }
 
 const COLOR_WORDS: Record<string, Color> = {
@@ -334,9 +356,12 @@ export function analyzeText(text: string, c: TextContext): TextAnalysis {
         if (!confirming.some((n) => {
           const f = c.facts[n - 1]!;
           if (f.type !== 'materiale' || Math.abs(f.points) !== qty.points) return false;
+          // I punti non bastano: +3 può essere tre pedoni. Il nome del pezzo vale solo se la linea del fatto, rigiocata, lo prova.
+          // Con «l'equivalente di N pedoni» si parla di punti (formula neutra) e la composizione non serve.
+          if (!qty.circa && !composizioneConferma(f, qty.word, qty.count)) return false;
           return !matHit || (want !== undefined && factFavored(f) === want);
         })) {
-          errs.push(`quantità di materiale (${qty.points} punti) senza un fatto "materiale" con gli stessi punti${matHit ? ' e dal lato giusto' : ''}`);
+          errs.push(`quantità di materiale (${qty.points} punti) senza un fatto "materiale" con gli stessi punti e con i pezzi provati dalla linea${matHit ? ' e dal lato giusto' : ''}`);
         }
       }
     }

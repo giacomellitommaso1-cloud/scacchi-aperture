@@ -177,7 +177,7 @@ Formato di ogni compito:
   - Test: mossa illegale nel markup, fatto falso, frase con giudizio senza fatto → rifiutati.
   - Da V1-016: in `src/core/model` un tipo di fatto per le metriche d'albero (carico di teoria, indici S e T, copertura, popolarità, solidità) con la sua verifica, così che pro e contro delle proposte (`ProCon` con `Evidence` in `core/repertoire/proposals.ts`) diventino `Explanation` con `Fact` verificabili.
 
-- [~] V1-020 `core/explain`: modelli di frase automatici — responsabile: data-engineer — dipende da: V1-019
+- [x] V1-020 `core/explain`: modelli di frase automatici — responsabile: data-engineer — dipende da: V1-019
   Criteri di accettazione:
   - Modelli in italiano per `mossa`, `errore-avversario`, `confutazione`, `piano`, `pro`, `contro`, `puzzle`, `fuori-repertorio`, in versione base e approfondita, con varianti scelte con hash deterministico.
   - Ogni testo generato nei test passa la verifica di V1-019; un fatto mancante produce "analisi non disponibile", mai un testo di riempimento.
@@ -397,6 +397,10 @@ Formato di ogni compito:
     - (4) il riquadro della voce attiva del segmentato a volte sborda di qualche pixel («Approfondita», selettori a 4 voci a 360 px);
     - (5) nei chip a simboli non ci devono essere spazi attorno a «+» e «#» (deve risultare «xe7+», «e8=♛#»);
     - (6) un doppio clic rapido crea due toast uguali: unire i duplicati.
+  - Da V1-037:
+    - in primo piano, insieme al livello, anche il **colore preferito** (Bianco, Nero, Entrambi), perché il primo avvio si può saltare con «Più tardi»;
+    - il punto (8) della revisione di V1-035 (`<AreaToast/>` una volta sola) è già fatto in V1-037: va solo verificato;
+    - se si annulla il download del motore completo senza pezzi salvati, l'indicatore sparisce: «Analisi più forte» deve permettere di riscaricarlo.
 
 ### G. Schermate
 
@@ -470,6 +474,8 @@ Formato di ogni compito:
     - spiegazione della soluzione con fatti verificati **sulla soluzione** dell'archivio dei puzzle, come da SPEC 3.11: `materiale` si ricava rigiocando le mosse della soluzione con chess.js, `matto` vale se la posizione finale è scacco matto secondo chess.js;
     - serve un'estensione di `core/explain` (verifica di questi due fatti su una linea data, senza valutazione del motore), con test, perché oggi `verifyFact` li controlla solo su una valutazione;
     - finché non c'è, per i puzzle si usano solo `tema` e le frasi senza giudizio.
+  - Dalla validazione di V1-020: oggi la linea del puzzle si scrive con la formula neutra «Una linea di gioco è …». Per dire «La soluzione è …» serve un fatto dedicato in `core/model` e `core/explain` (id del puzzle, mosse della soluzione dell'archivio in UCI, fonte). `verifyFact` lo conferma solo se la linea citata coincide con quelle mosse ed è legale dalla posizione del puzzle. Servono anche i test.
+  - Gli esempi della sezione 6 di `docs/CORSO_DA_APPROVARE.md` segnati «non ancora attivo» (materiale e matto) diventano attivi con questo compito.
 
 ### J. Corso di fondamenti
 

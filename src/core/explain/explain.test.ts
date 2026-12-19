@@ -353,8 +353,11 @@ describe('giro 2: il giudizio è confermato dal CONTENUTO del fatto (punto 1)', 
     expect(ok('Il Bianco guadagna un pedone [[f:1]].', [m]).ok).toBe(true);
     expect(ok('Il Bianco guadagna un pedone [[f:1]].', [{ ...m, points: 0 }]).ok).toBe(false);
     expect(ok('Il Nero guadagna un pedone [[f:1]].', [m]).ok).toBe(false); // il fatto favorisce il Bianco
-    expect(ok('Il Nero guadagna un pedone [[f:1]].', [{ ...m, side: 'b' }]).ok).toBe(true);
-    expect(ok('Il Bianco perde un pedone [[f:1]].', [{ ...m, side: 'b' }]).ok).toBe(true);
+    // Fatto VERO per il Nero: il Nero cattura un pedone (FEN reale, linea legale); un saldo diverso dalla linea non è accettato.
+    const mb: Fact = { type: 'materiale', base: '4k3/8/8/3p4/4P3/8/8/4K3 b - -', line: ['d5e4'], side: 'b', points: 1 };
+    expect(ok('Il Nero guadagna un pedone [[f:1]].', [mb]).ok).toBe(true);
+    expect(ok('Il Bianco perde un pedone [[f:1]].', [mb]).ok).toBe(true);
+    expect(ok('Il Nero guadagna un pedone [[f:1]].', [{ ...m, side: 'b' }]).ok).toBe(false); // fatto incoerente con la linea
     expect(ok('Il Bianco perde un pedone [[f:1]].', [m]).ok).toBe(false);
   });
 });
@@ -513,7 +516,18 @@ describe('giro 3: quantità di materiale, gradi, lato, negazione dopo', () => {
   const MOVE = 'h5f7'; // mossa spiegata in P (tratto al Bianco)
   const run = (text: string, facts: Fact[], move?: string) =>
     analyzeText(text, { pos: P, facts, factOk: facts.map(() => true), lexicon: LEX, ...(move ? { move } : {}) });
-  const mat = (points: number, side: 'w' | 'b' = 'w'): Fact => ({ type: 'materiale', base: P, line: ['h5f7'], side, points });
+  // Fatti VERI: per ogni saldo una posizione reale con una linea legale che lo produce (il Bianco cattura e non perde niente).
+  const REALI: Record<number, { base: string; line: string[] }> = {
+    1: { base: P, line: ['h5f7'] },
+    2: { base: '4k3/8/8/8/8/8/pp6/R3K3 w - -', line: ['a1a2', 'e8d8', 'a2b2'] }, // due pedoni
+    3: { base: '4k3/8/8/3n4/8/8/8/3QK3 w - -', line: ['d1d5'] }, // un cavallo
+    5: { base: '4k3/8/8/3r4/8/8/8/3QK3 w - -', line: ['d1d5'] }, // una torre
+    9: { base: '4k3/8/8/3q4/8/8/8/3QK3 w - -', line: ['d1d5'] }, // la donna
+  };
+  const mat = (points: number, side: 'w' | 'b' = 'w'): Fact => {
+    const r = REALI[points] ?? REALI[1]!;
+    return { type: 'materiale', base: r.base, line: r.line, side, points };
+  };
   it('punto 1: la quantità deve coincidere con i punti del fatto', () => {
     expect(run('Il Bianco vince un pedone [[f:1]].', [mat(1)]).ok).toBe(true);
     expect(run('Il Bianco vince due pedoni [[f:1]].', [mat(1)]).ok).toBe(false);
@@ -522,7 +536,7 @@ describe('giro 3: quantità di materiale, gradi, lato, negazione dopo', () => {
     expect(run('Il Bianco vince la donna [[f:1]].', [mat(9)]).ok).toBe(true);
     expect(run('Il Bianco vince un pezzo [[f:1]].', [mat(1)]).ok).toBe(false);
     expect(run('Il Bianco vince un pezzo [[f:1]].', [mat(3)]).ok).toBe(true);
-    expect(run('Il Bianco vince la qualità [[f:1]].', [mat(2)]).ok).toBe(true);
+    expect(run('Il Bianco vince la qualità [[f:1]].', [mat(2)]).ok).toBe(false); // «qualità» non è provabile dalla composizione
     expect(run('Il Bianco vince due torri [[f:1]].', [mat(5)]).ok).toBe(false);
   });
   it('punto 1: espressioni ambigue rifiutate', () => {
