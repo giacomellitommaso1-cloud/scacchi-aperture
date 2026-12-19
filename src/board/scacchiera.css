@@ -146,7 +146,7 @@
 /* Coordinate dentro le caselle d'angolo (lettere in basso, numeri a sinistra). */
 .scacchiera .cg-wrap coords,
 .scacchiera .scacchiera-tavola coords {
-  font: 600 11px / 1 var(--font);
+  font: 700 10px / 1 var(--font); /* piccole, nell'angolo: non coprono il pezzo (V1-069) */
   opacity: 1;
   text-transform: none;
   z-index: 4; /* sopra i pezzi (z 2) e sotto il velo di promozione (z 20) */
@@ -154,22 +154,22 @@
 }
 .scacchiera coords.ranks {
   top: 0;
-  left: 3px;
+  left: 2px;
   height: 100%;
-  width: 12px;
+  width: 8px;
   align-items: flex-start;
 }
-.scacchiera coords.ranks coord { transform: none; padding-top: 3px; }
+.scacchiera coords.ranks coord { transform: none; padding-top: 2px; }
 .scacchiera coords.files {
-  bottom: 3px;
+  bottom: 2px;
   left: 0;
   width: 100%;
   height: auto;
   text-transform: lowercase;
 }
-.scacchiera coords.files coord { text-align: right; padding-right: 4px; }
+.scacchiera coords.files coord { text-align: right; padding-right: 3px; }
 /* Alone nel colore della casella: la lettera resta leggibile anche dove tocca il pezzo. */
-.scacchiera coords coord { paint-order: stroke fill; -webkit-text-stroke: 2.5px var(--casella-chiara); }
+.scacchiera coords coord { paint-order: stroke fill; -webkit-text-stroke: 2px var(--casella-chiara); }
 .scacchiera coords coord:nth-child(odd) { -webkit-text-stroke-color: var(--casella-scura); }
 .scacchiera coords.black coord { -webkit-text-stroke-color: var(--casella-scura); }
 .scacchiera coords.black coord:nth-child(odd) { -webkit-text-stroke-color: var(--casella-chiara); }

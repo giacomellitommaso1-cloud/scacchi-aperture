@@ -364,7 +364,7 @@ export interface Meta {
   lastBackupAt?: string;
   persist?: boolean;
   sessions: number;
-  engineFull?: { state: (typeof ENGINE_FULL_STATES)[number]; piecesPresent: number[]; version?: string; failedStarts?: number };
+  engineFull?: { state: (typeof ENGINE_FULL_STATES)[number]; piecesPresent: number[]; version?: string; failedStarts?: number; abandonedStarts?: number };
   strongAnalysis?: boolean;
 }
 /** Piano di oggi (SPEC 3.13): calcolato, è una proposta e non un limite. Non si salva. */

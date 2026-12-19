@@ -498,3 +498,11 @@ Definizioni (standard, «davanti» = traverse più alte per il Bianco, più bass
 - Chiavi `bianco`/`nero` (`PerLato<StrutturaLato>`, come il resto di `core/chess`), così V1-022 e V1-068 non convertono.
 - Parser FEN proprio e `ErroreFenStruttura` invece di `caricaPosizione`/`ErroreScacchi`: accetta anche la sola parte dei pezzi e non richiede i re. L'en passant e gli altri campi si ignorano (c'è un test).
 
+## V1-069 Ritocchi del motore completo
+
+- **Avvio lento ripetuto: contatore separato degli abbandoni.** `lasciaIlCompleto()` (completo lasciato a 5 s senza `readyok`) chiama ora `gestore.segnaAbbandono()`. Il conto `avviiAbbandonati` è separato da `avviiFalliti`: alla terza sessione di fila (`ENGINE_FULL.maxAbandonedStarts = 3`) lo stato diventa `non-disponibile`; un avvio riuscito (`segnaAvvio(true)`) o un download completato lo azzerano, "Rimuovi" azzera tutto. Salvato in `meta.engineFull.abandonedStarts` (schema in `core/model`, campo opzionale: i dati vecchi restano validi). Un abbandono non conta come avvio fallito: il Worker potrebbe solo partire piano.
+- **Collegamento in `src/app/motore-completo.ts`:** `leggi()` e `scrivi()` ora leggono e salvano `abandonedStarts`; test d'integrazione con `meta` vero (fake-indexeddb) in `src/app/motore-completo.test.ts`.
+- **Manifest di un'altra versione:** `leggiManifest()` dà errore `verifica` (frase già esistente in `MESSAGGI_ERRORE`) se `m.version !== ENGINE_FULL.version`, prima di scaricare qualsiasi pezzo.
+- **`avvia()`:** `ricalcola()` è in try/catch, come dice il commento «non lancia mai».
+- **Coordinate della scacchiera (DA RIVEDERE, scelta di gusto reversibile):** font 10 px (prima 11; 9 px era sotto la soglia di leggibilità su Android), alone 2 px, più vicine all'angolo. Sovrapposizione misurata dall'e2e (riquadro del testo contro il riquadro del pezzo nella casa d'angolo, cercando la coordinata per testo: «8» con a8, «a» con a1, «h» con h1): al massimo 3,9% a 360 e 390 px, circa 1,2% su tablet e PC; soglia dell'e2e 5%. Il testo occupa fino al 27% del lato della casa a 360 px. La prima misura ("meno del 6%") guardava il numero «1» in basso a sinistra e non era valida. Colori invariati (bianco/scuro a seconda della casella, con alone).
+

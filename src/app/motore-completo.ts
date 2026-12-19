@@ -12,10 +12,10 @@ export function archivioMotoreMeta(meta: () => Promise<Storage['meta']>): Archiv
     async leggi() {
       const m = await (await meta()).get();
       const e = m.engineFull;
-      return { stato: e?.state ?? 'assente', pezziPresenti: e?.piecesPresent ?? [], versione: e?.version, avviiFalliti: e?.failedStarts ?? 0 };
+      return { stato: e?.state ?? 'assente', pezziPresenti: e?.piecesPresent ?? [], versione: e?.version, avviiFalliti: e?.failedStarts ?? 0, avviiAbbandonati: e?.abandonedStarts ?? 0 };
     },
     async scrivi(d) {
-      const engineFull: NonNullable<Parameters<Storage['meta']['update']>[0]['engineFull']> = { state: d.stato, piecesPresent: d.pezziPresenti, failedStarts: d.avviiFalliti };
+      const engineFull: NonNullable<Parameters<Storage['meta']['update']>[0]['engineFull']> = { state: d.stato, piecesPresent: d.pezziPresenti, failedStarts: d.avviiFalliti, abandonedStarts: d.avviiAbbandonati ?? 0 };
       if (d.versione) engineFull.version = d.versione;
       await (await meta()).update({ engineFull });
     },

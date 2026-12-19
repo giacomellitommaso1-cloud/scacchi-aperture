@@ -137,6 +137,8 @@ export const ENGINE_FULL = {
   minDeviceMemoryGb: 4,
   /** Avvii falliti di seguito dopo i quali si torna alla lite e lo stato diventa `non-disponibile`. */
   maxFailedStarts: 2,
+  /** Sessioni di fila in cui il completo è stato lasciato per lentezza (nessun `readyok` entro la richiesta): poi `non-disponibile`. */
+  maxAbandonedStarts: 3,
   /** Un Worker che non risponde `readyok` entro questo tempo conta come avvio fallito (prova: avvio stimato 4,5 s a CPU 4x). */
   startTimeoutMs: 20_000,
 } as const;

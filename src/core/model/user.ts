@@ -143,8 +143,9 @@ export function validateMeta(v: unknown, p = 'meta'): Errors {
   const ef = fObj(o, p, 'engineFull', e, true);
   if (ef) {
     const ep = at(p, 'engineFull');
-    only(ef, ep, e, ['state', 'piecesPresent', 'version', 'failedStarts']);
+    only(ef, ep, e, ['state', 'piecesPresent', 'version', 'failedStarts', 'abandonedStarts']);
     fInt(ef, ep, 'failedStarts', e, 0, undefined, true);
+    fInt(ef, ep, 'abandonedStarts', e, 0, undefined, true);
     fEnum(ef, ep, 'state', e, ENGINE_FULL_STATES);
     fStr(ef, ep, 'version', e, true);
     fArr(ef, ep, 'piecesPresent', e)?.forEach((x, i) => { if (!Number.isInteger(x) || (x as number) < 0 || (x as number) > 99) add(e, idx(at(ep, 'piecesPresent'), i), 'indice di pezzo non valido (0-99)'); });

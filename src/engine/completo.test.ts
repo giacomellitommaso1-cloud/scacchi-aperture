@@ -396,6 +396,47 @@ describe('stato, rimozione e scelta della variante', () => {
   });
 });
 
+describe('avvia() non rifiuta mai', () => {
+  it('se la rilettura dell\'archivio lancia dopo il download, avvia() completa lo stesso', async () => {
+    const { a, g } = nuovo();
+    const scrivi = a.scrivi.bind(a);
+    let rotto = false;
+    a.scrivi = async (d) => {
+      await scrivi(d);
+      if (d.stato === 'pronto') rotto = true; // dopo il salvataggio finale la lettura non funziona più
+    };
+    const leggi = a.leggi.bind(a);
+    a.leggi = async () => {
+      if (rotto) throw new Error('archivio rotto');
+      return leggi();
+    };
+    await expect(g.avvia()).resolves.toEqual({ tipo: 'completato' });
+    expect(rotto).toBe(true);
+  });
+});
+
+describe('abbandoni per avvio lento', () => {
+  it('3 sessioni di fila con abbandono: non-disponibile; un avvio riuscito azzera il conto', async () => {
+    const { g, a } = nuovo();
+    await g.avvia();
+    await g.segnaAbbandono();
+    await g.segnaAbbandono();
+    expect(a.dati).toMatchObject({ stato: 'pronto', avviiAbbandonati: 2, avviiFalliti: 0 });
+    await g.segnaAvvio(true);
+    expect(a.dati.avviiAbbandonati).toBe(0);
+    await g.segnaAbbandono();
+    await g.segnaAbbandono();
+    expect(a.dati.stato).toBe('pronto');
+    await g.segnaAbbandono();
+    expect(a.dati).toMatchObject({ stato: 'non-disponibile', avviiAbbandonati: 3 });
+    expect(await g.varianteDaUsare()).toBe('lite');
+    expect(await g.stato()).toMatchObject({ disponibile: false, motivoNonDisponibile: 'avvio-fallito' });
+    await g.rimuovi();
+    expect((await g.stato()).disponibile).toBe(true);
+    expect(a.dati.avviiAbbandonati ?? 0).toBe(0);
+  });
+});
+
 describe('versione di Stockfish e scritture dello stato', () => {
   it('versione nuova: la cache vecchia (anche con un altro nome) si cancella e lo stato torna assente', async () => {
     const d = creaDati();
@@ -425,17 +466,15 @@ describe('versione di Stockfish e scritture dello stato', () => {
     expect([...magazzino.cache.keys()].sort()).toEqual(['altra-cache-dell-app', ENGINE_FULL.cacheName]);
   });
 
-  it('il manifest dice una versione diversa da quella dei pezzi già scaricati: si riparte da zero', async () => {
-    const { d, g, a, magazzino } = nuovo({ fermaSu: 'wasm-1.gz' });
-    const p = g.avvia();
-    await vi.waitFor(() => expect(a.dati.pezziPresenti).toEqual([0]));
-    g.annulla();
-    await p;
+  it('il manifest dice un\'altra versione: errore prima di scaricare i pezzi, la cache non si tocca', async () => {
+    const d = creaDati();
     d.manifest.version = '19.0.9';
-    const richieste: string[] = [];
-    const g2 = creaGestoreMotoreCompleto(a, { ...ambiente(d).amb, caches: magazzino, fetch: async (u) => { richieste.push(u); return new Response(JSON.stringify(d.manifest)); } });
-    await g2.avvia(); // il fetch finto non serve i pezzi: ci interessa solo che quelli vecchi non vengano riusati
-    expect(magazzino.motore?.voci.has(`${BASE}${ENGINE_FULL.dir}wasm-0.part`) ?? false).toBe(false);
+    const { amb, richieste, magazzino } = ambiente(d);
+    const g = creaGestoreMotoreCompleto(new ArchivioFinto(), amb);
+    expect(await g.avvia()).toEqual({ tipo: 'errore', errore: 'verifica' });
+    expect(richieste.every((r) => r === 'manifest.json')).toBe(true); // nessun pezzo, nessuno script
+    expect(magazzino.motore?.voci.size ?? 0).toBe(0);
+    expect(MESSAGGI_ERRORE.verifica).toBeTruthy();
   });
 
   it('stato() in parallelo alla fine del download non sovrascrive "pronto"', async () => {
@@ -475,9 +514,10 @@ describe('motore automatico', () => {
     };
     return x;
   }
-  const finto = (variante: 'lite' | 'completo'): GestoreMotoreCompleto & { segnati: boolean[] } => {
+  const finto = (variante: 'lite' | 'completo'): GestoreMotoreCompleto & { segnati: boolean[]; abbandoni: number[] } => {
     const segnati: boolean[] = [];
-    return { segnati, varianteDaUsare: async () => variante, segnaAvvio: async (r: boolean) => { segnati.push(r); } } as unknown as GestoreMotoreCompleto & { segnati: boolean[] };
+    const abbandoni: number[] = [];
+    return { segnati, abbandoni, varianteDaUsare: async () => variante, segnaAvvio: async (r: boolean) => { segnati.push(r); }, segnaAbbandono: async () => { abbandoni.push(1); } } as unknown as GestoreMotoreCompleto & { segnati: boolean[]; abbandoni: number[] };
   };
   const FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -540,9 +580,35 @@ describe('motore automatico', () => {
     expect(e.tipo === 'ok' && e.evaluation.src).toBe('lite');
     expect(eventi).toEqual(['crea:completo', 'termina:completo', 'crea:lite']); // il completo si chiude prima che nasca la lite
     expect(g.segnati).toEqual([]);
+    expect(g.abbandoni).toEqual([1]); // contato a parte, una volta sola
     expect(m.variante).toBe('lite');
     await m.analizza(FEN);
     expect(eventi).toEqual(['crea:completo', 'termina:completo', 'crea:lite']);
+  });
+
+  it('due richieste in parallelo durante l\'avvio lento: un solo abbandono, una sola lite, il completo chiuso una volta', async () => {
+    const g = finto('completo');
+    const creati: string[] = [];
+    let chiusure = 0;
+    const m = creaMotoreAutomatico(g, {
+      crea: (o) => {
+        const v = o.variante ?? 'lite';
+        creati.push(v);
+        const x = motoreSpia(v, true);
+        if (v === 'completo') {
+          x.analizza = async () => ({ tipo: 'non-disponibile', motivo: 'tempo-scaduto' });
+          x.termina = () => { chiusure++; };
+        }
+        return x;
+      },
+    });
+    const [a, b] = await Promise.all([m.analizza(FEN, { totaleMs: 5000 }), m.analizza(FEN, { totaleMs: 5000 })]);
+    expect(a.tipo === 'ok' && a.evaluation.src).toBe('lite');
+    expect(b.tipo === 'ok' && b.evaluation.src).toBe('lite');
+    expect(creati).toEqual(['completo', 'lite']);
+    expect(chiusure).toBe(1);
+    expect(g.abbandoni).toEqual([1]);
+    expect(g.segnati).toEqual([]);
   });
 
   it('il completo è partito (readyok) ma l\'analisi scade: nessun cambio di motore', async () => {

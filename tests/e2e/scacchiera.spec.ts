@@ -6,6 +6,8 @@ const PROMOZIONE = '7k/4P3/8/8/8/8/8/K7_w_-_-_0_1';
 const ARROCCO = 'r3k2r/8/8/8/8/8/8/R3K2R_w_KQkq_-_0_1';
 const EN_PASSANT = 'rnbqkbnr/ppp1pppp/8/3pP3/8/8/PPPP1PPP/RNBQKBNR_w_KQkq_d6_0_3';
 const FILE = 'abcdefgh';
+/** Quota massima del riquadro del pezzo d'angolo coperta dal testo di una coordinata. */
+const SOGLIA = 0.05;
 
 function ascolta(page: Page): string[] {
   const errori: string[] = [];
@@ -97,6 +99,51 @@ test.describe('scacchiera', () => {
     await expect(page.locator('coords.ranks coord')).toHaveCount(8);
     await expect(page.locator('coords.files coord')).toHaveCount(8);
     expect(errori).toEqual([]);
+  });
+
+  test('coordinate piccole e nell\'angolo: non coprono i pezzi d\'angolo (V1-069)', async ({ page }) => {
+    await apri(page);
+    await page.locator('.scacchiera-tavola').scrollIntoViewIfNeeded();
+    const r = await page.evaluate(() => {
+      // Riquadro del testo (non dell'elemento, che si allunga per tutta la riga).
+      const testo = (el: Element) => { const g = document.createRange(); g.selectNodeContents(el); const b = g.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; };
+      const tavola = document.querySelector('.scacchiera-tavola')!.getBoundingClientRect();
+      const lato = tavola.width / 8;
+      const pezzoIn = (x: number, y: number) => [...document.querySelectorAll('cg-board piece')].find((p) => {
+        const b = p.getBoundingClientRect();
+        return Math.abs(b.x - x) < 2 && Math.abs(b.y - y) < 2;
+      })?.getBoundingClientRect();
+      // Il coord si cerca per testo: regge anche con l'orientamento nero. Con il bianco: «8» e a8 in alto a sinistra, «a» e a1 in basso a sinistra, «h» e h1 in basso a destra.
+      const coordPer = (sel: string, t: string) => [...document.querySelectorAll(sel)].find((c) => c.textContent?.trim() === t)!;
+      const casi = [
+        ['8', 'coords.ranks coord', tavola.x, tavola.y],
+        ['a', 'coords.files coord', tavola.x, tavola.y + 7 * lato],
+        ['h', 'coords.files coord', tavola.x + 7 * lato, tavola.y + 7 * lato],
+      ] as const;
+      const out: Record<string, number> = {};
+      for (const [t, sel, px, py] of casi) {
+        const pezzo = pezzoIn(px, py)!;
+        const c = testo(coordPer(sel, t));
+        const dx = Math.max(0, Math.min(c.x + c.w, pezzo.x + pezzo.width) - Math.max(c.x, pezzo.x));
+        const dy = Math.max(0, Math.min(c.y + c.h, pezzo.y + pezzo.height) - Math.max(c.y, pezzo.y));
+        out[t] = (dx * dy) / (pezzo.width * pezzo.height);
+        out[t + 'Lato'] = Math.max(c.w, c.h) / lato;
+      }
+      return out;
+    });
+    for (const t of ['8', 'a', 'h']) {
+      expect(r[t + 'Lato']!, `«${t}» piccolo rispetto alla casa`).toBeLessThan(0.3);
+      expect(r[t]!, `«${t}» sul pezzo d'angolo`).toBeLessThan(SOGLIA);
+    }
+  });
+
+  test('screenshot a 360 px, scala 2 (V1-069)', async ({ browser }, info) => {
+    test.skip(info.project.name !== 'telefono-piccolo', 'basta una volta, a 360 px');
+    const ctx = await browser.newContext({ viewport: { width: 360, height: 740 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, locale: 'it-IT' });
+    const page = await ctx.newPage();
+    await apri(page);
+    await page.locator('.scacchiera-tavola').screenshot({ path: 'qa/screenshots/v1-069/scacchiera-360.png' });
+    await ctx.close();
   });
 
   test('tocco: casa di partenza e casa di arrivo, ultima mossa evidenziata', async ({ page }) => {

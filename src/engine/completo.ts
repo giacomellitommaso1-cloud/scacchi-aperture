@@ -59,6 +59,8 @@ export interface DatiMotoreCompleto {
   pezziPresenti: number[];
   versione?: string;
   avviiFalliti: number;
+  /** Sessioni di fila in cui il completo è stato lasciato perché troppo lento a partire (opzionale: assente = 0). */
+  avviiAbbandonati?: number;
 }
 
 /** Dove si salva lo stato: in `meta` (campo `engineFull`). Lo implementa `src/app/motore-completo.ts`. */
@@ -127,6 +129,8 @@ export interface GestoreMotoreCompleto {
   varianteDaUsare(): Promise<VarianteMotore>;
   /** Registra l'esito di un avvio del Worker completo: al secondo fallimento di seguito lo stato è `non-disponibile`. */
   segnaAvvio(riuscito: boolean): Promise<void>;
+  /** Registra una sessione in cui il completo è stato lasciato per lentezza: alla terza di fila lo stato è `non-disponibile`. */
+  segnaAbbandono(): Promise<void>;
 }
 
 /** Megabyte decimali, come li mostra Android e come dice la SPEC («circa 79 MB»). */
@@ -240,6 +244,8 @@ export function creaGestoreMotoreCompleto(archivio: ArchivioMotore, amb: Ambient
       throw new ErroreScaricamento('verifica');
     }
     if (!m || !Array.isArray(m.pieces) || m.pieces.length === 0 || !m.wasm || !m.script) throw new ErroreScaricamento('verifica');
+    // Un manifest di un'altra versione descrive file che l'app non sa usare: meglio fermarsi prima di scaricare 79 MB.
+    if (m.version !== ENGINE_FULL.version) throw new ErroreScaricamento('verifica');
     manifest = m;
     return m;
   }
@@ -456,7 +462,7 @@ export function creaGestoreMotoreCompleto(archivio: ArchivioMotore, amb: Ambient
       } catch (e) {
         throw erroreDiSalvataggio(e);
       }
-      await modifica(() => ({ stato: 'pronto', pezziPresenti: [], versione: m.version, avviiFalliti: 0 }));
+      await modifica(() => ({ stato: 'pronto', pezziPresenti: [], versione: m.version, avviiFalliti: 0, avviiAbbandonati: 0 }));
       return { tipo: 'completato' };
     } catch (e) {
       if (e instanceof Annullato || ctrl.signal.aborted) return { tipo: 'annullato' };
@@ -479,7 +485,11 @@ export function creaGestoreMotoreCompleto(archivio: ArchivioMotore, amb: Ambient
         download = null;
         // Rilegge la verità (cache) e poi segnala l'errore, se c'è.
         notifica({ inCorso: false });
-        await ricalcola();
+        try {
+          await ricalcola();
+        } catch {
+          /* `avvia` non lancia mai: lo stato si rilegge alla prossima richiesta */
+        }
         notifica({ errore: esito.tipo === 'errore' ? esito.errore : undefined });
         return esito;
       });
@@ -503,9 +513,16 @@ export function creaGestoreMotoreCompleto(archivio: ArchivioMotore, amb: Ambient
     },
     async segnaAvvio(riuscito) {
       await modifica((d) => {
-        if (riuscito) return d.avviiFalliti !== 0 ? { ...d, avviiFalliti: 0 } : d;
+        if (riuscito) return d.avviiFalliti !== 0 || d.avviiAbbandonati ? { ...d, avviiFalliti: 0, avviiAbbandonati: 0 } : d;
         const n = d.avviiFalliti + 1;
         return { ...d, avviiFalliti: n, stato: n >= ENGINE_FULL.maxFailedStarts ? 'non-disponibile' : d.stato };
+      });
+      await ricalcola();
+    },
+    async segnaAbbandono() {
+      await modifica((d) => {
+        const n = (d.avviiAbbandonati ?? 0) + 1;
+        return { ...d, avviiAbbandonati: n, stato: n >= ENGINE_FULL.maxAbandonedStarts ? 'non-disponibile' : d.stato };
       });
       await ricalcola();
     },
@@ -543,8 +560,9 @@ export function creaMotoreAutomatico(gestore: GestoreMotoreCompleto, opz: Opzion
   /**
    * Il completo è ancora in avvio (nessun `readyok`) e la richiesta è scaduta: tanto vale passare alla lite per il resto della
    * sessione. Un solo motore in memoria: il completo si chiude QUI, in modo sincrono, prima che `scegli()` crei la lite
-   * (`scelto = null` fa nascere un motore nuovo solo alla chiamata seguente). Non conta come avvio fallito: il Worker
-   * potrebbe stare solo partendo piano (se non parte davvero, ci pensa il tempo massimo di avvio).
+   * (`scelto = null` fa nascere un motore nuovo solo alla chiamata seguente). Non conta come avvio fallito (il Worker
+   * potrebbe stare solo partendo piano; se non parte davvero, ci pensa il tempo massimo di avvio), ma si conta a parte come
+   * abbandono: dopo `ENGINE_FULL.maxAbandonedStarts` sessioni di fila lo stato diventa `non-disponibile`; un avvio riuscito lo azzera.
    */
   function lasciaIlCompleto(m: Motore) {
     if (interno !== m) return; // un'altra richiesta l'ha già fatto
@@ -553,6 +571,7 @@ export function creaMotoreAutomatico(gestore: GestoreMotoreCompleto, opz: Opzion
     scelto = null;
     interno = null;
     m.termina();
+    gestore.segnaAbbandono().catch(() => undefined); // un errore di salvataggio non deve fermare l'analisi
   }
 
   function scegli(): Promise<Motore> {

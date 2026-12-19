@@ -241,7 +241,15 @@ Formato di ogni compito:
     - (c) in `v5-repertori.ts` (~198), una proposta con categoria non ammessa non conta per il minimo;
     - (d) in `v7-puzzle.ts` (~181), indice e file di puzzle entrambi assenti: oggi lo copre solo V1 tramite il manifest; valutare uno scarto se il manifest dichiara i puzzle.
 
-- [ ] V1-023 Lotto ridotto ma reale: spiegazioni, schede dei fatti e bundle — responsabile: data-engineer — dipende da: V1-020, V1-021, V1-022, V1-068, V1-070
+- [ ] V1-071 `data:frequenze`: scaricare le frequenze pendenti degli alberi — responsabile: data-engineer — dipende da: V1-066, V1-022
+  Criteri di accettazione (dalla prova di `data:repertori` sul livello 2, 2026-12-19: 0 alberi completi su 36, con 241 frequenze da scaricare, perché la corsa per livelli non scende nelle posizioni che servono agli alberi):
+  - Nuova modalità di `data:frequenze` (per esempio `--pendenti`): legge le frequenze da scaricare scritte da `data:grafo` e `data:repertori` (`frequenzeDaScaricare`, per livello) e le chiede all'explorer con la stessa forma di richiesta, la stessa cache e lo stesso checkpoint della corsa normale. Le API di Lichess vanno chiamate una richiesta alla volta, e in caso di 429 si aspetta almeno un minuto.
+  - Per le chiavi segnate come filtrate, la richiesta si rifà senza filtro (punto di V1-066, prima annotato su V1-025).
+  - La corsa normale per livelli non cambia: test che lo provano. Il director ferma la corsa lunga (SIGTERM, che salva il checkpoint) prima di lanciare la modalità `--pendenti`, e la rilancia dopo.
+  - Test con un server finto: lettura dell'elenco dei pendenti, richiesta senza filtro, ripresa dalla cache, nessuna richiesta per le posizioni già presenti.
+  - I giri `data:grafo` → `data:frequenze --pendenti` → `data:valutazioni` → `data:repertori` si ripetono fino a esaurire i pendenti o fino a quando restano solo dati non ottenibili, contati nel riepilogo. Li coordina il director in V1-023.
+
+- [ ] V1-023 Lotto ridotto ma reale: spiegazioni, schede dei fatti e bundle — responsabile: data-engineer — dipende da: V1-020, V1-021, V1-022, V1-068, V1-070, V1-071
   Criteri di accettazione:
   - Pipeline intera su un lotto ridotto (livello 2, due proposte per colore) → `public/data/` con manifest, fonti, aperture, posizioni, alberi e piani.
   - Da V1-017 e V1-018: ondate `data:grafo` → `data:valutazioni` sul livello 2 fino a quando i pendenti sono vuoti, o restano solo dati non ottenibili, contati; `reports/data/grafo.json` e `reports/data/valutazioni.json` con i numeri reali di C4, la quota di partite coperte e la quota per fonte.
@@ -268,7 +276,7 @@ Formato di ogni compito:
     - (3) test per la risposta 416, per un 206 senza `Content-Range` e per un frame che finisce con un carattere non ASCII;
     - (4) `ritentabile` (`archivio-ripartibile.ts:80`): riconoscere «flusso fermo» con una classe di errore dedicata, non dal testo del messaggio;
     - (5) i file `.tmp-<pid>` lasciati da `scriviSicuro` dopo un `kill -9` vanno ignorati da git, oppure ripuliti all'avvio.
-  - Da V1-066: `data:frequenze` deve leggere `frequenzeDaScaricare` (scritto da `data:grafo`) e, per le chiavi segnate come filtrate, rifare la richiesta all'explorer senza filtro invece di rileggere il checkpoint, con un test. Va fatto **solo a corsa completa ferma**, come i ritocchi di V1-013.
+  - Da V1-066: il lettore di `frequenzeDaScaricare` in `data:frequenze` è diventato il compito V1-071.
   - Ritocchi minori dalla seconda revisione di V1-018:
     - (1) `scripts/verifica-segno-archivio.ts` ~37: togliere il filtro sul segno del materiale e stampare «uguale/diverso» con un controllo automatico;
     - (2) `data-valutazioni.ts`: il commento su Ctrl+C (~15-16) va al suo posto, e i numeri scritti a mano (~219, 248) vanno presi da `MIN_PVS_MY_POSITION`;
@@ -309,7 +317,7 @@ Formato di ogni compito:
   - Dal collaudo di V1-028 (minori): (1) campo mosse, mossa SAN del lato che non ha il tratto (es. "Nf3" col Nero al tratto): messaggio "Tocca al bianco/nero" come per l'UCI, non "Mossa non legale"; (2) dopo "Ricomincia" (cambio della prop `fen`) nessuna casa resta selezionata e `aria-selected` torna false (visto una volta anche dopo "Blocca", non riprodotto: aggiungere un test); (3) `?dev=motore&profondita=0`: chiarire se 0 vuol dire "predefinito" (oggi analisi di 2,2 s e "pronta"); una profondità massima sotto la minima deve dare "analisi non disponibile" oppure essere rifiutata.
   - I ritocchi di design di V1-036 sono stati spostati in V1-037 (li fa il frontend-dev).
 
-- [~] V1-069 Motore completo: ritocchi dopo la revisione — responsabile: board-dev — dipende da: V1-063
+- [x] V1-069 Motore completo: ritocchi dopo la revisione — responsabile: board-dev — dipende da: V1-063
   Criteri di accettazione (dal controllo finale di V1-063):
   - (1) Avvio lento ripetuto (`src/engine/completo.ts` ~549-556, `motore.ts` ~335-340): `termina()` cancella `timerAvvio`, quindi un completo abbandonato a 5 s non conta mai come avvio fallito. Un wasm rovinato o un telefono sempre lento non arrivano mai a `non-disponibile`, e a ogni sessione si perdono 5 s e si ricaricano 99 MB. Serve un contatore separato degli abbandoni (per esempio `non-disponibile` dopo 3 sessioni di fila), con test. In alternativa, correggere DECISIONS e segnare il limite DA RIVEDERE.
   - (2) Download con manifest di un'altra versione (`completo.ts` ~402-405, 459, 285): se `m.version !== ENGINE_FULL.version`, errore prima di scaricare, così 79 MB non vanno buttati. Con test.
@@ -383,7 +391,7 @@ Formato di ogni compito:
     - (3) controllare che `apple-touch-icon.png` (180) sia a piena area, senza angoli arrotondati;
     - (4) il margine laterale dell'avviso misura circa 12 px contro gli 8 del design: allineare il codice o DESIGN 4.11b.
 
-- [ ] V1-038 Impostazioni e Crediti — responsabile: frontend-dev — dipende da: V1-035, V1-031, V1-063
+- [~] V1-038 Impostazioni e Crediti — responsabile: frontend-dev — dipende da: V1-035, V1-031, V1-063
   Criteri di accettazione:
   - Tutte le sezioni di DESIGN 3.11: in primo piano livello (con conferma), notazione (simboli o lettere), tema, stile scacchiera, spiegazione predefinita, suoni, piano di studio, esporta/importa backup con anteprima, promemoria, persistenza, "Analisi più forte" (V1-063), crediti, versione; tolleranza e profondità massima nella sezione "Avanzate", chiusa di default. Ogni modifica vale subito e resta dopo una ricarica.
   - Pagina "Crediti e licenze" generata da `data/manual/crediti.json`; test e2e: i nomi delle fonti (Lichess, Stockfish) compaiono solo in questa pagina.
