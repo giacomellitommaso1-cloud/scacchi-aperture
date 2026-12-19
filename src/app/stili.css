@@ -376,8 +376,8 @@ kbd { font: inherit; }
 .avviso-aggiornamento {
   position: fixed;
   z-index: 50;
-  inset-inline: var(--spazio-3);
-  bottom: calc(72px + 8px + env(safe-area-inset-bottom, 0px));
+  inset-inline: var(--spazio-2);
+  bottom: calc(var(--altezza-barra) + var(--spazio-2) + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
   gap: var(--spazio-2);
@@ -392,7 +392,9 @@ kbd { font: inherit; }
 }
 .avviso-aggiornamento > span { font-weight: 600; }
 .avviso-azioni { display: flex; justify-content: space-between; align-items: center; gap: var(--spazio-2); }
-.avviso-azioni .pulsante { min-height: 44px; min-width: 44px; }
+.avviso-azioni .pulsante { min-height: 44px; min-width: 96px; white-space: nowrap; }
+/* Senza barra in basso (primo avvio, allenamento) l'avviso non lascia lo spazio della barra. */
+.senza-nav .avviso-aggiornamento { bottom: calc(var(--spazio-2) + env(safe-area-inset-bottom, 0px)); }
 @media (min-width: 600px), (orientation: landscape) and (max-height: 600px) {
-  .avviso-aggiornamento { inset-inline: auto 16px; bottom: 16px; max-height: none; width: 360px; }
+  .guscio .avviso-aggiornamento { inset-inline: auto 16px; bottom: 16px; max-height: none; width: 360px; }
 }

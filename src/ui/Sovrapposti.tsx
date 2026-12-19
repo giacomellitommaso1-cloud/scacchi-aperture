@@ -3,7 +3,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useId, useRef } from 'preact/hooks';
 import { Pulsante, PulsanteIcona } from './Componenti';
-import { messaggiToast } from './toast';
+import { annuncioLettori, messaggiToast } from './toast';
 
 const FOCALIZZABILI = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
 
@@ -57,13 +57,17 @@ interface PropsDialogo {
   frase: string;
   etichettaConferma: string;
   etichettaAnnulla?: string;
+  /** Il primario è «annulla» (a destra) e l'azione è il secondario: per i dialoghi dove «Chiudi» è l'uscita normale. */
+  primarioAnnulla?: boolean;
   /** Azione che distrugge dati: pulsante «pericolo», mai pieno. */
   pericolo?: boolean;
   onConferma: () => void;
   onAnnulla: () => void;
+  /** Contenuto facoltativo sotto la frase (es. una barra di avanzamento). */
+  children?: ComponentChildren;
 }
 
-function DialogoAperto({ titolo, frase, etichettaConferma, etichettaAnnulla = 'Annulla', pericolo, onConferma, onAnnulla }: Omit<PropsDialogo, 'aperto'>) {
+function DialogoAperto({ titolo, frase, etichettaConferma, etichettaAnnulla = 'Annulla', primarioAnnulla, pericolo, onConferma, onAnnulla, children }: Omit<PropsDialogo, 'aperto'>) {
   const radice = useRef<HTMLDivElement>(null);
   const idTitolo = useId();
   const idFrase = useId();
@@ -73,9 +77,19 @@ function DialogoAperto({ titolo, frase, etichettaConferma, etichettaAnnulla = 'A
       <div ref={radice} class="dialogo" role="alertdialog" aria-modal="true" aria-labelledby={idTitolo} aria-describedby={idFrase} tabIndex={-1}>
         <h2 class="dialogo-titolo" id={idTitolo}>{titolo}</h2>
         <p class="dialogo-frase" id={idFrase}>{frase}</p>
+        {children}
         <div class="dialogo-azioni">
-          <Pulsante variante="secondario" class="dialogo-annulla" onClick={onAnnulla}>{etichettaAnnulla}</Pulsante>
-          <Pulsante variante={pericolo ? 'pericolo' : 'primario'} onClick={onConferma}>{etichettaConferma}</Pulsante>
+          {primarioAnnulla ? (
+            <>
+              <Pulsante variante="secondario" onClick={onConferma}>{etichettaConferma}</Pulsante>
+              <Pulsante variante="primario" class="dialogo-annulla" onClick={onAnnulla}>{etichettaAnnulla}</Pulsante>
+            </>
+          ) : (
+            <>
+              <Pulsante variante="secondario" class="dialogo-annulla" onClick={onAnnulla}>{etichettaAnnulla}</Pulsante>
+              <Pulsante variante={pericolo ? 'pericolo' : 'primario'} onClick={onConferma}>{etichettaConferma}</Pulsante>
+            </>
+          )}
         </div>
       </div>
     </div>
@@ -151,6 +165,7 @@ export function AreaToast() {
       {messaggiToast.value.map((m) => (
         <p key={m.id} class="toast">{m.testo}</p>
       ))}
+      <p class="solo-lettori">{annuncioLettori.value}</p>
     </div>
   );
 }

@@ -12,9 +12,10 @@ const SW = 2;
 // Riquadro del cavallo (con il tratto) nel sistema di coordinate del logo.
 const BOX = { x: 9 - SW / 2, y: 7 - SW / 2, w: 17.5 + SW, h: 17 + SW };
 
-function svg(lato, { arrotondata, altezza }) {
+// Il cavallo ha più peso a destra: lo riquadro centrato risulta a sinistra a occhio. `spostaX` (quota del lato) lo riporta al centro.
+function svg(lato, { arrotondata, altezza, spostaX = 0 }) {
   const s = (lato * altezza) / BOX.h;
-  const tx = lato / 2 - (BOX.x + BOX.w / 2) * s;
+  const tx = lato / 2 - (BOX.x + BOX.w / 2) * s + lato * spostaX;
   const ty = lato / 2 - (BOX.y + BOX.h / 2) * s;
   const rx = arrotondata ? lato * 0.22 : 0;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${lato}" height="${lato}" viewBox="0 0 ${lato} ${lato}">
@@ -24,17 +25,17 @@ function svg(lato, { arrotondata, altezza }) {
 }
 
 const icone = [
-  ['icona-192.png', 192, true, 0.62],
-  ['icona-512.png', 512, true, 0.62],
+  ['icona-192.png', 192, true, 0.62, 0.05],
+  ['icona-512.png', 512, true, 0.62, 0.05],
   ['icona-maskable-192.png', 192, false, 0.5],
   ['icona-maskable-512.png', 512, false, 0.5],
-  ['apple-touch-icon.png', 180, false, 0.62],
+  ['apple-touch-icon.png', 180, false, 0.62, 0.05],
 ];
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? '/opt/pw-browsers/chromium' });
-for (const [nome, lato, arrotondata, altezza] of icone) {
+for (const [nome, lato, arrotondata, altezza, spostaX] of icone) {
   const page = await browser.newPage({ viewport: { width: lato, height: lato } });
-  await page.setContent(`<body style="margin:0;background:transparent">${svg(lato, { arrotondata, altezza })}</body>`);
+  await page.setContent(`<body style="margin:0;background:transparent">${svg(lato, { arrotondata, altezza, spostaX })}</body>`);
   writeFileSync(`public/icons/${nome}`, await page.screenshot({ omitBackground: true, type: 'png' }));
   await page.close();
 }

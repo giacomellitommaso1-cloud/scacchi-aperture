@@ -25,9 +25,14 @@ export function archivioMotoreMeta(meta: () => Promise<Storage['meta']>): Archiv
 let archivio: Promise<Storage> | null = null;
 let gestore: GestoreMotoreCompleto | null = null;
 
+/** L'archivio dell'app, aperto una volta sola (lo usano anche le schermate: profilo, persistenza). */
+export function apriStorage(): Promise<Storage> {
+  return (archivio ??= openStorage());
+}
+
 /** Il gestore unico dell'app: stato, avvia il download, annulla, rimuovi, osserva. */
 export function gestoreMotoreCompleto(): GestoreMotoreCompleto {
-  gestore ??= creaGestoreMotoreCompleto(archivioMotoreMeta(async () => (await (archivio ??= openStorage())).meta));
+  gestore ??= creaGestoreMotoreCompleto(archivioMotoreMeta(async () => (await apriStorage()).meta));
   return gestore;
 }
 

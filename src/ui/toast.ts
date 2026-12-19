@@ -11,6 +11,8 @@ export interface MessaggioToast {
 export const DURATA_TOAST_MS = 3000;
 
 export const messaggiToast = signal<MessaggioToast[]>([]);
+/** Annuncio solo per i lettori di schermo (es. «Download al 50%»): sta nella stessa regione dei toast, così c'è una sola regione live. */
+export const annuncioLettori = signal('');
 let contatore = 0;
 
 /** Mostra un avviso per 3 secondi. Ritorna una funzione che lo toglie subito. */

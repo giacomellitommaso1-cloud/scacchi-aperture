@@ -217,7 +217,7 @@ Formato di ogni compito:
   - Test su posizioni costruite apposta, in cui ogni caso si verifica dalla definizione (anche pedoni passati bloccati e pedoni doppiati e isolati insieme).
   - La usano `data:piani` (V1-022) e V8 (V1-068).
 
-- [ ] V1-022 `data:repertori` e `data:piani` — responsabile: data-engineer — dipende da: V1-016, V1-018, V1-066, V1-067
+- [~] V1-022 `data:repertori` e `data:piani` — responsabile: data-engineer — dipende da: V1-016, V1-018, V1-066, V1-067
   Criteri di accettazione:
   - Alberi per ogni chiave candidata e livello, metriche, almeno 2 proposte per colore e livello (per il Nero, per ogni prima mossa principale del Bianco).
   - Da V1-016: la scelta delle chiavi candidate (`KEYS_PER_GROUP`, le più popolari per gruppo) si fa qui, prima di costruire gli alberi.
@@ -309,7 +309,7 @@ Formato di ogni compito:
   - Dal collaudo di V1-028 (minori): (1) campo mosse, mossa SAN del lato che non ha il tratto (es. "Nf3" col Nero al tratto): messaggio "Tocca al bianco/nero" come per l'UCI, non "Mossa non legale"; (2) dopo "Ricomincia" (cambio della prop `fen`) nessuna casa resta selezionata e `aria-selected` torna false (visto una volta anche dopo "Blocca", non riprodotto: aggiungere un test); (3) `?dev=motore&profondita=0`: chiarire se 0 vuol dire "predefinito" (oggi analisi di 2,2 s e "pronta"); una profondità massima sotto la minima deve dare "analisi non disponibile" oppure essere rifiutata.
   - I ritocchi di design di V1-036 sono stati spostati in V1-037 (li fa il frontend-dev).
 
-- [ ] V1-069 Motore completo: ritocchi dopo la revisione — responsabile: board-dev — dipende da: V1-063
+- [~] V1-069 Motore completo: ritocchi dopo la revisione — responsabile: board-dev — dipende da: V1-063
   Criteri di accettazione (dal controllo finale di V1-063):
   - (1) Avvio lento ripetuto (`src/engine/completo.ts` ~549-556, `motore.ts` ~335-340): `termina()` cancella `timerAvvio`, quindi un completo abbandonato a 5 s non conta mai come avvio fallito. Un wasm rovinato o un telefono sempre lento non arrivano mai a `non-disponibile`, e a ogni sessione si perdono 5 s e si ricaricano 99 MB. Serve un contatore separato degli abbandoni (per esempio `non-disponibile` dopo 3 sessioni di fila), con test. In alternativa, correggere DECISIONS e segnare il limite DA RIVEDERE.
   - (2) Download con manifest di un'altra versione (`completo.ts` ~402-405, 459, 285): se `m.version !== ENGINE_FULL.version`, errore prima di scaricare, così 79 MB non vanno buttati. Con test.
@@ -372,7 +372,7 @@ Formato di ogni compito:
   - Test e2e: dopo il primo caricamento l'app funziona offline, compresi i dati; manifest e service worker validi.
   - Dal collaudo di V1-028: oggi il motore offline dà "non disponibile (errore)" perché i file in `public/engine/` (js, wasm, `Copying.txt`) non sono in cache; con la precache un'analisi offline deve riuscire (test e2e).
 
-- [~] V1-037 Primo avvio — responsabile: frontend-dev — dipende da: V1-035, V1-030, V1-036, V1-063
+- [x] V1-037 Primo avvio — responsabile: frontend-dev — dipende da: V1-035, V1-030, V1-036, V1-063
   Criteri di accettazione:
   - Benvenuto, scelta del livello (5 schede), colore, invito a installare (solo se c'è `beforeinstallprompt`), richiesta di archiviazione persistente con lo stato reale, passo «Analisi più forte» con «Scarica il motore completo» come pulsante principale (dimensione e consiglio Wi-Fi visibili, download in background che continua mentre si usa l'app; passo assente se V1-063 dice "non disponibile"); "Più tardi" sempre disponibile; arrivo in Oggi. Il passo va prima disegnato dall'ux-designer in `docs/DESIGN.md` (3.1 e P9).
   - Dopo una ricarica il primo avvio non ricompare (test).

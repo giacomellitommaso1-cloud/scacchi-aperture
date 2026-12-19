@@ -143,6 +143,29 @@ export function SchedaLink({ titolo, descrizione, icona, href, onClick, selezion
   );
 }
 
+interface PropsSchedaScelta {
+  titolo: string;
+  descrizione?: string;
+  /** Nome del gruppo (come l'attributo `name` dei pulsanti di scelta). */
+  gruppo: string;
+  selezionata: boolean;
+  onSeleziona: () => void;
+}
+
+/** Scheda di scelta singola (DESIGN 3.1): pulsante di scelta vero, nascosto sotto la scheda. Bordo 2 px + spunta solo se scelta; niente freccia. */
+export function SchedaScelta({ titolo, descrizione, gruppo, selezionata, onSeleziona }: PropsSchedaScelta) {
+  return (
+    <label class={`scheda-link scheda-scelta${selezionata ? ' scheda-selezionata' : ''}`}>
+      <input type="radio" class="scheda-scelta-input" name={gruppo} checked={selezionata} onChange={onSeleziona} />
+      <span class="scheda-testo">
+        <span class="scheda-nome">{titolo}</span>
+        {descrizione && <span class="scheda-desc">{descrizione}</span>}
+      </span>
+      <span class="scheda-spunta" aria-hidden="true">{selezionata && <Icona nome="spunta" />}</span>
+    </label>
+  );
+}
+
 // ---- Chip (4.12) ------------------------------------------------------------------------------
 
 interface PropsChip {

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { saltaPrimoAvvio } from './salta-primo-avvio';
 
 const BASE = '/scacchi-aperture/';
 
@@ -27,6 +28,7 @@ async function aspettaPrecache(page: Page): Promise<void> {
 }
 
 test.describe('PWA e offline', () => {
+  test.beforeEach(({ page }) => saltaPrimoAvvio(page));
   test('manifest e service worker validi', async ({ page, request }) => {
     const errori = ascolta(page);
     await page.goto(BASE);
@@ -91,11 +93,44 @@ test.describe('PWA e offline', () => {
     await expect(avviso).toHaveCount(0);
     await page.evaluate(() => window.__pwaProva!.segnalaAggiornamento());
     await expect(avviso).toBeVisible();
-    await avviso.getByRole('button', { name: 'Più tardi' }).click();
+    // Misure (ritocchi V1-036): «Più tardi» su una riga, almeno 44 x 96 px; sul telefono l'avviso ha 8 px di margine a sinistra.
+    const piuTardi = avviso.getByRole('button', { name: 'Più tardi' });
+    const b = (await piuTardi.boundingBox())!;
+    expect(b.height).toBeGreaterThanOrEqual(44);
+    expect(b.width).toBeGreaterThanOrEqual(96);
+    const righe = await piuTardi.evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getClientRects().length; });
+    expect(righe).toBe(1); // una sola riga di testo
+    const a = (await avviso.boundingBox())!;
+    if ((page.viewportSize()?.width ?? 0) < 600) expect(a.x).toBeCloseTo(8, 0);
+    await piuTardi.click();
     await expect(avviso).toHaveCount(0);
     await page.evaluate(() => window.__pwaProva!.segnalaAggiornamento());
     await avviso.getByRole('button', { name: 'Aggiorna' }).click();
     expect(await page.evaluate(() => window.__pwaProva!.attivazioni)).toBe(1);
+    expect(errori).toEqual([]);
+  });
+});
+
+test.describe('primo avvio offline', () => {
+  test('senza rete il passo del motore non compare e il primo avvio arriva a Oggi', async ({ page, context }) => {
+    const errori = ascolta(page);
+    await page.goto(BASE);
+    await aspettaPrecache(page);
+    await context.setOffline(true);
+    await page.reload();
+    const titolo = (nome: string | RegExp) => page.getByRole('heading', { level: 1, name: nome });
+    await expect(titolo('Scacchi Aperture')).toBeVisible();
+    await page.getByRole('button', { name: 'Inizia', exact: true }).click();
+    await page.getByRole('radio', { name: /^Livello 2/ }).click();
+    await page.getByRole('button', { name: 'Continua', exact: true }).click();
+    await page.getByRole('radio', { name: 'Bianco' }).click();
+    await page.getByRole('button', { name: 'Continua', exact: true }).click();
+    await expect(titolo('Conserva i tuoi progressi')).toBeVisible(); // niente «Analisi più forte»
+    await expect(page.getByText('Analisi più forte')).toHaveCount(0);
+    await expect(page.getByTestId('pa-persistenza')).not.toHaveText(/Controllo/);
+    const vai = page.getByRole('button', { name: 'Vai a Oggi', exact: true });
+    if (await vai.count()) await vai.click(); else await page.getByRole('button', { name: 'Più tardi', exact: true }).click();
+    await expect(titolo('Oggi')).toBeVisible();
     expect(errori).toEqual([]);
   });
 });

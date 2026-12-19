@@ -1,4 +1,7 @@
 import { test, expect } from '@playwright/test';
+import { saltaPrimoAvvio } from './salta-primo-avvio';
+
+test.beforeEach(({ page }) => saltaPrimoAvvio(page));
 
 test('la pagina si apre senza errori in console', async ({ page }) => {
   const errori: string[] = [];

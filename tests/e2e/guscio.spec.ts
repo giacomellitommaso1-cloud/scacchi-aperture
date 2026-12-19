@@ -1,6 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
+import { saltaPrimoAvvio } from './salta-primo-avvio';
 
 const BASE = '/scacchi-aperture/';
+
+test.beforeEach(({ page }) => saltaPrimoAvvio(page));
 
 function ascolta(page: Page): string[] {
   const errori: string[] = [];
@@ -131,23 +134,26 @@ test.describe('guscio', () => {
   test('tema scuro con prefers-color-scheme: dark e tema chiaro', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.goto(BASE);
+    await page.waitForFunction(() => document.documentElement.dataset.tema === 'automatico');
     const sfondo = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(await sfondo()).toBe('rgb(20, 24, 31)');
+    await expect.poll(sfondo).toBe('rgb(20, 24, 31)');
     await page.emulateMedia({ colorScheme: 'light' });
-    expect(await sfondo()).toBe('rgb(247, 245, 240)');
+    await expect.poll(sfondo).toBe('rgb(247, 245, 240)');
   });
 
   test('tema forzato prevale sul sistema; il tema automatico lascia i theme-color del sistema', async ({ page }) => {
     const sfondo = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     await page.emulateMedia({ colorScheme: 'light' });
     await page.goto(BASE);
+    // `avviaTema()` gira in un effetto passivo e rimette «automatico»: si aspetta, poi si forza il tema.
+    await page.waitForFunction(() => document.documentElement.dataset.tema === 'automatico');
     await page.evaluate(() => document.documentElement.setAttribute('data-tema', 'scuro'));
-    expect(await sfondo()).toBe('rgb(20, 24, 31)');
+    await expect.poll(sfondo).toBe('rgb(20, 24, 31)');
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.evaluate(() => document.documentElement.setAttribute('data-tema', 'chiaro'));
-    expect(await sfondo()).toBe('rgb(247, 245, 240)');
+    await expect.poll(sfondo).toBe('rgb(247, 245, 240)');
     await page.evaluate(() => document.documentElement.setAttribute('data-tema', 'automatico'));
-    expect(await sfondo()).toBe('rgb(20, 24, 31)');
+    await expect.poll(sfondo).toBe('rgb(20, 24, 31)');
     // Il tema automatico lascia ogni meta con il proprio `media` e il proprio colore (la scelta manuale si prova nella galleria).
     expect(await page.evaluate(() => [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => [m.getAttribute('media'), m.getAttribute('content')]))).toEqual([
       ['(prefers-color-scheme: light)', '#2F6B4F'],

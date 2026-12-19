@@ -1,7 +1,9 @@
 import { render } from 'preact';
 import { App } from './App';
 import './stili.css';
+import './primo-avvio.css';
 import '../ui/componenti.css';
+import { avviaInstallazione } from './installa';
 import { avviaPwa } from './pwa';
 import { avviaTema } from './tema';
 
@@ -35,4 +37,5 @@ if (paginaDev === 'scacchiera') {
   performance.mark('app-pronta');
 }
 
+avviaInstallazione();
 avviaPwa();

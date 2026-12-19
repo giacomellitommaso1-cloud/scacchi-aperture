@@ -1,0 +1,69 @@
+/* Primo avvio (DESIGN 3.1) e indicatore del download del motore. Solo token di stili.css. */
+.primo-avvio { display: flex; justify-content: center; padding-bottom: var(--spazio-4); }
+.senza-nav .primo-avvio { margin-left: 0; }
+.primo-avvio > .pa-colonna { width: 100%; max-width: 560px; margin-inline: auto; }
+.pa-progresso { display: flex; gap: var(--spazio-2); justify-content: center; margin: 0 0 var(--spazio-5); }
+.pa-punto { width: 8px; height: 8px; border-radius: var(--raggio-pillola); background: var(--colore-bordo-controlli); opacity: 0.45; }
+.pa-punto-attivo { background: var(--colore-primario); opacity: 1; width: 24px; }
+.pa-passo { display: flex; flex-direction: column; gap: var(--spazio-4); }
+.pa-passo > h1 { margin: 0; }
+.pa-passo > .illustrazione, .pa-marchio { align-self: center; }
+.pa-marchio { color: var(--colore-primario); }
+.pa-testo { color: var(--colore-testo); }
+.pa-dettaglio { font-weight: 600; }
+.pa-nota { color: var(--colore-testo-secondario); font-size: 14px; line-height: 20px; }
+.pa-motivo { color: var(--colore-testo-secondario); font-size: 14px; line-height: 20px; text-align: center; }
+.pa-passo .scheda-link { width: 100%; min-height: 72px; text-align: left; font: inherit; font-weight: 600; cursor: pointer; }
+.scheda-link { position: relative; }
+.pa-passo .scheda-nome { display: block; }
+.pa-passo .scheda-desc { display: block; font-weight: 400; font-size: 14px; line-height: 20px; color: var(--colore-testo-secondario); }
+.pa-passo .scheda-selezionata { border: 2px solid var(--colore-primario); background: var(--colore-primario-tenue); }
+.pa-azioni { display: flex; flex-direction: column; align-items: stretch; gap: var(--spazio-2); }
+.pa-azioni .pulsante-testuale { align-self: center; margin-left: 0; }
+.pa-progresso-attesa { visibility: hidden; } /* finché non si sa se c'è il passo del motore, i puntini non si mostrano (non cambiano a metà) */
+.pa-passo > .pa-azioni:last-child {
+  position: sticky;
+  bottom: 0;
+  padding: var(--spazio-3) 0 calc(var(--spazio-3) + var(--area-sicura-sotto));
+  background: var(--colore-sfondo);
+}
+@media (min-width: 600px) {
+  .pa-passo > .pa-azioni:last-child { position: static; padding: 0; }
+  .primo-avvio { padding-top: var(--spazio-6); }
+}
+
+/* Indicatore del download: cerchio di 24 px dentro un'area di tocco di 44 px, in alto a destra. */
+.indicatore-motore {
+  position: fixed;
+  z-index: 15;
+  top: 2px;
+  right: var(--spazio-2);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--raggio-pillola);
+  background: transparent;
+  color: var(--colore-primario);
+  cursor: pointer;
+}
+@media (min-width: 600px) { .indicatore-motore { top: var(--spazio-3); right: var(--spazio-4); } }
+.indicatore-fondo { fill: none; stroke: var(--colore-bordo-controlli); stroke-width: 3; opacity: 0.5; }
+.indicatore-arco { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
+@media (hover: hover) { .indicatore-motore:hover { background: var(--colore-velo-hover); } }
+.solo-lettori { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+.motore-barra-blocco { display: flex; flex-direction: column; gap: var(--spazio-2); margin-bottom: var(--spazio-4); }
+.motore-barra { height: 8px; border-radius: var(--raggio-pillola); background: var(--colore-primario-tenue); border: 1px solid var(--colore-bordo-controlli); overflow: hidden; }
+.motore-barra-piena { height: 100%; background: var(--colore-primario); transition: width var(--durata-media) var(--curva-esce); }
+.motore-barra-testo { font-size: 14px; line-height: 20px; color: var(--colore-testo-secondario); }
+.motore-frase { color: var(--colore-testo-secondario); }
+
+/* Toast: sopra l'avviso di aggiornamento solo dove l'avviso sta in basso a tutta larghezza (telefono), e sopra la barra solo se la barra c'è.
+   Durante il primo avvio i toast stanno in alto, per non coprire i pulsanti in basso. */
+@media (max-width: 599px) {
+  .guscio:not(.senza-nav):has(.avviso-aggiornamento) .toast-area { bottom: calc(var(--altezza-barra) + var(--area-sicura-sotto) + 128px); }
+  .guscio.senza-nav:not(.guscio-primo-avvio):has(.avviso-aggiornamento) .toast-area { bottom: calc(var(--area-sicura-sotto) + 128px); }
+}
+.guscio.guscio-primo-avvio .toast-area { top: calc(env(safe-area-inset-top, 0px) + 56px); bottom: auto; }

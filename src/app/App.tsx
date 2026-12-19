@@ -1,9 +1,13 @@
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { PrimoAvvio } from '../screens/PrimoAvvio';
 import { Sezione } from '../screens/Sezione';
 import { Icona } from '../ui/Icona';
 import { Marchio } from '../ui/Marchio';
+import { AreaToast } from '../ui/Sovrapposti';
 import { AvvisoAggiornamento } from './AvvisoAggiornamento';
+import { IndicatoreMotore } from './IndicatoreMotore';
 import { Navigazione } from './Navigazione';
+import { dimenticaPasso, primoAvvioFatto, segnaPrimoAvvioFatto } from './primo-avvio';
 import { TITOLI } from './navigazione';
 import { avviaRouter, eraAutomatica, rottaCorrente, vai } from './router';
 import { avviaTema } from './tema';
@@ -30,6 +34,28 @@ function inCampoDiTesto(t: EventTarget | null): boolean {
 export function App() {
   const rotta = rottaCorrente.value;
   const primaVolta = useRef(true);
+  const [fatto, setFatto] = useState(() => primoAvvioFatto());
+  const dopoPrimoAvvio = useRef(false);
+  const fineAvvio = () => {
+    segnaPrimoAvvioFatto();
+    dimenticaPasso();
+    dopoPrimoAvvio.current = true;
+    vai('oggi', true);
+    setFatto(true);
+  };
+
+  // Finito il primo avvio il pulsante premuto sparisce: il fuoco va al titolo di Oggi (non resta su BODY).
+  useEffect(() => {
+    if (!fatto || !dopoPrimoAvvio.current) return;
+    let prove = 0;
+    let id = 0;
+    const prova = () => {
+      const t = document.getElementById('titolo-pagina');
+      if (t) { dopoPrimoAvvio.current = false; t.focus({ preventScroll: true }); } else if (++prove < 30) id = requestAnimationFrame(prova);
+    };
+    prova();
+    return () => cancelAnimationFrame(id);
+  }, [fatto]);
 
   useEffect(() => {
     const stopRouter = avviaRouter();
@@ -63,8 +89,9 @@ export function App() {
     document.getElementById('titolo-pagina')?.focus({ preventScroll: true });
   }, [rotta]);
 
-  // Scorciatoie: «G» poi O, E, R, P, S (DESIGN 7).
+  // Scorciatoie: «G» poi O, E, R, P, S (DESIGN 7). Non durante il primo avvio.
   useEffect(() => {
+    if (!fatto) return;
     let attesa = 0;
     const giu = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.repeat || e.isComposing || inCampoDiTesto(e.target)) return;
@@ -81,16 +108,17 @@ export function App() {
     };
     window.addEventListener('keydown', giu);
     return () => window.removeEventListener('keydown', giu);
-  }, []);
+  }, [fatto]);
 
-  const inAllenamento = rotta === 'allenamento';
+  const inAllenamento = fatto && rotta === 'allenamento';
   return (
-    <div class={inAllenamento ? 'guscio senza-nav' : 'guscio'}>
+    <div class={!fatto ? 'guscio senza-nav guscio-primo-avvio' : inAllenamento ? 'guscio senza-nav' : 'guscio'}>
       <a class="salta" href="#contenuto" onClick={(e) => { e.preventDefault(); document.getElementById('titolo-pagina')?.focus(); }}>
         Salta al contenuto
       </a>
-      {!inAllenamento && <Navigazione rotta={rotta} />}
-      <header class="testata">
+      {!fatto && <PrimoAvvio onFine={fineAvvio} />}
+      {fatto && !inAllenamento && <Navigazione rotta={rotta} />}
+      {fatto && <header class="testata">
         {inAllenamento ? (
           <a class="pulsante pulsante-testuale" href="#/oggi">
             <Icona nome="chiudi" dimensione={20} />
@@ -102,11 +130,15 @@ export function App() {
             <span>Scacchi Aperture</span>
           </span>
         )}
-      </header>
-      <main id="contenuto" class="contenuto" key={rotta}>
-        <Sezione rotta={rotta} />
-      </main>
+      </header>}
+      {fatto && (
+        <main id="contenuto" class="contenuto" key={rotta}>
+          <Sezione rotta={rotta} />
+        </main>
+      )}
       <AvvisoAggiornamento />
+      <IndicatoreMotore />
+      <AreaToast />
     </div>
   );
 }
