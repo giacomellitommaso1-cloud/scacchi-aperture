@@ -8,15 +8,16 @@ import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import type { LevelStats, Opening } from '../src/core/model';
 import { FINESTRA, GRAPH_CAP_POSITIONS, KEYS_PER_GROUP, MIN_EVAL_DEPTH, MIN_PVS_MY_POSITION, WRONG_MOVE_MIN_FREQ } from '../src/core/params';
-import { sideToMove } from '../src/core/repertoire';
+import { buildTree, sideToMove } from '../src/core/repertoire';
+import type { TreeDataProvider } from '../src/core/repertoire';
 import { applicaMadre, leggiGrezze } from './lib/conteggio';
 import type { Grezze, PerLivello } from './lib/conteggio';
 import { scriviRiepilogo } from './lib/fonti';
 import { FonteExplorer, costruisciGrafoC1, espandi, fileCheckpoint, idFonteLivello, leggiFileFrequenze, sha256 } from './lib/frequenze';
 import {
-  GRUPPI, LIVELLI_TUTTI, aggiungiAllInsieme, applicaTetto, calcolaC3, chiaviCandidate, costruisciAlbero, costruisciFileGrafo, leggiValutazioniNote, nomiPerPosizione, quotaC4, scegliChiavi, sommaQuote,
+  GRUPPI, LIVELLI_TUTTI, aggiungiAllInsieme, applicaTetto, calcolaC3, chiaviCandidate, costruisciFileGrafo, leggiValutazioniNote, nomiPerPosizione, quotaC4, scegliChiavi, sommaQuote,
 } from './lib/grafo';
-import type { DatiAlbero, Insieme, MiaPosizione, QuotaC4, VoceC4 } from './lib/grafo';
+import type { Insieme, MiaPosizione, QuotaC4, VoceC4 } from './lib/grafo';
 import { ClientHttp } from './lib/http';
 import { scriviSicuro } from './lib/segreti';
 import { RADICE } from './lib/token';
@@ -40,6 +41,7 @@ async function main(): Promise<void> {
   const grafoC1 = costruisciGrafoC1(aperture.map((o) => o.uci), FEN_INIZIALE);
   const nomi = nomiPerPosizione(aperture);
   const candidate = chiaviCandidate(aperture);
+  const lineaDi = new Map(candidate.map((c) => [c.nome, c.linea]));
   // Valutazioni di data:valutazioni: checkpoint nel repository (se si usa la cartella predefinita) e cache (anche i figli trovati nell'archivio).
   const evals = leggiValutazioniNote(cartellaEval, val('valutazioni') === undefined ? join(RADICE, 'data', 'checkpoint', 'valutazioni.json.gz') : undefined);
   const client = new ClientHttp({ soloCache: true });
@@ -84,7 +86,7 @@ async function main(): Promise<void> {
     const fonte = new FonteExplorer({ client, checkpoint: { [l]: checkpoint }, ...(dataCheckpoint ? { dataCheckpoint: { [l]: dataCheckpoint } } : {}) });
     const mancanti = new Set<string>();
     const daCheckpoint = new Set<string>(); // frequenze prese da un checkpoint (può avere mosse tolte): l'assenza di una mossa non vuol dire zero
-    const stats: DatiAlbero['stats'] = async (key, fen) => {
+    const stats: TreeDataProvider['stats'] = async (key, fen) => {
       const prima = fonte.contatori.assenti, primaCheck = fonte.contatori.checkpoint;
       const s = await fonte.stats(key, fen, l);
       if (fonte.contatori.assenti > prima) mancanti.add(key);
@@ -92,38 +94,44 @@ async function main(): Promise<void> {
       return s;
     };
     const filtrata = (k: string): boolean => daCheckpoint.has(k);
-    const dati: DatiAlbero = { stats, valutazione: (k) => evals.get(k), nomi: (k) => nomi.get(k) ?? [], filtrata };
+    const dati: TreeDataProvider = { stats, valutazione: (k) => evals.get(k), nomi: (k) => nomi.get(k) ?? [], filtrata };
 
     const scelte = await scegliChiavi(candidate, l, FEN_INIZIALE, stats, filtrata);
-    let alberi = 0, nodiTot = 0, appoggioTot = 0, senzaMossa = 0;
+    let alberi = 0, nodiTot = 0, appoggioTot = 0, senzaMossa = 0, nonIdonee = 0;
     const foglie: Record<string, number> = {};
     const c2 = new Set<string>();
+    const pendFreqAlberi = new Set<string>(); // frequenze richieste dagli alberi (incluse quelle «non note» da checkpoint filtrato)
     const c4L: VoceC4[] = [];
     const mieL: MiaPosizione[] = [];
     for (const sc of scelte) {
       for (const ch of sc.chiavi) {
-        const e = await costruisciAlbero({ color: sc.gruppo.color, level: l, chiave: ch.nome, ...(sc.gruppo.primaMossa ? { primaMossa: sc.gruppo.primaMossa } : {}) }, FEN_INIZIALE, dati);
+        const linea = lineaDi.get(ch.nome);
+        if (!linea) throw new Error(`Chiave senza linea: ${ch.nome}`);
+        const e = await buildTree({ color: sc.gruppo.color, level: l, key: ch.nome, keyLine: linea, ...(sc.gruppo.primaMossa ? { firstMove: sc.gruppo.primaMossa } : {}) }, dati);
         alberi++;
-        nodiTot += e.nodi.length;
+        // Un albero non idoneo non si pubblica: le sue posizioni non entrano in C2, C4, nelle mie posizioni né nei pendenti (DECISIONS V1-066).
+        if (e.stato === 'non-idonea') { nonIdonee++; continue; }
+        nodiTot += e.nodes.length;
         senzaMossa += e.mieSenzaMossa;
-        for (const n of e.nodi) {
+        for (const [i, n] of e.nodes.entries()) {
           if (n.leaf) foglie[n.leaf] = (foglie[n.leaf] ?? 0) + 1;
           c2.add(n.key);
-          aggiungiAllInsieme(ins, n.key, n.fen, 'C2', sideToMove(n.key) === sc.gruppo.color ? MIN_PVS_MY_POSITION : 1);
+          aggiungiAllInsieme(ins, n.key, e.fens[i]!, 'C2', sideToMove(n.key) === sc.gruppo.color ? MIN_PVS_MY_POSITION : 1);
         }
         for (const [k, f] of e.appoggio) { c2.add(k); appoggioTot++; aggiungiAllInsieme(ins, k, f, 'C2', 1); }
         mieL.push(...e.mie);
-        for (const [k, linee] of e.richieste) pendEval.set(k, Math.max(pendEval.get(k) ?? 0, linee));
+        for (const k of e.pendenti.frequenze) pendFreqAlberi.add(k);
+        for (const [k, linee] of e.pendenti.valutazioni) pendEval.set(k, Math.max(pendEval.get(k) ?? 0, linee));
         for (const v of e.c4) { c4L.push(v); aggiungiAllInsieme(ins, v.key, v.fen, 'C4', 1, v.reach * v.freq); }
       }
     }
     c2PerLivello[l] = c2;
     c4PerLivello[l] = c4L;
     miePerLivello[l] = mieL;
-    pendFrequenze[l] = [...mancanti].sort(ordina);
+    pendFrequenze[l] = [...new Set([...mancanti, ...pendFreqAlberi])].sort(ordina);
     perLivello[l] = {
       chiaviScelte: scelte.map((s) => ({ colore: s.gruppo.color, primaMossa: s.gruppo.primaMossa ?? null, chiavi: s.chiavi.map((c) => ({ nome: c.nome, popolarita: arrotonda(c.popolarita) })), candidateConDati: s.candidateConDati, senzaDati: s.senzaDati, maiGiocate: s.maiGiocate })),
-      alberi, nodiAlberi: nodiTot, posizioniDiAppoggioViste: appoggioTot, c2Distinte: c2.size,
+      alberi, alberiNonIdonei: nonIdonee, nodiAlberi: nodiTot, posizioniDiAppoggioViste: appoggioTot, c2Distinte: c2.size,
       foglie: Object.fromEntries(Object.entries(foglie).sort(([a], [b]) => ordina(a, b))),
       mieSenzaMossaPerMancanzaDiValutazione: senzaMossa, c4Voci: c4L.length, frequenzeMancanti: pendFrequenze[l]!.length,
     };

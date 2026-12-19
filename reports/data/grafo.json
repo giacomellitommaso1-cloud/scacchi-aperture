@@ -2,42 +2,48 @@
   "dati": {
     "conteggi": {
       "C1": 7983,
-      "C2": 21,
-      "C3": 3152,
+      "C2": 3,
+      "C3": 7084,
       "C4": 0,
       "soloC4": 0,
-      "totale": 11135
+      "totale": 15067
     },
     "livelliElaborati": [
-      2
+      2,
+      3
     ],
     "livelliSaltati": [
       1,
-      3,
       4,
       5
     ],
     "pendenti": {
       "file": "pendenti.json.gz in .cache/grafo (elenco chiavi)",
       "frequenzeDaScaricare": {
-        "2": 203
+        "2": 69,
+        "3": 159
       },
-      "valutazioniPerGliAlberi": 21
+      "valutazioniPerGliAlberi": 3
     },
     "perGruppoELivello": {
       "2": {
-        "C2": 21,
+        "C2": 3,
+        "C4": 0
+      },
+      "3": {
+        "C2": 3,
         "C4": 0
       }
     },
     "perLivello": {
       "2": {
         "alberi": 36,
-        "c2Distinte": 21,
+        "alberiNonIdonei": 0,
+        "c2Distinte": 3,
         "c4Voci": 0,
         "chiaviScelte": [
           {
-            "candidateConDati": 176,
+            "candidateConDati": 237,
             "chiavi": [
               {
                 "nome": "Queen's Gambit Accepted",
@@ -72,6 +78,10 @@
                 "popolarita": 0.072045
               },
               {
+                "nome": "Blackmar-Diemer Gambit Accepted: Teichmann Defense",
+                "popolarita": 0.064097
+              },
+              {
                 "nome": "Blackmar-Diemer Gambit: Netherlands Variation",
                 "popolarita": 0.049589
               },
@@ -80,21 +90,17 @@
                 "popolarita": 0.046955
               },
               {
-                "nome": "Indian Defense: Gibbins-Weidenhagen Gambit Accepted",
-                "popolarita": 0.045638
-              },
-              {
-                "nome": "Queen's Gambit Declined: Normal Defense",
-                "popolarita": 0.041842
+                "nome": "Blackmar-Diemer Gambit Accepted: Pietrowsky Defense",
+                "popolarita": 0.045717
               }
             ],
             "colore": "b",
             "maiGiocate": 1,
             "primaMossa": "d2d4",
-            "senzaDati": 84
+            "senzaDati": 23
           },
           {
-            "candidateConDati": 221,
+            "candidateConDati": 307,
             "chiavi": [
               {
                 "nome": "King's Knight Opening: Normal Variation",
@@ -141,17 +147,17 @@
                 "popolarita": 0.148466
               },
               {
-                "nome": "King's Gambit Declined: Queen's Knight Defense",
-                "popolarita": 0.13295
+                "nome": "Four Knights Game: Scotch Variation Accepted",
+                "popolarita": 0.136825
               }
             ],
             "colore": "b",
             "maiGiocate": 0,
             "primaMossa": "e2e4",
-            "senzaDati": 111
+            "senzaDati": 25
           },
           {
-            "candidateConDati": 485,
+            "candidateConDati": 637,
             "chiavi": [
               {
                 "nome": "King's Pawn Game",
@@ -203,18 +209,204 @@
               }
             ],
             "colore": "w",
-            "maiGiocate": 5,
+            "maiGiocate": 7,
             "primaMossa": null,
-            "senzaDati": 230
+            "senzaDati": 76
           }
         ],
         "foglie": {
           "analisi-non-disponibile": 36
         },
-        "frequenzeMancanti": 203,
+        "frequenzeMancanti": 69,
         "mieSenzaMossaPerMancanzaDiValutazione": 12,
         "nodiAlberi": 36,
-        "posizioniDiAppoggioViste": 480
+        "posizioniDiAppoggioViste": 24
+      },
+      "3": {
+        "alberi": 36,
+        "alberiNonIdonei": 0,
+        "c2Distinte": 3,
+        "c4Voci": 0,
+        "chiaviScelte": [
+          {
+            "candidateConDati": 178,
+            "chiavi": [
+              {
+                "nome": "Blackmar-Diemer Gambit Accepted",
+                "popolarita": 0.163987
+              },
+              {
+                "nome": "Indian Defense",
+                "popolarita": 0.157617
+              },
+              {
+                "nome": "Queen's Gambit Accepted",
+                "popolarita": 0.143037
+              },
+              {
+                "nome": "Queen's Pawn Game: Symmetrical Variation",
+                "popolarita": 0.131017
+              },
+              {
+                "nome": "Slav Defense",
+                "popolarita": 0.092545
+              },
+              {
+                "nome": "Indian Defense: Gibbins-Weidenhagen Gambit Accepted",
+                "popolarita": 0.086932
+              },
+              {
+                "nome": "Horwitz Defense",
+                "popolarita": 0.086585
+              },
+              {
+                "nome": "Queen's Gambit Declined: Marshall Defense",
+                "popolarita": 0.080636
+              },
+              {
+                "nome": "Englund Gambit",
+                "popolarita": 0.068746
+              },
+              {
+                "nome": "Queen's Gambit Declined: Normal Defense",
+                "popolarita": 0.064852
+              },
+              {
+                "nome": "East Indian Defense",
+                "popolarita": 0.052746
+              },
+              {
+                "nome": "Indian Defense: West Indian Defense",
+                "popolarita": 0.052011
+              }
+            ],
+            "colore": "b",
+            "maiGiocate": 0,
+            "primaMossa": "d2d4",
+            "senzaDati": 83
+          },
+          {
+            "candidateConDati": 265,
+            "chiavi": [
+              {
+                "nome": "Center Game Accepted",
+                "popolarita": 0.361458
+              },
+              {
+                "nome": "King's Knight Opening: Normal Variation",
+                "popolarita": 0.338127
+              },
+              {
+                "nome": "Center Game: Normal Variation",
+                "popolarita": 0.308346
+              },
+              {
+                "nome": "Danish Gambit Accepted",
+                "popolarita": 0.266728
+              },
+              {
+                "nome": "King's Gambit Accepted",
+                "popolarita": 0.230987
+              },
+              {
+                "nome": "Bishop's Opening: Berlin Defense",
+                "popolarita": 0.183749
+              },
+              {
+                "nome": "Vienna Game: Falkbeer Variation",
+                "popolarita": 0.170127
+              },
+              {
+                "nome": "Four Knights Game",
+                "popolarita": 0.166645
+              },
+              {
+                "nome": "Vienna Game: Max Lange Defense",
+                "popolarita": 0.160748
+              },
+              {
+                "nome": "Ponziani Opening: Jaenisch Counterattack",
+                "popolarita": 0.152797
+              },
+              {
+                "nome": "Sicilian Defense",
+                "popolarita": 0.142563
+              },
+              {
+                "nome": "Four Knights Game: Scotch Variation Accepted",
+                "popolarita": 0.121981
+              }
+            ],
+            "colore": "b",
+            "maiGiocate": 0,
+            "primaMossa": "e2e4",
+            "senzaDati": 67
+          },
+          {
+            "candidateConDati": 579,
+            "chiavi": [
+              {
+                "nome": "King's Pawn Game",
+                "popolarita": 0.655018
+              },
+              {
+                "nome": "King's Knight Opening",
+                "popolarita": 0.43528
+              },
+              {
+                "nome": "French Defense: Normal Variation",
+                "popolarita": 0.302616
+              },
+              {
+                "nome": "Nimzowitsch Defense: Declined Variation",
+                "popolarita": 0.279193
+              },
+              {
+                "nome": "Queen's Pawn Game",
+                "popolarita": 0.238709
+              },
+              {
+                "nome": "French Defense: Knight Variation",
+                "popolarita": 0.194856
+              },
+              {
+                "nome": "Italian Game",
+                "popolarita": 0.188325
+              },
+              {
+                "nome": "Latvian Gambit Accepted",
+                "popolarita": 0.160413
+              },
+              {
+                "nome": "Petrov's Defense: Three Knights Game",
+                "popolarita": 0.159148
+              },
+              {
+                "nome": "French Defense: Advance Variation",
+                "popolarita": 0.145033
+              },
+              {
+                "nome": "Nimzowitsch Defense: Colorado Countergambit Accepted",
+                "popolarita": 0.139498
+              },
+              {
+                "nome": "Caro-Kann Defense: Advance Variation",
+                "popolarita": 0.137023
+              }
+            ],
+            "colore": "w",
+            "maiGiocate": 2,
+            "primaMossa": null,
+            "senzaDati": 139
+          }
+        ],
+        "foglie": {
+          "analisi-non-disponibile": 36
+        },
+        "frequenzeMancanti": 159,
+        "mieSenzaMossaPerMancanzaDiValutazione": 12,
+        "nodiAlberi": 36,
+        "posizioniDiAppoggioViste": 24
       }
     },
     "quotaC4": {
@@ -226,11 +418,25 @@
           "posizioniConDati": 0,
           "posizioniSenzaDato": 0,
           "quota": null
+        },
+        "3": {
+          "partiteAltreMosse": 0,
+          "partiteCoperte": 0,
+          "posizioniConDati": 0,
+          "posizioniSenzaDato": 0,
+          "quota": null
         }
       },
       "primaDelTetto": {
         "perLivello": {
           "2": {
+            "partiteAltreMosse": 0,
+            "partiteCoperte": 0,
+            "posizioniConDati": 0,
+            "posizioniSenzaDato": 0,
+            "quota": null
+          },
+          "3": {
             "partiteAltreMosse": 0,
             "partiteCoperte": 0,
             "posizioniConDati": 0,
@@ -256,28 +462,29 @@
     },
     "regole": "C1 = posizioni delle linee di chess-openings; C2 = nodi degli alberi delle chiavi candidate (famiglie e varianti di primo livello, 12 per colore/livello/prima mossa per popolarita) con codice di core/repertoire, piu le posizioni P+m valutate per decidere; C3 = figli di C1 con mossa >= 10% e >= 50 partite (SPEC 4.4); C4 = posizioni dopo OGNI mossa della fascia diversa dalla mia con >= 1% e >= 10 partite nelle mie posizioni degli alberi (SPEC 3.10, nessun massimo per posizione). Tetto: prima si tolgono le posizioni solo C3 (peso piu basso), poi quelle solo C3/C4 per peso C4",
     "riduzioni": {
-      "dopo": 11135,
+      "dopo": 15067,
       "passi": [],
-      "prima": 11135
+      "prima": 15067
     },
     "stato": "PROVA parziale: livelli con frequenze scaricate, valutazioni ancora assenti (V1-018): gli alberi si fermano dove manca una valutazione",
     "tetto": 150000,
     "uscita": {
       "cartella": ".cache/grafo (prova, non in public/data)",
       "pendenti": {
-        "byte": 2320,
-        "sha256": "64801cfa80f6573a728ee0f0a94b6ca43951c663831a97c77711619a972755ba"
+        "byte": 2710,
+        "sha256": "b0980b7999a08577cf3062f5bd40ae37ef00b63bf0ce9d950df47921ecdbba78"
       },
       "posizioni": {
-        "byte": 80526,
-        "sha256": "33671284e640a6b8125bf16afa3d3126b31b35d93d420d8aeba29b28ba5075ce"
+        "byte": 109065,
+        "sha256": "eadca8bbc00f3829da4426ab2cb9e1396f99b8b918edf6c1d798e4f13dbc1808"
       }
     },
     "valutazioniNote": 0
   },
   "fonti": [
     "chess-openings",
-    "explorer-l2"
+    "explorer-l2",
+    "explorer-l3"
   ],
   "formatVersion": 1,
   "passo": "grafo"

@@ -9,9 +9,11 @@ import type { Evaluation, LevelStats, Opening } from '../../src/core/model';
 import { costruisciGrafoC1 } from './frequenze';
 import { scriviFileValutazioni, valutazioniVuote } from './valutazioni';
 import {
-  aggiungiAllInsieme, applicaTetto, calcolaC3, chiaviCandidate, costruisciAlbero, costruisciFileGrafo, leggiValutazioniNote, nomiPerPosizione, partiteMossa, popolaritaLinea, quotaC4, scegliChiavi, sommaQuote,
+  aggiungiAllInsieme, applicaTetto, calcolaC3, chiaviCandidate, costruisciFileGrafo, leggiValutazioniNote, nomiPerPosizione, partiteMossa, popolaritaLinea, quotaC4, scegliChiavi, sommaQuote,
 } from './grafo';
-import type { DatiAlbero, Insieme, MiaPosizione, VoceC4 } from './grafo';
+import type { Insieme, MiaPosizione, VoceC4 } from './grafo';
+import { buildTree } from '../../src/core/repertoire';
+import type { BuildTreeResult, TreeDataProvider } from '../../src/core/repertoire';
 
 const INIZIO = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const fenDopo = (uci: string[]): string => uci.reduce((f, u) => applicaUci(f, u), INIZIO);
@@ -20,6 +22,7 @@ const stat = (games: number, mosse: [string, number][]): LevelStats => ({
   src: 'explorer-l2', games, white: games, draws: 0, black: 0,
   moves: mosse.map(([uci, g]) => ({ uci, games: g, white: g, draws: 0, black: 0 })), otherGames: games - mosse.reduce((a, [, g]) => a + g, 0),
 });
+const richiesta = (e: BuildTreeResult, k: string): number | undefined => e.pendenti.valutazioni.find(([x]) => x === k)?.[1];
 const ev = (cp: number[], mosse: string[], depth = 20): Evaluation => ({ src: 'sintetico', depth, multipv: cp.length, pvs: cp.map((c, i) => ({ moves: [mosse[i]!], cp: c })) });
 
 describe('albero con dati sintetici', () => {
@@ -33,17 +36,17 @@ describe('albero con dati sintetici', () => {
     [chiave(['e2e4', 'e7e5']), ev([25, 20, 15], ['g1f3', 'b1c3', 'f1c4'])],
     [chiave(['e2e4', 'c7c5']), ev([40], ['g1f3'])], // dopo c7c5: solo una linea, non basta dove muovo io
   ]);
-  const dati: DatiAlbero = { stats: async (k) => statsMap.get(k) ?? null, valutazione: (k) => evalMap.get(k), nomi: () => [] };
+  const dati: TreeDataProvider = { stats: async (k) => statsMap.get(k) ?? null, valutazione: (k) => evalMap.get(k), nomi: () => [] };
 
   it('costruisce i nodi, sceglie la mia mossa e raccoglie C4 (tutte le mosse frequenti diverse dalla mia)', async () => {
-    const e = await costruisciAlbero({ color: 'w', level: 2 }, INIZIO, dati);
-    const chiavi = e.nodi.map((n) => n.key);
+    const e = await buildTree({ color: 'w', level: 2 }, dati);
+    const chiavi = e.nodes.map((n) => n.key);
     expect(chiavi).toContain(chiave(['e2e4', 'e7e5']));
     expect(chiavi).toContain(chiave(['e2e4', 'c7c5']));
     expect(chiavi).not.toContain(chiave(['e2e4', 'e7e6'])); // 6% < 7%: rara
-    expect(e.nodi[0]!.my).toBe('e2e4');
-    const p2 = e.nodi.find((n) => n.key === chiave(['e2e4', 'e7e5']))!;
-    expect(p2.my).toBe('g1f3');
+    expect(e.nodes[0]!.my?.uci).toBe('e2e4');
+    const p2 = e.nodes.find((n) => n.key === chiave(['e2e4', 'e7e5']))!;
+    expect(p2.my?.uci).toBe('g1f3');
     // C4 in P2: b1c3 (20%), f1c4 (10%), d2d3 (6%); non h2h3 (5 partite < 10) e non la mia g1f3
     expect(e.c4.filter((v) => v.padre === p2.key).map((v) => v.w).sort()).toEqual(['b1c3', 'd2d3', 'f1c4']);
     const v = e.c4.find((x) => x.w === 'f1c4')!;
@@ -53,59 +56,58 @@ describe('albero con dati sintetici', () => {
     expect(v.freq).toBeCloseTo(0.1, 12); // 50/500
     expect(e.mie.find((m) => m.padre === p2.key)).toEqual({ padre: p2.key, mia: 'g1f3', partitePadre: 500, partiteMia: 300 });
     // P dopo c7c5: valutazione con una sola linea e nessuna statistica: nessuna mossa inventata, richiesta di 3 linee
-    const pc = e.nodi.find((n) => n.key === chiave(['e2e4', 'c7c5']))!;
+    const pc = e.nodes.find((n) => n.key === chiave(['e2e4', 'c7c5']))!;
     expect(pc.my).toBeUndefined();
     expect(pc.leaf).toBe('analisi-non-disponibile');
-    expect(e.richieste.get(pc.key)).toBe(3);
+    expect(richiesta(e, pc.key)).toBe(3);
     expect(e.mieSenzaMossa).toBeGreaterThanOrEqual(1);
     expect(e.appoggio.has(chiave(['e2e4', 'e7e6']))).toBe(true); // sulla linea principale si valutano tutte le mosse con campione sufficiente
     expect(e.appoggio.has(chiave(['e2e4', 'a7a6']))).toBe(false); // 15 partite: campione piccolo
   });
 
   it('senza valutazioni l\'albero si ferma alla radice e chiede la valutazione', async () => {
-    const vuoti: DatiAlbero = { ...dati, valutazione: () => undefined };
-    const e = await costruisciAlbero({ color: 'w', level: 2 }, INIZIO, vuoti);
-    expect(e.nodi).toHaveLength(1);
-    expect(e.nodi[0]!.leaf).toBe('analisi-non-disponibile');
-    expect(e.richieste.get(chiave([]))).toBe(3);
+    const vuoti: TreeDataProvider = { ...dati, valutazione: () => undefined };
+    const e = await buildTree({ color: 'w', level: 2 }, vuoti);
+    expect(e.nodes).toHaveLength(1);
+    expect(e.nodes[0]!.leaf).toBe('analisi-non-disponibile');
+    expect(richiesta(e, chiave([]))).toBe(3);
     expect(e.c4).toEqual([]);
   });
 
   it('una valutazione troppo poco profonda non conta', async () => {
-    const poco: DatiAlbero = { ...dati, valutazione: (k) => (k === chiave([]) ? ev([30, 25, 20], ['e2e4', 'd2d4', 'g1f3'], 12) : undefined) };
-    const e = await costruisciAlbero({ color: 'w', level: 2 }, INIZIO, poco);
-    expect(e.nodi).toHaveLength(1);
-    expect(e.nodi[0]!.my).toBeUndefined();
+    const poco: TreeDataProvider = { ...dati, valutazione: (k) => (k === chiave([]) ? ev([30, 25, 20], ['e2e4', 'd2d4', 'g1f3'], 12) : undefined) };
+    const e = await buildTree({ color: 'w', level: 2 }, poco);
+    expect(e.nodes).toHaveLength(1);
+    expect(e.nodes[0]!.my).toBeUndefined();
   });
 
   it('nessuna voce C4 (e nessuna mia posizione registrata) dove manca la valutazione della mia posizione', async () => {
-    const senzaP2: DatiAlbero = { ...dati, valutazione: (k) => (k === chiave(['e2e4', 'e7e5']) ? undefined : evalMap.get(k)) };
-    const e = await costruisciAlbero({ color: 'w', level: 2 }, INIZIO, senzaP2);
+    const senzaP2: TreeDataProvider = { ...dati, valutazione: (k) => (k === chiave(['e2e4', 'e7e5']) ? undefined : evalMap.get(k)) };
+    const e = await buildTree({ color: 'w', level: 2 }, senzaP2);
     const p2 = chiave(['e2e4', 'e7e5']);
     expect(e.c4.filter((v) => v.padre === p2)).toEqual([]);
     expect(e.mie.filter((m) => m.padre === p2)).toEqual([]);
-    expect(e.richieste.get(p2)).toBe(3);
+    expect(richiesta(e, p2)).toBe(3);
   });
 
   it('Nero per prima mossa: la radice ammette solo quella mossa', async () => {
     const stRadice = new Map(statsMap);
     stRadice.set(chiave([]), stat(2000, [['e2e4', 1000], ['d2d4', 900]]));
-    const ds: DatiAlbero = {
+    const ds: TreeDataProvider = {
       stats: async (k) => stRadice.get(k) ?? null,
       valutazione: (k) => (k === chiave(['d2d4']) ? ev([10, 5, 0], ['d7d5', 'g8f6', 'e7e6']) : evalMap.get(k) ?? (k === chiave([]) ? ev([20], ['e2e4']) : undefined)),
       nomi: () => [],
     };
-    const e = await costruisciAlbero({ color: 'b', level: 2, primaMossa: 'd2d4' }, INIZIO, ds);
-    expect(e.nodi[0]!.via).toBeUndefined();
-    expect(e.nodi.slice(1).map((n) => n.via)).toEqual(['d2d4', ...e.nodi.slice(2).map((n) => n.via)]);
-    expect(e.nodi.filter((n) => n.ply === 1).map((n) => n.via)).toEqual(['d2d4']);
-    expect(e.nodi.some((n) => n.key === chiave(['e2e4']))).toBe(false);
+    const e = await buildTree({ color: 'b', level: 2, firstMove: 'd2d4' }, ds);
+    expect(e.nodes[0]!.via).toBeUndefined();
+    expect(e.nodes.filter((n) => n.ply === 1).map((n) => n.via)).toEqual(['d2d4']);
+    expect(e.nodes.some((n) => n.key === chiave(['e2e4']))).toBe(false);
   });
 
   it('è ripetibile: stessi dati, stesso risultato', async () => {
-    const a = await costruisciAlbero({ color: 'w', level: 2 }, INIZIO, dati);
-    const b = await costruisciAlbero({ color: 'w', level: 2 }, INIZIO, dati);
-    expect(JSON.stringify(a.nodi)).toBe(JSON.stringify(b.nodi));
+    const a = await buildTree({ color: 'w', level: 2 }, dati);
+    const b = await buildTree({ color: 'w', level: 2 }, dati);
+    expect(JSON.stringify(a.nodes)).toBe(JSON.stringify(b.nodes));
     expect(JSON.stringify(a.c4)).toBe(JSON.stringify(b.c4));
   });
 });
@@ -180,6 +182,18 @@ describe('tetto e quota', () => {
     const mie = [mp('P', 'm', 1000, 700), mp('R', 'k', 500, null), mp('S', 'j', null, null)];
     const q = quotaC4(voci, mie, new Set(['P+x', 'R+y']));
     expect(q).toEqual({ partiteAltreMosse: 300, partiteCoperte: 150, quota: 0.5, posizioniConDati: 1, posizioniSenzaDato: 2 });
+  });
+  it('quota: una P conta una volta anche se due alberi vi scelgono mosse diverse (V1-066)', () => {
+    // P: 1000 partite; albero A gioca m (700), albero B gioca n (200); fascia: x 60, y 40
+    const voci = [v('P', 'm', 'n', 200), v('P', 'm', 'x', 60), v('P', 'n', 'm', 700), v('P', 'n', 'x', 60), v('P', 'n', 'y', 40)];
+    const mie = [mp('P', 'm', 1000, 700), mp('P', 'n', 1000, 200)];
+    const q = quotaC4(voci, mie, new Set(['P+m', 'P+n', 'P+x', 'P+y']));
+    expect(q.partiteAltreMosse).toBe(100); // 1000 - 700 - 200, una sola volta
+    expect(q.partiteCoperte).toBe(100); // x 60 + y 40; n e m sono mie mosse: non sono confutazioni
+    expect(q.quota).toBe(1);
+    expect(q.posizioniConDati).toBe(1);
+    // se una delle mie mosse ha partite non note, la P resta fuori
+    expect(quotaC4(voci, [mp('P', 'm', 1000, 700), mp('P', 'n', 1000, null)], new Set(['P+x'])).posizioniSenzaDato).toBe(1);
   });
   it('quota con più livelli sulla stessa P: si sommano numeratori e denominatori dei livelli', () => {
     const l1 = quotaC4([v('P', 'm', 'x', 100)], [mp('P', 'm', 1000, 800)], new Set(['P+x'])); // 100 / 200

@@ -154,6 +154,17 @@ Formato di ogni compito:
     - il giro completo a ondate va fatto dopo V1-066 (regola d'identità corretta); prima si possono costruire e provare i meccanismi.
   - Chiuso il 2026-12-18 con il meccanismo provato in piccolo. I passaggi veri, cioè archivio, Stockfish e ondate, li lancia il director in background e servono a V1-023 e V1-025.
 
+- [~] V1-070 `data:valutazioni`: lettura dell'archivio veloce e ripartibile — responsabile: data-engineer — dipende da: V1-018
+  Criteri di accettazione (dalla prima lettura vera, 2026-12-18):
+  - La lettura andava a 0,7 MB/s (2,7 GB in 3.808 s, cioè il 12% del file) con la CPU all'85%: un passaggio completo durerebbe circa 9-11 ore.
+  - Dopo 1 ora e 11 minuti il flusso si è chiuso («Errore del consumatore del flusso: terminated»), il programma è uscito con errore e **non ha salvato nulla**.
+  - Cosa fare:
+    - (1) Salvare sempre le valutazioni trovate, anche quando il flusso o la rete cadono.
+    - (2) Ripartire dall'ultimo frame completo. L'archivio è pzstd, con frame saltabili che portano la dimensione: si salva l'offset in byte e si riprende con una richiesta HTTP `Range`, una connessione alla volta. Se il server non accetta `Range`, si riparte da capo, con un avviso.
+    - (3) Velocità: prima di `JSON.parse` si estrae la FEN con operazioni sulle stringhe e si confronta la chiave, così si analizzano e si rigiocano solo le righe che servono. Obiettivo: lettura limitata dalla rete, circa 10 MB/s, con un passaggio sotto 1 ora. Va misurato.
+    - (4) Avanzamento con stima del tempo; checkpoint periodico dell'offset e delle valutazioni ogni N minuti.
+    - (5) Test: ripresa da un offset su un archivio pzstd sintetico a più frame; caduta del flusso a metà con salvataggio; filtro rapido equivalente al filtro con `JSON.parse` sulle stesse righe.
+
 - [ ] V1-064 Confronto tra Stockfish leggero e completo — responsabile: data-engineer — dipende da: V1-018, V1-009
   Criteri di accettazione:
   - Su 500 posizioni dopo errori reali della fascia: mossa migliore e valutazione della versione leggera (stesse condizioni del browser) contro la versione completa della pipeline.
@@ -179,7 +190,7 @@ Formato di ogni compito:
   - Da V1-019: collegare `validateLexiconFile` (`src/core/model/lexicon.ts`) in `scripts/lib/validate/file-tipi.ts` per `data/manual/lessico-giudizi.json` (oggi solo avviso "tipo non ancora controllato").
   - Dalla revisione di V1-051 (`scripts/lib/validate/v7-puzzle.ts`): in modalità severa, `openings.json.gz` illeggibile o assente → scarto, non avviso né salto silenzioso (~righe 148-150); con `--profondo` in modalità severa la cache dei puzzle mancante → scarto (~209-211); test con indice illeggibile e puzzle illegali, `rating` mancante o non numerico, `openings.json.gz` illeggibile.
 
-- [~] V1-066 `core/repertoire`: costruzione unica dell'albero — responsabile: data-engineer — dipende da: V1-016, V1-017
+- [x] V1-066 `core/repertoire`: costruzione unica dell'albero — responsabile: data-engineer — dipende da: V1-016, V1-017
   Criteri di accettazione:
   - Funzione pura in `src/core/repertoire` (es. `tree.ts`, `buildTree`), con un fornitore di dati iniettato (frequenze, valutazioni, nomi d'apertura) e senza import di Node. Produce un `RepertoireTree` di SPEC 3.6.5 completo: `main`, `my` con regola, `opp` con `cls`, `why` ed `ext`, `excluded` con motivo, `leaf`. Restituisce anche l'elenco dei dati mancanti (pendenti) per le ondate.
   - Decisioni del director del 2026-12-18 (DECISIONS):
@@ -212,6 +223,11 @@ Formato di ogni compito:
   - Da V1-016: la scelta delle chiavi candidate (`KEYS_PER_GROUP`, le più popolari per gruppo) si fa qui, prima di costruire gli alberi.
   - Schede "obiettivo e piani" dall'insieme di riferimento scelto con Q1; "Scheda non ancora disponibile" dove mancano i dati.
   - Gli alberi si costruiscono solo con la funzione di V1-066.
+  - Dalla seconda revisione di V1-066, da fare in `src/core/repertoire/tree.ts` prima di pubblicare gli alberi:
+    - (1) se una metrica diversa da solidità e popolarità (coverage5, S, T, popolarità incoerente) non si calcola, lo stato non può essere `incompleto` senza pendenti: serve uno stato o un motivo esplicito (per esempio `non-calcolabile` con la ragione);
+    - (2) una mossa della chiave che resta «non nota» anche nella risposta grezza (oltre le 20 mosse o con 0 partite) va distinta da «da scaricare» (non idonea, oppure popolarità 0 se l'elenco grezzo è completo), così il pendente non resta aperto per sempre;
+    - (3) `data-grafo.ts:131`: `pendFrequenze` non deve includere le frequenze degli alberi non idonei e di `scegliChiavi`, oppure va corretto DECISIONS;
+    - (4) in `tree.test.ts:241` controllare lo stato e il motivo attesi; aggiungere un test per la solidità non calcolabile con la chiave raggiunta.
   - `data:piani` salva i conteggi aggregati di `/masters` che ha usato in `data/riferimento/masters-piani.json.gz` (nel repository, non in `public/`), con metadati di fonte `lichess-masters`, data e parametri. Solo conteggi, mai partite. La struttura dei pedoni viene da V1-067.
 
 - [ ] V1-068 `validate`: repertori e piani completi — responsabile: chess-validator — dipende da: V1-021, V1-066, V1-067, V1-022
@@ -225,7 +241,7 @@ Formato di ogni compito:
     - (c) in `v5-repertori.ts` (~198), una proposta con categoria non ammessa non conta per il minimo;
     - (d) in `v7-puzzle.ts` (~181), indice e file di puzzle entrambi assenti: oggi lo copre solo V1 tramite il manifest; valutare uno scarto se il manifest dichiara i puzzle.
 
-- [ ] V1-023 Lotto ridotto ma reale: spiegazioni, schede dei fatti e bundle — responsabile: data-engineer — dipende da: V1-020, V1-021, V1-022, V1-068
+- [ ] V1-023 Lotto ridotto ma reale: spiegazioni, schede dei fatti e bundle — responsabile: data-engineer — dipende da: V1-020, V1-021, V1-022, V1-068, V1-070
   Criteri di accettazione:
   - Pipeline intera su un lotto ridotto (livello 2, due proposte per colore) → `public/data/` con manifest, fonti, aperture, posizioni, alberi e piani.
   - Da V1-017 e V1-018: ondate `data:grafo` → `data:valutazioni` sul livello 2 fino a quando i pendenti sono vuoti, o restano solo dati non ottenibili, contati; `reports/data/grafo.json` e `reports/data/valutazioni.json` con i numeri reali di C4, la quota di partite coperte e la quota per fonte.
@@ -246,6 +262,7 @@ Formato di ogni compito:
   - `npm run validate` al 100%; riepiloghi in `reports/data/` con fonti, conteggi e tempi.
   - Una voce in `docs/REPORT.md` (sezione fonti) con archivi, date e parametri usati.
   - Ritocchi dalla revisione di V1-013 (`scripts/data-frequenze.ts`, `scripts/lib/frequenze.ts`), da fare **solo a corsa completa ferma** (la corsa lunga usa questi file): (1) checkpoint scritto prima dell'indice, o in due `try` separati, così un errore di `salvaIndice(false)` non salta `salvaCheckpoint(false)`; (2) `leggiFileFrequenze` controlla che `entries` esista e che `f.src` sia uguale a `idFonteLivello`, con messaggio chiaro; (3) un secondo segnale d'interruzione esce subito anche durante l'attesa di 60 s dopo un 429; (4) dal riavvio del 2026-12-18: la corsa si era fermata dopo un "fetch failed" senza ripartire (processo morto o bloccato, causa non accertata): aggiungere un controllo che esca con errore se nessuna risposta arriva per più di 10 minuti, così il ciclo di ripartenza la rilancia.
+  - Da V1-066: `data:frequenze` deve leggere `frequenzeDaScaricare` (scritto da `data:grafo`) e, per le chiavi segnate come filtrate, rifare la richiesta all'explorer senza filtro invece di rileggere il checkpoint, con un test. Va fatto **solo a corsa completa ferma**, come i ritocchi di V1-013.
   - Ritocchi minori dalla seconda revisione di V1-018:
     - (1) `scripts/verifica-segno-archivio.ts` ~37: togliere il filtro sul segno del materiale e stampare «uguale/diverso» con un controllo automatico;
     - (2) `data-valutazioni.ts`: il commento su Ctrl+C (~15-16) va al suo posto, e i numeri scritti a mano (~219, 248) vanno presi da `MIN_PVS_MY_POSITION`;
@@ -349,7 +366,7 @@ Formato di ogni compito:
   - Test e2e: dopo il primo caricamento l'app funziona offline, compresi i dati; manifest e service worker validi.
   - Dal collaudo di V1-028: oggi il motore offline dà "non disponibile (errore)" perché i file in `public/engine/` (js, wasm, `Copying.txt`) non sono in cache; con la precache un'analisi offline deve riuscire (test e2e).
 
-- [ ] V1-037 Primo avvio — responsabile: frontend-dev — dipende da: V1-035, V1-030, V1-036, V1-063
+- [~] V1-037 Primo avvio — responsabile: frontend-dev — dipende da: V1-035, V1-030, V1-036, V1-063
   Criteri di accettazione:
   - Benvenuto, scelta del livello (5 schede), colore, invito a installare (solo se c'è `beforeinstallprompt`), richiesta di archiviazione persistente con lo stato reale, passo «Analisi più forte» con «Scarica il motore completo» come pulsante principale (dimensione e consiglio Wi-Fi visibili, download in background che continua mentre si usa l'app; passo assente se V1-063 dice "non disponibile"); "Più tardi" sempre disponibile; arrivo in Oggi. Il passo va prima disegnato dall'ux-designer in `docs/DESIGN.md` (3.1 e P9).
   - Dopo una ricarica il primo avvio non ricompare (test).

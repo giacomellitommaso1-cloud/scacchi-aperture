@@ -1,16 +1,13 @@
 // Insieme delle posizioni da analizzare (V1-017, SPEC 4.4): C1 linee di chess-openings, C2 nodi degli alberi delle chiavi
 // candidate, C3 un passo fuori dalle linee, C4 posizioni dopo le mosse della fascia nelle mie posizioni (confutazioni).
-// Gli alberi si costruiscono con lo stesso codice di `core/repertoire`. Questo modulo non fa richieste e non inventa dati:
-// una frequenza o una valutazione che manca ferma l'albero in quel punto e finisce nell'elenco dei dati mancanti.
-import { applicaUci, caricaPosizione, positionKey } from '../../src/core/chess';
-import type { Color, Evaluation, Level, LevelStats, Opening } from '../../src/core/model';
-import {
-  EXPLORER_MOVES_REQUESTED, FIRST_MOVE_MIN_SHARE, FIRST_STEP_SHARE, GRAPH_CAP_POSITIONS, KEYS_PER_GROUP, MIN_EVAL_DEPTH, MIN_PVS_MY_POSITION, WRONG_MOVE_MIN_FREQ,
-} from '../../src/core/params';
-import {
-  atLeast, chooseMyMove, moveFreq, opponentErrorKind, oppRulesForLevel, selectOpponentMoves, sideToMove, usableEval,
-} from '../../src/core/repertoire';
-import type { AfterData, LeafReason } from '../../src/core/repertoire';
+// Gli alberi si costruiscono solo con `buildTree` di `core/repertoire` (V1-066): qui non c'è una costruzione propria.
+// Questo modulo non fa richieste e non inventa dati: una frequenza o una valutazione che manca ferma l'albero in quel punto
+// e finisce nell'elenco dei dati mancanti.
+import { applicaUci, positionKey } from '../../src/core/chess';
+import type { Color, Level, LevelStats, Opening } from '../../src/core/model';
+import { FIRST_MOVE_MIN_SHARE, FIRST_STEP_SHARE, GRAPH_CAP_POSITIONS, KEYS_PER_GROUP } from '../../src/core/params';
+import { atLeast, moveFreq, partiteMossa } from '../../src/core/repertoire';
+import type { MiaPosizione, TreeDataProvider, VoceC4 } from '../../src/core/repertoire';
 import { gzipSync } from 'node:zlib';
 import type { GrafoC1 } from './frequenze';
 import { jsonStabile } from './segreti';
@@ -19,6 +16,8 @@ export const GRUPPI = ['C1', 'C2', 'C3', 'C4'] as const;
 export type Gruppo = (typeof GRUPPI)[number];
 export const LIVELLI_TUTTI: readonly Level[] = [1, 2, 3, 4, 5];
 const ordina = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+export { partiteMossa };
+export type { MiaPosizione, VoceC4 };
 
 // ---- Chiavi candidate (SPEC 3.6.4) --------------------------------------------------------------
 export interface ChiaveCandidata {
@@ -42,22 +41,8 @@ export function chiaviCandidate(aperture: readonly Opening[]): ChiaveCandidata[]
     aggiungi(o.family, o.uci);
     aggiungi(o.name.split(',')[0]!, o.uci);
   }
-  return [...membri].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).filter(([, l]) => l.length > 0)
+  return [...membri].sort(([a], [b]) => ordina(a, b)).filter(([, l]) => l.length > 0)
     .map(([nome, linea]) => ({ nome, color: linea.length % 2 === 1 ? ('w' as const) : ('b' as const), primaMossa: linea[0]!, linea }));
-}
-
-/**
- * Partite di una mossa in una posizione, o `undefined` se non si sa. Mossa elencata: le sue partite. Non elencata:
- * zero solo se `otherGames` è 0 (tutte le partite sono nelle mosse elencate) oppure se la risposta è grezza dell'explorer
- * e ha meno di 20 mosse (elenco completo). Da un checkpoint filtrato o con 20 mosse l'assenza vuol dire «non nota».
- * `filtrata` = la risposta può avere mosse tolte (checkpoint).
- */
-export function partiteMossa(s: LevelStats, uci: string, filtrata: boolean): number | undefined {
-  const m = s.moves.find((x) => x.uci === uci);
-  if (m) return m.games;
-  if (s.otherGames === 0) return 0;
-  if (!filtrata && s.moves.length < EXPLORER_MOVES_REQUESTED) return 0;
-  return undefined;
 }
 
 export interface GruppoChiavi { color: Color; level: Level; primaMossa?: string }
@@ -72,7 +57,7 @@ export interface SceltaChiavi {
 
 /** Popolarità alla fascia: prodotto delle frequenze delle MIE mosse lungo la linea; `undefined` se un dato manca o non è noto, 0 se una mossa non è mai stata giocata. */
 export async function popolaritaLinea(
-  c: ChiaveCandidata, fenIniziale: string, stats: (key: string, fen: string) => Promise<LevelStats | null>, filtrata: (key: string) => boolean = () => false,
+  c: ChiaveCandidata, fenIniziale: string, stats: TreeDataProvider['stats'], filtrata: (key: string) => boolean = () => false,
 ): Promise<number | undefined> {
   let fen = fenIniziale;
   let p = 1;
@@ -95,7 +80,7 @@ export async function popolaritaLinea(
  * `KEYS_PER_GROUP` chiavi per popolarità. Le chiavi senza dati sulla linea restano fuori e sono contate.
  */
 export async function scegliChiavi(
-  candidate: readonly ChiaveCandidata[], level: Level, fenIniziale: string, stats: (key: string, fen: string) => Promise<LevelStats | null>,
+  candidate: readonly ChiaveCandidata[], level: Level, fenIniziale: string, stats: TreeDataProvider['stats'],
   filtrata: (key: string) => boolean = () => false,
 ): Promise<SceltaChiavi[]> {
   const radice = await stats(positionKey(fenIniziale), fenIniziale);
@@ -119,7 +104,7 @@ export async function scegliChiavi(
     .sort((a, b) => ordina(a.gruppo.color + (a.gruppo.primaMossa ?? ''), b.gruppo.color + (b.gruppo.primaMossa ?? '')))
     .map((g) => ({
       gruppo: g.gruppo, senzaDati: g.senzaDati, maiGiocate: g.maiGiocate, candidateConDati: g.voci.length,
-      chiavi: g.voci.sort((a, b) => b.popolarita - a.popolarita || (a.nome < b.nome ? -1 : a.nome > b.nome ? 1 : 0)).slice(0, KEYS_PER_GROUP),
+      chiavi: g.voci.sort((a, b) => b.popolarita - a.popolarita || ordina(a.nome, b.nome)).slice(0, KEYS_PER_GROUP),
     }));
 }
 
@@ -132,121 +117,6 @@ export function nomiPerPosizione(aperture: readonly Opening[]): Map<string, stri
     m.set(o.key, l);
   }
   return m;
-}
-
-// ---- Albero (stessa logica di core/repertoire) --------------------------------------------------
-export interface DatiAlbero {
-  /** Frequenze della posizione al livello dell'albero; `null` se non ci sono (o non sono state scaricate). */
-  stats(key: string, fen: string): Promise<LevelStats | null>;
-  /** Valutazione nota della posizione, con fonte e profondità. */
-  valutazione(key: string): Evaluation | undefined;
-  nomi(key: string): readonly string[];
-  /** Vero se le frequenze della posizione vengono da un checkpoint filtrato (mosse rare tolte): l'assenza di una mossa non vuol dire zero. Predefinito: falso (risposta grezza). */
-  filtrata?(key: string): boolean;
-}
-export interface OpzioniAlbero { color: Color; level: Level; chiave?: string; primaMossa?: string; maxMoves?: number }
-
-export interface NodoGrafo {
-  key: string; fen: string; ply: number; reach: number; onMain: boolean; mie: number;
-  parent?: number; via?: string; my?: string; leaf?: LeafReason; mancaDato?: true;
-}
-/** Una mia posizione `padre` dove la fascia gioca la mossa `w` diversa dalla mia `mia` (soglia `wrongMoveMinFreq`). */
-export interface VoceC4 {
-  padre: string; mia: string; w: string; key: string; fen: string; reach: number; freq: number; games: number;
-}
-/** Una mia posizione con la mia mossa scelta e le sue statistiche; `null` = dato non noto (denominatore della quota C4, SPEC 3.10). */
-export interface MiaPosizione { padre: string; mia: string; partitePadre: number | null; partiteMia: number | null }
-export interface EsitoAlbero {
-  nodi: NodoGrafo[];
-  /** Posizioni `P+m` valutate per decidere (non sono nodi dell'albero se la mossa non entra). */
-  appoggio: Map<string, string>;
-  c4: VoceC4[];
-  /** Tutte le mie posizioni con una mossa scelta, anche senza mosse sopra soglia. */
-  mie: MiaPosizione[];
-  mieSenzaMossa: number;
-  /** Valutazioni che servono e mancano (o sono troppo poco profonde): chiave -> linee richieste. */
-  richieste: Map<string, number>;
-}
-
-export async function costruisciAlbero(o: OpzioniAlbero, fenIniziale: string, dati: DatiAlbero): Promise<EsitoAlbero> {
-  const rules = oppRulesForLevel(o.level, o.maxMoves);
-  const nodi: NodoGrafo[] = [{ key: positionKey(fenIniziale), fen: fenIniziale, ply: 0, reach: 1, onMain: true, mie: 0 }];
-  const appoggio = new Map<string, string>();
-  const c4: VoceC4[] = [];
-  const mie: MiaPosizione[] = [];
-  const richieste = new Map<string, number>();
-  let mieSenzaMossa = 0;
-  const chiedi = (key: string, linee: number): void => { richieste.set(key, Math.max(richieste.get(key) ?? 0, linee)); };
-
-  for (let i = 0; i < nodi.length; i++) {
-    const n = nodi[i]!;
-    if (sideToMove(n.key) === o.color) {
-      // ---- tocca a me
-      const legali = caricaPosizione(n.fen).moves().length;
-      if (legali === 0) { n.leaf = 'copertura'; continue; }
-      const e = dati.valutazione(n.key);
-      if (!usableEval(e, MIN_EVAL_DEPTH) || e.pvs.length < Math.min(MIN_PVS_MY_POSITION, legali)) {
-        chiedi(n.key, Math.min(MIN_PVS_MY_POSITION, legali));
-        n.leaf = 'analisi-non-disponibile'; n.mancaDato = true; mieSenzaMossa++;
-        continue;
-      }
-      const errore = n.parent === undefined ? 'no' : opponentErrorKind(dati.valutazione(nodi[n.parent]!.key), e, n.via!, o.color);
-      const scelta = chooseMyMove({ myColor: o.color, evalP: e, opponentError: errore, ...(o.chiave ? { identityKey: o.chiave, namesAfter: (u: string) => dati.nomi(positionKey(applicaUci(n.fen, u))) } : {}) });
-      if (!scelta.ok) { n.leaf = scelta.leaf; n.mancaDato = true; mieSenzaMossa++; continue; }
-      n.my = scelta.uci;
-      const fen = applicaUci(n.fen, scelta.uci);
-      nodi.push({ key: positionKey(fen), fen, ply: n.ply + 1, reach: n.reach, onMain: n.onMain, mie: n.mie + 1, parent: i, via: scelta.uci });
-      // ---- C4: ogni mossa frequente della fascia diversa dalla mia
-      const s = await dati.stats(n.key, n.fen);
-      const mia = s && s.games > 0 ? partiteMossa(s, scelta.uci, dati.filtrata?.(n.key) ?? false) : undefined;
-      mie.push({ padre: n.key, mia: scelta.uci, partitePadre: s && s.games > 0 ? s.games : null, partiteMia: mia ?? null });
-      if (s && s.games > 0) {
-        for (const m of s.moves.slice().sort((a, b) => b.games - a.games || ordina(a.uci, b.uci))) {
-          if (m.uci === scelta.uci || m.games < WRONG_MOVE_MIN_FREQ.games || !atLeast(m.games * 100 / s.games, WRONG_MOVE_MIN_FREQ.percent)) continue;
-          const f = applicaUci(n.fen, m.uci);
-          c4.push({ padre: n.key, mia: scelta.uci, w: m.uci, key: positionKey(f), fen: f, reach: n.reach, freq: moveFreq(m.games, s.games), games: m.games });
-        }
-      }
-      continue;
-    }
-    // ---- tocca all'avversario
-    const s = await dati.stats(n.key, n.fen);
-    const evalP = dati.valutazione(n.key);
-    if (!usableEval(evalP, MIN_EVAL_DEPTH)) chiedi(n.key, 1);
-    const after: Record<string, AfterData> = {};
-    if (s && s.games >= rules.minGamesPosition) {
-      for (const m of s.moves) {
-        const freq = moveFreq(m.games, s.games);
-        const coperta = atLeast(freq, rules.freqMin) && atLeast(n.reach * freq, rules.coverageMin);
-        if (m.games < rules.minGamesMove || !(coperta || n.onMain)) continue;
-        const f = applicaUci(n.fen, m.uci);
-        const k = positionKey(f);
-        appoggio.set(k, f);
-        const ev = dati.valutazione(k);
-        if (!usableEval(ev, MIN_EVAL_DEPTH)) chiedi(k, 1);
-        const sf = await dati.stats(k, f);
-        const piu = sf && sf.games > 0 ? sf.moves.slice().sort((a, b) => b.games - a.games || ordina(a.uci, b.uci))[0] : undefined;
-        after[m.uci] = { ...(ev ? { eval: ev } : {}), ...(piu ? { mostPlayedUci: piu.uci } : {}) };
-      }
-    }
-    const sel = selectOpponentMoves({
-      fen: n.fen, myColor: o.color, reach: n.reach, stats: s ? { games: s.games, moves: s.moves } : undefined, evalP, after,
-      onMainLine: n.onMain, myMovesPlayed: n.mie, rules,
-    });
-    let incluse = sel.included;
-    let principale = sel.mainUci;
-    if (n.ply === 0 && o.primaMossa !== undefined && sel.leaf === undefined) {
-      incluse = incluse.filter((m) => m.uci === o.primaMossa); // albero del gruppo "prima mossa del Bianco"
-      principale = incluse.length > 0 ? o.primaMossa : undefined;
-      if (incluse.length === 0) n.leaf = 'copertura';
-    }
-    if (sel.leaf) { n.leaf = sel.leaf; if (sel.leaf === 'analisi-non-disponibile') n.mancaDato = true; }
-    for (const m of incluse) {
-      const f = applicaUci(n.fen, m.uci);
-      nodi.push({ key: positionKey(f), fen: f, ply: n.ply + 1, reach: n.reach * m.freq, onMain: n.onMain && m.uci === principale, mie: n.mie, parent: i, via: m.uci });
-    }
-  }
-  return { nodi, appoggio, c4, mie, mieSenzaMossa, richieste };
 }
 
 // ---- C3: un passo fuori dalle linee -------------------------------------------------------------
@@ -309,41 +179,49 @@ export function applicaTetto(ins: Insieme, tetto: number = GRAPH_CAP_POSITIONS):
 }
 
 export interface QuotaC4 {
-  /** Denominatore: Σ (partite(P) − partite(P, mia mossa)) sulle mie posizioni con dati noti. */
+  /** Denominatore: Σ (partite(P) − partite delle mie mosse in P) sulle mie posizioni con dati noti, una P una volta sola. */
   partiteAltreMosse: number;
-  /** Numeratore: Σ partite(P, w) delle confutazioni presenti nell'insieme. */
+  /** Numeratore: Σ partite(P, w) delle confutazioni presenti nell'insieme, con w diversa da ogni mia mossa in P. */
   partiteCoperte: number;
   quota: number | null;
-  /** Coppie (P, mia mossa) distinte entrate nel denominatore. */
+  /** Posizioni P distinte entrate nel denominatore. */
   posizioniConDati: number;
-  /** Coppie distinte fuori dalla quota perché le partite di P o della mia mossa non sono note. */
+  /** Posizioni P distinte fuori dalla quota perché le partite di P o di una mia mossa non sono note. */
   posizioniSenzaDato: number;
 }
 /**
- * SPEC 3.10 per UN livello: Σ partite(P,w) delle confutazioni nell'insieme / Σ_P (partite(P) − partite(P, mia mossa)) su TUTTE le mie
- * posizioni (anche senza mosse sopra soglia), per coppie (P, mia mossa) distinte. Le chiavi non contengono il livello: per più livelli
- * si calcola un livello alla volta e si sommano con `sommaQuote`. Una P con partite non note resta fuori da numeratore e denominatore.
+ * SPEC 3.10 per UN livello: Σ partite(P,w) delle confutazioni nell'insieme / Σ_P (partite(P) − partite delle mie mosse in P) su TUTTE
+ * le mie posizioni (anche senza mosse sopra soglia). Una P conta UNA volta sola, anche se due alberi vi scelgono mosse diverse
+ * (DECISIONS, V1-066): le «mie mosse» in P sono l'insieme di quelle scelte, e una confutazione `w` che è la mossa scelta da un altro
+ * albero non conta. Le chiavi non contengono il livello: per più livelli si calcola un livello alla volta e si sommano con
+ * `sommaQuote`. Una P con partite non note (sue o di una mia mossa) resta fuori da numeratore e denominatore.
  */
 export function quotaC4(voci: readonly VoceC4[], mie: readonly MiaPosizione[], presenti: ReadonlySet<string>): QuotaC4 {
-  const note = new Set<string>();
-  const ignote = new Set<string>();
-  let altre = 0;
+  const perPosizione = new Map<string, { partitePadre: number | null; mosse: Map<string, number | null> }>();
   for (const p of mie) {
-    const id = `${p.padre}|${p.mia}`;
-    if (note.has(id) || ignote.has(id)) continue;
-    if (p.partitePadre === null || p.partiteMia === null) { ignote.add(id); continue; }
-    note.add(id);
-    altre += p.partitePadre - p.partiteMia;
+    const v = perPosizione.get(p.padre) ?? { partitePadre: p.partitePadre, mosse: new Map<string, number | null>() };
+    v.mosse.set(p.mia, p.partiteMia);
+    perPosizione.set(p.padre, v);
+  }
+  const note = new Map<string, ReadonlySet<string>>();
+  let ignote = 0;
+  let altre = 0;
+  for (const [padre, v] of [...perPosizione].sort(([a], [b]) => ordina(a, b))) {
+    const giocate = [...v.mosse.values()];
+    if (v.partitePadre === null || giocate.some((g) => g === null)) { ignote++; continue; }
+    note.set(padre, new Set(v.mosse.keys()));
+    altre += v.partitePadre - giocate.reduce<number>((t, g) => t + (g ?? 0), 0);
   }
   const viste = new Set<string>();
   let coperte = 0;
   for (const v of voci) {
-    const id = `${v.padre}|${v.mia}|${v.w}`;
-    if (viste.has(id) || !note.has(`${v.padre}|${v.mia}`) || !presenti.has(v.key)) continue;
+    const id = `${v.padre}|${v.w}`;
+    const mieMosse = note.get(v.padre);
+    if (viste.has(id) || mieMosse === undefined || mieMosse.has(v.w) || !presenti.has(v.key)) continue;
     viste.add(id);
     coperte += v.games;
   }
-  return { partiteAltreMosse: altre, partiteCoperte: coperte, quota: altre > 0 ? coperte / altre : null, posizioniConDati: note.size, posizioniSenzaDato: ignote.size };
+  return { partiteAltreMosse: altre, partiteCoperte: coperte, quota: altre > 0 ? coperte / altre : null, posizioniConDati: note.size, posizioniSenzaDato: ignote };
 }
 /** Somma le quote dei singoli livelli (numeratori con numeratori, denominatori con denominatori). */
 export function sommaQuote(quote: readonly QuotaC4[]): QuotaC4 {

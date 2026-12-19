@@ -135,3 +135,20 @@ describe('la mia mossa (SPEC 3.6.3)', () => {
     expect(r.ok && r.candidates.map((c) => c.uci)).toEqual(['f1b5', 'f1c4', 'd2d4']);
   });
 });
+
+describe('identità sulla linea della chiave (keyLineNext, V1-066)', () => {
+  const base = { myColor: 'w' as const, evalP: evBianco, opponentError: 'no' as const };
+  it('gioca la mossa della linea se è candidata, anche se il nome non contiene la chiave', () => {
+    const r = chooseMyMove({ ...base, keyLineNext: 'f1c4', identityKey: 'X', namesAfter: () => ['Altro'] });
+    expect(r).toMatchObject({ ok: true, uci: 'f1c4', rule: 'identita' });
+  });
+  it('mossa della linea fuori tolleranza: la migliore, senza guardare il nome', () => {
+    const r = chooseMyMove({ ...base, keyLineNext: 'b1c3', identityKey: 'X', namesAfter: (u) => (u === 'd2d4' ? ['X Game'] : []) });
+    expect(r).toMatchObject({ ok: true, uci: 'f1b5', rule: 'migliore' });
+  });
+  it('la punizione e la scelta dell\'utente vengono prima', () => {
+    expect(chooseMyMove({ ...base, opponentError: 'si', keyLineNext: 'f1c4' })).toMatchObject({ uci: 'f1b5', rule: 'punizione' });
+    expect(chooseMyMove({ ...base, userChoice: 'd2d4', keyLineNext: 'f1c4' })).toMatchObject({ uci: 'd2d4', rule: 'scelta' });
+  });
+});
+

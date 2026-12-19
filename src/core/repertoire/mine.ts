@@ -19,6 +19,11 @@ export interface MyMoveInput {
   identityKey?: string;
   /** Nomi delle aperture (da `chess-openings`) della posizione che si ottiene giocando `uci`. */
   namesAfter?: (uci: string) => readonly string[];
+  /**
+   * Presente solo se la posizione sta sulla linea più corta della chiave, prima della posizione della chiave: la mossa
+   * successiva di quella linea (UCI). Finché c'è, il nome dell'apertura non si guarda (DECISIONS, V1-066).
+   */
+  keyLineNext?: string;
   toleranceCp?: number;
   minDepth?: number;
 }
@@ -29,7 +34,8 @@ export type MyMoveResult =
 
 /**
  * Regola, nell'ordine: 1 punizione (migliore, sempre), 2 scelta dell'utente se è candidata,
- * 3 identità dell'apertura (primo candidato il cui nome contiene la chiave), 4 migliore.
+ * 3 identità dell'apertura: sulla linea della chiave la mossa successiva della linea se è candidata (altrimenti la migliore);
+ * altrove il primo candidato il cui nome contiene la chiave; 4 migliore.
  * Senza analisi utilizzabile: nessuna mossa e foglia `analisi-non-disponibile`.
  */
 export function chooseMyMove(input: MyMoveInput): MyMoveResult {
@@ -45,6 +51,10 @@ export function chooseMyMove(input: MyMoveInput): MyMoveResult {
   if (input.userChoice !== undefined) {
     const c = candidates.find((x) => x.uci === input.userChoice);
     if (c) return pick(c, 'scelta');
+  }
+  if (input.keyLineNext !== undefined) {
+    const c = candidates.find((x) => x.uci === input.keyLineNext);
+    return c ? pick(c, 'identita') : pick(best, 'migliore');
   }
   if (input.identityKey && input.namesAfter) {
     const key = input.identityKey;
