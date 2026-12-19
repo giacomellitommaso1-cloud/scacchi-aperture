@@ -1,11 +1,11 @@
 {
-  "aggiornatoIl": "2026-12-18T19:04:44.295Z",
+  "aggiornatoIl": "2026-12-18T19:44:30.209Z",
   "cumulate": {
     "corse": 8,
-    "richiesteRete": 3320,
-    "risposte429": 13,
-    "secondiAttesa429": 780.3,
-    "secondiTotali": 7870.8
+    "richiesteRete": 4320,
+    "risposte429": 17,
+    "secondiAttesa429": 1020.4,
+    "secondiTotali": 10256.7
   },
   "formatVersion": 1,
   "parametri": {
@@ -25,19 +25,19 @@
   "passo": "frequenze-corsa",
   "questaCorsa": {
     "livelloInCorso": 3,
-    "posizioniInCodaAlLivello": 526,
-    "richiesteAllOra": 1498,
-    "richiesteDaCache": 5247,
+    "posizioniInCodaAlLivello": 597,
+    "richiesteAllOra": 1503,
+    "richiesteDaCache": 5255,
     "richiesteDaCheckpoint": 0,
-    "richiesteInRete": 1000,
-    "risposte429": 4,
-    "secondiAttesa429": 240.1,
-    "secondiTotali": 2403.2
+    "richiesteInRete": 2000,
+    "risposte429": 8,
+    "secondiAttesa429": 480.2,
+    "secondiTotali": 4789.1
   },
   "stato": "in-corso",
   "stimaRimanente": {
     "nota": "coda del livello in corso più la media delle richieste dei livelli già finiti per quelli ancora da fare; la coda cresce mentre si scende negli alberi, quindi la stima è un minimo finché il livello non è finito",
-    "richieste": 16378,
-    "secondi": 39359
+    "richieste": 16449,
+    "secondi": 39388
   }
 }
