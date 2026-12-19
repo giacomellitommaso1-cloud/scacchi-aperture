@@ -464,3 +464,19 @@ Codice: `scripts/lib/archivio-ripartibile.ts` (lettura con ripresa), `FiltroArch
 - 2026-12-19 — **DA RIVEDERE** `data:grafo`: gli alberi `non-idonea` si contano ma le loro posizioni non entrano in C2, C4, nelle mie posizioni né nei pendenti, perché quegli alberi non si pubblicano. `nodiAlberi`, foglie e simili contano solo gli alberi idonei o incompleti.
 - 2026-12-19 — Dentro `buildTree` c'è una piccola cache delle frequenze per posizione (la stessa posizione si chiede più volte). Nel browser il fornitore dovrebbe avere comunque una sua cache dei file letti.
 
+## V1-067 Struttura dei pedoni
+
+`strutturaPedoni(fen)` in `src/core/chess/struttura.ts` (esportata da `core/chess`). Funzione pura sulla parte dei pezzi della FEN. Risultato `{ bianco, nero }`, ciascuno con: `pedoni`, `pedoniCentrali`, `colonneAperte`, `colonneSemiaperte`, `isolati`, `doppiati`, `passati`, `bloccati` (case in notazione algebrica ordinate per colonna e poi traversa; colonne come lettere a..h).
+
+Definizioni (standard, «davanti» = traverse più alte per il Bianco, più basse per il Nero):
+- pedoni centrali: pedoni sulle colonne d ed e;
+- colonna aperta: nessun pedone di nessun colore (uguale per i due lati);
+- colonna semiaperta per un colore: nessun pedone di quel colore, almeno uno avversario;
+- isolato: nessun pedone dello stesso colore sulle colonne adiacenti;
+- doppiato: tutti i pedoni di una colonna con due o più pedoni dello stesso colore;
+- passato: nessun pedone avversario davanti, sulla stessa colonna o su quelle adiacenti;
+- bloccato: un pezzo qualsiasi (anche amico) sulla casa subito davanti. I «passati bloccati» sono l'intersezione di `passati` e `bloccati`.
+
+- FEN non valida: la funzione lancia `ErroreFenStruttura` con messaggio chiaro (campo vuoto, non 8 traverse, traversa che non somma 8, carattere non ammesso, più di 8 pedoni per colore, pedone sulla prima o sull'ultima traversa). Non controlla re, turno, arrocco o en passant: servono solo i pezzi. Si accetta anche la sola parte dei pezzi.
+- Chiavi `bianco`/`nero` (`PerLato<StrutturaLato>`, come il resto di `core/chess`), così V1-022 e V1-068 non convertono.
+- Parser FEN proprio e `ErroreFenStruttura` invece di `caricaPosizione`/`ErroreScacchi`: accetta anche la sola parte dei pezzi e non richiede i re. L'en passant e gli altri campi si ignorano (c'è un test).

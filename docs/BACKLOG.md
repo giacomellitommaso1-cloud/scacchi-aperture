@@ -211,7 +211,7 @@ Formato di ogni compito:
     - dato mancante → foglia `analisi-non-disponibile` più pendente, mai uno zero;
     - stesso risultato a parità di dati.
 
-- [~] V1-067 `core/chess`: struttura dei pedoni — responsabile: board-dev — dipende da: V1-004
+- [x] V1-067 `core/chess`: struttura dei pedoni — responsabile: board-dev — dipende da: V1-004
   Criteri di accettazione:
   - Funzione pura dalla FEN, per ciascun colore: pedoni centrali (colonne d ed e), colonne aperte e semiaperte, pedoni isolati, doppiati e passati, con definizioni scritte nel codice e in DECISIONS.
   - Test su posizioni costruite apposta, in cui ogni caso si verifica dalla definizione (anche pedoni passati bloccati e pedoni doppiati e isolati insieme).
