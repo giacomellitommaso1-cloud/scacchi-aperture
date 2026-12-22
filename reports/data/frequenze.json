@@ -4,15 +4,15 @@
     "livelli": {
       "1": {
         "checkpoint": null,
-        "chieste": 2591,
+        "chieste": 3155,
         "completo": false,
-        "conDati": 2590,
+        "conDati": 3154,
         "indice": {
-          "byte": 258528,
-          "sha256": "5f530023eeb8c221fce2165cadc953af514f369e43a76f9dde23173f209c6196"
+          "byte": 298466,
+          "sha256": "19fb9c45ea3397f8b780b523e2603faf7bffa15edf24fa8fef776d502ab5738d"
         },
         "motivoStop": "interrotto",
-        "nonChieste": 5392,
+        "nonChieste": 4828,
         "partiteRadice": 21991758,
         "potatura": true,
         "ratings": [
@@ -22,9 +22,9 @@
       },
       "2": {
         "checkpoint": {
-          "byte": 481126,
+          "byte": 512534,
           "file": "data/checkpoint/frequenze-l2.json.gz",
-          "sha256": "89c49133bf9b8764eb75f140cfebf18234d5480297b46701933e51c2b98f23a6"
+          "sha256": "9f0ed4e84edbaddf980dd3c133d788906b02b81abec553fbc63632c670d72862"
         },
         "chieste": 5284,
         "completo": true,

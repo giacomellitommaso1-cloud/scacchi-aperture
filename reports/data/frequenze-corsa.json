@@ -1,11 +1,11 @@
 {
-  "aggiornatoIl": "2026-12-22T15:50:35.943Z",
+  "aggiornatoIl": "2026-12-22T16:29:19.298Z",
   "cumulate": {
-    "corse": 11,
-    "richiesteRete": 10367,
-    "risposte429": 43,
-    "secondiAttesa429": 2581.1,
-    "secondiTotali": 24781
+    "corse": 12,
+    "richiesteRete": 10930,
+    "risposte429": 45,
+    "secondiAttesa429": 2701.1,
+    "secondiTotali": 26138.1
   },
   "formatVersion": 1,
   "parametri": {
@@ -25,14 +25,14 @@
   "passo": "frequenze-corsa",
   "questaCorsa": {
     "livelloInCorso": null,
-    "posizioniInCodaAlLivello": 314,
-    "richiesteAllOra": 1240,
-    "richiesteDaCache": 14262,
+    "posizioniInCodaAlLivello": 172,
+    "richiesteAllOra": 1493,
+    "richiesteDaCache": 14308,
     "richiesteDaCheckpoint": 0,
-    "richiesteInRete": 45,
-    "risposte429": 0,
-    "secondiAttesa429": 0,
-    "secondiTotali": 130.6
+    "richiesteInRete": 563,
+    "risposte429": 2,
+    "secondiAttesa429": 120,
+    "secondiTotali": 1357.1
   },
   "stato": "incompleta",
   "stimaRimanente": {

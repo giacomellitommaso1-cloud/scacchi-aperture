@@ -1,0 +1,184 @@
+{
+  "dati": {
+    "chiavi": {
+      "arroccoNonCalcolabile": 9,
+      "calcolate": 13,
+      "completi": 13,
+      "incomplete": 0,
+      "poche_partite": 0,
+      "totale": 13
+    },
+    "elenco": [
+      {
+        "key": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq -",
+        "livelli": [
+          2
+        ],
+        "nomi": [
+          "Italian Game: Two Knights Defense"
+        ],
+        "scheda": "Scheda non ancora disponibile: arrocco-non-calcolabile: nessuna posizione a 12 semimosse con almeno il 5% delle partite"
+      },
+      {
+        "key": "r1bqkb1r/pppp1ppp/2n2n2/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R w KQkq -",
+        "livelli": [
+          2
+        ],
+        "nomi": [
+          "Four Knights Game"
+        ],
+        "scheda": "ok"
+      },
+      {
+        "key": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq -",
+        "livelli": [
+          2
+        ],
+        "nomi": [
+          "Italian Game"
+        ],
+        "scheda": "Scheda non ancora disponibile: arrocco-non-calcolabile: nessuna posizione a 12 semimosse con almeno il 5% delle partite"
+      },
+      {
+        "key": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq -",
+        "livelli": [
+          2
+        ],
+        "nomi": [
+          "King's Knight Opening: Normal Variation"
+        ],
+        "scheda": "ok"
+      },
+      {
+        "key": "rnbqkb1r/ppp1pppp/5n2/3p4/3P4/5N2/PPP1PPPP/RNBQKB1R w KQkq -",
+        "livelli": [
+          2
+        ],
+        "nomi": [
+          "Queen's Pawn Game: Symmetrical Variation"
+        ],
+        "scheda": "Scheda non ancora disponibile: arrocco-non-calcolabile: nessuna posizione a 12 semimosse con almeno il 5% delle partite"
+      },
+      {
+        "key": "rnbqkb1r/pppp1ppp/5n2/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR w KQkq -",
+        "livelli": [
+          2
+        ],
+        "nomi": [
+          "Bishop's Opening: Berlin Defense"
+        ],
+        "scheda": "Scheda non ancora disponibile: arrocco-non-calcolabile: nessuna posizione a 12 semimosse con almeno il 5% delle partite"
+      },
+      {
+        "key": "rnbqkb1r/pppp1ppp/5n2/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R b KQkq -",
+        "livelli": [
+          2
+        ],
+        "nomi": [
+          "Petrov's Defense: Three Knights Game"
+        ],
+        "scheda": "ok"
+      },
+      {
+        "key": "rnbqkb1r/pppppppp/5n2/8/3P4/8/PPP1PPPP/RNBQKBNR w KQkq -",
+        "livelli": [
+          2
+        ],
+        "nomi": [
+          "Indian Defense"
+        ],
+        "scheda": "Scheda non ancora disponibile: arrocco-non-calcolabile: nessuna posizione a 12 semimosse con almeno il 5% delle partite"
+      },
+      {
+        "key": "rnbqkbnr/pp2pppp/2p5/3p4/2PP4/8/PP2PPPP/RNBQKBNR w KQkq -",
+        "livelli": [
+          2
+        ],
+        "nomi": [
+          "Slav Defense"
+        ],
+        "scheda": "Scheda non ancora disponibile: arrocco-non-calcolabile: nessuna posizione a 12 semimosse con almeno il 5% delle partite"
+      },
+      {
+        "key": "rnbqkbnr/ppp1pppp/8/8/2pP4/8/PP2PPPP/RNBQKBNR w KQkq -",
+        "livelli": [
+          2
+        ],
+        "nomi": [
+          "Queen's Gambit Accepted"
+        ],
+        "scheda": "Scheda non ancora disponibile: arrocco-non-calcolabile: nessuna posizione a 12 semimosse con almeno il 5% delle partite"
+      },
+      {
+        "key": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq -",
+        "livelli": [
+          2
+        ],
+        "nomi": [
+          "King's Knight Opening"
+        ],
+        "scheda": "ok"
+      },
+      {
+        "key": "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq -",
+        "livelli": [
+          2
+        ],
+        "nomi": [
+          "Queen's Pawn Game"
+        ],
+        "scheda": "Scheda non ancora disponibile: arrocco-non-calcolabile: nessuna posizione a 12 semimosse con almeno il 5% delle partite"
+      },
+      {
+        "key": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -",
+        "livelli": [
+          2
+        ],
+        "nomi": [
+          "King's Pawn Game"
+        ],
+        "scheda": "Scheda non ancora disponibile: arrocco-non-calcolabile: nessuna posizione a 12 semimosse con almeno il 5% delle partite"
+      }
+    ],
+    "file": {
+      "masters": {
+        "byte": 14308,
+        "percorso": "data/riferimento/masters-piani.json.gz",
+        "sha256": "ccb7eca603c670bf42928a2d072b66f94d1c3414b29517c082d015305100aa31"
+      },
+      "piani": null
+    },
+    "livelliElaborati": [
+      2
+    ],
+    "livelliSaltati": [],
+    "parametri": {
+      "mainLineMinGames": 50,
+      "mainLineMinShare": 0.25,
+      "maxPlies": 12,
+      "minGamesPosition": 50,
+      "moves": 20,
+      "pawnPushMinReach": 0.05,
+      "topGames": 0
+    },
+    "richieste": {
+      "assenti": 0,
+      "cache": 0,
+      "nota": "cresce con la cache: dipende da quanto è già stato scaricato",
+      "rete": 264
+    },
+    "schede": {
+      "nonDisponibili": {
+        "arrocco-non-calcolabile": 9
+      },
+      "pubblicabili": 4
+    },
+    "stato": "PROVA: i conteggi sono in data/riferimento; public/data/piani.json.gz non si scrive senza --pubblica"
+  },
+  "fonti": [
+    "chess-openings",
+    "lichess-masters"
+  ],
+  "formatVersion": 1,
+  "passo": "piani"
+}
