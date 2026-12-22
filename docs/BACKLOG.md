@@ -278,7 +278,7 @@ Formato di ogni compito:
   - Da V1-012: `data:aperture` legge `data/manual/nomi-it.tsv` (formato sopra, in V1-021) e imposta `nameIt` solo sulle aperture con nome identico; da fare: le voci con `nameIt` citano anche `team-text` (oggi `data:bundle` registra `team-text` solo dalle citazioni dei `.json` di `data/manual/`, cioè da `principi.json`); `openings.json.gz` rigenerato e ripetibile.
   - Dalla revisione della fonte `team-text` (V1-006, `scripts/lib/bundle.ts`, `scripts/data-bundle.ts`): avviso a console per i file non `.json` presenti in `data/manual/` (oggi ignorati in silenzio da `citazioniCartella`); test del caso "nessun file cita `team-text` → la fonte non si pubblica" (l'`if` di `data-bundle.ts` ~riga 20 va reso testabile).
 
-- [ ] V1-073 Proposte di repertorio davvero diverse e riconoscibili — responsabile: data-engineer — dipende da: V1-023
+- [~] V1-073 Proposte di repertorio davvero diverse e riconoscibili — responsabile: data-engineer — dipende da: V1-023
   Criteri di accettazione:
   - Problema visto sui dati veri del livello 2 (2026-12-22): le due proposte per il Bianco sono «King's Pawn Game» e «King's Knight Opening», cioè una contiene l'altra (1.e4 e 1.e4 e5 2.Cf3), con nomi troppo generici per un principiante; l'Italiana ha un albero completo ma non viene proposta. Lo stesso va controllato per il Nero («King's Knight Opening: Normal Variation» e «Four Knights Game»).
   - `selectProposals` non sceglie insieme due chiavi quando la posizione di una sta sulla linea dell'altra; a parità di criteri preferisce la chiave più specifica. La regola usa solo i dati (posizioni e metriche), nessuna preferenza scritta a mano. Se così le proposte scendono sotto 2 per colore, si dichiara e non si riempie.
@@ -536,7 +536,7 @@ Formato di ogni compito:
   - Dalla validazione di V1-020: oggi la linea del puzzle si scrive con la formula neutra «Una linea di gioco è …». Per dire «La soluzione è …» serve un fatto dedicato in `core/model` e `core/explain` (id del puzzle, mosse della soluzione dell'archivio in UCI, fonte). `verifyFact` lo conferma solo se la linea citata coincide con quelle mosse ed è legale dalla posizione del puzzle. Servono anche i test.
   - Gli esempi della sezione 6 di `docs/CORSO_DA_APPROVARE.md` segnati «non ancora attivo» (materiale e matto) diventano attivi con questo compito.
 
-- [~] V1-072 `validate`: spiegazioni dei puzzle — responsabile: chess-validator — dipende da: V1-052, V1-051
+- [x] V1-072 `validate`: spiegazioni dei puzzle — responsabile: chess-validator — dipende da: V1-052, V1-051
   Criteri di accettazione:
   - Oggi le spiegazioni dei puzzle nascono nell'app (`fattiDelPuzzle` + template) e `npm run validate` non le controlla: V6 ne conta 0. La terza validazione di V1-052 le ha verificate solo con uno script a parte, su tutti i 22.628 puzzle.
   - Aggiungere a V7, o a un controllo nuovo, la generazione della spiegazione di ogni puzzle pubblicato con lo stesso codice dell'app, e la verifica di ogni fatto con `verifyFact`/`verifyExplanation`: mosse legali, matto, materiale con la regola di `saldoDopoRisposta`, soluzione uguale all'archivio. Una frase che non si conferma è uno scarto.
@@ -545,8 +545,8 @@ Formato di ogni compito:
 ### J. Corso di fondamenti
 
 - [x] V1-053 Corso: testi del modulo Basi — responsabile: coach-writer — dipende da: V1-005, V1-050
-- [~] V1-054 Corso: testi del modulo Tattica — responsabile: coach-writer — dipende da: V1-053
-- [~] V1-055 Corso: testi del modulo Principi — responsabile: coach-writer — dipende da: V1-054, V1-006
+- [x] V1-054 Corso: testi del modulo Tattica — responsabile: coach-writer — dipende da: V1-053
+- [x] V1-055 Corso: testi del modulo Principi — responsabile: coach-writer — dipende da: V1-054, V1-006
   Criteri di accettazione (V1-053 → V1-055):
   - Testi originali e brevi in `docs/CORSO_DA_APPROVARE.md` e lezioni in `data/manual/corso/*.json` con stato `bozza`.
   - Esempi: per Basi, posizioni che mostrano regole verificabili con chess.js; per Tattica e Principi, posizioni dai puzzle o dai dati delle aperture. Esercizi dai puzzle del tema e del livello.
