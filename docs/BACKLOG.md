@@ -231,6 +231,12 @@ Formato di ogni compito:
   - Dalla revisione del ritocco di `data:grafo` (2026-12-22), da sistemare nella parte 2:
     - `scripts/lib/repertori.test.ts:199-216`: il test di coerenza deve fallire se i pendenti sono vuoti (`expect(pend.frequenze.size).toBeGreaterThan(0)`). Va tolto `mancanti`, che non si usa, e il trucco di tipo `undefined as unknown as LevelStats`. Meglio una sola funzione che ricava l'elenco dei pendenti, usata da entrambi gli script.
     - `:218-223`: il controllo con regex sul sorgente resta solo come protezione in più.
+    - (Fatto nella parte 2, commit `data:piani`.)
+  - Dalla seconda revisione di `data:piani`, minori:
+    - `scripts/data-frequenze.ts:83`: passare `chi: 'data:frequenze'` ad `acquisisciBlocco()`;
+    - `scripts/lib/piani.ts:324`: con `--pubblica --solo-cache` e chiavi `incompleto`, rifiutare la pubblicazione oppure scrivere in DECISIONS che è voluto;
+    - `data-piani.ts:70-72`: un segnale prima di `process.on` lascia un lock vecchio (innocuo).
+  - Le schede «obiettivo e piani» si pubblicano solo quando ci sono alberi completi e le valutazioni delle posizioni a fine linea (`valutazione-fine-mancante`). Le valutazioni vanno aggiunte all'insieme di `data:valutazioni` (V1-023). Il testo dice solo linea più giocata e valutazioni: per spinte, arrocco, struttura e case dei pezzi servono nuovi tipi di fatto in `core/explain` (V1-023 o V1-045).
   - `data:piani` salva i conteggi aggregati di `/masters` che ha usato in `data/riferimento/masters-piani.json.gz` (nel repository, non in `public/`), con metadati di fonte `lichess-masters`, data e parametri. Solo conteggi, mai partite. La struttura dei pedoni viene da V1-067.
 
 - [ ] V1-068 `validate`: repertori e piani completi — responsabile: chess-validator — dipende da: V1-021, V1-066, V1-067, V1-022
@@ -255,6 +261,8 @@ Formato di ogni compito:
 - [ ] V1-023 Lotto ridotto ma reale: spiegazioni, schede dei fatti e bundle — responsabile: data-engineer — dipende da: V1-020, V1-021, V1-022, V1-068, V1-070, V1-071
   Criteri di accettazione:
   - Pipeline intera su un lotto ridotto (livello 2, due proposte per colore) → `public/data/` con manifest, fonti, aperture, posizioni, alberi e piani.
+  - Da V1-053 (DECISIONS V1-053, DA RIVEDERE): `data:bundle` (`scripts/lib/bundle.ts`) deve registrare la fonte `team-chessjs` e leggere anche `data/manual/corso/`. Oggi rigenera `sources.json` solo dalle fonti citate in `data/manual/*.json`, quindi `team-chessjs` sparirebbe. Serve un test.
+  - Dalla validazione di V1-053: la fonte `team-text` (usata da `principi.json` e `lessico-giudizi.json`) ha come url un generico `https://github.com/` in `scripts/lib/bundle.ts` e in `public/data/sources.json`. Deve puntare a qualcosa di verificabile, per esempio il file del repository che contiene il testo, oppure va descritta senza url con un motivo scritto in DECISIONS.
   - Da V1-017 e V1-018: ondate `data:grafo` → `data:valutazioni` sul livello 2 fino a quando i pendenti sono vuoti, o restano solo dati non ottenibili, contati; `reports/data/grafo.json` e `reports/data/valutazioni.json` con i numeri reali di C4, la quota di partite coperte e la quota per fonte.
   - Schede dei fatti per il coach-writer in `reports/schede/`.
   - `npm run validate` al 100% sul lotto; budget dei dati rispettati.
@@ -483,7 +491,7 @@ Formato di ogni compito:
   - Controllo V7 di SPEC 6 (mosse legali, posizione mostrata, difficoltà ricalcolata, famiglie esistenti; con `--profondo` riga uguale all'archivio); test con file rotti.
   - Dalla revisione di V1-050 (`src/core/model/content.ts`): `validatePuzzleIndex` richiede tutti e 5 i livelli di `difficulty` e confronta `file` con `f-<id>` / `t-<theme>`; `validatePuzzle` controlla che `families` e `openingTags` siano elenchi di testi.
 
-- [ ] V1-052 Puzzle: modulo e schermata — responsabile: puzzle-dev — dipende da: V1-050, V1-035, V1-030, V1-020
+- [~] V1-052 Puzzle: modulo e schermata — responsabile: puzzle-dev — dipende da: V1-050, V1-035, V1-030, V1-020
   Criteri di accettazione:
   - Filtri per apertura ("Le mie aperture" in cima) e difficoltà (Facile, Medio, Difficile da SPEC 3.11); risoluzione mossa per mossa (nei matti in 1 vale ogni matto); un secondo tentativo, poi "Vedi la soluzione" con le mosse animate e la spiegazione automatica; serie da 5 con "Ancora 5"; tentativi salvati.
   - Test di risoluzione con promozione e scacco matto; stato "Nessun puzzle con questi filtri".
@@ -496,7 +504,7 @@ Formato di ogni compito:
 
 ### J. Corso di fondamenti
 
-- [ ] V1-053 Corso: testi del modulo Basi — responsabile: coach-writer — dipende da: V1-005, V1-050
+- [~] V1-053 Corso: testi del modulo Basi — responsabile: coach-writer — dipende da: V1-005, V1-050
 - [ ] V1-054 Corso: testi del modulo Tattica — responsabile: coach-writer — dipende da: V1-053
 - [ ] V1-055 Corso: testi del modulo Principi — responsabile: coach-writer — dipende da: V1-054, V1-006
   Criteri di accettazione (V1-053 → V1-055):
@@ -506,10 +514,14 @@ Formato di ogni compito:
 - [ ] V1-056 `validate`: corso — responsabile: chess-validator — dipende da: V1-053, V1-051
   Criteri di accettazione:
   - Controllo V9 di SPEC 6: nel bundle di produzione solo lezioni approvate; esempi validi e controlli veri con chess.js; esercizi con puzzle esistenti del tema dichiarato. Test con file rotti.
+  - Dalla validazione di V1-053 (convenzione del director, DECISIONS V1-053):
+    - `expect` è l'elenco **completo** delle mosse accettate: V9 controlla che coincida esattamente con le mosse legali che soddisfano il `check`;
+    - V9 controlla anche che la posizione sia legale: un re per colore, il lato che non muove non è sotto scacco, nessun pedone sulla prima o sull'ottava traversa, arrocco ed en passant coerenti. chess.js da solo non lo controlla.
 
 - [ ] V1-057 Corso: modulo e schermata — responsabile: puzzle-dev — dipende da: V1-053, V1-035, V1-030, V1-052
   Criteri di accettazione:
   - Indice dei 3 moduli con avanzamento; lezione a passi (concetto, esempio interattivo con "Riprova", esercizi); progressi salvati; con `VITE_CORSO_BOZZE=1` si vedono anche le bozze.
+  - Nell'esempio interattivo è giusta ogni mossa di `expect`, che è l'elenco completo (DECISIONS V1-053); ogni altra mossa vale «Riprova».
 
 ### K. Rifinitura e pubblicazione
 

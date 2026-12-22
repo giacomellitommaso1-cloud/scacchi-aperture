@@ -69,6 +69,8 @@ export interface OpzioniBlocco {
   avviso?: (m: string) => void;
   /** Registra la pulizia su `exit` (predefinito sì; i test la tolgono a mano con `rilascia`). */
   suUscita?: boolean;
+  /** Chi chiama, per i messaggi (predefinito `data:frequenze --pendenti`). */
+  chi?: string;
 }
 
 /** Prende il blocco o lancia un errore chiaro. Restituisce la funzione che lo toglie (idempotente, solo se è ancora il mio). */
@@ -76,18 +78,19 @@ export function acquisisciBlocco(o: OpzioniBlocco = {}): () => void {
   const file = o.file ?? FILE_BLOCCO_FREQUENZE;
   const pid = o.pid ?? process.pid;
   const vivo = o.vivo ?? pidVivo;
+  const chi = o.chi ?? 'data:frequenze --pendenti';
   const avviso = o.avviso ?? ((m: string) => console.log(`  [avviso] ${m}`));
   if (existsSync(file)) {
     const altro = leggiPid(file);
     if (altro !== undefined && altro !== pid && vivo(altro)) {
-      throw new Error(`Un'altra corsa di data:frequenze è in corso (PID ${altro}, blocco ${file}): aspetta che finisca o fermala, poi rilancia.`);
+      throw new Error(`Un'altra corsa che usa il blocco delle richieste è in corso (PID ${altro}, blocco ${file}): aspetta che finisca o fermala, poi rilancia ${chi}.`);
     }
     avviso(`blocco vecchio ${altro !== undefined ? `del PID ${altro} (non più attivo)` : 'illeggibile'}: lo sostituisco`);
   }
   if (o.cercaAltri) {
     const altri = (o.altri ?? (() => altriProcessiFrequenze()))().filter((p) => p !== pid);
     if (altri.length > 0) {
-      throw new Error(`Un altro processo data-frequenze è già in corso (PID ${altri.join(', ')}): --pendenti non si lancia insieme alla corsa lunga, perché si riscriverebbero il checkpoint a vicenda. Aspetta che finisca.`);
+      throw new Error(`Un altro processo data-frequenze è già in corso (PID ${altri.join(', ')}): ${chi} non si lancia insieme alla corsa lunga di data:frequenze: le richieste vanno una alla volta e si riscriverebbero il checkpoint a vicenda. Aspetta che finisca.`);
     }
   }
   mkdirSync(dirname(file), { recursive: true });

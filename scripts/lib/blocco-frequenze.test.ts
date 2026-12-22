@@ -27,6 +27,12 @@ describe('blocco frequenze', () => {
     expect(() => acquisisciBlocco({ ...base, file, pid: 111, vivo: (p) => p === 222 })).toThrow(/in corso \(PID 222/);
     expect(readFileSync(file, 'utf8').trim()).toBe('222');
   });
+  it('il messaggio nomina chi chiama e non parla solo di data:frequenze', () => {
+    mkdirSync(join(dir, 'sub'));
+    writeFileSync(file, '222\n');
+    expect(() => acquisisciBlocco({ ...base, file, pid: 111, vivo: () => true, chi: 'data:piani' })).toThrow(/rilancia data:piani/);
+    expect(() => acquisisciBlocco({ ...base, file: join(dir, 'nuovo.lock'), pid: 111, cercaAltri: true, altri: () => [9], chi: 'data:piani' })).toThrow(/data:piani non si lancia insieme/);
+  });
   it('PID finto morto: il blocco vecchio si sostituisce con un avviso', () => {
     mkdirSync(join(dir, 'sub'));
     writeFileSync(file, '333\n');

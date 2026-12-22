@@ -196,29 +196,57 @@ describe('uscita e riepilogo di data:repertori', () => {
 });
 
 describe('pendenti: data:grafo e data:repertori danno gli stessi numeri', () => {
-  it('stessi alberi, stessi pendenti, con valutazioni e frequenze mancanti', async () => {
-    const d = dati(false);
-    d.stats.delete(chiave(COLLE)); // frequenza mancante: l'albero Colle resta incompleto con una frequenza da scaricare
-    const f = fornitore(d);
-    const mancanti = new Set<string>();
-    const dati2: TreeDataProvider = { ...f.dati, stats: (k) => (d.stats.has(k) ? d.stats.get(k)! : (mancanti.add(k), undefined as unknown as LevelStats)) };
+  it('stessi alberi, stessi pendenti, con valutazioni e frequenze mancanti (mai un elenco vuoto per caso)', async () => {
+    const d = dati();
+    d.evals.delete(chiave(['d2d4', 'g8f6'])); // valutazione mancante dove devo muovere: gli alberi che ci passano restano incompleti
+    d.stats.delete(chiave(COLLE)); // frequenza mancante (null): l'albero del Colle ha una frequenza da scaricare
+    const dati2: TreeDataProvider = { stats: (k) => d.stats.get(k) ?? null, valutazione: (k) => d.evals.get(k), nomi: () => [] };
     const al = await costruisciAlberiLivello({ level: 2, candidate, fenIniziale: INITIAL_FEN, fornitore: { dati: dati2, stats: dati2.stats, filtrata: () => false } });
+    expect(al.alberi.map((a) => a.esito.stato)).toEqual(['incompleto', 'incompleto']);
+    // Funzione unica: la usano data:grafo (elenco da scaricare) e data:repertori (riepilogo).
     const pend = pendentiAlberi(al.alberi);
-    // Il riepilogo di data:repertori e l'elenco di data:grafo vengono dalla stessa funzione: stesse chiavi, stesso conteggio.
-    const unione = new Set<string>(); const valutazioni = new Set<string>();
-    for (const a of al.alberi) if (a.esito.stato === 'incompleto') {
-      for (const k of a.esito.pendenti.frequenze) unione.add(k);
+    expect(pend.frequenze.size).toBeGreaterThan(0);
+    expect(pend.valutazioni.size).toBeGreaterThan(0);
+    expect(pend.frequenze.has(chiave(COLLE))).toBe(true);
+    expect(pend.valutazioni.has(chiave(['d2d4', 'g8f6']))).toBe(true);
+    // Controllo indipendente dalla funzione: unione dei pendenti dei singoli alberi incompleti.
+    const frequenze = new Set<string>(); const valutazioni = new Set<string>();
+    for (const a of al.alberi) {
+      for (const k of a.esito.pendenti.frequenze) frequenze.add(k);
       for (const [k] of a.esito.pendenti.valutazioni) valutazioni.add(k);
     }
-    expect([...pend.frequenze].sort()).toEqual([...unione].sort());
+    expect([...pend.frequenze].sort()).toEqual([...frequenze].sort());
     expect([...pend.valutazioni.keys()].sort()).toEqual([...valutazioni].sort());
-    expect(pend.valutazioni.size).toBeGreaterThan(0);
+    // Lo stesso numero finisce nel riepilogo di data:repertori.
+    const prop = costruisciProposte(al.alberi, { lessico, src: 'repertori-l2', pos: chiave([]) });
+    const freq: SourceRef = { id: 'explorer-l2', kind: 'lichess-explorer', url: 'https://explorer.lichess.ovh/lichess', retrievedAt: '2026-12-18T00:00:00.000Z', version: 'prova', license: 'x', params: {} };
+    const r = riepilogoLivello({
+      al, prop, criterio: criterioProposte(al.scelte, al.alberi, prop.proposals), erroriFormato: [], fonteFrequenze: freq,
+      fonteDerivata: fonteRepertori(2, { retrievedAt: freq.retrievedAt, frequenze: freq.id, valutazioni: [], alberi: 2, completi: 0, parametri: {} }), valutazioniUsate: {}, file: null,
+    }) as { pendenti: { valutazioni: number; frequenze: number } };
+    expect(r.pendenti).toMatchObject({ valutazioni: pend.valutazioni.size, frequenze: pend.frequenze.size });
   });
 
-  it('data-grafo usa costruisciAlberiLivello e pendentiAlberi (nessun albero costruito a parte)', () => {
+  it('gli alberi non idonei non danno pendenti', async () => {
+    const d = dati();
+    d.evals.set(chiave(['d2d4', 'd7d5']), ev([['g1f3', 25], ['c2c4', 20], ['c1f4', -40]])); // Londra fuori tolleranza
+    d.evals.delete(chiave(COLLE));
+    const al = await costruisciAlberiLivello({ level: 2, candidate, fenIniziale: INITIAL_FEN, fornitore: fornitore(d) });
+    expect(al.alberi.find((a) => a.nome === 'London System')!.esito.stato).toBe('non-idonea');
+    const pend = pendentiAlberi(al.alberi);
+    expect(pend.valutazioni.size).toBeGreaterThan(0); // quelle del Colle (incompleto)
+    expect(pend.valutazioni.has(chiave(LONDRA))).toBe(false); // non quelle della Londra
+  });
+
+  // Protezione in più (non sostituisce i test sopra): i due script devono continuare a usare le funzioni comuni.
+  it('data-grafo usa costruisciAlberiLivello e pendentiAlberi (nessun albero costruito a parte); data-repertori il riepilogo comune', () => {
     const src = readFileSync(join(__dirname, '..', 'data-grafo.ts'), 'utf8');
     expect(src).toMatch(/costruisciAlberiLivello\(/);
     expect(src).toMatch(/pendentiAlberi\(/);
     expect(src).not.toMatch(/buildTree\(/);
+    const rep = readFileSync(join(__dirname, '..', 'data-repertori.ts'), 'utf8');
+    expect(rep).toMatch(/costruisciAlberiLivello\(/);
+    expect(rep).toMatch(/riepilogoLivello\(/);
+    expect(rep).not.toMatch(/buildTree\(/);
   });
 });
