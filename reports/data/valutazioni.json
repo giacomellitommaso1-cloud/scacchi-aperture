@@ -21,49 +21,49 @@
         "valutazioniProfonde": 448113
       }
     },
-    "cloudNonDisponibili": 1,
-    "conValutazione": 14839,
+    "cloudNonDisponibili": 3,
+    "conValutazione": 14942,
     "mieConTreLinee": {
-      "ottenute": 14193,
-      "richieste": 14224
+      "ottenute": 14213,
+      "richieste": 14244
     },
     "minacceCalcolate": 0,
     "motiviSenzaAnalisi": {
-      "da-calcolare": 60,
+      "da-calcolare": 179,
       "motore-sotto-profondita-minima": 0,
       "nessuna-mossa-legale": 0
     },
     "pendentiDegliAlberiRimasti": {
       "senzaValutazione": 0,
-      "totaleInFile": 57
+      "totaleInFile": 1
     },
     "perFonte": {
       "archivio": {
-        "posizioni": 14782,
+        "posizioni": 14798,
         "profondita": {
           "max": 75,
           "mediana": 36,
           "min": 18
         },
-        "quota": 0.992147
+        "quota": 0.978639
       },
       "cloud": {
-        "posizioni": 56,
+        "posizioni": 141,
         "profondita": {
-          "max": 50,
+          "max": 55,
           "mediana": 25,
-          "min": 19
+          "min": 18
         },
-        "quota": 0.003759
+        "quota": 0.009325
       },
       "stockfish": {
-        "posizioni": 1,
+        "posizioni": 3,
         "profondita": {
           "max": 23,
-          "mediana": 23,
-          "min": 23
+          "mediana": 21,
+          "min": 20
         },
-        "quota": 0.000067
+        "quota": 0.000198
       }
     },
     "perGruppo": {
@@ -76,12 +76,12 @@
         "stockfish": 0
       },
       "C2": {
-        "archivio": 570,
-        "cloud": 56,
-        "conValutazione": 627,
-        "posizioni": 627,
+        "archivio": 571,
+        "cloud": 141,
+        "conValutazione": 715,
+        "posizioni": 715,
         "senzaAnalisi": 0,
-        "stockfish": 1
+        "stockfish": 3
       },
       "C3": {
         "archivio": 6209,
@@ -92,18 +92,18 @@
         "stockfish": 0
       },
       "C4": {
-        "archivio": 615,
+        "archivio": 631,
         "cloud": 0,
-        "conValutazione": 615,
-        "posizioni": 644,
-        "senzaAnalisi": 29,
+        "conValutazione": 631,
+        "posizioni": 779,
+        "senzaAnalisi": 148,
         "stockfish": 0
       }
     },
-    "posizioni": 14899,
-    "quotaConValutazione": 0.995973,
+    "posizioni": 15121,
+    "quotaConValutazione": 0.988162,
     "regole": "archivio (CC0, in streaming, mai salvato; chiavi dell'insieme e dei loro figli) -> cloud eval (al massimo 500 posizioni per esecuzione) -> Stockfish in Node; profondita >= 18; almeno 3 linee dove muovo io (o tutte le mosse legali); una linea per C4 e per le posizioni dell'avversario",
-    "senzaAnalisi": 60,
+    "senzaAnalisi": 179,
     "stato": "checkpoint in data/checkpoint/valutazioni.json.gz"
   },
   "fonti": [
