@@ -5,6 +5,7 @@ import { BarraValutazione } from './BarraValutazione';
 import { Segmentato, Stepper } from './Componenti';
 import { MossaSan } from './MossaSan';
 import { PannelloSpiegazioni } from './PannelloSpiegazioni';
+import { mettiInPila, togliDallaPila } from './pila';
 import { descriviSan, etichettaMosse, segmentiSan, testoVisibileSan } from './notazione';
 import { fenDaChiave, segmentiDaMarkup } from './spiegazioni';
 import { etichettaValutazione, quotaBianco, testoValutazione, valutazioneMancante } from './valutazione';
@@ -172,6 +173,23 @@ describe('componenti e pannello', () => {
     c.querySelector('.segmentato')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     expect(v).toBe('b');
   });
+  it('segmentato: Home ed End portano alla prima e all\'ultima voce', () => {
+    let v = 'b';
+    const opz = [{ valore: 'a', etichetta: 'A' }, { valore: 'b', etichetta: 'B' }, { valore: 'c', etichetta: 'C' }] as const;
+    const c = montato(<Segmentato opzioni={opz} valore="b" onCambia={(x) => { v = x; }} etichetta="Prova" />);
+    const gruppo = c.querySelector('.segmentato')!;
+    gruppo.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+    expect(v).toBe('c');
+    gruppo.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+    expect(v).toBe('a');
+  });
+  it('MossaSan: «+» e «#» restano attaccati al testo (nessuno spazio, nessun pezzo di testo staccato)', () => {
+    const c = montato(<MossaSan san="Qxe7+" notazione="simboli" />);
+    expect(c.textContent).toBe('xe7+');
+    expect(c.querySelectorAll('.mossa-san > span:not(.pezzo-icona)').length).toBe(1); // un solo pezzo di testo: «xe7+»
+    const m = montato(<MossaSan san="e8=Q#" notazione="simboli" />);
+    expect(m.textContent).toBe('e8=#');
+  });
   it('stepper: i limiti disattivano i pulsanti', () => {
     const c = montato(<Stepper valore={1} min={1} max={3} onCambia={() => undefined} etichetta="Prova" />);
     const [meno, piu] = [...c.querySelectorAll('button')];
@@ -261,6 +279,20 @@ describe('componenti e pannello', () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'B' }));
     await aspetta();
     expect(visti).toEqual(['2:approfondita', '2:base']);
+  });
+  it('con un dialogo o un foglio aperto i tasti A e B del pannello non fanno nulla', async () => {
+    const visti: string[] = [];
+    const sp = { pos: CHIAVE, base: 'Base di prova', deep: 'Approfondita di prova' };
+    montato(<PannelloSpiegazioni titolo="Prova" forma="colonna" spiegazione={sp} scorciatoie onModo={(m) => visti.push(m)} />);
+    await new Promise<void>((r) => setTimeout(r, 100)); // gli effetti di Preact partono dopo il disegno
+    const dialogo = document.createElement('div');
+    mettiInPila(dialogo);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }));
+    expect(visti).toEqual([]);
+    togliDallaPila(dialogo);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }));
+    await aspetta();
+    expect(visti).toEqual(['approfondita']);
   });
   it('approfondimento: appare solo in modo Approfondita e solo se c\'è una spiegazione', async () => {
     const sp = { pos: CHIAVE, base: 'Base di prova', deep: 'Approfondita di prova' };

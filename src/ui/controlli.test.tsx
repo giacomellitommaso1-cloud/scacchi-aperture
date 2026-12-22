@@ -233,3 +233,154 @@ describe('toast', () => {
     expect(messaggiToast.value.map((m) => m.testo)).toEqual(['n3', 'n4']);
   });
 });
+
+describe('rifiniture di V1-038 (revisione e collaudo di V1-035)', () => {
+  it('interruttore: aria-labelledby punta solo al nome, la descrizione resta in aria-describedby', () => {
+    const c = montato(<Interruttore acceso={false} onCambia={() => undefined} etichetta="Suoni" descrizione="Esempio" />);
+    const b = c.querySelector('[role=switch]')!;
+    expect(c.querySelector('#' + CSS.escape(b.getAttribute('aria-labelledby')!))!.textContent).toBe('Suoni');
+    expect(c.querySelector('#' + CSS.escape(b.getAttribute('aria-describedby')!))!.textContent).toBe('Esempio');
+  });
+
+  it('dialogo sopra un foglio: Esc chiude solo il dialogo, poi il foglio', async () => {
+    let foglio = true;
+    let dialogo = true;
+    const Prova = () => {
+      const [f, setF] = useState(true);
+      const [d, setD] = useState(true);
+      foglio = f; dialogo = d;
+      return (
+        <>
+          <FoglioInferiore aperto={f} titolo="Foglio" onChiudi={() => setF(false)}><button type="button">Dentro</button></FoglioInferiore>
+          <Dialogo aperto={d} titolo="Dialogo" frase="Prova" etichettaConferma="Ok" onConferma={() => setD(false)} onAnnulla={() => setD(false)} />
+        </>
+      );
+    };
+    montato(<Prova />);
+    await aspetta();
+    tasto('Escape');
+    await aspetta();
+    expect(dialogo).toBe(false);
+    expect(foglio).toBe(true);
+    tasto('Escape');
+    await aspetta();
+    expect(foglio).toBe(false);
+  });
+
+  it('campo di ricerca dentro un foglio: Esc svuota prima il campo, poi chiude', async () => {
+    let chiuso = false;
+    const Prova = () => {
+      const [v, setV] = useState('abc');
+      return <FoglioInferiore aperto titolo="Cerca" onChiudi={() => { chiuso = true; }}><CampoRicerca valore={v} onCambia={setV} etichetta="Cerca" /></FoglioInferiore>;
+    };
+    const c = montato(<Prova />);
+    await aspetta();
+    const campo = c.querySelector('input')!;
+    campo.focus();
+    campo.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    await aspetta();
+    expect(campo.value).toBe('');
+    expect(chiuso).toBe(false);
+    campo.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    await aspetta();
+    expect(chiuso).toBe(true);
+  });
+
+  it('velo: una selezione di testo trascinata fuori dal dialogo non lo chiude, un clic vero sì', async () => {
+    let chiuso = 0;
+    const c = montato(<Dialogo aperto titolo="Dialogo" frase="Prova" etichettaConferma="Ok" onConferma={() => undefined} onAnnulla={() => { chiuso++; }} />);
+    await aspetta();
+    const velo = c.querySelector('.velo')!;
+    const dentro = c.querySelector('.dialogo')!;
+    dentro.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    velo.dispatchEvent(new MouseEvent('click', { bubbles: true })); // il rilascio cade sul velo, ma la pressione era dentro
+    expect(chiuso).toBe(0);
+    velo.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    velo.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+    velo.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(chiuso).toBe(1);
+  });
+
+  it('velo: pressione sul velo, trascinamento e rilascio dentro il dialogo non chiude', async () => {
+    let chiuso = 0;
+    const c = montato(<Dialogo aperto titolo="Dialogo" frase="Prova" etichettaConferma="Ok" onConferma={() => undefined} onAnnulla={() => { chiuso++; }} />);
+    await aspetta();
+    const velo = c.querySelector('.velo')!;
+    const dentro = c.querySelector('.dialogo')!;
+    velo.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    dentro.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+    velo.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(chiuso).toBe(0);
+    velo.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    velo.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+    velo.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(chiuso).toBe(1);
+  });
+
+  it('velo: una pressione annullata o rilasciata fuori non lascia il velo «armato»', async () => {
+    let chiuso = 0;
+    const c = montato(<Dialogo aperto titolo="Dialogo" frase="Prova" etichettaConferma="Ok" onConferma={() => undefined} onAnnulla={() => { chiuso++; }} />);
+    await aspetta();
+    const velo = c.querySelector('.velo')!;
+    velo.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    velo.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }));
+    velo.dispatchEvent(new MouseEvent('click', { bubbles: true })); // clic sintetico senza pressione valida: conta il bersaglio
+    expect(chiuso).toBe(1);
+    // Pressione sul velo, rilascio fuori (nessun pointerup sul velo): poi un clic sul dialogo non chiude
+    const dentro = c.querySelector('.dialogo')!;
+    velo.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    dentro.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+    dentro.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(chiuso).toBe(1);
+    // Pressione sul velo e nessun rilascio visto (fuori dalla finestra): un clic sintetico successivo, dopo una nuova pressione dentro, non chiude
+    velo.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    dentro.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    velo.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(chiuso).toBe(1);
+  });
+
+  it('scorrimento: due pannelli chiusi fuori ordine lasciano lo scorrimento com\'era', async () => {
+    document.body.style.overflow = '';
+    const c1 = montato(<Dialogo aperto titolo="A" frase="a" etichettaConferma="Ok" onConferma={() => undefined} onAnnulla={() => undefined} />);
+    const c2 = montato(<Dialogo aperto titolo="B" frase="b" etichettaConferma="Ok" onConferma={() => undefined} onAnnulla={() => undefined} />);
+    await aspetta();
+    expect(document.body.style.overflow).toBe('hidden');
+    render(null, c1);
+    await aspetta();
+    expect(document.body.style.overflow).toBe('hidden');
+    render(null, c2);
+    await aspetta();
+    expect(document.body.style.overflow).toBe('');
+  });
+
+  it('toast: il tempo riparte solo quando puntatore e fuoco se ne sono andati', async () => {
+    vi.useFakeTimers();
+    mostraToast('Uno');
+    const c = montato(<AreaToast />);
+    const area = c.querySelector('.toast-area')!;
+    area.dispatchEvent(new PointerEvent('pointerenter'));
+    area.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    area.dispatchEvent(new PointerEvent('pointerleave'));
+    vi.advanceTimersByTime(10_000);
+    expect(messaggiToast.value).toHaveLength(1); // il fuoco è ancora dentro
+    area.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    vi.advanceTimersByTime(DURATA_TOAST_MS);
+    expect(messaggiToast.value).toHaveLength(0);
+  });
+
+  it('toast: due avvisi uguali si uniscono; con il puntatore sopra il tempo si ferma e poi riprende', async () => {
+    vi.useFakeTimers();
+    mostraToast('Salvato');
+    mostraToast('Salvato');
+    expect(messaggiToast.value).toHaveLength(1);
+    const c = montato(<AreaToast />);
+    const area = c.querySelector('.toast-area')!;
+    vi.advanceTimersByTime(DURATA_TOAST_MS - 500);
+    area.dispatchEvent(new PointerEvent('pointerenter'));
+    vi.advanceTimersByTime(10_000);
+    expect(messaggiToast.value).toHaveLength(1); // fermo
+    area.dispatchEvent(new PointerEvent('pointerleave'));
+    vi.advanceTimersByTime(2000);
+    expect(messaggiToast.value).toHaveLength(0);
+  });
+});

@@ -168,6 +168,7 @@ Indice con 3 moduli (Basi, Tattica, Principi) come schede con barra di avanzamen
 - **Crediti e licenze:** pagina di testo: progetto, licenza (GPL-3.0), per ogni fonte e libreria nome, licenza, link. È l'**unico** punto con le fonti.
 - Ogni modifica si applica subito, con «Salvato». Cambiare livello mostra conferma che spiega l'effetto («Le nuove linee useranno la fascia [fascia]; i tuoi progressi restano»).
 - Impostazioni di movimento: segue «movimento ridotto» del sistema; interruttore «Riduci animazioni» in Aspetto (stessa scheda di Tema).
+- **Allineato a V1-038 (approvato):** il colore ha anche «Entrambi» (salvato in `localStorage`, fuori dal backup; dopo un ripristino da un altro dispositivo vale Bianco); la «Spiegazione predefinita» ha una sezione propria «Spiegazioni»; il promemoria del backup e la copia del tema stanno in `localStorage`; i toast non hanno elementi focalizzabili (nessuna pausa con il fuoco finché non avranno pulsanti).
 - **Telefono:** elenco a una colonna, sezioni con titolo a 12 px maiuscolo. **PC:** colonna di 640 px con indice delle sezioni a sinistra.
 
 ### 3.12 Stati trasversali

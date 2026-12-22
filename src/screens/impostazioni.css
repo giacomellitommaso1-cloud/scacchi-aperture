@@ -1,0 +1,87 @@
+/* Impostazioni e Crediti (DESIGN 3.11). Solo token di stili.css. */
+.impo { display: block; }
+.impo-indice { display: none; }
+.impo-colonna { display: flex; flex-direction: column; gap: var(--spazio-5); min-width: 0; }
+.impo-gruppo { display: flex; flex-direction: column; gap: var(--spazio-2); min-width: 0; scroll-margin-top: var(--spazio-4); }
+.impo-titolo-sezione { margin: 0; font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--colore-testo-secondario); }
+.impo-intro { margin: 0; }
+.impo-scheda { gap: var(--spazio-3); }
+.impo-riga { display: flex; align-items: center; justify-content: space-between; gap: var(--spazio-3); min-height: 56px; flex-wrap: wrap; }
+.impo-riga-colonna { flex-direction: column; align-items: stretch; }
+.impo-riga-testo { display: flex; flex-direction: column; flex: 1 1 160px; min-width: 0; }
+.impo-riga-nome { font-size: 16px; line-height: 24px; font-weight: 500; }
+.impo-riga > .segmentato { flex: 1 1 100%; }
+.impo-azioni { display: flex; flex-wrap: wrap; gap: var(--spazio-3); }
+.impo-azioni .pulsante { flex: 1 1 140px; width: auto; }
+.impo-errore { margin: 0; color: var(--colore-errore); font-size: 14px; line-height: 20px; }
+.impo-avviso { margin: 0; color: var(--colore-avviso); font-size: 14px; line-height: 20px; font-weight: 600; }
+.impo-anteprima { margin: 0; padding-left: var(--spazio-5); font-size: 14px; line-height: 20px; }
+.impo-stato { margin: 0; font-size: 14px; line-height: 20px; color: var(--colore-testo-secondario); }
+.impo-pronto, .impo-nd { display: flex; align-items: flex-start; gap: var(--spazio-2); margin: 0; font-size: 16px; line-height: 24px; }
+.impo-pronto { color: var(--colore-giusto); font-weight: 600; }
+.impo-nd { padding: var(--spazio-3); border: 1px dashed var(--colore-bordo-controlli); border-radius: var(--raggio-scheda); color: var(--colore-testo-secondario); }
+.impo-nd .icona { flex: none; margin-top: 2px; color: var(--colore-info); }
+.impo-esempio { display: flex; align-items: center; gap: var(--spazio-2); margin: 0; min-height: 32px; }
+.impo-esempio-mossa { font-size: 18px; font-weight: 600; }
+.impo-versione { flex-direction: row; justify-content: space-between; align-items: center; min-height: 56px; padding-block: var(--spazio-2); }
+
+/* Volume */
+.impo-volume { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--spazio-3); min-height: 44px; }
+.impo-volume input[type='range'] { width: 100%; min-width: 0; height: 44px; margin: 0; accent-color: var(--colore-primario); cursor: pointer; }
+.impo-volume input[type='range']:focus-visible { outline: 3px solid var(--colore-focus); outline-offset: 2px; }
+.impo-volume-valore { min-width: 4ch; text-align: right; font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; color: var(--colore-testo-secondario); }
+
+/* Stili della scacchiera: tre miniature (colori come in src/board/scacchiera.css) */
+.impo-stili { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--spazio-3); }
+.impo-stile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spazio-2);
+  min-height: 44px;
+  padding: var(--spazio-3) var(--spazio-2);
+  border: 1px solid var(--colore-bordo-controlli);
+  border-radius: var(--raggio-scheda);
+  background: var(--colore-superficie);
+  text-align: center;
+  cursor: pointer;
+}
+.impo-stile-scelto { border: 2px solid var(--colore-primario); background: var(--colore-primario-tenue); padding: calc(var(--spazio-3) - 1px) calc(var(--spazio-2) - 1px); }
+.impo-stile:has(.scheda-scelta-input:focus-visible) { outline: 3px solid var(--colore-focus); outline-offset: 2px; }
+.impo-stile-nome { font-size: 14px; line-height: 20px; font-weight: 600; overflow-wrap: anywhere; }
+.miniatura { display: grid; grid-template-columns: 1fr 1fr; width: 56px; height: 56px; overflow: hidden; border-radius: var(--raggio-pulsante); background: var(--casella-chiara); }
+.miniatura i { display: block; }
+.miniatura i:nth-child(2), .miniatura i:nth-child(3) { background: var(--casella-scura); }
+.miniatura[data-stile='prato'] { --casella-chiara: #EEEED2; --casella-scura: #5A7D49; }
+.miniatura[data-stile='classico'] { --casella-chiara: #EBD9B4; --casella-scura: #946540; }
+.miniatura[data-stile='contrasto'] { --casella-chiara: #F4F1E8; --casella-scura: #3E4A5C; }
+
+/* Scorciatoie (solo PC) */
+.solo-pc { display: none; }
+.impo-tasti { display: grid; grid-template-columns: max-content 1fr; gap: var(--spazio-2) var(--spazio-4); margin: 0 0 var(--spazio-4); }
+.impo-tasti dt { font-weight: 600; font-variant-numeric: tabular-nums; }
+.impo-tasti dd { margin: 0; color: var(--colore-testo-secondario); }
+
+/* Crediti */
+.impo-indietro { margin-bottom: var(--spazio-2); }
+.crediti-elenco { display: flex; flex-direction: column; gap: var(--spazio-3); margin: 0; padding: 0; list-style: none; }
+.crediti-voce { gap: var(--spazio-1); }
+.crediti-voce p, .crediti-colonna p { margin: 0; }
+.crediti-licenza { font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+.crediti-etichetta { font-weight: 600; }
+.crediti-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; line-height: 20px; color: var(--colore-primario); overflow-wrap: anywhere; word-break: break-all; text-decoration: underline; }
+
+@media (min-width: 1024px) {
+  .solo-pc { display: block; }
+  .contenuto > .impo { max-width: 920px; }
+  .impo { display: grid; grid-template-columns: 200px minmax(0, 640px); gap: var(--spazio-6); align-items: start; }
+  .impo-indice { display: block; position: sticky; top: var(--spazio-4); }
+  .impo-indice ul { display: flex; flex-direction: column; gap: var(--spazio-1); margin: 0; padding: 0; list-style: none; }
+  .impo-indice-voce { width: 100%; min-height: 44px; padding: 0 var(--spazio-3); border: 0; border-radius: var(--raggio-pulsante); background: none; color: var(--colore-testo); font: 500 14px/20px var(--font); text-align: left; cursor: pointer; }
+  .impo-indice-voce:hover { background: var(--colore-velo-hover); }
+  .impo-indice-voce:focus-visible { outline: 3px solid var(--colore-focus); outline-offset: 2px; }
+}
+
+/* Tre voci a 360 px: «Automatico» deve stare su una riga. */
+@media (max-width: 420px) { .impo .segmentato-parte { padding: 0 var(--spazio-1); font-size: 14px; } }

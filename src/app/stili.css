@@ -131,6 +131,10 @@ kbd { font: inherit; }
 
 /* Guscio */
 .guscio { min-height: 100dvh; }
+/* Telefono: testata e barra inferiore sono fisse, quindi un elemento portato in vista dal fuoco o da uno scorrimento non deve restarci sotto (WCAG 2.4.11). */
+@media (max-width: 599px) {
+  html { scroll-padding-top: 64px; scroll-padding-bottom: calc(var(--altezza-barra) + var(--area-sicura-sotto) + var(--spazio-4)); }
+}
 
 .testata {
   position: sticky;

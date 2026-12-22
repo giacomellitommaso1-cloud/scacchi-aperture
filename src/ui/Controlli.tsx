@@ -18,18 +18,20 @@ interface PropsInterruttore {
 /** Riga intera toccabile (>= 56 px): testo a sinistra, interruttore 52x32 a destra con «Attivo» / «Spento». */
 export function Interruttore({ acceso, onCambia, etichetta, descrizione, disabilitato }: PropsInterruttore) {
   const idDesc = useId();
+  const idNome = useId();
   return (
     <button
       type="button"
       role="switch"
       class="interruttore"
       aria-checked={acceso}
+      aria-labelledby={idNome}
       aria-disabled={disabilitato ? 'true' : undefined}
       aria-describedby={descrizione ? idDesc : undefined}
       onClick={() => { if (!disabilitato) onCambia(!acceso); }}
     >
       <span class="interruttore-testo">
-        <span class="interruttore-nome">{etichetta}</span>
+        <span class="interruttore-nome" id={idNome}>{etichetta}</span>
         {descrizione && <span class="scheda-desc" id={idDesc}>{descrizione}</span>}
       </span>
       <span class="interruttore-stato" aria-hidden="true">{acceso ? 'Attivo' : 'Spento'}</span>

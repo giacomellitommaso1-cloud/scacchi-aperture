@@ -208,6 +208,16 @@ test.describe('galleria dei componenti', () => {
     await expect(maniglia).toHaveAttribute('aria-expanded', 'false');
     await maniglia.click();
     await expect(corpo).toBeVisible();
+    // Esc con il fuoco su un chip riporta il fuoco alla maniglia (non al body).
+    const chip = scheda.locator('.chip').first();
+    if (await chip.count()) {
+      await chip.focus();
+      await page.keyboard.press('Escape');
+      await expect(maniglia).toHaveAttribute('aria-expanded', 'false');
+      await expect(maniglia).toBeFocused();
+      await maniglia.click();
+      await expect(corpo).toBeVisible();
+    }
     // Scorciatoie: A = approfondita, B = base.
     await page.keyboard.press('a');
     await expect(scheda.getByRole('radio', { name: 'Approfondita' })).toBeChecked();
@@ -287,6 +297,20 @@ test.describe('galleria dei componenti', () => {
     expect(await senzaScorrimento(page)).toBe(true);
   });
 
+  test('pila: Esc con un dialogo sopra un foglio chiude prima il dialogo, poi il foglio', async ({ page }) => {
+    await apri(page);
+    await page.getByRole('button', { name: 'Apri foglio inferiore' }).click();
+    const foglio = page.getByRole('dialog', { name: 'Esempio: foglio inferiore' });
+    await foglio.getByRole('button', { name: 'Apri dialogo sopra il foglio' }).click();
+    const dlg = page.getByRole('alertdialog', { name: 'Esempio: confermi?' });
+    await expect(dlg).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dlg).toHaveCount(0);
+    await expect(foglio).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(foglio).toHaveCount(0);
+  });
+
   test('dialogo pericoloso, conferma e avviso con aria-live', async ({ page }) => {
     await apri(page);
     await page.getByRole('button', { name: 'Apri dialogo con azione pericolosa' }).click();
@@ -338,7 +362,9 @@ test.describe('galleria dei componenti', () => {
     await expect(sez.locator('.gal-nav-sotto .nav-inferiore a[aria-current=page]')).toHaveText(/Esplora/);
     await expect(sez.locator('.gal-nav-lato .nav-laterale a[aria-current=page]')).toHaveText(/Esplora/);
     await expect(sez.locator('.gal-nav-sotto .nav-inferiore')).toBeVisible();
-    await expect(sez.locator('.gal-nav-lato .nav-laterale')).toBeVisible();
+    // Sotto i 600 px la barra laterale non ci sta e la galleria la nasconde (collaudo V1-035).
+    const lato = sez.locator('.gal-nav-lato .nav-laterale');
+    if (page.viewportSize()!.width < 600) await expect(lato).toBeHidden(); else await expect(lato).toBeVisible();
   });
 
   test('screenshot per la revisione di design', async ({ page }, info) => {

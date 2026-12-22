@@ -5,6 +5,7 @@ import { Icona } from '../ui/Icona';
 import { Marchio } from '../ui/Marchio';
 import { AreaToast } from '../ui/Sovrapposti';
 import { AvvisoAggiornamento } from './AvvisoAggiornamento';
+import { avviaImpostazioni, impostazioni } from './impostazioni';
 import { IndicatoreMotore } from './IndicatoreMotore';
 import { Navigazione } from './Navigazione';
 import { dimenticaPasso, primoAvvioFatto, segnaPrimoAvvioFatto } from './primo-avvio';
@@ -59,7 +60,8 @@ export function App() {
 
   useEffect(() => {
     const stopRouter = avviaRouter();
-    const stopTema = avviaTema();
+    const stopTema = avviaTema(impostazioni.value.tema);
+    avviaImpostazioni(); // legge il profilo e applica tema e movimento
     return () => {
       stopRouter();
       stopTema();

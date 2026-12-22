@@ -92,6 +92,9 @@ function scriviAlbero(mod: { openings?: unknown; record?: unknown; fonti?: unkno
   scrivi('data/manual/nomi-it.tsv', 'Test Opening\tTest italiano\tfamiglia\n');
   // File dei principi di prova (V10, obbligatorio): un principio con un controllo esistente.
   scrivi('data/manual/principi.json', json({ formatVersion: FORMAT_VERSION, principles: [{ id: 'sviluppo', check: 'sviluppo', text: 'Testo di prova.', status: 'bozza', src: 'T1' }] }));
+  // Crediti di prova (V12, obbligatorio): una voce per ogni gruppo; `package.json` non c'è nella cartella di prova.
+  const voce = { id: 'x', nome: 'Prova', licenza: 'MIT', link: 'https://example.invalid/x' };
+  scrivi('data/manual/crediti.json', json({ formatVersion: FORMAT_VERSION, progetto: { nome: 'Prova', licenza: 'GPL-3.0-or-later', link: 'https://example.invalid/p' }, fonti: [voce], librerie: [{ ...voce, id: 'y' }] }));
   const base = alberoValido();
   const openings = mod.openings ?? base.openings;
   const record = mod.record ?? base.record;
@@ -117,7 +120,7 @@ describe('npm run validate: albero valido', () => {
     const r = esegui();
     expect(r.scarti).toEqual([]);
     expect(r.esito).toBe('superata');
-    expect(r.contenuti).toBe(9); // 1 apertura, 1 posizione, 4 fonti, 1 manifest, 1 glossario, 1 principi (file di testo)
+    expect(r.contenuti).toBe(10); // 1 apertura, 1 posizione, 4 fonti, 1 manifest, 1 glossario, 1 principi, 1 crediti
     expect(r.percentuale).toBe(100);
   });
 

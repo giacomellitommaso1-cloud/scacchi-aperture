@@ -4,6 +4,9 @@ import { TITOLI } from '../app/navigazione';
 import type { Rotta } from '../app/router';
 import { VOCI_ALTRO } from '../app/navigazione';
 import { Icona } from '../ui/Icona';
+import { StatoCaricamento, StatoErrore } from '../ui/Componenti';
+import { useEffect, useState } from 'preact/hooks';
+import type { ComponentType } from 'preact';
 
 interface Testo {
   illustrazione: NomeIllustrazione;
@@ -24,6 +27,7 @@ const TESTI: Record<Exclude<Rotta, 'altro'>, Testo> = {
 /** Sezione con solo intestazione e stato vuoto (le schermate vere arrivano nei compiti successivi). */
 export function Sezione({ rotta }: { rotta: Rotta }) {
   if (rotta === 'altro') return <Altro />;
+  if (rotta === 'impostazioni') return <Impostazioni />;
   const t = TESTI[rotta];
   const altrove = rotta === 'oggi' ? 'esplora' : 'oggi';
   return (
@@ -59,4 +63,18 @@ function Altro() {
       </ul>
     </>
   );
+}
+
+/** Impostazioni e Crediti: pezzo caricato solo quando serve (budget SPEC 5). */
+function Impostazioni() {
+  const [Schermata, setSchermata] = useState<ComponentType | null>(null);
+  const [errore, setErrore] = useState(false);
+  useEffect(() => {
+    let vivo = true;
+    import('./Impostazioni').then((m) => { if (vivo) setSchermata(() => m.Impostazioni); }, () => { if (vivo) setErrore(true); });
+    return () => { vivo = false; };
+  }, []);
+  if (errore) return <><h1 id="titolo-pagina" tabIndex={-1}>Impostazioni</h1><StatoErrore onRiprova={() => window.location.reload()} /></>;
+  if (!Schermata) return <><h1 id="titolo-pagina" tabIndex={-1}>Impostazioni</h1><StatoCaricamento /></>;
+  return <Schermata />;
 }

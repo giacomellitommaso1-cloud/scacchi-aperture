@@ -3,7 +3,20 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useId, useRef } from 'preact/hooks';
 import { Pulsante, PulsanteIcona } from './Componenti';
-import { annuncioLettori, messaggiToast } from './toast';
+import { inCima, mettiInPila, togliDallaPila } from './pila';
+import { annuncioLettori, fermaToast, messaggiToast, riprendiToast } from './toast';
+
+// Pannelli aperti che fermano lo scorrimento: l'ultimo che si chiude, in qualunque ordine, lo ripristina.
+let bloccati = 0;
+let overflowOriginale = '';
+export function bloccaScorrimento(): void {
+  if (bloccati++ === 0) overflowOriginale = document.body.style.overflow;
+  document.body.style.overflow = 'hidden';
+}
+export function sbloccaScorrimento(): void {
+  if (bloccati === 0) return;
+  if (--bloccati === 0) document.body.style.overflow = overflowOriginale;
+}
 
 const FOCALIZZABILI = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
 
@@ -19,11 +32,15 @@ function useTrappola(radice: { current: HTMLElement | null }, onEsc: () => void,
     const el = radice.current;
     if (!el) return;
     const prima = document.activeElement as HTMLElement | null;
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    bloccaScorrimento();
+    mettiInPila(el);
     (el.querySelector<HTMLElement>(iniziale) ?? elementiFocalizzabili(el)[0] ?? el).focus();
     const giu = (e: KeyboardEvent) => {
+      if (!inCima(el)) return; // sopra c'è un altro pannello: tocca a lui
       if (e.key === 'Escape') {
+        // Un campo di ricerca con del testo: Esc lo svuota prima di chiudere il pannello.
+        const t = e.target as HTMLInputElement | null;
+        if (t && t.tagName === 'INPUT' && t.type === 'search' && t.value !== '') return;
         e.preventDefault();
         e.stopPropagation();
         esc.current();
@@ -42,7 +59,8 @@ function useTrappola(radice: { current: HTMLElement | null }, onEsc: () => void,
     document.addEventListener('keydown', giu, true);
     return () => {
       document.removeEventListener('keydown', giu, true);
-      document.body.style.overflow = overflow;
+      togliDallaPila(el);
+      sbloccaScorrimento();
       if (prima && document.contains(prima)) prima.focus();
     };
   }, []);
@@ -67,13 +85,42 @@ interface PropsDialogo {
   children?: ComponentChildren;
 }
 
+/** Gestori del velo: chiude solo se pressione e rilascio (`pointerup`) sono entrambi sul velo (una selezione di testo trascinata dentro o fuori non conta). */
+function useVelo(chiudi: () => void) {
+  // `giu`: la pressione era sul velo. `su`: il rilascio è avvenuto sul velo. Entrambi `null` = nessuna pressione vista (clic sintetico, es. da uno strumento di assistenza): conta il solo bersaglio del clic.
+  const giu = useRef<boolean | null>(null);
+  const su = useRef<boolean | null>(null);
+  const toglia = useRef<(() => void) | null>(null);
+  const azzera = () => { giu.current = null; su.current = null; toglia.current?.(); toglia.current = null; };
+  useEffect(() => azzera, []);
+  return {
+    onPointerDown: (e: PointerEvent) => {
+      azzera();
+      const velo = e.currentTarget as HTMLElement;
+      giu.current = e.target === velo;
+      // Il rilascio si osserva su tutto il documento: così si sa anche se cade fuori dal velo. `pointercancel` azzera.
+      const rilascio = (x: PointerEvent) => { su.current = x.target === velo; toglia.current?.(); toglia.current = null; };
+      const annulla = () => azzera();
+      document.addEventListener('pointerup', rilascio, true);
+      document.addEventListener('pointercancel', annulla, true);
+      toglia.current = () => { document.removeEventListener('pointerup', rilascio, true); document.removeEventListener('pointercancel', annulla, true); };
+    },
+    onClick: (e: MouseEvent) => {
+      const ok = e.target === e.currentTarget && (giu.current === null || (giu.current === true && su.current === true));
+      azzera();
+      if (ok) chiudi();
+    },
+  };
+}
+
 function DialogoAperto({ titolo, frase, etichettaConferma, etichettaAnnulla = 'Annulla', primarioAnnulla, pericolo, onConferma, onAnnulla, children }: Omit<PropsDialogo, 'aperto'>) {
   const radice = useRef<HTMLDivElement>(null);
   const idTitolo = useId();
   const idFrase = useId();
   useTrappola(radice, onAnnulla, '.dialogo-annulla');
+  const velo = useVelo(onAnnulla);
   return (
-    <div class="velo" onClick={(e) => { if (e.target === e.currentTarget) onAnnulla(); }}>
+    <div class="velo" {...velo}>
       <div ref={radice} class="dialogo" role="alertdialog" aria-modal="true" aria-labelledby={idTitolo} aria-describedby={idFrase} tabIndex={-1}>
         <h2 class="dialogo-titolo" id={idTitolo}>{titolo}</h2>
         <p class="dialogo-frase" id={idFrase}>{frase}</p>
@@ -120,10 +167,11 @@ function FoglioAperto({ titolo, onChiudi, children }: Omit<PropsFoglio, 'aperto'
   const idTitolo = useId();
   const partenza = useRef<number | null>(null);
   useTrappola(radice, onChiudi, '.foglio-chiudi');
+  const velo = useVelo(onChiudi);
 
   const sposta = (dy: number) => { if (radice.current) radice.current.style.transform = dy > 0 ? `translateY(${dy}px)` : ''; };
   return (
-    <div class="velo velo-foglio" onClick={(e) => { if (e.target === e.currentTarget) onChiudi(); }}>
+    <div class="velo velo-foglio" {...velo}>
       <div ref={radice} class="foglio" role="dialog" aria-modal="true" aria-labelledby={idTitolo} tabIndex={-1}>
         <div
           class="foglio-maniglia"
@@ -161,7 +209,16 @@ export function FoglioInferiore(props: PropsFoglio) {
 /** Area degli avvisi: va montata una volta sola nella pagina e resta sempre presente (serve a `aria-live`). */
 export function AreaToast() {
   return (
-    <div class="toast-area" role="status" aria-live="polite" aria-atomic="false">
+    <div
+      class="toast-area"
+      role="status"
+      aria-live="polite"
+      aria-atomic="false"
+      onPointerEnter={() => fermaToast('puntatore')}
+      onPointerLeave={() => riprendiToast('puntatore')}
+      onFocusIn={() => fermaToast('fuoco')}
+      onFocusOut={() => riprendiToast('fuoco')}
+    >
       {messaggiToast.value.map((m) => (
         <p key={m.id} class="toast">{m.testo}</p>
       ))}

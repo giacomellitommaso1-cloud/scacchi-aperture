@@ -1,0 +1,117 @@
+{
+  "formatVersion": 1,
+  "progetto": {
+    "nome": "Scacchi Aperture",
+    "licenza": "GPL-3.0-or-later",
+    "link": "https://www.gnu.org/licenses/gpl-3.0.html"
+  },
+  "fonti": [
+    {
+      "id": "chess-openings",
+      "nome": "Archivio delle aperture di Lichess (chess-openings)",
+      "uso": "Elenco, codici e nomi delle aperture.",
+      "licenza": "CC0-1.0 (pubblico dominio)",
+      "link": "https://github.com/lichess-org/chess-openings"
+    },
+    {
+      "id": "lichess-puzzle",
+      "nome": "Archivio dei puzzle di Lichess",
+      "uso": "I puzzle dell'app.",
+      "licenza": "CC0-1.0 (pubblico dominio)",
+      "link": "https://database.lichess.org/#puzzles"
+    },
+    {
+      "id": "lichess-explorer",
+      "nome": "Opening Explorer di Lichess",
+      "uso": "Mosse giocate e frequenze per fascia di rating, calcolate sulle partite di Lichess.",
+      "licenza": "Le partite di Lichess sono CC0; per l'Opening Explorer il servizio non dichiara una licenza propria",
+      "link": "https://explorer.lichess.ovh/"
+    },
+    {
+      "id": "lichess-cloud-eval",
+      "nome": "Valutazioni in cache di Lichess (cloud eval)",
+      "uso": "Valutazioni di posizioni calcolate con Stockfish e salvate da Lichess.",
+      "licenza": "Licenza non dichiarata dal servizio",
+      "link": "https://lichess.org/api#tag/Analysis/operation/apiCloudEval"
+    }
+  ],
+  "librerie": [
+    {
+      "id": "stockfish",
+      "pacchetto": "stockfish",
+      "nome": "Stockfish 19 (nel pacchetto npm stockfish.js)",
+      "uso": "Motore di analisi: valutazioni e linee migliori, anche nel browser.",
+      "licenza": "GPL-3.0",
+      "link": "https://github.com/nmrugg/stockfish.js"
+    },
+    {
+      "id": "chessground",
+      "pacchetto": "chessground",
+      "nome": "Chessground",
+      "uso": "Disegno e uso della scacchiera.",
+      "licenza": "GPL-3.0-or-later",
+      "link": "https://github.com/lichess-org/chessground"
+    },
+    {
+      "id": "chess-js",
+      "pacchetto": "chess.js",
+      "nome": "chess.js",
+      "uso": "Regole del gioco e notazione delle mosse.",
+      "licenza": "BSD-2-Clause",
+      "link": "https://github.com/jhlywa/chess.js"
+    },
+    {
+      "id": "preact",
+      "pacchetto": "preact",
+      "nome": "Preact",
+      "uso": "Interfaccia.",
+      "licenza": "MIT",
+      "link": "https://github.com/preactjs/preact"
+    },
+    {
+      "id": "preact-signals",
+      "pacchetto": "@preact/signals",
+      "nome": "Preact Signals",
+      "uso": "Stato dell'interfaccia.",
+      "licenza": "MIT",
+      "link": "https://github.com/preactjs/signals"
+    },
+    {
+      "id": "ts-fsrs",
+      "pacchetto": "ts-fsrs",
+      "nome": "ts-fsrs",
+      "uso": "Calcolo dei ripassi a intervalli crescenti.",
+      "licenza": "MIT",
+      "link": "https://github.com/open-spaced-repetition/ts-fsrs"
+    },
+    {
+      "id": "idb",
+      "pacchetto": "idb",
+      "nome": "idb",
+      "uso": "Salvataggio dei tuoi dati sul dispositivo (IndexedDB).",
+      "licenza": "ISC",
+      "link": "https://github.com/jakearchibald/idb"
+    },
+    {
+      "id": "vite-plugin-pwa",
+      "nome": "vite-plugin-pwa e Workbox",
+      "uso": "Installazione dell'app e funzionamento senza internet.",
+      "licenza": "MIT",
+      "link": "https://github.com/vite-pwa/vite-plugin-pwa"
+    },
+    {
+      "id": "pezzi-cburnett",
+      "nome": "Pezzi «cburnett» di Colin M.L. Burnett",
+      "uso": "Disegno dei pezzi.",
+      "licenza": "GPL-2.0-or-later",
+      "link": "https://github.com/lichess-org/lila/tree/master/public/piece/cburnett"
+    },
+    {
+      "id": "icone-lucide",
+      "nome": "Icone Lucide",
+      "uso": "Icone dell'interfaccia.",
+      "licenza": "ISC (alcune icone derivate da Feather: MIT)",
+      "link": "https://github.com/lucide-icons/lucide"
+    }
+  ]
+}

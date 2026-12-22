@@ -391,7 +391,7 @@ Formato di ogni compito:
     - (3) controllare che `apple-touch-icon.png` (180) sia a piena area, senza angoli arrotondati;
     - (4) il margine laterale dell'avviso misura circa 12 px contro gli 8 del design: allineare il codice o DESIGN 4.11b.
 
-- [~] V1-038 Impostazioni e Crediti — responsabile: frontend-dev — dipende da: V1-035, V1-031, V1-063
+- [x] V1-038 Impostazioni e Crediti — responsabile: frontend-dev — dipende da: V1-035, V1-031, V1-063
   Criteri di accettazione:
   - Tutte le sezioni di DESIGN 3.11: in primo piano livello (con conferma), notazione (simboli o lettere), tema, stile scacchiera, spiegazione predefinita, suoni, piano di studio, esporta/importa backup con anteprima, promemoria, persistenza, "Analisi più forte" (V1-063), crediti, versione; tolleranza e profondità massima nella sezione "Avanzate", chiusa di default. Ogni modifica vale subito e resta dopo una ricarica.
   - Pagina "Crediti e licenze" generata da `data/manual/crediti.json`; test e2e: i nomi delle fonti (Lichess, Stockfish) compaiono solo in questa pagina.

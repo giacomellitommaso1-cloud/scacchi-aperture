@@ -13,8 +13,9 @@ import { v7Puzzle } from './v7-puzzle';
 import { v8Piani } from './v8-piani';
 import { v10NomiPrincipi } from './v10-nomi-principi';
 import { v11SegretiBudget } from './v11-segreti-budget';
+import { v12Crediti } from './v12-crediti';
 
-export const CONTROLLI: readonly Controllo[] = [v1Schema, v2Fonti, v3Posizioni, v4Aperture, v5Repertori, v6Spiegazioni, v7Puzzle, v8Piani, v10NomiPrincipi, v11SegretiBudget];
+export const CONTROLLI: readonly Controllo[] = [v1Schema, v2Fonti, v3Posizioni, v4Aperture, v5Repertori, v6Spiegazioni, v7Puzzle, v8Piani, v10NomiPrincipi, v11SegretiBudget, v12Crediti];
 
 export const FORMATO_RAPPORTO = 1;
 export const RAPPORTO_FILE = 'reports/validate.json';

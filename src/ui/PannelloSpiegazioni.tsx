@@ -8,6 +8,7 @@ import { MossaSan } from './MossaSan';
 import { etichettaMosse, type Notazione } from './notazione';
 import { segmentiDaMarkup, type DatiSpiegazione, type Paragrafo, type Segmento } from './spiegazioni';
 import type { LineaDaMostrare } from './anteprima';
+import { pannelloAperto } from './pila';
 
 export type ModoSpiegazione = 'base' | 'approfondita';
 
@@ -98,6 +99,7 @@ export function PannelloSpiegazioni({
   const [modo, setModo] = useState<ModoSpiegazione>(modoIniziale);
   const [aperta, setAperta] = useState(true); // solo per la scheda (telefono)
   const idCorpo = useId();
+  const maniglia = useRef<HTMLButtonElement>(null);
   const telefono = useTelefono();
   const scheda = forma === 'scheda' || (forma === 'auto' && telefono);
   const cambia = (m: ModoSpiegazione) => {
@@ -117,7 +119,7 @@ export function PannelloSpiegazioni({
   useEffect(() => {
     if (!scorciatoie) return;
     const giu = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || inCampo(e.target)) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || inCampo(e.target) || pannelloAperto()) return; // con un dialogo aperto i tasti A e B non fanno nulla
       const k = e.key.toLowerCase();
       if (k === 'b') cambiaRef.current('base');
       else if (k === 'a') cambiaRef.current('approfondita');
@@ -132,9 +134,16 @@ export function PannelloSpiegazioni({
       class={`pannello ${scheda ? 'pannello-scheda' : 'pannello-colonna'}${scheda && !aperta ? ' pannello-chiuso' : ''}`}
       data-forma={scheda ? 'scheda' : 'colonna'}
       aria-label={titolo}
-      onKeyDown={(e) => { if (scheda && e.key === 'Escape') setAperta(false); }}
+      onKeyDown={(e) => {
+        if (!scheda || e.key !== 'Escape') return;
+        // Il corpo si nasconde: se il fuoco era dentro (es. su un chip) finirebbe sul body, quindi passa alla maniglia.
+        const dentro = (e.target as HTMLElement).closest('.pannello-corpo');
+        setAperta(false);
+        if (dentro) maniglia.current?.focus();
+      }}
     >
       <button
+        ref={maniglia}
         type="button"
         class="pannello-maniglia"
         aria-expanded={aperta}

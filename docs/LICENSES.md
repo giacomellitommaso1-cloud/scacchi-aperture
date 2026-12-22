@@ -1,6 +1,6 @@
 # Licenze
 
-Ogni libreria e ogni archivio di dati usato, con la sua licenza. Lo aggiornano gli sviluppatori e lo controlla il code-reviewer. Licenza del progetto: GPL-3.0 (file `LICENSE`).
+Ogni libreria e ogni archivio di dati usato, con la sua licenza. Lo aggiornano gli sviluppatori e lo controlla il code-reviewer. Licenza del progetto: GPL-3.0-or-later (come in `package.json`; file `LICENSE`).
 
 | Componente | Uso | Licenza | Link |
 |---|---|---|---|
@@ -26,4 +26,7 @@ Ogni libreria e ogni archivio di dati usato, con la sua licenza. Lo aggiornano g
 | fake-indexeddb 6.2 (`~6.2.9`; sviluppo) | IndexedDB simulato per i test di `src/storage` | Apache-2.0 (verificato in `node_modules/fake-indexeddb/package.json`), compatibile con GPL-3.0 | https://github.com/dumbmatter/fakeIndexedDB |
 | Archivio puzzle di Lichess (`lichess_db_puzzle.csv.zst`, letto in streaming e filtrato; nei dati solo i puzzle scelti, `public/data/puzzles/`) | Puzzle (nei dati dell'app) | Pubblico dominio (CC0 1.0) | https://database.lichess.org/#puzzles |
 | vite-plugin-pwa 2.0.0 + workbox-window 7.4 (sviluppo e nell'app, ~2 KB gzip) | Manifest, service worker (Workbox), precache, avviso di aggiornamento | MIT (vite-plugin-pwa); MIT (Workbox) | https://github.com/vite-pwa/vite-plugin-pwa |
-| Icone dell'app `public/icons/icona-*.png` | Icone PWA 192 e 512, generate dal team con uno script (scacchiera 2x2) | Opera originale del progetto, GPL-3.0 | — |
+| Icone dell'app `public/icons/icona-*.png` | Icone PWA 192 e 512, generate dal team con uno script (scacchiera 2x2) | Opera originale del progetto, GPL-3.0-or-later | — |
+| Archivio `chess-openings` di Lichess (file `a.tsv`...`e.tsv`; nei dati solo codici, nomi e mosse delle aperture) | Elenco e nomi delle aperture (nei dati dell'app) | CC0-1.0 (pubblico dominio) | https://github.com/lichess-org/chess-openings |
+| Opening Explorer di Lichess (API, usata solo durante lo sviluppo; nei dati restano le frequenze scelte) | Mosse giocate e frequenze per fascia di rating (nei dati dell'app) | Licenza non dichiarata dal servizio (le partite di Lichess sono CC0, ma per le risposte dell'Explorer non c'è una dichiarazione; vedi `docs/RESEARCH.md`, righe 71, 80, 122, 149, 181) | https://explorer.lichess.ovh/ |
+| Cloud eval di Lichess (API, usata solo durante lo sviluppo; nei dati restano le valutazioni scelte) | Valutazioni e linee migliori di Stockfish con profondità registrata (nei dati dell'app) | Licenza non dichiarata dal servizio (ipotesi non verificata che valga come l'archivio di valutazioni, CC0; vedi `docs/RESEARCH.md`) | https://lichess.org/api#tag/Analysis/operation/apiCloudEval |

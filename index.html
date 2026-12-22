@@ -8,6 +8,13 @@
     <meta name="theme-color" content="#14181F" media="(prefers-color-scheme: dark)" />
     <link rel="apple-touch-icon" href="/scacchi-aperture/icons/apple-touch-icon.png" />
     <link rel="icon" type="image/svg+xml" href="/scacchi-aperture/favicon.svg" />
+    <script>
+      // Tema scelto, applicato prima del primo disegno (evita il lampo del tema sbagliato). Vedi src/app/tema.ts.
+      try {
+        var t = localStorage.getItem('scacchi-aperture:tema');
+        if (t === 'chiaro' || t === 'scuro' || t === 'automatico') document.documentElement.dataset.tema = t;
+      } catch (e) {}
+    </script>
     <title>Scacchi Aperture</title>
   </head>
   <body>

@@ -117,6 +117,12 @@ export const TIPI_FILE: readonly TipoFile[] = [
     testo: true,
   },
   {
+    // Lo schema lo controlla V12 (voci con nome, licenza e link https; dipendenze coperte).
+    nome: 'crediti',
+    riconosci: (r) => r === 'data/manual/crediti.json',
+    valida: () => [],
+  },
+  {
     nome: 'principi',
     riconosci: (r) => r === 'data/manual/principi.json',
     valida: (v, ctx, p) => validatePrinciplesFile(v, ctx, p),

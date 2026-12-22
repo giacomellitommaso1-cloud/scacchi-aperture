@@ -88,8 +88,9 @@ button.scheda-link { width: 100%; font: inherit; font-weight: 600; text-align: l
 .chip-linea { margin-inline: 2px; }
 
 /* Mosse e pezzi nella notazione (4.10): le icone sono SVG dello stesso set della scacchiera, mai caratteri Unicode */
-.mossa-san { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.pezzo-icona { display: inline-block; flex: none; width: 18px; height: 18px; background-size: contain; background-repeat: no-repeat; background-position: center; }
+/* In linea, senza gap: «xe7+» e «e8=[donna]#» restano attaccati (nessuno spazio attorno a «+» e «#»). */
+.mossa-san { display: inline-block; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pezzo-icona { display: inline-block; flex: none; width: 18px; height: 18px; vertical-align: -4px; background-size: contain; background-repeat: no-repeat; background-position: center; }
 .pezzo-icona[data-pezzo='K'] { --p-chiaro: url(../board/pezzi/cburnett/bK.svg?no-inline); --p-scuro: url(../board/pezzi/cburnett/wK.svg?no-inline); }
 .pezzo-icona[data-pezzo='Q'] { --p-chiaro: url(../board/pezzi/cburnett/bQ.svg?no-inline); --p-scuro: url(../board/pezzi/cburnett/wQ.svg?no-inline); }
 .pezzo-icona[data-pezzo='R'] { --p-chiaro: url(../board/pezzi/cburnett/bR.svg?no-inline); --p-scuro: url(../board/pezzi/cburnett/wR.svg?no-inline); }
@@ -105,7 +106,7 @@ button.scheda-link { width: 100%; font: inherit; font-weight: 600; text-align: l
 .segmentato {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(var(--n), 1fr);
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
   min-height: 44px;
   padding: 0;
   border-radius: var(--raggio-pulsante);
@@ -126,14 +127,15 @@ button.scheda-link { width: 100%; font: inherit; font-weight: 600; text-align: l
 }
 .segmentato-parte {
   position: relative;
-  min-width: 44px;
+  min-width: 0;
   min-height: 44px;
-  padding: 0 var(--spazio-4);
+  padding: 0 var(--spazio-2);
   border: 0;
   border-radius: var(--raggio-pulsante);
   background: none;
   color: var(--colore-testo);
-  font: 600 16px/24px var(--font);
+  font: 600 16px/20px var(--font);
+  overflow-wrap: anywhere;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -405,10 +407,10 @@ button.scheda-link { width: 100%; font: inherit; font-weight: 600; text-align: l
 :root[data-movimento='ridotto'] .velo, :root[data-movimento='ridotto'] .foglio { animation: none; }
 @media (prefers-reduced-motion: reduce) { .velo, .foglio { animation: none; } }
 
-/* Toast (4.12): in basso sopra la barra, 3 s */
+/* Toast (4.12): in basso sopra la barra, 3 s. Sopra il velo di dialoghi e fogli (z-index 40): un avviso non resta mai nascosto. */
 .toast-area {
   position: fixed;
-  z-index: 30;
+  z-index: 60;
   inset-inline: 0;
   bottom: calc(var(--altezza-barra) + var(--area-sicura-sotto) + var(--spazio-3));
   display: flex;
@@ -430,6 +432,7 @@ button.scheda-link { width: 100%; font: inherit; font-weight: 600; text-align: l
   font-size: 16px;
   line-height: 24px;
   box-shadow: var(--ombra-2);
+  pointer-events: auto;
   animation: sale var(--durata-media) var(--curva-esce);
 }
 :root[data-movimento='ridotto'] .toast { animation: none; }

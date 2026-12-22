@@ -288,6 +288,7 @@ export function PaginaComponenti() {
         <p>Esempio di contenuto del foglio. Si chiude con Esc, con «Chiudi», toccando fuori o trascinando la maniglia.</p>
         <Casella selezionata={casella1} onCambia={setCasella1}>Esempio: opzione uno</Casella>
         <Casella selezionata={casella2} onCambia={setCasella2}>Esempio: opzione due</Casella>
+        <Pulsante variante="secondario" onClick={() => setDialogo('conferma')}>Apri dialogo sopra il foglio</Pulsante>
         <Pulsante variante="primario" onClick={() => setFoglio(false)}>Applica</Pulsante>
       </FoglioInferiore>
       <AreaToast />

@@ -212,14 +212,16 @@ interface PropsSegmentato<T extends string> {
 export function Segmentato<T extends string>({ opzioni, valore, onCambia, etichetta }: PropsSegmentato<T>) {
   const radice = useRef<HTMLDivElement>(null);
   const indice = Math.max(0, opzioni.findIndex((o) => o.valore === valore));
-  const sposta = (verso: number) => {
-    const i = (indice + verso + opzioni.length) % opzioni.length;
+  const vaiA = (i: number) => {
     onCambia(opzioni[i]!.valore);
     radice.current?.querySelectorAll<HTMLElement>('[role=radio]')[i]?.focus();
   };
+  const sposta = (verso: number) => vaiA((indice + verso + opzioni.length) % opzioni.length);
   const tasto = (e: KeyboardEvent) => {
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); sposta(1); }
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); sposta(-1); }
+    else if (e.key === 'Home') { e.preventDefault(); vaiA(0); }
+    else if (e.key === 'End') { e.preventDefault(); vaiA(opzioni.length - 1); }
   };
   return (
     <div

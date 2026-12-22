@@ -66,7 +66,7 @@ export const CHIAVE_PRIMO_AVVIO = 'scacchi-aperture:primo-avvio';
 
 type Memoria = Pick<globalThis.Storage, 'getItem' | 'setItem'>;
 
-function memoriaLocale(): Memoria | undefined {
+function memoriaLocale(): globalThis.Storage | undefined {
   try {
     return globalThis.localStorage;
   } catch {
@@ -91,6 +91,18 @@ export function segnaPrimoAvvioFatto(m: Memoria | undefined = memoriaLocale()): 
   }
 }
 
+/** «Entrambi» non si salva nel profilo (il colore resta vuoto): il segno sta sul dispositivo, fuori dal backup (V1-038, DA RIVEDERE). */
+export const CHIAVE_ENTRAMBI = 'scacchi-aperture:colore-entrambi';
+
+/** Segna o toglie «Entrambi». */
+export function segnaEntrambi(entrambi: boolean, m: Pick<globalThis.Storage, 'setItem' | 'removeItem'> | undefined = memoriaLocale()): void {
+  try {
+    if (entrambi) m?.setItem(CHIAVE_ENTRAMBI, '1'); else m?.removeItem(CHIAVE_ENTRAMBI);
+  } catch {
+    /* senza memoria «Entrambi» si legge come Bianco: non blocca nulla */
+  }
+}
+
 /** Salva livello e colore nel profilo, senza perdere gli altri campi. Valori assenti = nessuna modifica. */
 export async function salvaScelte(
   storage: Pick<Storage, 'profile'>,
@@ -103,6 +115,7 @@ export async function salvaScelte(
   if (createdAt) nuovo.createdAt = createdAt;
   if (deleted !== undefined) nuovo.deleted = deleted;
   if (scelte.livello !== undefined) nuovo.level = scelte.livello;
+  if (scelte.colore !== undefined) segnaEntrambi(scelte.colore === 'entrambi');
   if (scelte.colore === 'entrambi') delete nuovo.color;
   else if (scelte.colore !== undefined) nuovo.color = scelte.colore;
   await storage.profile.put(nuovo as Parameters<Storage['profile']['put']>[0]);

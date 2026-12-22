@@ -11,6 +11,7 @@ import { KB, LIMITS, measureBuild } from './build-size.mjs';
 
 const ROOT = resolve(__dirname, '..');
 const VITE_BIN = resolve(ROOT, 'node_modules/vite/bin/vite.js');
+const COPY_ENGINE = resolve(ROOT, 'scripts/copy-engine.mjs');
 const KB_TXT = (bytes: number) => `${bytes / KB} KB`;
 
 // Ambiente della build di produzione: senza VITE_DEV_PAGES e con NODE_ENV=production.
@@ -31,6 +32,8 @@ interface BuildTemp {
 function buildInTemp(): BuildTemp {
   const dir = mkdtempSync(join(tmpdir(), 'scacchi-build-'));
   try {
+    // Come `npm run build` (script `prebuild`): prima si copia il motore in public/engine, poi si costruisce.
+    execFileSync(process.execPath, [COPY_ENGINE], { cwd: ROOT, stdio: 'pipe', encoding: 'utf8', timeout: 120_000 });
     execFileSync(process.execPath, [VITE_BIN, 'build', '--outDir', dir, '--emptyOutDir'], {
       cwd: ROOT,
       // Build di PRODUZIONE: senza VITE_DEV_PAGES (i test e2e la impostano, questa build no).
@@ -122,5 +125,11 @@ describe('contenuto della build di produzione', () => {
       for (const r of regole) expect(r, f).not.toMatch(/data:/);
       for (const m of t.matchAll(/--p-(?:chiaro|scuro):url\(([^)]+)\)/g)) expect(m[1], f).toMatch(/\/assets\/[bw][KQRBN]-[^/]+\.svg$/);
     }
+  });
+
+  it.skipIf(build.errore !== null)('sw.js elenca i 10 file SVG dei pezzi: l\'app funziona offline anche con i simboli', () => {
+    const sw = readFileSync(join(build.dir, 'sw.js'), 'utf8');
+    const trovati = new Set([...sw.matchAll(/assets\/([bw][KQRBN]-[^"'\s/]+\.svg)/g)].map((m) => m[1]));
+    expect(trovati.size).toBe(10);
   });
 });

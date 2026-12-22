@@ -34,3 +34,6 @@
 .gal-nav-lato { height: 480px; }
 .gal-nav-lato .nav-inferiore { display: none !important; }
 .gal-nav-lato .nav-laterale { display: flex !important; }
+
+/* Sotto i 600 px la barra laterale non ci sta: etichette attaccate e testo tagliato. */
+@media (max-width: 599px) { .gal-nav-lato { display: none; } }
