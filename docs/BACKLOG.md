@@ -165,7 +165,7 @@ Formato di ogni compito:
     - (4) Avanzamento con stima del tempo; checkpoint periodico dell'offset e delle valutazioni ogni N minuti.
     - (5) Test: ripresa da un offset su un archivio pzstd sintetico a più frame; caduta del flusso a metà con salvataggio; filtro rapido equivalente al filtro con `JSON.parse` sulle stesse righe.
 
-- [ ] V1-064 Confronto tra Stockfish leggero e completo — responsabile: data-engineer — dipende da: V1-018, V1-009
+- [~] V1-064 Confronto tra Stockfish leggero e completo — responsabile: data-engineer — dipende da: V1-018, V1-009
   Criteri di accettazione:
   - Su 500 posizioni dopo errori reali della fascia: mossa migliore e valutazione della versione leggera (stesse condizioni del browser) contro la versione completa della pipeline.
   - Rapporto in `reports/data/confronto-motori.json` e riassunto in linguaggio semplice per l'utente: in quanti casi la confutazione coincide, differenze di valutazione. Il confronto non decide più se costruire il motore completo nel browser (l'utente lo vuole comunque, 2026-12-18): serve a informare l'utente e a regolare i limiti di tempo.
@@ -505,13 +505,13 @@ Formato di ogni compito:
 ### J. Corso di fondamenti
 
 - [x] V1-053 Corso: testi del modulo Basi — responsabile: coach-writer — dipende da: V1-005, V1-050
-- [ ] V1-054 Corso: testi del modulo Tattica — responsabile: coach-writer — dipende da: V1-053
+- [~] V1-054 Corso: testi del modulo Tattica — responsabile: coach-writer — dipende da: V1-053
 - [ ] V1-055 Corso: testi del modulo Principi — responsabile: coach-writer — dipende da: V1-054, V1-006
   Criteri di accettazione (V1-053 → V1-055):
   - Testi originali e brevi in `docs/CORSO_DA_APPROVARE.md` e lezioni in `data/manual/corso/*.json` con stato `bozza`.
   - Esempi: per Basi, posizioni che mostrano regole verificabili con chess.js; per Tattica e Principi, posizioni dai puzzle o dai dati delle aperture. Esercizi dai puzzle del tema e del livello.
 
-- [ ] V1-056 `validate`: corso — responsabile: chess-validator — dipende da: V1-053, V1-051
+- [x] V1-056 `validate`: corso — responsabile: chess-validator — dipende da: V1-053, V1-051
   Criteri di accettazione:
   - Controllo V9 di SPEC 6: nel bundle di produzione solo lezioni approvate; esempi validi e controlli veri con chess.js; esercizi con puzzle esistenti del tema dichiarato. Test con file rotti.
   - Dalla validazione di V1-053 (convenzione del director, DECISIONS V1-053):

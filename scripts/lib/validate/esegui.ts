@@ -11,11 +11,12 @@ import { v5Repertori } from './v5-repertori';
 import { v6Spiegazioni } from './v6-spiegazioni';
 import { v7Puzzle } from './v7-puzzle';
 import { v8Piani } from './v8-piani';
+import { v9Corso } from './v9-corso';
 import { v10NomiPrincipi } from './v10-nomi-principi';
 import { v11SegretiBudget } from './v11-segreti-budget';
 import { v12Crediti } from './v12-crediti';
 
-export const CONTROLLI: readonly Controllo[] = [v1Schema, v2Fonti, v3Posizioni, v4Aperture, v5Repertori, v6Spiegazioni, v7Puzzle, v8Piani, v10NomiPrincipi, v11SegretiBudget, v12Crediti];
+export const CONTROLLI: readonly Controllo[] = [v1Schema, v2Fonti, v3Posizioni, v4Aperture, v5Repertori, v6Spiegazioni, v7Puzzle, v8Piani, v9Corso, v10NomiPrincipi, v11SegretiBudget, v12Crediti];
 
 export const FORMATO_RAPPORTO = 1;
 export const RAPPORTO_FILE = 'reports/validate.json';

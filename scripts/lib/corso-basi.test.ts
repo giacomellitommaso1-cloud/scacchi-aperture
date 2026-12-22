@@ -1,16 +1,16 @@
-// Sta fuori da src/core/model perché legge data/ e public/. Controlla il modulo Basi del corso (V1-053): lezioni valide, posizioni legali e ogni esempio verificato con chess.js.
-// Convenzione di `expect` (UCI, DECISIONS V1-053): è l'elenco COMPLETO delle mosse giuste, cioè tutte e sole
-//   scacco = le mosse legali che danno scacco; matto = quelle che danno matto; stallo = quelle che lasciano l'avversario in stallo;
-//   mosse-legali = le mosse legali del pezzo che parte dalla casa d'origine comune a tutte le mosse di `expect` (almeno una);
-//   materiale = le catture legali del pezzo di valore più alto (MATERIAL_VALUES).
-import { readdirSync, readFileSync } from 'node:fs';
+// Sta fuori da src/core/model perché legge data/ e public/. Prove dei dati del modulo Basi del corso (V1-053).
+// I controlli veri (legalità, expect esatto, flag speciali, fonti, esercizi) stanno in `corso-controlli.ts` e sono usati anche da V9:
+// qui si verifica che le lezioni Basi li passino, più le prove specifiche di questo modulo.
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import { Chess } from 'chess.js';
 import { describe, expect, it } from 'vitest';
-import { MATERIAL_VALUES } from '../../src/core/params';
 import { registryFrom, validateCourseFile } from '../../src/core/model';
 import type { DataManifest, SourceRef } from '../../src/core/model';
 import { citazioni, confrontaManifest, descriviFile, elencaFile, versioneDati } from './bundle';
+import { mossaSpeciale, problemiEsempio, problemiLezione, problemiPosizione, uciDi } from './corso-controlli';
+import type { ContestoCorso, Problema } from './corso-controlli';
 
 const RADICE = join(__dirname, '../..');
 const DIR = join(RADICE, 'data/manual/corso');
@@ -23,85 +23,19 @@ type Passo = { type: string; fen?: string; expect?: string[]; check?: string; th
 type Lezione = { id: string; status: string; module: string; order?: number; steps: Passo[] };
 const lezioni = nomi.flatMap((n) => (file(n) as { lessons: Lezione[] }).lessons);
 
-const uci = (m: string) => ({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] });
-const comeUci = (m: { from: string; to: string; promotion?: string }) => m.from + m.to + (m.promotion ?? '');
-const FILE_LETTERE = 'abcdefgh';
-
-/** Problemi di legalità di una posizione (elenco vuoto = posizione legale). chess.js da solo non rifiuta un re sotto scacco quando tocca all'altro. */
-function problemiPosizione(fen: string): string[] {
-  const out: string[] = [];
-  const [pezzi, lato, arrocchi, ep] = fen.split(' ');
-  const righe = pezzi!.split('/');
-  const sulla = (casa: string): string => {
-    const riga = righe[8 - Number(casa[1])]!;
-    let col = 0;
-    for (const c of riga) {
-      if (/\d/.test(c)) col += Number(c);
-      else { if (col === FILE_LETTERE.indexOf(casa[0]!)) return c; col++; }
-    }
-    return '';
-  };
-  const conta = (c: string) => righe.slice().join('').split('').filter((x) => x === c).length;
-  if (conta('K') !== 1 || conta('k') !== 1) out.push('serve esattamente un re per colore');
-  for (const [p, q, r, b, n, colore] of [['P', 'Q', 'R', 'B', 'N', 'bianco'], ['p', 'q', 'r', 'b', 'n', 'nero']] as const) {
-    if (conta(p) > 8) out.push(`più di 8 pedoni (${colore})`);
-    const promossi = Math.max(0, conta(q) - 1) + Math.max(0, conta(r) - 2) + Math.max(0, conta(b) - 2) + Math.max(0, conta(n) - 2);
-    if (conta(p) + promossi > 8) out.push(`pedoni più pezzi promossi oltre 8 (${colore})`);
-  }
-  if (righe[0]!.includes('P') || righe[0]!.includes('p') || righe[7]!.includes('P') || righe[7]!.includes('p')) out.push('pedone sulla prima o sull\'ottava traversa');
-  const DIRITTI: [string, string, string, string, string][] = [
-    ['K', 'K', 'R', 'e1', 'h1'], ['Q', 'K', 'R', 'e1', 'a1'], ['k', 'k', 'r', 'e8', 'h8'], ['q', 'k', 'r', 'e8', 'a8'],
-  ];
-  for (const [c, re, torre, casaRe, casaTorre] of DIRITTI) {
-    if (arrocchi!.includes(c) && (sulla(casaRe) !== re || sulla(casaTorre) !== torre)) out.push(`diritto di arrocco ${c} senza re o torre al loro posto`);
-  }
-  if (ep !== '-') {
-    const bianco = lato === 'w';
-    const traversa = bianco ? '6' : '3';
-    const arrivo = ep![0]! + (bianco ? '5' : '4');
-    const partenza = ep![0]! + (bianco ? '7' : '2');
-    if (ep![1] !== traversa) out.push('casa en passant sulla traversa sbagliata');
-    else if (sulla(arrivo) !== (bianco ? 'p' : 'P')) out.push('en passant senza il pedone appena spinto');
-    else if (sulla(ep!) !== '' || sulla(partenza) !== '') out.push('en passant con le case dietro il pedone non vuote');
-  }
-  let g: Chess;
-  try { g = new Chess(fen); } catch { return [...out, 'FEN non valida per chess.js']; }
-  const chiMuove = g.turn();
-  const altro = chiMuove === 'w' ? 'b' : 'w';
-  const reAltro = g.board().flat().find((x) => x && x.type === 'k' && x.color === altro);
-  if (reAltro && g.isAttacked(reAltro.square, chiMuove)) out.push('il lato che non muove è sotto scacco');
-  return out;
-}
-
-/** Mosse che `expect` deve contenere, secondo la convenzione di `check`. */
-function attese(fen: string, check: string, origine?: string): string[] {
-  const legali = new Chess(fen).moves({ verbose: true });
-  const dopo = (m: (typeof legali)[number]) => { const g = new Chess(fen); g.move(m); return g; };
-  switch (check) {
-    case 'scacco': return legali.filter((m) => dopo(m).isCheck()).map(comeUci);
-    case 'matto': return legali.filter((m) => dopo(m).isCheckmate()).map(comeUci);
-    case 'stallo': return legali.filter((m) => dopo(m).isStalemate()).map(comeUci);
-    case 'mosse-legali': return legali.filter((m) => m.from === origine).map(comeUci);
-    case 'materiale': {
-      const val = (m: (typeof legali)[number]) => MATERIAL_VALUES[m.captured as keyof typeof MATERIAL_VALUES];
-      const prese = legali.filter((m) => m.captured);
-      const max = Math.max(...prese.map(val));
-      return prese.filter((m) => val(m) === max).map(comeUci);
-    }
-    default: throw new Error(`check sconosciuto: ${check}`);
-  }
-}
-const ordina = (l: string[]) => [...l].sort();
-
-/** Mossa speciale che un esempio di regola speciale deve contenere, per FEN. */
-const SPECIALI: Record<string, { mossa: string; flag?: string; promozione?: string }[]> = {
-  '8/3k4/8/8/8/8/8/R3K2R w KQ - 0 1': [{ mossa: 'e1g1', flag: 'k' }, { mossa: 'e1c1', flag: 'q' }],
-  'k7/8/4p3/3pP3/8/8/8/7K w - d6 0 1': [{ mossa: 'e5d6', flag: 'e' }],
-  'k7/4P3/8/8/8/8/8/7K w - - 0 1': ['q', 'r', 'b', 'n'].map((p) => ({ mossa: `e7e8${p}`, promozione: p })),
+/** Contesto reale: fonti pubblicate, file dei temi in public/data/puzzles (nessun puzzle per id: il Basi non ne usa). */
+const contestoBasi: ContestoCorso = {
+  fonti: new Set(fonti.map((f) => f.id)),
+  puzzleDelTema(tema) {
+    const p = join(RADICE, `public/data/puzzles/t-${tema}.json.gz`);
+    if (!existsSync(p)) return undefined;
+    return (JSON.parse(gunzipSync(readFileSync(p)).toString('utf8')) as { puzzles: unknown[] }).puzzles.length;
+  },
+  puzzle: () => undefined,
 };
+const problemiDi = (l: Lezione, tipo: Problema['tipo']): string[] => problemiLezione(l, contestoBasi).filter((p) => p.tipo === tipo).map((p) => p.motivo);
 
 const esempi = (id: string): Passo[] => lezioni.find((l) => l.id === id)!.steps.filter((s) => s.type === 'esempio');
-const attaccaDa = (g: Chess, da: string, casa: string, col: 'w' | 'b') => g.attackers(casa as never, col).includes(da as never);
 
 /** Errori sul pezzo che sta sulla casa d'origine degli esempi «mosse-legali», rispetto a quello dichiarato dalla lezione. */
 function pezziSbagliati(ls: Lezione[], mappa: Record<string, string[]>): string[] {
@@ -124,14 +58,15 @@ function problemiCase(s: Passo): string[] {
   const out: string[] = [];
   for (const c of ['g7', 'h7', 'g8']) if (!s.prompt!.includes(c)) out.push(`il testo non cita ${c}`);
   const g = new Chess(s.fen!);
-  for (const c of ['g7', 'h7']) if (!attaccaDa(g, 'g6', c, 'w')) out.push(`il re in g6 non attacca ${c}`);
-  if (attaccaDa(g, 'g6', 'g8', 'w')) out.push('il re in g6 attacca g8');
+  const attacca = (da: string, casa: string, col: 'w' | 'b'): boolean => g.attackers(casa as never, col).includes(da as never);
+  for (const c of ['g7', 'h7']) if (!attacca('g6', c, 'w')) out.push(`il re in g6 non attacca ${c}`);
+  if (attacca('g6', 'g8', 'w')) out.push('il re in g6 attacca g8');
   const m = s.expect![0]!;
   if (m !== 'b1b8') return [...out, 'la mossa attesa non è la donna in b8'];
-  g.move(uci(m));
+  g.move(uciDi(m));
   if (!g.isCheckmate()) out.push('Db8 non è matto');
-  if (!attaccaDa(g, 'b8', 'g8', 'w')) out.push('la donna in b8 non attacca g8');
-  if (!attaccaDa(g, 'b8', 'h8', 'w')) out.push('la donna in b8 non dà scacco a h8');
+  if (!attacca('b8', 'g8', 'w')) out.push('la donna in b8 non attacca g8');
+  if (!attacca('b8', 'h8', 'w')) out.push('la donna in b8 non dà scacco a h8');
   return out;
 }
 
@@ -140,7 +75,7 @@ function problemiArroccoImpedito(s: Passo): string[] {
   const out: string[] = [];
   for (const c of ['f1', 'f2']) if (!s.prompt!.includes(c)) out.push(`il testo non cita ${c}`);
   const g = new Chess(s.fen!);
-  if (!attaccaDa(g, 'f2', 'f1', 'b')) out.push('la torre in f2 non attacca f1');
+  if (!g.attackers('f1', 'b').includes('f2')) out.push('la torre in f2 non attacca f1');
   if (s.expect!.includes('e1g1') || g.moves({ verbose: true }).some((m) => m.from + m.to === 'e1g1')) out.push('l\'arrocco risulta possibile');
   return out;
 }
@@ -184,45 +119,28 @@ describe('modulo Basi del corso', () => {
     expect(lezioni.every((l) => l.status === 'bozza' && l.module === 'basi')).toBe(true);
     expect(new Set(lezioni.map((l) => l.id)).size).toBe(lezioni.length);
   });
-  it('ogni posizione degli esempi è legale', () => {
+  it('ogni posizione degli esempi è legale (controllo condiviso)', () => {
     for (const l of lezioni) for (const s of l.steps) if (s.type === 'esempio') expect(problemiPosizione(s.fen!), `${l.id}: ${s.fen}`).toEqual([]);
   });
-  it('il controllo di legalità boccia le posizioni sbagliate della prima versione e accetta una buona', () => {
-    expect(problemiPosizione('7k/8/5QK1/8/8/8/8/8 w - - 0 1')).toContain('il lato che non muove è sotto scacco');
-    expect(problemiPosizione('7k/8/6K1/8/8/8/8/Q7 w - - 0 1')).toContain('il lato che non muove è sotto scacco');
-    expect(problemiPosizione('k7/8/8/8/8/8/8/R3K2R w KQ - 0 1')).toContain('il lato che non muove è sotto scacco');
-    expect(problemiPosizione('7k/8/5K2/8/8/8/8/6Q1 w - - 0 1')).toEqual([]);
-    expect(problemiPosizione('4k3/8/8/8/8/8/8/8 w - - 0 1')).toContain('serve esattamente un re per colore');
-    expect(problemiPosizione('k6P/8/8/8/8/8/8/7K w - - 0 1')).toContain("pedone sulla prima o sull'ottava traversa");
-    expect(problemiPosizione('4k3/8/8/8/8/8/8/4K3 w KQ - 0 1')).not.toEqual([]);
-    expect(problemiPosizione('k7/8/8/3pP3/8/8/8/7K w - d6 0 1')).toEqual([]);
-    expect(problemiPosizione('k7/8/8/4P3/8/8/8/7K w - d6 0 1')).not.toEqual([]);
-    // en passant: case dietro non vuote, traversa sbagliata
-    expect(problemiPosizione('k7/8/3n4/3pP3/8/8/8/7K w - d6 0 1')).toContain('en passant con le case dietro il pedone non vuote');
-    expect(problemiPosizione('k7/3n4/8/3pP3/8/8/8/7K w - d6 0 1')).toContain('en passant con le case dietro il pedone non vuote');
-    expect(problemiPosizione('k7/8/8/3pP3/8/8/8/7K w - d3 0 1')).toContain('casa en passant sulla traversa sbagliata');
-    expect(problemiPosizione('k7/8/8/3pP3/8/8/8/7K w - e6 0 1')).not.toEqual([]);
-    // conteggio dei pezzi
-    expect(problemiPosizione('k7/8/8/8/8/8/PPPPPPPP/K6P w - - 0 1')).toContain('più di 8 pedoni (bianco)');
-    expect(problemiPosizione('k7/pppppppp/p7/8/8/8/8/7K w - - 0 1')).toContain('più di 8 pedoni (nero)');
-    expect(problemiPosizione('k7/8/8/8/8/8/PPPPPPPP/QQK5 w - - 0 1')).toContain('pedoni più pezzi promossi oltre 8 (bianco)');
-    expect(problemiPosizione('k7/8/8/8/8/8/PPPPPPP1/QK6 w - - 0 1')).toEqual([]);
-    expect(problemiPosizione('k7/8/8/8/8/8/PPPPPP2/NNNNNK2 w - - 0 1')).toContain('pedoni più pezzi promossi oltre 8 (bianco)');
-  });
-  it('ogni esempio: expect è esattamente l\'insieme delle mosse legali che soddisfano il check', () => {
+  it('ogni esempio passa il controllo condiviso: expect esatto per il check, fonte nel registro', () => {
     let n = 0;
-    for (const l of lezioni) for (const s of l.steps) {
-      if (s.type !== 'esempio') continue;
+    for (const l of lezioni) for (const s of l.steps) if (s.type === 'esempio') {
       n++;
-      const dove = `${l.id}: ${s.fen}`;
-      expect(s.expect!.length, `${dove} expect vuoto`).toBeGreaterThan(0);
-      const origine = s.check === 'mosse-legali' ? s.expect![0]!.slice(0, 2) : undefined;
-      if (origine) for (const m of s.expect!) expect(m.slice(0, 2), `${dove} origine comune`).toBe(origine);
-      expect(ordina(s.expect!), dove).toEqual(ordina(attese(s.fen!, s.check!, origine)));
+      expect(problemiEsempio(s as unknown as Record<string, unknown>, contestoBasi), `${l.id}: ${s.fen}`).toEqual([]);
     }
     expect(n).toBeGreaterThanOrEqual(15);
+    expect(problemiDi(lezioni.find((l) => l.id === 'basi-matto')!, 'expect')).toEqual([]);
+  });
+  it('gli esercizi del modulo usano temi con puzzle e count non più alto', () => {
+    for (const l of lezioni) expect(problemiDi(l, 'esercizi'), l.id).toEqual([]);
   });
   it('le regole speciali (arrocco, presa al varco, promozione) hanno la mossa speciale con il flag giusto', () => {
+    // mossa speciale attesa per FEN: arrocco (flag k/q), presa al varco (flag e), promozione (pezzo indicato)
+    const SPECIALI: Record<string, { mossa: string; flag?: string; promozione?: string }[]> = {
+      '8/3k4/8/8/8/8/8/R3K2R w KQ - 0 1': [{ mossa: 'e1g1', flag: 'k' }, { mossa: 'e1c1', flag: 'q' }],
+      'k7/8/4p3/3pP3/8/8/8/7K w - d6 0 1': [{ mossa: 'e5d6', flag: 'e' }],
+      'k7/4P3/8/8/8/8/8/7K w - - 0 1': ['q', 'r', 'b', 'n'].map((p) => ({ mossa: `e7e8${p}`, promozione: p })),
+    };
     const viste = new Set<string>();
     for (const l of lezioni) for (const s of l.steps) {
       const richieste = s.type === 'esempio' ? SPECIALI[s.fen!] : undefined;
@@ -230,9 +148,10 @@ describe('modulo Basi del corso', () => {
       viste.add(s.fen!);
       for (const r of richieste) {
         expect(s.expect, `${s.fen} contiene ${r.mossa}`).toContain(r.mossa);
-        const m = new Chess(s.fen!).move(uci(r.mossa));
-        if (r.flag) expect(m.flags, r.mossa).toContain(r.flag);
-        if (r.promozione) expect(m.promotion, r.mossa).toBe(r.promozione);
+        const m = mossaSpeciale(s.fen!, r.mossa);
+        expect(m, r.mossa).toBeDefined();
+        if (r.flag) expect(m!.flags, r.mossa).toContain(r.flag);
+        if (r.promozione) expect(m!.promotion, r.mossa).toBe(r.promozione);
       }
     }
     expect([...viste].sort()).toEqual(Object.keys(SPECIALI).sort());

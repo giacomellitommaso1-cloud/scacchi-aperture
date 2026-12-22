@@ -93,6 +93,13 @@ export const TIPI_FILE: readonly TipoFile[] = [
     voci: 'lezione',
   },
   {
+    // Lezioni di lavoro (bozze e approvate): V1 lo schema, V9 il contenuto (senza `voci`, per non scartarle due volte con V3).
+    nome: 'corso-manuale',
+    riconosci: (r) => /^data\/manual\/corso\/[^/]+\.json$/.test(r),
+    valida: (v, ctx, p) => validateCourseFile(v, ctx, p),
+    collezione: 'lessons',
+  },
+  {
     nome: 'puzzle-indice',
     riconosci: (r) => r === 'public/data/puzzles/index.json.gz',
     valida: (v, ctx, p) => validatePuzzleIndex(v, ctx, p),
