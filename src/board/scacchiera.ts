@@ -157,9 +157,11 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
   // Velo bianco sulla casella sotto il dito, solo durante il trascinamento.
   const veloDito = elemento('div', 'scacchiera-sotto-dito', tavola);
   // Chessground svuota il contenitore quando ridisegna tutto: i livelli miei si rimettono al loro posto.
+  // Si guarda il genitore e non `isConnected`: con la scacchiera staccata dalla pagina (la schermata che la contiene sta sparendo)
+  // `isConnected` sarebbe sempre falso, `appendChild` riceverebbe un nuovo evento per l'osservatore e il ciclo non finirebbe più (V1-052).
   function ancora() {
-    if (!sopra.isConnected) tavola.appendChild(sopra);
-    if (!veloDito.isConnected) tavola.appendChild(veloDito);
+    if (sopra.parentNode !== tavola) tavola.appendChild(sopra);
+    if (veloDito.parentNode !== tavola) tavola.appendChild(veloDito);
   }
   function aggiornaVelo(x: number, y: number) {
     const casa = cg.getKeyAtDomPos([x, y]);

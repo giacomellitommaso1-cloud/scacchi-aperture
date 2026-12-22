@@ -560,7 +560,7 @@ describe('correzioni V1-020 (validazione scacchistica)', () => {
       NO(generaSpiegazione(tipo, { metriche: { mia: mt('t1', 'coverage5'), altra: mt('t3', 'coverage5'), etichettaAltra: 'Altra' } }, ctx(G_POS))); // 0,02 < 0,05
     }
   });
-  it('puzzle: con valutazione e linea nessuna frase su materiale, matto o linea (finché V1-052 non verifica sulla soluzione)', () => {
+  it('puzzle: materiale e linea verificati sulla valutazione del motore (senza puzzleId e senza il fatto soluzione) non producono nessuna frase su materiale, matto o linea', () => {
     const conMateriale: FattiSpiegazione = { ...FATTI_E, materiale: { type: 'materiale', base: E_P, side: 'w', line: ['h5f7'], points: 1 } };
     for (const v of [0, 1]) {
       const r = ok('puzzle', conMateriale, { ...ctx(E_P, 'h5f7'), varianteForzata: v });

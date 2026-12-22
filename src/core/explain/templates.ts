@@ -18,7 +18,7 @@ import { countSentences } from './markup';
 import { verifyExplanation } from './verify';
 
 /** Versione dei modelli: sale quando cambia il testo di una frase o una condizione. */
-export const TEMPLATE_VERSION = 5;
+export const TEMPLATE_VERSION = 6;
 /** Il solo messaggio quando i fatti non bastano. Mai un testo di riempimento. */
 export const ANALISI_NON_DISPONIBILE = 'Analisi non disponibile';
 
@@ -46,6 +46,8 @@ export interface FattiSpiegazione {
   statici?: F<'statico'>[];
   /** `puzzle`. */
   tema?: F<'tema'>;
+  /** `puzzle`: la soluzione dell'archivio (UCI) dalla posizione mostrata; sia `materiale` sia `matto` devono avere `puzzleId`. */
+  soluzione?: F<'soluzione'>;
   /** `pro` e `contro`: le due metriche (la mia e quella dell'altra proposta) e il nome dell'altra proposta. */
   metriche?: { mia: F<'metrica'>; altra: F<'metrica'>; etichettaAltra: string };
   /** `piano`: linea di esempio (UCI) da P. `puzzle`: soluzione (UCI) da P. */
@@ -148,9 +150,10 @@ function percentDaiDati(c: Ctx, f: F<'frequenza'>): number | undefined {
   return Math.abs(p - f.percent) <= 0.05 ? p : undefined;
 }
 /** Numero "in lettere" per le mosse (matto in N). */
-const MOSSE: Record<number, string> = { 1: 'una mossa', 2: 'due mosse', 3: 'tre mosse', 4: 'quattro mosse', 5: 'cinque mosse' };
+const MOSSE: Record<number, string> = { 1: 'una mossa', 2: 'due mosse', 3: 'tre mosse', 4: 'quattro mosse', 5: 'cinque mosse', 6: 'sei mosse', 7: 'sette mosse', 8: 'otto mosse', 9: 'nove mosse', 10: 'dieci mosse' };
 
-const THEME_IT: Record<string, string> = {
+/** Temi con un nome italiano pronto (vocabolario, non contenuto scacchistico). */
+export const THEME_IT: Record<string, string> = {
   fork: 'la forchetta', pin: "l'inchiodatura", skewer: "l'infilata", discoveredAttack: "l'attacco di scoperta",
   hangingPiece: 'un pezzo lasciato senza difesa', trappedPiece: 'un pezzo intrappolato',
 };
@@ -217,12 +220,13 @@ function uMateriale(c: Ctx, f: F<'materiale'> | undefined, id: string, ordine: n
   const prova = pezziProvati(composizioneMateriale(f.base, f.line), factFavored(f));
   const nome = nomeQuantita(prova);
   const n = Math.abs(f.points);
+  const soluz = intro.includes('soluzione'); // per i puzzle solo la virgola, mai «soluzione L:»
   const varianti = nome !== undefined
-    ? [`${intro} ${l}, ${k} ${verbo} ${nome} {F0}.`, `${intro} ${l}: ${k} ${verbo} ${nome} {F0}.`]
+    ? [`${intro} ${l}, ${k} ${verbo} ${nome} {F0}.`, ...(soluz ? [] : [`${intro} ${l}: ${k} ${verbo} ${nome} {F0}.`])]
     : (() => {
       const v = f.points > 0 ? 'guadagna' : 'perde';
       const q = `l'equivalente di ${n} ${n === 1 ? 'pedone' : 'pedoni'}`;
-      return [`${intro} ${l}, ${k} ${v} materiale: ${q} {F0}.`, `${intro} ${l}: ${k} ${v} materiale, ${q} {F0}.`];
+      return [`${intro} ${l}, ${k} ${v} materiale, ${q} {F0}.`, ...(soluz ? [] : [`${intro} ${l}: ${k} ${v} materiale, ${q} {F0}.`])];
     })();
   const u: Unit = { id, ordine, core: true, facts: [f], varianti };
   if (base !== undefined) u.base = base;
@@ -510,12 +514,33 @@ function unitaProContro(c: Ctx, x: FattiSpiegazione): Unit[] {
 
 function unitaPuzzle(c: Ctx, x: FattiSpiegazione): Unit[] {
   const out: (Unit | undefined)[] = [];
+  const sol = x.soluzione && ammesso(c, 'soluzione') ? x.soluzione : undefined;
+  // La linea si scrive solo se è la soluzione dell'archivio (fatto `soluzione`) e comincia dalla mossa spiegata.
+  const linea0 = sol && sol.line.length > 0 && sol.line[0] === c.move ? sol : undefined;
+  if (linea0) {
+    const l = linea('P', linea0.line);
+    out.push({ id: 'soluzione', ordine: 1, base: 1, core: true, facts: [linea0], varianti: [`La soluzione è ${l} {F0}.`, `La soluzione del puzzle è ${l} {F0}.`] });
+    // Quante mosse deve trovare chi risolve: ricavato dalla lunghezza della soluzione verificata (le mosse a posto dispari sono sue).
+    const n = Math.ceil(linea0.line.length / 2);
+    const k = col(sideToMove(c.pos));
+    out.push({ id: 'lunghezza', ordine: 2, facts: [linea0], varianti: [`${cap(k)} deve trovare ${MOSSE[n] ?? `${n} mosse`} {F0}.`, `Per risolverlo ${k} gioca ${MOSSE[n] ?? `${n} mosse`} {F0}.`] });
+  }
   const t = x.tema && ammesso(c, 'tema') ? THEME_IT[x.tema.theme] : undefined;
   if (x.tema && t) {
-    out.push({ id: 'tema', ordine: 1, base: 3, core: true, facts: [x.tema], varianti: [`Il tema di questo puzzle è ${t} {F0}.`, `Il puzzle ha come tema ${t} {F0}.`] });
+    out.push({ id: 'tema', ordine: 3, base: 3, core: true, facts: [x.tema], varianti: [`Il tema di questo puzzle è ${t} {F0}.`, `Il puzzle ha come tema ${t} {F0}.`] });
   }
-  // Materiale, matto e linea restano spenti finché V1-052 non verifica i fatti sulla soluzione dell'archivio dei puzzle: oggi sono verificati sulla linea del motore, che non è la soluzione.
-  out.push(...uStatici(c, x.statici, 5));
+  // Materiale e matto solo se verificati sulla soluzione dell'archivio (`puzzleId`): mai sulla linea del motore.
+  if (linea0) {
+    const m = x.matto && x.matto.puzzleId !== undefined ? x.matto : undefined;
+    if (m && m.inN === 1) out.push(uMatto(c, m, 'matto', 4, 2));
+    else if (m && marcatore(c, m.base) === 'P' && ammesso(c, 'matto')) {
+      const n = MOSSE[m.inN] ?? `${m.inN} mosse`;
+      out.push({ id: 'matto', ordine: 4, base: 2, core: true, facts: [m], varianti: [`Seguendo la soluzione ${linea('P', linea0.line)}, ${col(m.side)} dà matto in ${n} {F0}.`] });
+    }
+    const mat = x.materiale && x.materiale.puzzleId !== undefined ? x.materiale : undefined;
+    out.push(uMateriale(c, mat, 'materiale', 5, 'Seguendo la soluzione'));
+  }
+  out.push(...uStatici(c, x.statici, 6));
   return out.filter((u): u is Unit => u !== undefined);
 }
 

@@ -80,6 +80,21 @@ export function segmentiDaMarkup(testo: string, pos: string, move?: string): Par
   } catch {
     return null;
   }
+  // Tolto il riferimento a un fatto resta lo spazio che lo precedeva: «il tema è la forchetta .» diventa «la forchetta.».
+  for (const p of paragrafi) {
+    const out: Segmento[] = [];
+    for (const sg of p.segmenti) {
+      if (sg.tipo === 'testo' && /^[.,;:!?]/.test(sg.testo)) {
+        const prec = out[out.length - 1];
+        if (prec && prec.tipo === 'testo') {
+          prec.testo = prec.testo.replace(/\s+$/, '');
+          if (prec.testo === '') out.pop();
+        }
+      }
+      out.push(sg);
+    }
+    p.segmenti = out;
+  }
   const pieni = paragrafi.filter((p) => p.segmenti.some((s) => s.tipo === 'linea' || s.testo.trim() !== ''));
   return pieni.length > 0 ? pieni : null;
 }

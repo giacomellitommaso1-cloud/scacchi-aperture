@@ -218,7 +218,7 @@ kbd { font: inherit; }
 
 /* Tablet: barra laterale stretta */
 @media (min-width: 600px) {
-  .nav-inferiore, .testata:not(:has(a)) { display: none; }
+  .nav-inferiore, .testata:not(:has(a, button)) { display: none; }
   .testata { position: static; margin-left: var(--larghezza-laterale); border: 0; padding: var(--spazio-4) var(--spazio-5) 0; height: auto; }
   .senza-nav .testata { margin-left: 0; }
   .nav-laterale {
@@ -287,6 +287,21 @@ kbd { font: inherit; }
   }
   .testata { padding: var(--spazio-6) var(--spazio-6) 0; }
   .contenuto { padding: var(--spazio-6); }
+}
+
+/* Telefono orizzontale (DESIGN, layout generale della scacchiera): altezza <= 500 px.
+   Testata compatta; la scacchiera sta a sinistra, quadrata, alta quanto lo spazio libero (mai sotto 240 px).
+   Le schermate con la scacchiera usano `--lato-orizzontale` per la colonna della scacchiera. */
+:root {
+  --testata-orizzontale: 40px;
+  --margine-orizzontale: 8px;
+  --lato-orizzontale: clamp(240px, calc(100dvh - var(--testata-orizzontale) - 2 * var(--margine-orizzontale)), 640px);
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .testata { height: var(--testata-orizzontale); padding: 0 var(--spazio-4); }
+  .testata .pulsante { min-height: 40px; }
+  .senza-nav .contenuto { padding: var(--margine-orizzontale) var(--spazio-4); }
+  .senza-nav .contenuto > h1 { margin-bottom: var(--spazio-2); font-size: 24px; line-height: 28px; }
 }
 
 /* Pulsanti (DESIGN 4.5) */

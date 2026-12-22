@@ -40,6 +40,15 @@ describe('markup -> segmenti', () => {
     const p = segmentiDaMarkup('Prova [[f:1]] ancora.', CHIAVE)!;
     expect(p[0]!.segmenti.every((s) => s.tipo === 'testo' && !s.testo.includes('[['))).toBe(true);
   });
+  it('il riferimento a un fatto non lascia uno spazio prima del punto', () => {
+    const a = segmentiDaMarkup('Il tema è la forchetta [[f:1]].', CHIAVE)!;
+    expect(a[0]!.segmenti).toEqual([{ tipo: 'testo', testo: 'Il tema è la forchetta' }, { tipo: 'testo', testo: '.' }]);
+    const b = segmentiDaMarkup('La soluzione è [[l:P:e2e4]] [[f:1]].', CHIAVE)!;
+    expect(b[0]!.segmenti.map((x) => x.tipo)).toEqual(['testo', 'linea', 'testo']);
+    expect(b[0]!.segmenti[2]).toEqual({ tipo: 'testo', testo: '.' });
+    const c = segmentiDaMarkup('Gioca [[l:P:e2e4]] e poi [[f:2]], ancora.', CHIAVE)!;
+    expect(c[0]!.segmenti.filter((x) => x.tipo === 'testo').map((x) => x.tipo === 'testo' && x.testo)).toEqual(['Gioca ', ' e poi', ', ancora.']);
+  });
   it('mossa illegale, markup rotto o testo vuoto: null (analisi non disponibile)', () => {
     expect(segmentiDaMarkup('Prova [[l:P:e2e5]]', CHIAVE)).toBeNull();
     expect(segmentiDaMarkup('Prova [[l:P:]]', CHIAVE)).toBeNull();

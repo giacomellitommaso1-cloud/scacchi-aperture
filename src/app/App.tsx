@@ -11,6 +11,7 @@ import { Navigazione } from './Navigazione';
 import { dimenticaPasso, primoAvvioFatto, segnaPrimoAvvioFatto } from './primo-avvio';
 import { TITOLI } from './navigazione';
 import { avviaRouter, eraAutomatica, rottaCorrente, vai } from './router';
+import { schermoIntero } from './schermo-intero';
 import { avviaTema } from './tema';
 
 const SCORCIATOIE: Record<string, 'oggi' | 'esplora' | 'repertorio' | 'puzzle' | 'statistiche'> = {
@@ -113,19 +114,26 @@ export function App() {
   }, [fatto]);
 
   const inAllenamento = fatto && rotta === 'allenamento';
+  const esciSchermo = fatto ? schermoIntero.value : null; // puzzle in corso: niente barra, resta «Esci»
+  const senzaBarra = inAllenamento || esciSchermo !== null;
   return (
-    <div class={!fatto ? 'guscio senza-nav guscio-primo-avvio' : inAllenamento ? 'guscio senza-nav' : 'guscio'}>
+    <div class={!fatto ? 'guscio senza-nav guscio-primo-avvio' : senzaBarra ? 'guscio senza-nav' : 'guscio'}>
       <a class="salta" href="#contenuto" onClick={(e) => { e.preventDefault(); document.getElementById('titolo-pagina')?.focus(); }}>
         Salta al contenuto
       </a>
       {!fatto && <PrimoAvvio onFine={fineAvvio} />}
-      {fatto && !inAllenamento && <Navigazione rotta={rotta} />}
+      {fatto && !senzaBarra && <Navigazione rotta={rotta} />}
       {fatto && <header class="testata">
         {inAllenamento ? (
           <a class="pulsante pulsante-testuale" href="#/oggi">
             <Icona nome="chiudi" dimensione={20} />
             Esci
           </a>
+        ) : esciSchermo ? (
+          <button type="button" class="pulsante pulsante-testuale" onClick={esciSchermo}>
+            <Icona nome="chiudi" dimensione={20} />
+            Esci
+          </button>
         ) : (
           <span class="testata-marchio">
             <Marchio dimensione={28} />

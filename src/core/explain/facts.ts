@@ -95,6 +95,85 @@ function isPrefix(line: readonly string[], pv: readonly string[]): boolean {
   return line.length <= pv.length && line.every((m, i) => pv[i] === m);
 }
 
+
+// ---- puzzle: fatti verificati sulla soluzione dell'archivio (V1-052) ------------------------------
+
+/**
+ * Posizione mostrata e soluzione di un puzzle dell'archivio: la FEN dell'archivio è PRIMA della mossa dell'avversario;
+ * la posizione mostrata è quella dopo `moves[0]`, la soluzione parte da `moves[1]` (SPEC 3.11). Solo se tutta la linea è legale.
+ */
+export function soluzioneDelPuzzle(puzzle: Puzzle): { fen: string; key: string; line: string[]; side: Color } | { error: string } {
+  if (!Array.isArray(puzzle.moves) || puzzle.moves.length < 2) return { error: `il puzzle ${puzzle.id} non ha una soluzione` };
+  let fen: string;
+  try {
+    fen = applicaUci(puzzle.fen, puzzle.moves[0]!);
+  } catch {
+    return { error: `la prima mossa del puzzle ${puzzle.id} è illegale` };
+  }
+  const line = puzzle.moves.slice(1);
+  const r = playLine(fen, line);
+  if ('error' in r) return { error: `la soluzione del puzzle ${puzzle.id} non è legale: ${r.error}` };
+  const key = positionKey(fen);
+  return { fen, key, line, side: sideToMove(key) };
+}
+
+/**
+ * Materiale guadagnato da `side` seguendo la soluzione, in modo prudente (Regola n.1): il MINIMO del bilancio su tutte le risposte
+ * legali dell'avversario dopo l'ultima mossa. Se la partita è finita (matto o stallo) vale il bilancio così com'è.
+ */
+export function saldoDopoRisposta(fenMostrata: string, fenFinale: string, side: Color): number {
+  const inizio = net(fenMostrata, side);
+  const g = caricaPosizione(fenFinale);
+  const risposte = g.moves({ verbose: true });
+  if (risposte.length === 0) return net(fenFinale, side) - inizio;
+  let minimo = Infinity;
+  for (const m of risposte) {
+    const h = caricaPosizione(fenFinale);
+    h.move(m);
+    minimo = Math.min(minimo, net(h.fen(), side) - inizio);
+  }
+  return minimo;
+}
+
+const sameLine = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((m, i) => b[i] === m);
+
+/**
+ * Verifica `materiale` e `matto` con `puzzleId`: sulla soluzione dell'archivio, rigiocata con chess.js, senza valutazione del motore.
+ * La base deve essere la posizione mostrata e la linea (per `materiale`) tutta la soluzione.
+ */
+function checkSuSoluzione(f: Extract<Fact, { type: 'materiale' | 'matto' }>, data: ExplainData): FactCheck {
+  const pz = f.puzzleId !== undefined ? data.puzzle?.(f.puzzleId) : undefined;
+  if (!pz) return no(`puzzle sconosciuto: ${String(f.puzzleId)}`);
+  const sol = soluzioneDelPuzzle(pz);
+  if ('error' in sol) return no(sol.error);
+  if (f.base !== sol.key) return no('la base non è la posizione mostrata del puzzle');
+  const fin = playLine(sol.fen, sol.line);
+  if ('error' in fin) return no(fin.error);
+  if (f.type === 'materiale') {
+    if (!sameLine(f.line, sol.line)) return no('la linea non coincide con la soluzione del puzzle');
+    // Una soluzione che finisce con una cattura (o promozione) ricatturabile non prova il saldo: l'ultima mossa deve essere "tranquilla".
+    const ultima = sol.line[sol.line.length - 1]!;
+    const prima = playLine(sol.fen, sol.line.slice(0, -1));
+    if ('error' in prima) return no(prima.error);
+    if (/[x=]/.test(uciToSan(prima.fen, ultima))) {
+      const a = ultima.slice(2, 4);
+      const g = caricaPosizione(fin.fen);
+      if (g.moves({ verbose: true }).some((m) => m.to === a && m.captured !== undefined)) {
+        return no(`la soluzione finisce con una cattura o promozione in ${a} che l'avversario può ricatturare`);
+      }
+    }
+    const delta = saldoDopoRisposta(sol.fen, fin.fen, f.side);
+    if (f.points <= 0) return no(`i punti del materiale devono essere positivi, non ${f.points}`);
+    return delta === f.points ? yes : no(`seguendo la soluzione il materiale per ${f.side} cambia di ${delta} punti, non di ${f.points}`);
+  }
+  // matto: la posizione finale è scacco matto secondo chess.js; il lato che matta è chi muove per primo (soluzione di lunghezza dispari).
+  if (!caricaPosizione(fin.fen).isCheckmate()) return no('la posizione alla fine della soluzione non è scacco matto');
+  if (sol.line.length % 2 === 0) return no('la soluzione ha un numero pari di mosse: chi dà matto non è chi muove per primo');
+  if (sol.side !== f.side) return no(`il matto è del lato ${sol.side}, non ${f.side}`);
+  const n = (sol.line.length + 1) / 2;
+  return n === f.inN ? yes : no(`il matto è in ${n}, non in ${f.inN}`);
+}
+
 // ---- storia -------------------------------------------------------------------------------------
 
 /** Storia valida per `pos`: giocata dalla posizione iniziale arriva davvero a `pos`. */
@@ -296,6 +375,7 @@ function verifyFactUnsafe(f: Fact, data: ExplainData): FactCheck {
       return loss >= f.minCp ? yes : no(`la perdita è ${Math.round(loss)} cp, meno di ${f.minCp}`);
     }
     case 'materiale': {
+      if (f.puzzleId !== undefined) return checkSuSoluzione(f, data);
       const t = tryFen(f.base);
       if ('error' in t) return no(t.error);
       const e = evalOf(data, f.base);
@@ -319,6 +399,7 @@ function verifyFactUnsafe(f: Fact, data: ExplainData): FactCheck {
       return delta === f.points ? yes : no(`il materiale per ${f.side} cambia di ${delta} punti, non di ${f.points}`);
     }
     case 'matto': {
+      if (f.puzzleId !== undefined) return checkSuSoluzione(f, data);
       const t = tryFen(f.base);
       if ('error' in t) return no(t.error);
       const e = evalOf(data, f.base);
@@ -395,6 +476,16 @@ function verifyFactUnsafe(f: Fact, data: ExplainData): FactCheck {
       if (!pz) return no(`puzzle sconosciuto: ${f.puzzleId}`);
       return pz.themes.includes(f.theme) ? yes : no(`il puzzle ${f.puzzleId} non ha il tema ${f.theme}`);
     }
+    case 'soluzione': {
+      const pz = data.puzzle?.(f.puzzleId);
+      if (!pz) return no(`puzzle sconosciuto: ${f.puzzleId}`);
+      const sol = soluzioneDelPuzzle(pz);
+      if ('error' in sol) return no(sol.error);
+      if (!sameLine(f.line, sol.line)) return no('la linea citata non coincide con la soluzione del puzzle');
+      const r = playLine(sol.fen, f.line); // legale dalla posizione del puzzle (mossa per mossa, con chess.js)
+      if ('error' in r) return no(r.error);
+      return f.src === pz.src ? yes : no(`la fonte ${f.src} non è quella del puzzle`);
+    }
     case 'metrica': {
       const tree = data.tree?.(f.treeId);
       if (!tree) return no(`albero sconosciuto: ${f.treeId}`);
@@ -449,7 +540,7 @@ export function factFavored(f: Fact): Color | undefined {
   }
 }
 
-/** Posizioni a cui il fatto è legato (vuoto per `tema` e `metrica`): devono stare nella spiegazione (P, Q o una linea dichiarata). */
+/** Posizioni a cui il fatto è legato (vuoto per `tema`, `metrica` e `soluzione`): devono stare nella spiegazione (P, Q o una linea dichiarata). */
 export function factPositions(f: Fact): string[] {
   switch (f.type) {
     case 'materiale':
@@ -457,6 +548,7 @@ export function factPositions(f: Fact): string[] {
       return [f.base];
     case 'tema':
     case 'metrica':
+    case 'soluzione':
       return [];
     default:
       return [f.pos];

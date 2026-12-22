@@ -216,9 +216,10 @@ Le due introduzioni (uguali per pro e contro) sono: «Confronto con un'altra pro
 | Frase | Condizione | Esempi |
 |---|---|---|
 | Tema | il puzzle ha un tema che sappiamo dire in italiano (forchetta, inchiodatura, infilata, attacco di scoperta, pezzo lasciato senza difesa, pezzo intrappolato) | «Il tema di questo puzzle è la forchetta.» / «Il puzzle ha come tema la forchetta.» |
-| Materiale (**non ancora attivo**: si attiva con V1-052, quando i fatti saranno verificati sulla soluzione dell'archivio dei puzzle) | la soluzione vince materiale | «Seguendo la soluzione {mossa}, il Bianco vince un pedone.» (stessa regola sui nomi dei pezzi) |
-| Matto (**non ancora attivo**: si attiva con V1-052, quando i fatti saranno verificati sulla soluzione dell'archivio dei puzzle) | la soluzione dà matto | «Il Bianco può dare matto in una mossa.» |
-| Linea (**non ancora attiva**: si attiva con V1-052; oggi non compare, la schermata mostra già le mosse con «Vedi la soluzione») | la linea è legale dalla posizione del puzzle | «Una linea di gioco è {mossa}.» / «Da qui si può continuare con {mossa}.» |
+| Materiale (attivo da V1-052) | la soluzione dell'archivio, rigiocata con chess.js, vince materiale anche con la risposta peggiore dell'avversario all'ultima mossa; mai se la soluzione finisce con il matto | «Seguendo la soluzione {linea}, il Bianco vince un pedone.» (stessa regola sui nomi dei pezzi) / con promozioni o scambi: «Seguendo la soluzione {linea}, il Bianco guadagna materiale, l'equivalente di N pedoni.» |
+| Matto (attivo da V1-052) | la posizione finale della soluzione è matto secondo chess.js | «Il Bianco può dare matto in una mossa.» / per due o più mosse: «Seguendo la soluzione {linea}, il Nero dà matto in due mosse.» |
+| Soluzione (attiva da V1-052; sostituisce «Una linea di gioco è …» e «Da qui si può continuare con …») | la linea citata coincide con le mosse della soluzione dell'archivio ed è legale dalla posizione del puzzle | «La soluzione è {linea}.» / «La soluzione del puzzle è {linea}.» |
+| Numero di mosse (nuova, V1-052) | lunghezza della soluzione verificata, senza giudizi | «Il Bianco deve trovare due mosse.» / «Per risolverlo il Bianco gioca due mosse.» |
 | Idea | fatti sulla scacchiera | (come in `mossa`) |
 
 ### 7. Mossa fuori repertorio (`fuori-repertorio`)

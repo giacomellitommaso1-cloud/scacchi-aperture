@@ -28,6 +28,7 @@ const TESTI: Record<Exclude<Rotta, 'altro'>, Testo> = {
 export function Sezione({ rotta }: { rotta: Rotta }) {
   if (rotta === 'altro') return <Altro />;
   if (rotta === 'impostazioni') return <Impostazioni />;
+  if (rotta === 'puzzle') return <Puzzle />;
   const t = TESTI[rotta];
   const altrove = rotta === 'oggi' ? 'esplora' : 'oggi';
   return (
@@ -63,6 +64,20 @@ function Altro() {
       </ul>
     </>
   );
+}
+
+/** Puzzle: pezzo caricato solo quando serve (budget SPEC 5). */
+function Puzzle() {
+  const [Schermata, setSchermata] = useState<ComponentType | null>(null);
+  const [errore, setErrore] = useState(false);
+  useEffect(() => {
+    let vivo = true;
+    import('./Puzzle').then((m) => { if (vivo) setSchermata(() => m.Puzzle); }, () => { if (vivo) setErrore(true); });
+    return () => { vivo = false; };
+  }, []);
+  if (errore) return <><h1 id="titolo-pagina" tabIndex={-1}>Puzzle</h1><StatoErrore onRiprova={() => window.location.reload()} /></>;
+  if (!Schermata) return <><h1 id="titolo-pagina" tabIndex={-1}>Puzzle</h1><StatoCaricamento /></>;
+  return <Schermata />;
 }
 
 /** Impostazioni e Crediti: pezzo caricato solo quando serve (budget SPEC 5). */

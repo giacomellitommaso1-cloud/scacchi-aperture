@@ -34,12 +34,14 @@ export function validateFact(v: unknown, p = 'fact'): Errors {
       fKey(o, p, 'pos', e); fUci(o, p, 'uci', e); fNum(o, p, 'minCp', e, 0);
       break;
     case 'materiale':
-      keys(['base', 'line', 'side', 'points']);
+      keys(['base', 'line', 'side', 'points', 'puzzleId']);
       fKey(o, p, 'base', e); fUciList(o, p, 'line', e, false, 1); fEnum(o, p, 'side', e, COLORS); fInt(o, p, 'points', e, -100, 100);
+      fStr(o, p, 'puzzleId', e, true);
       break;
     case 'matto':
-      keys(['base', 'side', 'inN']);
+      keys(['base', 'side', 'inN', 'puzzleId']);
       fKey(o, p, 'base', e); fEnum(o, p, 'side', e, COLORS); fInt(o, p, 'inN', e, 1, 100);
+      fStr(o, p, 'puzzleId', e, true);
       break;
     case 'minaccia':
       keys(['pos', 'uci', 'effect']);
@@ -78,6 +80,10 @@ export function validateFact(v: unknown, p = 'fact'): Errors {
     case 'metrica':
       keys(['treeId', 'metric', 'value']);
       fStr(o, p, 'treeId', e); fEnum(o, p, 'metric', e, METRIC_NAMES); fNum(o, p, 'value', e);
+      break;
+    case 'soluzione':
+      keys(['puzzleId', 'line', 'src']);
+      fStr(o, p, 'puzzleId', e); fUciList(o, p, 'line', e, false, 1); fStr(o, p, 'src', e);
       break;
   }
   return e;

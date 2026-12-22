@@ -202,14 +202,15 @@ export const STATIC_KINDS = ['attacca', 'indifeso', 'centro', 'sviluppo', 'arroc
 export const METRIC_NAMES = ['solidity', 'popularity', 'theoryLoad', 'coverage5', 'S', 'T'] as const;
 export type MetricFactName = (typeof METRIC_NAMES)[number];
 /** Tipi di fatto (SPEC 3.8; `metrica` aggiunto da V1-019). */
-export const FACT_TYPES = ['valutazione', 'migliore', 'perdita', 'materiale', 'matto', 'minaccia', 'frequenza', 'risultati', 'statico', 'principio', 'nome', 'tema', 'metrica'] as const;
+export const FACT_TYPES = ['valutazione', 'migliore', 'perdita', 'materiale', 'matto', 'minaccia', 'frequenza', 'risultati', 'statico', 'principio', 'nome', 'tema', 'metrica', 'soluzione'] as const;
 
 export type Fact =
   | { type: 'valutazione'; pos: string; side: Color; scale: WordScaleLabel }
   | { type: 'migliore'; pos: string; uci: string }
   | { type: 'perdita'; pos: string; uci: string; minCp: number }
-  | { type: 'materiale'; base: string; line: string[]; side: Color; points: number }
-  | { type: 'matto'; base: string; side: Color; inN: number }
+  // `puzzleId` (V1-052): il fatto si verifica sulla soluzione dell'archivio dei puzzle (non su una valutazione del motore).
+  | { type: 'materiale'; base: string; line: string[]; side: Color; points: number; puzzleId?: string }
+  | { type: 'matto'; base: string; side: Color; inN: number; puzzleId?: string }
   | { type: 'minaccia'; pos: string; uci: string; effect: 'materiale' | 'matto' }
   | { type: 'frequenza'; pos: string; level: Level; uci: string; percent: number }
   | { type: 'risultati'; pos: string; level: Level; white: number; draws: number; black: number }
@@ -218,7 +219,9 @@ export type Fact =
   | { type: 'nome'; pos: string; openingId: string }
   | { type: 'tema'; puzzleId: string; theme: string }
   // Metrica d'albero: `value` nell'unità salvata in `TreeMetrics` (solidity in cp; popularity, coverage5, S, T quote 0..1; theoryLoad numero di posizioni).
-  | { type: 'metrica'; treeId: string; metric: MetricFactName; value: number };
+  | { type: 'metrica'; treeId: string; metric: MetricFactName; value: number }
+  // Soluzione di un puzzle (V1-052): mosse UCI dell'archivio dalla posizione mostrata (dopo `moves[0]`) e fonte (`Puzzle.src`).
+  | { type: 'soluzione'; puzzleId: string; line: string[]; src: string };
 export type FactType = Fact['type'];
 
 export interface Explanation {

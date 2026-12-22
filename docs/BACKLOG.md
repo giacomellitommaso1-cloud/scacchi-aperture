@@ -442,6 +442,7 @@ Formato di ogni compito:
   - Ricerca per nome italiano, nome inglese e codice ECO; chip della prima mossa; pagine da 30 con "Mostra altre"; nome italiano con l'inglese accanto; stato vuoto della ricerca.
   - Scheda apertura con "Obiettivo e piani" oppure "Scheda non ancora disponibile per questa apertura".
   - Dalla revisione di design di V1-035: elenco mosse a tre colonne (DESIGN 4.10, PC e tablet) e fila di chip con «1.» davanti alla coppia (telefono), da aggiungere anche alla galleria `?dev=componenti`.
+  - Da V1-052: quando il glossario dei nomi italiani è approvato, anche i filtri dei Puzzle mostrano il nome italiano con l'originale accanto. Oggi mostrano il nome inglese (DECISIONS V1-052, DA RIVEDERE).
 
 - [ ] V1-040 Posizione (Esplora) — responsabile: frontend-dev — dipende da: V1-039, V1-027
   Criteri di accettazione:
@@ -450,6 +451,7 @@ Formato di ogni compito:
   - Dalla revisione di design di V1-035: contenuto «Approfondita» del pannello (DESIGN 4.8: «Alternative» con «mossa · valutazione» e «Linee concrete»), solo dai dati; anche in galleria.
   - Dal controllo di design di V1-035: su PC il pannello accanto alla scacchiera ha una larghezza minima di circa 320 px. Quando manca spazio si restringe prima la scacchiera. Il titolo non va a capo parola per parola e il segmentato non esce dal bordo.
   - Toast sopra la barra inferiore, con un margine di sicurezza, mai sovrapposto alla barra (vale per tutte le schermate).
+  - Da V1-052 (DESIGN.md, «Layout generale della scacchiera»): con il telefono in orizzontale (altezza ≤ 500 px) la scacchiera sta a sinistra e la colonna a destra, il pulsante principale è sempre visibile e la pagina non scorre. Serve un e2e a 740x360.
 
 - [ ] V1-041 Repertorio: proposte e scelta — responsabile: frontend-dev — dipende da: V1-040, V1-016, V1-030
   Criteri di accettazione:
@@ -464,6 +466,7 @@ Formato di ogni compito:
   - Flussi: mossa giusta; errore (mossa annullata, confutazione con frecce rosse tratteggiate animata, "Perché non funziona", "Vedi la mossa giusta", freccia verde, "Perché sì"); suggerimento; salta; avversario fuori repertorio; fine sessione con riepilogo; barra di navigazione nascosta e "Esci".
   - Test e2e su tre viewport con risposte giuste e sbagliate apposta e ricarica a metà sessione.
   - Dalla revisione di design di V1-035: se lo usa, elenco mosse a tre colonne e fila di chip con «1.» (vedi V1-039).
+  - Da V1-052 (DESIGN.md, «Layout generale della scacchiera»): con il telefono in orizzontale (altezza ≤ 500 px) la scacchiera sta a sinistra e la colonna a destra, il pulsante principale è sempre visibile e la pagina non scorre. Serve un e2e a 740x360.
 
 - [ ] V1-044 Oggi e Statistiche — responsabile: frontend-dev — dipende da: V1-043, V1-031
   Criteri di accettazione:
@@ -499,7 +502,7 @@ Formato di ogni compito:
   - Controllo V7 di SPEC 6 (mosse legali, posizione mostrata, difficoltà ricalcolata, famiglie esistenti; con `--profondo` riga uguale all'archivio); test con file rotti.
   - Dalla revisione di V1-050 (`src/core/model/content.ts`): `validatePuzzleIndex` richiede tutti e 5 i livelli di `difficulty` e confronta `file` con `f-<id>` / `t-<theme>`; `validatePuzzle` controlla che `families` e `openingTags` siano elenchi di testi.
 
-- [~] V1-052 Puzzle: modulo e schermata — responsabile: puzzle-dev — dipende da: V1-050, V1-035, V1-030, V1-020
+- [x] V1-052 Puzzle: modulo e schermata — responsabile: puzzle-dev — dipende da: V1-050, V1-035, V1-030, V1-020
   Criteri di accettazione:
   - Filtri per apertura ("Le mie aperture" in cima) e difficoltà (Facile, Medio, Difficile da SPEC 3.11); risoluzione mossa per mossa (nei matti in 1 vale ogni matto); un secondo tentativo, poi "Vedi la soluzione" con le mosse animate e la spiegazione automatica; serie da 5 con "Ancora 5"; tentativi salvati.
   - Test di risoluzione con promozione e scacco matto; stato "Nessun puzzle con questi filtri".
@@ -509,6 +512,12 @@ Formato di ogni compito:
     - finché non c'è, per i puzzle si usano solo `tema` e le frasi senza giudizio.
   - Dalla validazione di V1-020: oggi la linea del puzzle si scrive con la formula neutra «Una linea di gioco è …». Per dire «La soluzione è …» serve un fatto dedicato in `core/model` e `core/explain` (id del puzzle, mosse della soluzione dell'archivio in UCI, fonte). `verifyFact` lo conferma solo se la linea citata coincide con quelle mosse ed è legale dalla posizione del puzzle. Servono anche i test.
   - Gli esempi della sezione 6 di `docs/CORSO_DA_APPROVARE.md` segnati «non ancora attivo» (materiale e matto) diventano attivi con questo compito.
+
+- [ ] V1-072 `validate`: spiegazioni dei puzzle — responsabile: chess-validator — dipende da: V1-052, V1-051
+  Criteri di accettazione:
+  - Oggi le spiegazioni dei puzzle nascono nell'app (`fattiDelPuzzle` + template) e `npm run validate` non le controlla: V6 ne conta 0. La terza validazione di V1-052 le ha verificate solo con uno script a parte, su tutti i 22.628 puzzle.
+  - Aggiungere a V7, o a un controllo nuovo, la generazione della spiegazione di ogni puzzle pubblicato con lo stesso codice dell'app, e la verifica di ogni fatto con `verifyFact`/`verifyExplanation`: mosse legali, matto, materiale con la regola di `saldoDopoRisposta`, soluzione uguale all'archivio. Una frase che non si conferma è uno scarto.
+  - Test con un puzzle alterato (soluzione cambiata, matto falso); `npm run validate` al 100% e tempo di esecuzione riportato.
 
 ### J. Corso di fondamenti
 
@@ -530,6 +539,7 @@ Formato di ogni compito:
   Criteri di accettazione:
   - Indice dei 3 moduli con avanzamento; lezione a passi (concetto, esempio interattivo con "Riprova", esercizi); progressi salvati; con `VITE_CORSO_BOZZE=1` si vedono anche le bozze.
   - Nell'esempio interattivo è giusta ogni mossa di `expect`, che è l'elenco completo (DECISIONS V1-053); ogni altra mossa vale «Riprova».
+  - Da V1-052 (DESIGN.md, «Layout generale della scacchiera»): con il telefono in orizzontale (altezza ≤ 500 px) la scacchiera sta a sinistra e la colonna a destra, il pulsante principale è sempre visibile e la pagina non scorre. Serve un e2e a 740x360.
 
 ### K. Rifinitura e pubblicazione
 
@@ -537,6 +547,11 @@ Formato di ogni compito:
   Criteri di accettazione:
   - `npm run lighthouse`: prestazioni e accessibilità ≥ 90 su mobile.
   - Avvio a caldo ≤ 1,5 s e apertura di una posizione ≤ 300 ms con CPU rallentata 4 volte (test e2e); test di dimensione della build verde.
+  - Minori dalla seconda revisione di V1-052:
+    - `src/app/stili.css:302`: in orizzontale i pulsanti della testata scendono a 40 px, sotto i 44 px consigliati;
+    - `Puzzle.tsx:339-343` e `stili.css:298` ripetono a mano la soglia di 500 px e i limiti 240/640: serve una sola fonte;
+    - `caricamento.ts:32`: se i file dei temi finiscono senza arrivare a 5 puzzle, fare un secondo giro sui file delle famiglie;
+    - `Puzzle.tsx:468`: il blocco di 400 ms ignora anche l'Invio da tastiera, in silenzio.
 
 - [ ] V1-059 Revisione del design — responsabile: ux-designer — dipende da: V1-058
   Criteri di accettazione:
