@@ -2,11 +2,11 @@
   "dati": {
     "conteggi": {
       "C1": 7983,
-      "C2": 567,
+      "C2": 627,
       "C3": 6230,
-      "C4": 634,
-      "soloC4": 332,
-      "totale": 14848
+      "C4": 644,
+      "soloC4": 336,
+      "totale": 14899
     },
     "livelliElaborati": [
       2
@@ -15,14 +15,14 @@
     "pendenti": {
       "file": "pendenti.json.gz in .cache/grafo (elenco chiavi)",
       "frequenzeDaScaricare": {
-        "2": 0
+        "2": 50
       },
-      "valutazioniPerGliAlberi": 58
+      "valutazioniPerGliAlberi": 57
     },
     "perGruppoELivello": {
       "2": {
-        "C2": 567,
-        "C4": 634
+        "C2": 627,
+        "C4": 644
       }
     },
     "perLivello": {
@@ -30,8 +30,8 @@
         "alberi": 36,
         "alberiNonCalcolabili": 0,
         "alberiNonIdonei": 23,
-        "c2Distinte": 567,
-        "c4Voci": 1352,
+        "c2Distinte": 627,
+        "c4Voci": 1392,
         "chiaviScelte": [
           {
             "candidateConDati": 244,
@@ -206,72 +206,73 @@
           }
         ],
         "foglie": {
-          "analisi-non-disponibile": 19,
-          "copertura": 78
+          "analisi-non-disponibile": 15,
+          "copertura": 78,
+          "dati-insufficienti": 4
         },
-        "frequenzeMancanti": 0,
-        "mieSenzaMossaPerMancanzaDiValutazione": 11,
-        "nodiAlberi": 423,
-        "posizioniDiAppoggioViste": 983
+        "frequenzeMancanti": 50,
+        "mieSenzaMossaPerMancanzaDiValutazione": 7,
+        "nodiAlberi": 459,
+        "posizioniDiAppoggioViste": 1203
       }
     },
     "quotaC4": {
       "nota": "denominatore su tutte le mie posizioni; le P con partite non note (checkpoint filtrato o nessuna frequenza) restano fuori e sono in posizioniSenzaDato",
       "perLivello": {
         "2": {
-          "partiteAltreMosse": 79603558,
-          "partiteCoperte": 73147484,
-          "posizioniConDati": 92,
-          "posizioniSenzaDato": 0,
-          "quota": 0.9188971678878977
+          "partiteAltreMosse": 80164741,
+          "partiteCoperte": 73669403,
+          "posizioniConDati": 96,
+          "posizioniSenzaDato": 1,
+          "quota": 0.9189751264835996
         }
       },
       "primaDelTetto": {
         "perLivello": {
           "2": {
-            "partiteAltreMosse": 79603558,
-            "partiteCoperte": 73147484,
-            "posizioniConDati": 92,
-            "posizioniSenzaDato": 0,
-            "quota": 0.9188971678878977
+            "partiteAltreMosse": 80164741,
+            "partiteCoperte": 73669403,
+            "posizioniConDati": 96,
+            "posizioniSenzaDato": 1,
+            "quota": 0.9189751264835996
           }
         },
         "tutti": {
-          "partiteAltreMosse": 79603558,
-          "partiteCoperte": 73147484,
-          "posizioniConDati": 92,
-          "posizioniSenzaDato": 0,
-          "quota": 0.9188971678878977
+          "partiteAltreMosse": 80164741,
+          "partiteCoperte": 73669403,
+          "posizioniConDati": 96,
+          "posizioniSenzaDato": 1,
+          "quota": 0.9189751264835996
         }
       },
       "tutti": {
-        "partiteAltreMosse": 79603558,
-        "partiteCoperte": 73147484,
-        "posizioniConDati": 92,
-        "posizioniSenzaDato": 0,
-        "quota": 0.9188971678878977
+        "partiteAltreMosse": 80164741,
+        "partiteCoperte": 73669403,
+        "posizioniConDati": 96,
+        "posizioniSenzaDato": 1,
+        "quota": 0.9189751264835996
       }
     },
     "regole": "C1 = posizioni delle linee di chess-openings; C2 = nodi degli alberi delle chiavi candidate (famiglie e varianti di primo livello, 12 per colore/livello/prima mossa per popolarita) con codice di core/repertoire, piu le posizioni P+m valutate per decidere; C3 = figli di C1 con mossa >= 10% e >= 50 partite (SPEC 4.4); C4 = posizioni dopo OGNI mossa della fascia diversa dalla mia con >= 1% e >= 10 partite nelle mie posizioni degli alberi (SPEC 3.10, nessun massimo per posizione). Tetto: prima si tolgono le posizioni solo C3 (peso piu basso), poi quelle solo C3/C4 per peso C4",
     "riduzioni": {
-      "dopo": 14848,
+      "dopo": 14899,
       "passi": [],
-      "prima": 14848
+      "prima": 14899
     },
     "stato": "PROVA parziale: livelli con frequenze scaricate, valutazioni ancora assenti (V1-018): gli alberi si fermano dove manca una valutazione",
     "tetto": 150000,
     "uscita": {
       "cartella": ".cache/grafo (prova, non in public/data)",
       "pendenti": {
-        "byte": 732,
-        "sha256": "3bbc150cfc4fe34a098e040bb283bde61927e8d1e34a2ce140156d970bc36a70"
+        "byte": 1044,
+        "sha256": "ebdf79351fe886596d410140640a78d2512a6392ea4eb84eba34c3e677d287f5"
       },
       "posizioni": {
-        "byte": 113291,
-        "sha256": "0bb0ccf659c0a34a269809d8c561ae81fd8ba830b70ebd7111e05a139b5c4159"
+        "byte": 113732,
+        "sha256": "6c302f0b5c81486d24e569d6e94aa1b2fa22841b23b246c9a50e80eb622e223d"
       }
     },
-    "valutazioniNote": 207560
+    "valutazioniNote": 224132
   },
   "fonti": [
     "chess-openings",

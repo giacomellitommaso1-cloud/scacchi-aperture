@@ -3,16 +3,19 @@
     "gruppo": "C1",
     "livelli": {
       "1": {
-        "checkpoint": null,
-        "chieste": 3155,
-        "completo": false,
-        "conDati": 3154,
-        "indice": {
-          "byte": 298466,
-          "sha256": "19fb9c45ea3397f8b780b523e2603faf7bffa15edf24fa8fef776d502ab5738d"
+        "checkpoint": {
+          "byte": 322676,
+          "file": "data/checkpoint/frequenze-l1.json.gz",
+          "sha256": "9caf7fdc428f421441d1f8fa473d138ccd8bcfe23d56097386dce3ee08db3101"
         },
-        "motivoStop": "interrotto",
-        "nonChieste": 4828,
+        "chieste": 3577,
+        "completo": true,
+        "conDati": 3576,
+        "indice": {
+          "byte": 322676,
+          "sha256": "9caf7fdc428f421441d1f8fa473d138ccd8bcfe23d56097386dce3ee08db3101"
+        },
+        "nonChieste": 4406,
         "partiteRadice": 21991758,
         "potatura": true,
         "ratings": [
@@ -63,6 +66,25 @@
           1600
         ],
         "senzaPartite": 2
+      },
+      "4": {
+        "checkpoint": null,
+        "chieste": 3778,
+        "completo": false,
+        "conDati": 3777,
+        "indice": {
+          "byte": 350247,
+          "sha256": "1cc251bb1fa040d192b0bcc03dda73478cce58b43288930f858690cde1b02f49"
+        },
+        "motivoStop": "interrotto",
+        "nonChieste": 4205,
+        "partiteRadice": 33023871,
+        "potatura": true,
+        "ratings": [
+          1800,
+          2000
+        ],
+        "senzaPartite": 1
       }
     },
     "posizioniC1": 7983,
@@ -72,7 +94,8 @@
   "fonti": [
     "explorer-l1",
     "explorer-l2",
-    "explorer-l3"
+    "explorer-l3",
+    "explorer-l4"
   ],
   "formatVersion": 1,
   "passo": "frequenze"
