@@ -504,7 +504,7 @@ Formato di ogni compito:
 
 ### J. Corso di fondamenti
 
-- [~] V1-053 Corso: testi del modulo Basi — responsabile: coach-writer — dipende da: V1-005, V1-050
+- [x] V1-053 Corso: testi del modulo Basi — responsabile: coach-writer — dipende da: V1-005, V1-050
 - [ ] V1-054 Corso: testi del modulo Tattica — responsabile: coach-writer — dipende da: V1-053
 - [ ] V1-055 Corso: testi del modulo Principi — responsabile: coach-writer — dipende da: V1-054, V1-006
   Criteri di accettazione (V1-053 → V1-055):

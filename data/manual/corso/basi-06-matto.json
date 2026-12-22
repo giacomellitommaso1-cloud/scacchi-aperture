@@ -1,0 +1,43 @@
+{
+  "formatVersion": 1,
+  "lessons": [
+    {
+      "id": "basi-matto",
+      "module": "basi",
+      "order": 6,
+      "title": "Lo scacco matto",
+      "status": "bozza",
+      "steps": [
+        {
+          "type": "concetto",
+          "text": "Lo scacco matto è uno scacco a cui non c'è risposta: il re non può spostarsi su case libere e non attaccate, nessun pezzo può catturare chi dà scacco e nessun pezzo può mettersi in mezzo. In quel momento la partita finisce e chi ha dato matto la vince."
+        },
+        {
+          "type": "esempio",
+          "fen": "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1",
+          "prompt": "Il re nero è chiuso dai suoi tre pedoni. Con una mossa della torre dai scacco matto.",
+          "expect": [
+            "a1a8"
+          ],
+          "check": "matto",
+          "src": "team-chessjs"
+        },
+        {
+          "type": "esempio",
+          "fen": "7k/8/6K1/8/8/8/8/1Q6 w - - 0 1",
+          "prompt": "Il re bianco in g6 controlla le case g7 e h7. Se la donna va in b8 dà scacco al re nero in h8 e controlla anche g8, lungo l'ottava traversa. Muovi la donna per dare scacco matto.",
+          "expect": [
+            "b1b8"
+          ],
+          "check": "matto",
+          "src": "team-chessjs"
+        },
+        {
+          "type": "esercizi",
+          "theme": "mateIn1",
+          "count": 5
+        }
+      ]
+    }
+  ]
+}

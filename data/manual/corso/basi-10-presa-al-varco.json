@@ -1,0 +1,28 @@
+{
+  "formatVersion": 1,
+  "lessons": [
+    {
+      "id": "basi-presa-al-varco",
+      "module": "basi",
+      "order": 10,
+      "title": "La presa en passant",
+      "status": "bozza",
+      "steps": [
+        {
+          "type": "concetto",
+          "text": "La presa en passant («al varco») è una cattura speciale dei pedoni. Si può fare solo subito dopo che un pedone avversario ha avanzato di due case, finendo accanto a un tuo pedone che si trova sulla quinta traversa (contata dal tuo lato). Allora puoi catturarlo come se si fosse fermato dopo una casa sola: il tuo pedone va sulla casa che quello ha attraversato. Se non lo fai subito, il diritto sparisce."
+        },
+        {
+          "type": "esempio",
+          "fen": "k7/8/4p3/3pP3/8/8/8/7K w - d6 0 1",
+          "prompt": "Il pedone nero ha appena avanzato di due case, da d7 a d5, accanto al tuo pedone in e5. Il tuo pedone è bloccato davanti: catturalo en passant.",
+          "expect": [
+            "e5d6"
+          ],
+          "check": "mosse-legali",
+          "src": "team-chessjs"
+        }
+      ]
+    }
+  ]
+}

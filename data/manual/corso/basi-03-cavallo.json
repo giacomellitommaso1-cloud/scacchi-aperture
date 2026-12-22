@@ -1,0 +1,35 @@
+{
+  "formatVersion": 1,
+  "lessons": [
+    {
+      "id": "basi-cavallo",
+      "module": "basi",
+      "order": 3,
+      "title": "Il cavallo",
+      "status": "bozza",
+      "steps": [
+        {
+          "type": "concetto",
+          "text": "Il cavallo si muove a «L»: due case in una direzione e una di lato. È l'unico pezzo che può saltare gli altri, amici o avversari. Cattura il pezzo che si trova sulla casa di arrivo."
+        },
+        {
+          "type": "esempio",
+          "fen": "k7/8/8/3PPP2/3PNP2/3PPP2/8/7K w - - 0 1",
+          "prompt": "Il cavallo in e4 è circondato da otto pedoni, ma può saltarli. Prova una delle sue mosse a «L».",
+          "expect": [
+            "e4c5",
+            "e4d6",
+            "e4f6",
+            "e4g5",
+            "e4g3",
+            "e4f2",
+            "e4d2",
+            "e4c3"
+          ],
+          "check": "mosse-legali",
+          "src": "team-chessjs"
+        }
+      ]
+    }
+  ]
+}

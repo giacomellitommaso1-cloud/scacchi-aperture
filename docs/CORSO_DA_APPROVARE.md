@@ -238,3 +238,79 @@ Il testo non dice mai «buona mossa» o «mossa sbagliata»: non abbiamo un dato
 Mossa «Alfiere in c4» nell'attacco di matto sul punto f7, versione approfondita:
 
 > Questa mossa porta alla posizione chiamata «...». L'alfiere in c4 sta attaccando il pedone in f7. Questa mossa permette al Bianco di minacciare il matto. Dopo questa mossa il vantaggio del Bianco è chiaro. È anche la mossa migliore in questa posizione. Nelle partite di questa fascia la mossa {mossa} si gioca nel 25% dei casi.
+
+## Modulo Basi (V1-053)
+
+Bozza del coach-writer (stato `bozza`), da approvare. File: `data/manual/corso/basi-*.json` (una lezione per file). Sono regole del gioco, non giudizi su posizioni. Gli esempi sono posizioni costruite dal team e verificate con chess.js (fonte `team-chessjs`: «posizione costruita dal team, regola verificata con chess.js»); il test `src/core/model/corso-basi.test.ts` controlla che ogni posizione sia legale e che le mosse attese siano **tutte e sole** quelle che soddisfano la verifica. Il conteggio dei punti (pedone 1, cavallo 3, alfiere 3, torre 5, donna 9) è quello già usato dall'app per il materiale. Le mosse degli esempi sono scritte come coppia di case (d4d7); nell'app si mostreranno nella notazione scelta dall'utente.
+
+### Lezione 1. La torre e l'alfiere
+
+1. **Concetto.** La torre si muove in linea retta, per quante case vuole: in avanti, indietro, a destra o a sinistra. Non può saltare gli altri pezzi: si ferma prima di un pezzo amico e può catturare il primo pezzo avversario che incontra, andando a occupare la sua casa.
+2. **Esempio** (verifica: `mosse-legali`). Posizione `7k/8/8/8/3R4/8/8/7K w - - 0 1`. «Questa è una torre bianca in d4. Prova a muoverla in verticale o in orizzontale: ogni mossa in linea retta è valida.» Mosse attese: d4d5, d4d6, d4d7, d4d8, d4e4, d4f4, d4g4, d4h4, d4d3, d4d2, d4d1, d4c4, d4b4, d4a4.
+3. **Concetto.** L'alfiere si muove in diagonale, per quante case vuole, e come la torre non salta i pezzi. Ogni alfiere resta sempre sulle case del suo colore: uno sulle case chiare, l'altro sulle case scure.
+4. **Esempio** (verifica: `mosse-legali`). Posizione `k7/8/8/8/3B4/8/8/7K w - - 0 1`. «Questo è un alfiere bianco in d4. Prova a muoverlo in diagonale.» Mosse attese: d4c5, d4b6, d4a7, d4e5, d4f6, d4g7, d4h8, d4e3, d4f2, d4g1, d4c3, d4b2, d4a1.
+
+### Lezione 2. La donna e il re
+
+1. **Concetto.** La donna unisce le mosse della torre e dell'alfiere: si muove in linea retta o in diagonale, per quante case vuole, senza saltare i pezzi. Cattura nello stesso modo, occupando la casa del pezzo catturato.
+2. **Esempio** (verifica: `mosse-legali`). Posizione `k7/8/8/8/3Q4/8/8/7K w - - 0 1`. «Questa è una donna bianca in d4. Prova una mossa in linea retta e una in diagonale.» Mosse attese: d4c5, d4b6, d4a7, d4d5, d4d6, d4d7, d4d8, d4e5, d4f6, d4g7, d4h8, d4e4, d4f4, d4g4, d4h4, d4e3, d4f2, d4g1, d4d3, d4d2, d4d1, d4c3, d4b2, d4a1, d4c4, d4b4, d4a4.
+3. **Concetto.** Il re si muove di una sola casa alla volta, in qualsiasi direzione. Non può andare su una casa attaccata da un pezzo avversario: sarebbe come mettersi sotto scacco da solo. I due re non possono mai stare in case vicine.
+4. **Esempio** (verifica: `mosse-legali`). Posizione `k7/8/8/8/3K4/8/8/8 w - - 0 1`. «Questo è il re bianco in d4. Prova a muoverlo di una casa.» Mosse attese: d4c5, d4d5, d4e5, d4e4, d4e3, d4d3, d4c3, d4c4.
+
+### Lezione 3. Il cavallo
+
+1. **Concetto.** Il cavallo si muove a «L»: due case in una direzione e una di lato. È l'unico pezzo che può saltare gli altri, amici o avversari. Cattura il pezzo che si trova sulla casa di arrivo.
+2. **Esempio** (verifica: `mosse-legali`). Posizione `k7/8/8/3PPP2/3PNP2/3PPP2/8/7K w - - 0 1`. «Il cavallo in e4 è circondato da otto pedoni, ma può saltarli. Prova una delle sue mosse a «L».» Mosse attese: e4c5, e4d6, e4f6, e4g5, e4g3, e4f2, e4d2, e4c3.
+
+### Lezione 4. Il pedone
+
+1. **Concetto.** Il pedone si muove in avanti, mai indietro. Dalla sua casa di partenza può avanzare di una o di due case; poi di una sola alla volta. Non cattura davanti a sé: se un pezzo gli sta di fronte, il pedone è bloccato.
+2. **Esempio** (verifica: `mosse-legali`). Posizione `k7/8/8/8/8/8/4P3/7K w - - 0 1`. «Questo pedone bianco è ancora sulla sua casa di partenza. Prova ad avanzare di una o di due case.» Mosse attese: e2e3, e2e4.
+3. **Concetto.** Il pedone cattura in modo diverso da come si muove: prende un pezzo avversario che si trova una casa in diagonale davanti a lui, e va a occupare quella casa.
+4. **Esempio** (verifica: `mosse-legali`). Posizione `k7/8/8/3ppp2/4P3/8/8/7K w - - 0 1`. «Il pedone bianco in e4 è bloccato dal pedone nero davanti a lui, ma ne ha altri due in diagonale. Prova a catturarne uno.» Mosse attese: e4d5, e4f5.
+
+### Lezione 5. Lo scacco
+
+1. **Concetto.** Si dice scacco quando un pezzo attacca il re avversario, cioè potrebbe catturarlo alla mossa successiva. Chi è sotto scacco deve rispondere subito, e di solito può farlo in tre modi: spostare il re su una casa non attaccata, catturare il pezzo che dà scacco, oppure mettere un pezzo in mezzo tra l'attaccante e il re. Se non c'è nessuna risposta, è scacco matto. Non si può mai fare una mossa che lascia il proprio re sotto scacco.
+2. **Esempio** (verifica: `scacco`). Posizione `1k6/8/8/8/8/8/8/R6K w - - 0 1`. «Il re nero è in b8. Muovi la torre in modo da dare scacco.» Mosse attese: a1a8, a1b1.
+3. **Concetto.** Non sempre i tre modi sono possibili. Se lo scacco è doppio (due pezzi attaccano il re insieme), si può solo muovere il re. Se a dare scacco è un cavallo, un pedone o un pezzo vicino al re, non ci si può mettere in mezzo (il cavallo salta, gli altri sono già accanto al re): restano il re che si sposta o la cattura del pezzo.
+4. **Esempio** (verifica: `scacco`). Posizione `k7/8/8/8/2N5/8/8/7K w - - 0 1`. «Muovi il cavallo in modo da dare scacco al re nero in a8.» Mosse attese: c4b6.
+
+### Lezione 6. Lo scacco matto
+
+1. **Concetto.** Lo scacco matto è uno scacco a cui non c'è risposta: il re non può spostarsi su case libere e non attaccate, nessun pezzo può catturare chi dà scacco e nessun pezzo può mettersi in mezzo. In quel momento la partita finisce e chi ha dato matto la vince.
+2. **Esempio** (verifica: `matto`). Posizione `6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1`. «Il re nero è chiuso dai suoi tre pedoni. Con una mossa della torre dai scacco matto.» Mosse attese: a1a8.
+3. **Esempio** (verifica: `matto`). Posizione `7k/8/6K1/8/8/8/8/1Q6 w - - 0 1`. «Il re bianco in g6 controlla le case g7 e h7. Se la donna va in b8 dà scacco al re nero in h8 e controlla anche g8, lungo l'ottava traversa. Muovi la donna per dare scacco matto.» Mosse attese: b1b8.
+4. **Esercizi.** 5 puzzle del tema `mateIn1`.
+
+### Lezione 7. Lo stallo
+
+1. **Concetto.** Si ha stallo quando chi deve muovere non è sotto scacco ma non ha nessuna mossa legale. In questo caso la partita finisce subito in parità (patta): nessuno vince.
+2. **Esempio** (verifica: `stallo`). Posizione `7k/8/5K2/8/8/8/8/6Q1 w - - 0 1`. «Il re nero è in h8. Muovi la donna in modo da dare stallo: il re nero non è sotto scacco ma non ha più nessuna mossa.» Mosse attese: g1g6.
+3. **Concetto.** Nella stessa posizione di prima c'è anche una mossa che dà scacco matto, invece di stallo. La differenza sta tutta nello scacco: con lo scacco e senza mosse è matto, senza scacco e senza mosse è stallo.
+4. **Esempio** (verifica: `matto`). Posizione `7k/8/5K2/8/8/8/8/6Q1 w - - 0 1`. «Stessa posizione: questa volta muovi la donna per dare scacco matto.» Mosse attese: g1g7.
+
+### Lezione 8. Il valore dei pezzi
+
+1. **Concetto.** Per capire se uno scambio di pezzi è pari, si danno ai pezzi dei punti. Nell'app si conta così: pedone 1, cavallo 3, alfiere 3, torre 5, donna 9. Il re non ha un valore, perché non si può né perdere né scambiare. Sono valori di conto, utili come guida: dicono quanto materiale c'è sulla scacchiera, non chi sta meglio.
+2. **Esempio** (verifica: `materiale`). Posizione `k7/8/8/3q4/8/8/8/3R2K1 w - - 0 1`. «La torre vale 5 punti e la donna nera 9. Cattura la donna con la torre.» Mosse attese: d1d5.
+3. **Esempio** (verifica: `materiale`). Posizione `4k3/8/8/3b4/4P3/8/8/4K3 w - - 0 1`. «Il pedone vale 1 punto e l'alfiere nero 3. Cattura l'alfiere con il pedone.» Mosse attese: e4d5.
+4. **Concetto.** Un pezzo è senza difesa quando nessun altro pezzo dello stesso colore può catturare sulla sua casa se l'avversario lo prende. Si impara a vederlo guardando, prima di ogni mossa, quali pezzi sono attaccati.
+5. **Esercizi.** 5 puzzle del tema `hangingPiece`.
+
+### Lezione 9. L'arrocco
+
+1. **Concetto.** L'arrocco è una mossa speciale che muove due pezzi insieme: il re va di due case verso una torre, e la torre gli salta accanto, sull'altro lato. Per poterlo fare servono quattro condizioni: il re e quella torre non hanno mai mosso; tra il re e la torre non c'è nessun pezzo; il re non è sotto scacco; il re non passa e non arriva su una casa attaccata.
+2. **Esempio** (verifica: `mosse-legali`). Posizione `8/3k4/8/8/8/8/8/R3K2R w KQ - 0 1`. «Il re e le due torri bianche non si sono mai mossi e la strada è libera. Muovi il re: puoi andare su una casa vicina oppure arroccare, spostandolo di due case verso una torre.» Mosse attese: e1d2, e1e2, e1f2, e1f1, e1d1, e1g1, e1c1.
+3. **Concetto.** Verso la torre di re (a destra del Bianco) l'arrocco si dice corto; verso la torre di donna (a sinistra) si dice lungo. Per arroccare si sposta il re di due case verso la torre, poi la torre salta dall'altra parte del re.
+4. **Esempio** (verifica: `mosse-legali`). Posizione `4k3/8/8/8/7b/8/5r2/4K2R w K - 0 1`. «La torre nera in f2 attacca la casa f1, che il re dovrebbe attraversare: qui l'arrocco non si può fare. Muovi il re su una casa vicina che non è attaccata.» Mosse attese: e1d1.
+
+### Lezione 10. La presa en passant
+
+1. **Concetto.** La presa en passant («al varco») è una cattura speciale dei pedoni. Si può fare solo subito dopo che un pedone avversario ha avanzato di due case, finendo accanto a un tuo pedone che si trova sulla quinta traversa (contata dal tuo lato). Allora puoi catturarlo come se si fosse fermato dopo una casa sola: il tuo pedone va sulla casa che quello ha attraversato. Se non lo fai subito, il diritto sparisce.
+2. **Esempio** (verifica: `mosse-legali`). Posizione `k7/8/4p3/3pP3/8/8/8/7K w - d6 0 1`. «Il pedone nero ha appena avanzato di due case, da d7 a d5, accanto al tuo pedone in e5. Il tuo pedone è bloccato davanti: catturalo en passant.» Mosse attese: e5d6.
+
+### Lezione 11. La promozione
+
+1. **Concetto.** Quando un pedone arriva sull'ultima traversa, cioè l'ottava per il Bianco e la prima per il Nero, deve trasformarsi: il giocatore sceglie tra donna, torre, alfiere e cavallo. Non può restare un pedone e non può diventare un re. La scelta si può fare anche se quel pezzo c'è già sulla scacchiera.
+2. **Esempio** (verifica: `mosse-legali`). Posizione `k7/4P3/8/8/8/8/8/7K w - - 0 1`. «Il pedone bianco è in e7, a un passo dalla promozione. Portalo in e8 e scegli un pezzo.» Mosse attese: e7e8n, e7e8b, e7e8r, e7e8q.

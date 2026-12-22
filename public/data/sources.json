@@ -55,6 +55,21 @@
       "version": "etag \"6b0f3441-128994a6\"; last-modified Tue, 01 Dec 2026 20:55:29 GMT"
     },
     {
+      "id": "team-chessjs",
+      "kind": "team-text",
+      "license": "GPL-3.0-or-later",
+      "params": {
+        "author": "coach-writer",
+        "descrizione": "posizione costruita dal team, regola verificata con chess.js",
+        "libreria": "chess.js",
+        "versioneInstallata": "1.4.0",
+        "versionePrevista": "~1.4.0"
+      },
+      "retrievedAt": "2026-12-22T16:22:39.000Z",
+      "url": "https://www.npmjs.com/package/chess.js/v/1.4.0",
+      "version": "chess.js 1.4.0"
+    },
+    {
       "id": "team-text",
       "kind": "team-text",
       "license": "GPL-3.0-or-later",
