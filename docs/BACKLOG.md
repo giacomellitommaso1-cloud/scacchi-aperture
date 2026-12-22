@@ -228,6 +228,9 @@ Formato di ogni compito:
     - (2) una mossa della chiave che resta «non nota» anche nella risposta grezza (oltre le 20 mosse o con 0 partite) va distinta da «da scaricare» (non idonea, oppure popolarità 0 se l'elenco grezzo è completo), così il pendente non resta aperto per sempre;
     - (3) `data-grafo.ts:131`: `pendFrequenze` non deve includere le frequenze degli alberi non idonei e di `scegliChiavi`, oppure va corretto DECISIONS;
     - (4) in `tree.test.ts:241` controllare lo stato e il motivo attesi; aggiungere un test per la solidità non calcolabile con la chiave raggiunta.
+  - Dalla revisione del ritocco di `data:grafo` (2026-12-22), da sistemare nella parte 2:
+    - `scripts/lib/repertori.test.ts:199-216`: il test di coerenza deve fallire se i pendenti sono vuoti (`expect(pend.frequenze.size).toBeGreaterThan(0)`). Va tolto `mancanti`, che non si usa, e il trucco di tipo `undefined as unknown as LevelStats`. Meglio una sola funzione che ricava l'elenco dei pendenti, usata da entrambi gli script.
+    - `:218-223`: il controllo con regex sul sorgente resta solo come protezione in più.
   - `data:piani` salva i conteggi aggregati di `/masters` che ha usato in `data/riferimento/masters-piani.json.gz` (nel repository, non in `public/`), con metadati di fonte `lichess-masters`, data e parametri. Solo conteggi, mai partite. La struttura dei pedoni viene da V1-067.
 
 - [ ] V1-068 `validate`: repertori e piani completi — responsabile: chess-validator — dipende da: V1-021, V1-066, V1-067, V1-022

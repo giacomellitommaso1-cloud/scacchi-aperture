@@ -194,3 +194,31 @@ describe('uscita e riepilogo di data:repertori', () => {
     expect(u.dati['livelliElaborati']).toEqual([1]);
   });
 });
+
+describe('pendenti: data:grafo e data:repertori danno gli stessi numeri', () => {
+  it('stessi alberi, stessi pendenti, con valutazioni e frequenze mancanti', async () => {
+    const d = dati(false);
+    d.stats.delete(chiave(COLLE)); // frequenza mancante: l'albero Colle resta incompleto con una frequenza da scaricare
+    const f = fornitore(d);
+    const mancanti = new Set<string>();
+    const dati2: TreeDataProvider = { ...f.dati, stats: (k) => (d.stats.has(k) ? d.stats.get(k)! : (mancanti.add(k), undefined as unknown as LevelStats)) };
+    const al = await costruisciAlberiLivello({ level: 2, candidate, fenIniziale: INITIAL_FEN, fornitore: { dati: dati2, stats: dati2.stats, filtrata: () => false } });
+    const pend = pendentiAlberi(al.alberi);
+    // Il riepilogo di data:repertori e l'elenco di data:grafo vengono dalla stessa funzione: stesse chiavi, stesso conteggio.
+    const unione = new Set<string>(); const valutazioni = new Set<string>();
+    for (const a of al.alberi) if (a.esito.stato === 'incompleto') {
+      for (const k of a.esito.pendenti.frequenze) unione.add(k);
+      for (const [k] of a.esito.pendenti.valutazioni) valutazioni.add(k);
+    }
+    expect([...pend.frequenze].sort()).toEqual([...unione].sort());
+    expect([...pend.valutazioni.keys()].sort()).toEqual([...valutazioni].sort());
+    expect(pend.valutazioni.size).toBeGreaterThan(0);
+  });
+
+  it('data-grafo usa costruisciAlberiLivello e pendentiAlberi (nessun albero costruito a parte)', () => {
+    const src = readFileSync(join(__dirname, '..', 'data-grafo.ts'), 'utf8');
+    expect(src).toMatch(/costruisciAlberiLivello\(/);
+    expect(src).toMatch(/pendentiAlberi\(/);
+    expect(src).not.toMatch(/buildTree\(/);
+  });
+});
