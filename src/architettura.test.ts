@@ -35,6 +35,11 @@ const PACCHETTI: Record<string, string[]> = {
 };
 // Pacchetti consentiti in qualunque file di test.
 const PACCHETTI_TEST = ['vitest', '@playwright/test', 'fake-indexeddb', 'happy-dom'];
+// ECCEZIONE STRETTA (V1-064, DECISIONS): il confronto tra Stockfish leggero e completo deve leggere le righe UCI
+// con lo stesso codice del browser, altrimenti non misura le stesse condizioni. Solo questo script, solo questi moduli.
+const ECCEZIONI_SCRIPTS: Record<string, string[]> = {
+  'scripts/data-confronto-motori.ts': ['engine/uci', 'engine/motore'],
+};
 // Globali del browser vietati in src/core.
 const VIETATI_CORE = /\b(document|window|navigator|localStorage|self|globalThis|indexedDB|fetch|location|sessionStorage)\b/;
 
@@ -90,6 +95,23 @@ describe('confini tra i moduli (SPEC sezione 2)', () => {
     expect(senzaCommenti("const s = '/* non commento */'; /* sì */ const t = 1; // fine")).toBe("const s = '/* non commento */';   const t = 1; ");
   });
 
+  it('l\'eccezione degli script verso engine è unica e stretta', () => {
+    const chi: string[] = [];
+    for (const f of file(join(ROOT, 'scripts'))) {
+      const rel = relative(ROOT, f).split(sep).join('/');
+      for (const imp of importi(readFileSync(f, 'utf8'))) {
+        if (!imp.startsWith('.')) continue;
+        const dest = relative(ROOT, resolve(dirname(f), imp)).split(sep).join('/');
+        if (/^src\/engine(\/|$)/.test(dest)) chi.push(`${rel} -> ${dest.replace(/^src\//, '')}`);
+      }
+    }
+    const attesi = Object.entries(ECCEZIONI_SCRIPTS).flatMap(([s, m]) => m.map((x) => `${s} -> ${x}`));
+    // Ogni import da scripts a engine deve essere nell'elenco (nessun altro script, nessun altro modulo).
+    for (const c of chi) expect(attesi, c).toContain(c);
+    expect(Object.keys(ECCEZIONI_SCRIPTS)).toEqual(['scripts/data-confronto-motori.ts']);
+    expect(Object.values(ECCEZIONI_SCRIPTS).flat().sort()).toEqual(['engine/motore', 'engine/uci']);
+  });
+
   it('nessuna freccia vietata in src/ e scripts/', () => {
     const errori: string[] = [];
     const tutti = [...file(SRC), ...file(join(ROOT, 'scripts'))];
@@ -116,7 +138,10 @@ describe('confini tra i moduli (SPEC sezione 2)', () => {
           const a = modulo(abs);
           if (!a) continue;
           if (inScripts) {
-            if (!a.startsWith('core')) errori.push(`${rel}: scripts -> ${a}`);
+            const eccezioni = ECCEZIONI_SCRIPTS[rel.split(sep).join('/')] ?? [];
+            const dest = relDest.split(sep).join('/').replace(/^src\//, '').replace(/\.tsx?$/, '');
+            if (a === 'engine' && eccezioni.includes(dest)) continue;
+            if (!a.startsWith('core')) errori.push(`${rel}: scripts -> ${a} (${dest})`);
           } else if (!permesso(da, a)) errori.push(`${rel}: ${da} -> ${a}`);
         } else if (imp.startsWith('node:')) {
           if (!inScripts && !test) errori.push(`${rel}: import ${imp} vietato in src/ fuori dai test`);

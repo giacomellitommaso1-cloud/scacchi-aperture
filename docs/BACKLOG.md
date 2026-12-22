@@ -165,7 +165,7 @@ Formato di ogni compito:
     - (4) Avanzamento con stima del tempo; checkpoint periodico dell'offset e delle valutazioni ogni N minuti.
     - (5) Test: ripresa da un offset su un archivio pzstd sintetico a più frame; caduta del flusso a metà con salvataggio; filtro rapido equivalente al filtro con `JSON.parse` sulle stesse righe.
 
-- [~] V1-064 Confronto tra Stockfish leggero e completo — responsabile: data-engineer — dipende da: V1-018, V1-009
+- [x] V1-064 Confronto tra Stockfish leggero e completo — responsabile: data-engineer — dipende da: V1-018, V1-009
   Criteri di accettazione:
   - Su 500 posizioni dopo errori reali della fascia: mossa migliore e valutazione della versione leggera (stesse condizioni del browser) contro la versione completa della pipeline.
   - Rapporto in `reports/data/confronto-motori.json` e riassunto in linguaggio semplice per l'utente: in quanti casi la confutazione coincide, differenze di valutazione. Il confronto non decide più se costruire il motore completo nel browser (l'utente lo vuole comunque, 2026-12-18): serve a informare l'utente e a regolare i limiti di tempo.

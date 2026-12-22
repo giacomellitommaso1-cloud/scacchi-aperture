@@ -21,6 +21,7 @@
     "data:repertori": "tsx scripts/data-repertori.ts",
     "data:piani": "NODE_USE_ENV_PROXY=1 tsx scripts/data-piani.ts",
     "data:valutazioni": "NODE_USE_ENV_PROXY=1 tsx scripts/data-valutazioni.ts",
+    "data:confronto-motori": "tsx scripts/data-confronto-motori.ts",
     "data:bundle": "tsx scripts/data-bundle.ts",
     "data:puzzle": "NODE_USE_ENV_PROXY=1 tsx scripts/data-puzzle.ts",
     "lighthouse": "node scripts/lighthouse.mjs",
