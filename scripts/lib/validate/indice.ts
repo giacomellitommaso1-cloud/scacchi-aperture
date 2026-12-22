@@ -17,6 +17,10 @@ export interface Indice {
   principi: Map<string, Principle>;
   /** Mosse UCI dalla posizione iniziale che portano a una chiave (dalle aperture pubblicate). */
   storia: Map<string, string[]>;
+  /** Tutte le aperture pubblicate, nell'ordine del file (servono a `keyLineOf` e ai nomi delle posizioni). */
+  elencoAperture: Opening[];
+  /** Vero se `openings.json.gz` si legge: senza, nessuna chiave d'albero si può verificare (V4, V5). */
+  apertureLette: boolean;
 }
 
 const memo = new WeakMap<Contesto, Indice>();
@@ -25,13 +29,20 @@ const memo = new WeakMap<Contesto, Indice>();
 export function indiceDi(ctx: Contesto): Indice {
   const gia = memo.get(ctx);
   if (gia) return gia;
-  const idx: Indice = { posizioni: new Map(), aperture: new Map(), alberi: new Map(), puzzle: new Map(), principi: new Map(), storia: new Map() };
+  const idx: Indice = {
+    posizioni: new Map(), aperture: new Map(), alberi: new Map(), puzzle: new Map(), principi: new Map(), storia: new Map(),
+    elencoAperture: [], apertureLette: false,
+  };
   for (const rel of ctx.file) {
     const tipo = tipoDi(rel);
     if (!tipo?.collezione) continue;
     const l = ctx.leggiJson(rel);
     if (!l.ok) continue;
     const voci = vociDi(tipo, l.valore).filter(isObj);
+    if (tipo.nome === 'aperture') {
+      idx.apertureLette = true;
+      idx.elencoAperture.push(...(voci as unknown as Opening[]));
+    }
     for (const v of voci) {
       const id = typeof v['id'] === 'string' ? v['id'] : undefined;
       switch (tipo.nome) {

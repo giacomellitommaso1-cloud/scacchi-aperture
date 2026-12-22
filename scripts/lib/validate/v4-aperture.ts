@@ -2,22 +2,41 @@
 // (controllo spostato qui da V3), un nome coerente con la famiglia, e, se ha un nome italiano, quello del glossario.
 // Il confronto con l'archivio `chess-openings` è fatto da V10 sul glossario; qui il nome è quello del file pubblicato.
 import { positionKey } from '../../../src/core/chess';
+import { keyLineOf } from '../../../src/core/repertoire';
+import type { Opening } from '../../../src/core/model';
 import { accorcia, type Contesto, type Controllo, type EsitoControllo, type Scarto } from './tipi';
 import { POSIZIONE_INIZIALE, sequenza } from './legalita';
 import { leggiGlossario } from './glossario';
 import { idVoce, tipoDi, vociDi } from './file-tipi';
+import { indiceDi } from './indice';
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
 const lista = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
-/** Mosse di un'apertura dalla posizione iniziale: legali, e la posizione raggiunta ha la chiave salvata. Motivi (vuoto = ok). */
+/**
+ * Mosse di un'apertura dalla posizione iniziale: legali, e la posizione raggiunta ha la chiave salvata. Motivi (vuoto = ok).
+ * Nota: un `uci` vuoto è rifiutato da V1 (schema di `validateOpening`, `uci` con almeno una mossa), non da qui.
+ */
 export function controllaApertura(v: Obj): string[] {
   const uci = lista(v['uci']);
   const r = sequenza(POSIZIONE_INIZIALE, uci);
   if (!r.ok) return [r.motivo];
   const chiave = positionKey(r.fen);
   return chiave === v['key'] ? [] : [`la chiave salvata non coincide con la posizione raggiunta dalle mosse (${accorcia(chiave, 60)})`];
+}
+
+/**
+ * Chiave di un albero (il nome della famiglia o della variante di primo livello, come in `chess-openings`): deve esistere
+ * tra le aperture pubblicate, con la stessa regola di `keyLineOf` (usata da V5 e da `data:repertori`). Motivi (vuoto = ok).
+ */
+export function controllaChiaveAlbero(key: unknown, aperture: readonly Opening[], apertureLette: boolean): string[] {
+  if (typeof key !== 'string' || key.trim() === '') return ['chiave dell\'albero mancante o vuota'];
+  if (!apertureLette) return ['archivio delle aperture non leggibile: la chiave non si può verificare'];
+  if (keyLineOf(aperture, key) === undefined) {
+    return [`la chiave "${accorcia(key, 60)}" non è una famiglia né una variante di primo livello delle aperture pubblicate`];
+  }
+  return [];
 }
 
 /** Nome, famiglia e nome italiano di un'apertura. Motivi (vuoto = ok). */
@@ -68,6 +87,21 @@ export const v4Aperture: Controllo = {
         if (legalita.length > 0) scarto(rel, id, 'legalita', legalita.slice(0, 3).join('; '));
         const nomi = controllaNomi(voce, italiano);
         if (nomi.length > 0) scarto(rel, id, 'nome', nomi.slice(0, 3).join('; '));
+      });
+    }
+
+    // Chiavi degli alberi dei repertori: ogni chiave è una famiglia o una variante di primo livello delle aperture pubblicate.
+    // V5 ricostruisce l'albero con la stessa chiave: qui si dice perché un albero con chiave ignota non si può verificare.
+    const idx = indiceDi(ctx);
+    for (const rel of ctx.file) {
+      if (tipoDi(rel)?.nome !== 'repertorio') continue;
+      const l = ctx.leggiJson(rel);
+      if (!l.ok) continue; // già segnalato da V1
+      const alberi = lista(isObj(l.valore) ? l.valore['trees'] : undefined).filter(isObj);
+      alberi.forEach((albero, i) => {
+        controllati++;
+        const motivi = controllaChiaveAlbero(albero['key'], idx.elencoAperture, idx.apertureLette);
+        if (motivi.length > 0) scarto(rel, idVoce(albero, i), 'chiave-apertura', motivi.join('; '));
       });
     }
     return { id: 'V4', nome: 'Aperture', controllati, scarti, avvisi };

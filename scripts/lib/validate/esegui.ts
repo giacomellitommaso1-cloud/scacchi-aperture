@@ -2,7 +2,7 @@
 // Per aggiungere un controllo: una funzione in un modulo proprio e una riga in `CONTROLLI`.
 import { join } from 'node:path';
 import { jsonStabile, scriviSicuro } from '../segreti';
-import type { Contesto, Controllo, EsitoControllo, OrigineRegistro, Scarto } from './tipi';
+import type { Contesto, ControlloQualsiasi, EsitoControllo, OrigineRegistro, Scarto } from './tipi';
 import { v1Schema } from './v1-schema';
 import { v2Fonti } from './v2-fonti';
 import { v3Posizioni } from './v3-posizioni';
@@ -16,7 +16,7 @@ import { v10NomiPrincipi } from './v10-nomi-principi';
 import { v11SegretiBudget } from './v11-segreti-budget';
 import { v12Crediti } from './v12-crediti';
 
-export const CONTROLLI: readonly Controllo[] = [v1Schema, v2Fonti, v3Posizioni, v4Aperture, v5Repertori, v6Spiegazioni, v7Puzzle, v8Piani, v9Corso, v10NomiPrincipi, v11SegretiBudget, v12Crediti];
+export const CONTROLLI: readonly ControlloQualsiasi[] = [v1Schema, v2Fonti, v3Posizioni, v4Aperture, v5Repertori, v6Spiegazioni, v7Puzzle, v8Piani, v9Corso, v10NomiPrincipi, v11SegretiBudget, v12Crediti];
 
 export const FORMATO_RAPPORTO = 1;
 export const RAPPORTO_FILE = 'reports/validate.json';
@@ -44,8 +44,10 @@ function ordina(scarti: Scarto[]): Scarto[] {
   return [...scarti].sort((a, b) => (a.file !== b.file ? (a.file < b.file ? -1 : 1) : a.id !== b.id ? (a.id < b.id ? -1 : 1) : a.tipo < b.tipo ? -1 : a.tipo > b.tipo ? 1 : 0));
 }
 
-export function eseguiValidazione(ctx: Contesto, controlli: readonly Controllo[] = CONTROLLI): Rapporto {
-  const esiti: EsitoControllo[] = controlli.map((c) => c.esegui(ctx));
+/** Esegue i controlli in ordine (V5 e V8 sono asincroni: chiamano `buildTree` e `calcolaFattiPiano`). */
+export async function eseguiValidazione(ctx: Contesto, controlli: readonly ControlloQualsiasi[] = CONTROLLI): Promise<Rapporto> {
+  const esiti: EsitoControllo[] = [];
+  for (const c of controlli) esiti.push(await c.esegui(ctx));
   const scarti = ordina(esiti.flatMap((e) => e.scarti));
   const avvisi = esiti.flatMap((e) => e.avvisi.map((a) => `${e.id}: ${a}`));
 

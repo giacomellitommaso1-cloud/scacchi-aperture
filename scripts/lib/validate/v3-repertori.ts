@@ -1,8 +1,9 @@
-// V3 per gli alberi dei repertori (SPEC 3.6.5): chiavi normalizzate; ogni mossa (`firstMove`, `via`, `my`, `opp`,
-// `excluded`) è legale nella posizione da cui parte; ogni `via` porta alla chiave del nodo ed è sul lato giusto:
+// V3 per gli alberi dei repertori (SPEC 3.6.5): ogni chiave di nodo è normalizzata; ogni mossa (`firstMove`, `via`, `my`,
+// `opp`, `excluded`) è legale nella posizione da cui parte; ogni `via` porta alla chiave del nodo ed è sul lato giusto:
 // la mia mossa (`my`) la gioca il colore dell'albero, quelle dell'avversario (`opp`, `excluded`) l'altro.
-// Il `ply` cresce di 1 lungo ogni linea. Le confutazioni stanno in `conf/` e si controllano in v3-posizioni.ts.
-// Motivi di scelta in docs/DECISIONS.md (V1-007).
+// Il `ply` cresce di 1 lungo ogni linea. La radice di un albero è sempre la posizione iniziale (V1-066: `buildTree`).
+// La `key` dell'albero NON è una posizione: è il nome di una famiglia o variante d'apertura, e la controlla V4 (aperture).
+// Le confutazioni stanno in `conf/` e si controllano in v3-posizioni.ts. Motivi di scelta in docs/DECISIONS.md (V1-007, V1-068).
 import { positionKey } from '../../../src/core/chess';
 import { POSIZIONE_INIZIALE, chiaveValida, fenDaChiave, fenDopo, motivoChiave, sequenza } from './legalita';
 import { accorcia } from './tipi';
@@ -31,18 +32,11 @@ function motivoMossa(key: string, uci: unknown, etichetta: string, latoAtteso: '
 export function controllaAlbero(v: Obj): string[] {
   const out: string[] = [];
   const colore = v['color'] === 'w' || v['color'] === 'b' ? v['color'] : undefined;
-  // Partenza dell'albero: la sua chiave, o la posizione iniziale se non ne ha una.
-  let partenza: string | undefined;
-  if (v['key'] !== undefined) {
-    const m = motivoChiave(v['key']);
-    if (m !== undefined) out.push(`albero: ${m}`);
-    else partenza = v['key'] as string;
-  } else {
-    partenza = positionKey(`${POSIZIONE_INIZIALE} 0 1`);
-  }
-  if (v['firstMove'] !== undefined && partenza !== undefined) {
+  // Radice: sempre la posizione iniziale (`buildTree` parte da lì anche quando l'albero ha una chiave d'apertura).
+  const radice = positionKey(`${POSIZIONE_INIZIALE} 0 1`);
+  if (v['firstMove'] !== undefined) {
     // Non dice di chi è la mossa: è solo la navigazione dell'albero (1.e4 / 1.d4), quindi solo legalità.
-    out.push(...motivoMossa(partenza, v['firstMove'], 'primo passo', 'nessuno'));
+    out.push(...motivoMossa(radice, v['firstMove'], 'primo passo', 'nessuno'));
   }
 
   const nodi = lista(v['nodes']);

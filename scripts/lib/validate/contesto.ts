@@ -132,6 +132,7 @@ export function caricaContesto(opz: { radice: string; env?: NodeJS.ProcessEnv; l
     byte,
     leggiGrezzo,
     leggiJson,
+    esiste: (rel) => existsSync(join(radice, rel)),
     registro,
     registroOrigine,
     registroPercorso,

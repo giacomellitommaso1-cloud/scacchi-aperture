@@ -32,6 +32,7 @@ export function ctxProva(file: Record<string, unknown>, opz: { locale?: boolean;
       if (v instanceof Error) return { ok: false, motivo: v.message };
       return { ok: true, valore: v };
     },
+    esiste: (rel) => rel in file,
     registro: registryFrom(FONTI_PROVA),
     registroOrigine: 'public',
     registroPercorso: 'public/data/sources.json',

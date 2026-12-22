@@ -24,7 +24,7 @@ if (locale) {
 }
 
 const ctx = caricaContesto({ radice: RADICE, env: process.env, locale, profondo });
-const rapporto = eseguiValidazione(ctx);
+const rapporto = await eseguiValidazione(ctx);
 const percorso = scriviRapporto(rapporto, RADICE);
 
 const secondi = ((Date.now() - inizio) / 1000).toFixed(1);

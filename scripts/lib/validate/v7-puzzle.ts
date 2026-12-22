@@ -183,6 +183,17 @@ export const v7Puzzle: Controllo = {
       if (ctx.locale) avvisi.push(`indice dei puzzle ${motivo}: confronto con le voci saltato (solo --locale)`);
       else scarto(INDICE_PUZZLE, 'indice', 'puzzle', `indice dei puzzle ${motivo}: i file di puzzle non si possono confrontare con le sue voci`);
     }
+    // Né indice né file di puzzle, ma il manifest dichiara puzzle: l'archivio è incompleto (V1 segnala i file del manifest
+    // assenti; questo scarto dice che i puzzle dichiarati non ci sono affatto). In `--locale` è un avviso.
+    if (!indiceLetto && perFile.size === 0) {
+      const manifest = ctx.leggiJson('public/data/manifest.json');
+      const dichiarati = manifest.ok && isObj(manifest.valore) ? lista(manifest.valore['files']).filter(isObj).map((f) => f['path']).filter((p) => typeof p === 'string' && p.startsWith('puzzles/')) : [];
+      if (dichiarati.length > 0) {
+        const motivo = `il manifest dichiara ${dichiarati.length} file di puzzle, ma l'indice e i file non ci sono`;
+        if (ctx.locale) avvisi.push(`${motivo} (solo --locale)`);
+        else scarto(INDICE_PUZZLE, 'indice', 'puzzle', motivo);
+      }
+    }
     const riferiti = new Set<string>();
     if (indiceLetto) {
       for (const v of vociIndice(lIndice.valore)) {

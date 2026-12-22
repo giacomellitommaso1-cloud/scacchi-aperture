@@ -239,7 +239,7 @@ Formato di ogni compito:
   - Le schede «obiettivo e piani» si pubblicano solo quando ci sono alberi completi e le valutazioni delle posizioni a fine linea (`valutazione-fine-mancante`). Le valutazioni vanno aggiunte all'insieme di `data:valutazioni` (V1-023). Il testo dice solo linea più giocata e valutazioni: per spinte, arrocco, struttura e case dei pezzi servono nuovi tipi di fatto in `core/explain` (V1-023 o V1-045).
   - `data:piani` salva i conteggi aggregati di `/masters` che ha usato in `data/riferimento/masters-piani.json.gz` (nel repository, non in `public/`), con metadati di fonte `lichess-masters`, data e parametri. Solo conteggi, mai partite. La struttura dei pedoni viene da V1-067.
 
-- [ ] V1-068 `validate`: repertori e piani completi — responsabile: chess-validator — dipende da: V1-021, V1-066, V1-067, V1-022
+- [x] V1-068 `validate`: repertori e piani completi — responsabile: chess-validator — dipende da: V1-021, V1-066, V1-067, V1-022
   Criteri di accettazione:
   - V5 ricostruisce ogni albero con la funzione di V1-066 e non con una copia propria (`scripts/lib/validate/ricostruzione.ts` si toglie o si riduce a un adattatore). V3 non controlla `RepertoireTree.key` come posizione. V4 e V5 controllano che la chiave esista come famiglia o variante di primo livello nelle aperture pubblicate.
   - V8 ricalcola i fatti dei Maestri da `data/riferimento/masters-piani.json.gz`, con fonte e data controllate, e la struttura con V1-067. Un fatto che non si ricalcola resta uno scarto.
@@ -262,6 +262,14 @@ Formato di ogni compito:
   Criteri di accettazione:
   - Pipeline intera su un lotto ridotto (livello 2, due proposte per colore) → `public/data/` con manifest, fonti, aperture, posizioni, alberi e piani.
   - Da V1-053 (DECISIONS V1-053, DA RIVEDERE): `data:bundle` (`scripts/lib/bundle.ts`) deve registrare la fonte `team-chessjs` e leggere anche `data/manual/corso/`. Oggi rigenera `sources.json` solo dalle fonti citate in `data/manual/*.json`, quindi `team-chessjs` sparirebbe. Serve un test.
+  - Da V1-068:
+    - `data:piani --pubblica` oggi rifiuta il file, perché la fonte `lichess-eval-archive` non è nel registro in cache: va registrata prima della pubblicazione;
+    - `data:piani` riscrive `data/riferimento/masters-piani.json.gz` anche con `--solo-cache`, e `data:repertori --uscita` scrive comunque `reports/data/repertori.json`. Valutare se va bene, e scriverlo in DECISIONS;
+    - quando ci sono alberi completi e piani pubblicati, `npm run validate` deve controllare con V5 e V8 più di 0 contenuti. È l'ultimo criterio di V1-068 (100% sui dati di V1-022): il director lo ha spostato qui, perché i dati arrivano con questo compito;
+    - minori dalla revisione di V1-068:
+      - `v8-piani.ts:133`: un elemento di `plans` che non è un oggetto va scartato anche in V8, oppure un test deve dire che lo copre V1;
+      - `v8-piani.ts:101`: `fornitoreDaFile` va creato una volta sola;
+      - `v5-repertori.ts:55,101`: le scelte `rule: 'scelta'` lette dal file vanno scritte in DECISIONS.
   - Dalla validazione di V1-053: la fonte `team-text` (usata da `principi.json` e `lessico-giudizi.json`) ha come url un generico `https://github.com/` in `scripts/lib/bundle.ts` e in `public/data/sources.json`. Deve puntare a qualcosa di verificabile, per esempio il file del repository che contiene il testo, oppure va descritta senza url con un motivo scritto in DECISIONS.
   - Da V1-017 e V1-018: ondate `data:grafo` → `data:valutazioni` sul livello 2 fino a quando i pendenti sono vuoti, o restano solo dati non ottenibili, contati; `reports/data/grafo.json` e `reports/data/valutazioni.json` con i numeri reali di C4, la quota di partite coperte e la quota per fonte.
   - Schede dei fatti per il coach-writer in `reports/schede/`.

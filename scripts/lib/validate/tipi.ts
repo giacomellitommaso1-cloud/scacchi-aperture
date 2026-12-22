@@ -28,6 +28,15 @@ export interface Controllo {
   esegui(ctx: Contesto): EsitoControllo;
 }
 
+/** Controllo asincrono: V5 e V8 chiamano `buildTree` e `calcolaFattiPiano`, che sono asincroni. */
+export interface ControlloAsincrono {
+  id: string;
+  nome: string;
+  esegui(ctx: Contesto): Promise<EsitoControllo>;
+}
+
+export type ControlloQualsiasi = Controllo | ControlloAsincrono;
+
 export type LetturaJson = { ok: true; valore: unknown } | { ok: false; motivo: string };
 
 /** Origine del registro delle fonti usato dai controlli. */
@@ -48,6 +57,8 @@ export interface Contesto {
   leggiGrezzo(rel: string): Buffer;
   /** JSON del file; se il nome finisce in `.gz` lo decomprime (con controllo dei due byte magici). */
   leggiJson(rel: string): LetturaJson;
+  /** Vero se il file esiste nella radice, anche fuori da public/data (es. `data/riferimento/`). Serve a dire «assente» da «rovinato». */
+  esiste(rel: string): boolean;
   /** Registro delle fonti in uso (vuoto se assente). */
   registro: SourceRegistry;
   registroOrigine: OrigineRegistro;

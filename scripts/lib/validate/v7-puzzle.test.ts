@@ -51,6 +51,7 @@ function ctxDi(files: Record<string, unknown>, opz: { radice?: string; profondo?
     leggiGrezzo: () => Buffer.alloc(0),
     // Un Error nel mock è un file illeggibile (motivo = messaggio); un valore qualsiasi è il contenuto.
     leggiJson: (rel: string) => (rel in files ? (files[rel] instanceof Error ? { ok: false, motivo: files[rel].message } : { ok: true, valore: files[rel] }) : { ok: false, motivo: 'assente' }),
+    esiste: (rel: string) => rel in files,
     registro: {},
     registroOrigine: 'public',
     registroPercorso: '',
@@ -283,13 +284,33 @@ describe('V7: confronto con l\'archivio (--profondo)', () => {
 });
 
 describe('V7 nell\'esecuzione completa', () => {
-  it('lo scarto di V7 arriva al rapporto con il suo tipo e il file', () => {
+  it('lo scarto di V7 arriva al rapporto con il suo tipo e il file', async () => {
     const d = clona();
     d['public/data/puzzles/t-fork.json.gz'].puzzles[0].moves = ['g8f6', 'e4e5', 'a1a2'];
-    const r = eseguiValidazione(ctxDi(d), [v7Puzzle]);
+    const r = await eseguiValidazione(ctxDi(d), [v7Puzzle]);
     expect(r.esito).toBe('non-superata');
     expect(r.scartiPerTipo['legalita']).toBe(1);
     expect(r.scarti[0]).toEqual(expect.objectContaining({ file: 'public/data/puzzles/t-fork.json.gz', id: 'abc12' }));
+  });
+});
+
+describe('V7: manifest che dichiara puzzle senza indice né file (V1-068 (d))', () => {
+  const manifest = (paths: string[]) => ({ formatVersion: 1, dataVersion: 'test', params: {}, files: paths.map((path) => ({ path, bytes: 1, sha256: '0'.repeat(64) })) });
+
+  it('manifest con file di puzzle, senza indice e senza file: scarto dell\'indice', () => {
+    const r = esegui({ 'public/data/manifest.json': manifest(['puzzles/f-alekhine_defense.json.gz']) });
+    expect(r.scarti.some((s) => s.file === 'public/data/puzzles/index.json.gz' && /il manifest dichiara 1 file di puzzle/.test(s.motivo))).toBe(true);
+  });
+
+  it('manifest senza puzzle, senza indice e senza file: nessuno scarto di V7', () => {
+    const r = esegui({ 'public/data/manifest.json': manifest(['openings.json.gz']) });
+    expect(r.scarti.filter((s) => /il manifest dichiara/.test(s.motivo))).toEqual([]);
+  });
+
+  it('con --locale il caso è un avviso, non uno scarto', () => {
+    const r = esegui({ 'public/data/manifest.json': manifest(['puzzles/f-alekhine_defense.json.gz']) }, { locale: true });
+    expect(r.scarti).toEqual([]);
+    expect(r.avvisi.some((a) => /il manifest dichiara 1 file di puzzle/.test(a))).toBe(true);
   });
 });
 

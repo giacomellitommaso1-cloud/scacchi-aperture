@@ -72,10 +72,52 @@ describe('V4: mosse vuote', () => {
     expect(r.scarti.some((s) => s.file === 'public/data/openings.json.gz' && /uci/.test(s.motivo))).toBe(true);
   });
 
-  it('apertura con uci mancante: V1 la rifiuta', () => {
+  it('apertura con uci mancante: V1 la rifiuta per campo mancante', () => {
     const { uci: _omesso, ...senzaUci } = apertura({ key: CHIAVE_INIZIALE });
     void _omesso;
     const r = v1Schema.esegui(ctxProva({ 'public/data/openings.json.gz': { formatVersion: 1, openings: [senzaUci] } }));
-    expect(r.scarti.length).toBeGreaterThan(0);
+    expect(r.scarti.some((s) => s.file === 'public/data/openings.json.gz' && /uci/.test(s.motivo) && /campo mancante/.test(s.motivo))).toBe(true);
+  });
+});
+
+describe('V4: chiave degli alberi (famiglia o variante di primo livello)', () => {
+  const albero = (key: unknown): Record<string, unknown> => ({ id: 'w2-prova', color: 'w', level: 2, key, params: {}, nodes: [], metrics: {} });
+  /** `aperture` = null: il file delle aperture manca. */
+  const eseguiAlberi = (trees: unknown[], aperture: unknown[] | null = [apertura()]) => {
+    const file: Record<string, unknown> = { 'public/data/rep/2.json.gz': { formatVersion: 1, level: 2, trees, proposals: [] } };
+    if (aperture !== null) file['public/data/openings.json.gz'] = { formatVersion: 1, openings: aperture };
+    return v4Aperture.esegui(ctxProva(file));
+  };
+
+  it('chiave uguale a una famiglia: nessuno scarto', () => {
+    const r = eseguiAlberi([albero("King's Pawn")]);
+    expect(r.scarti).toEqual([]);
+    expect(r.controllati).toBe(2); // 1 apertura + 1 albero
+  });
+
+  it('chiave uguale alla variante di primo livello (prima della virgola del nome): nessuno scarto', () => {
+    const e4e5 = positionKey(applicaUci(`${E4} 0 1`, 'e7e5'));
+    const r = eseguiAlberi(
+      [albero("King's Pawn Game: Variante di prova")],
+      [apertura({ name: "King's Pawn Game: Variante di prova, linea di prova", family: "King's Pawn Game", uci: ['e2e4', 'e7e5'], key: e4e5 })],
+    );
+    expect(r.scarti).toEqual([]);
+  });
+
+  it('chiave che non è né famiglia né variante di primo livello: scarto di tipo chiave-apertura', () => {
+    const r = eseguiAlberi([albero('Chiave inventata')]);
+    expect(r.scarti).toHaveLength(1);
+    expect(r.scarti[0]).toMatchObject({ file: 'public/data/rep/2.json.gz', tipo: 'chiave-apertura' });
+    expect(r.scarti[0]!.motivo).toMatch(/non è una famiglia/);
+  });
+
+  it('chiave mancante: scarto', () => {
+    const r = eseguiAlberi([albero(undefined)]);
+    expect(r.scarti.some((s) => s.tipo === 'chiave-apertura' && /mancante/.test(s.motivo))).toBe(true);
+  });
+
+  it('archivio delle aperture non leggibile: la chiave non si verifica, quindi scarto', () => {
+    const r = eseguiAlberi([albero("King's Pawn")], null);
+    expect(r.scarti.some((s) => s.tipo === 'chiave-apertura' && /non leggibile/.test(s.motivo))).toBe(true);
   });
 });
