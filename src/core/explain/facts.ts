@@ -7,7 +7,7 @@ import {
 } from '../chess';
 import type { Lato } from '../chess';
 import type { Color, Evaluation, Fact, Opening, PositionRecord, Principle, Puzzle, RepertoireTree } from '../model';
-import { MIN_EVAL_DEPTH, MIN_TOLERANCE_CP, SOUND_LOSS_CP, TACTIC_GAIN, TRAP_LOSS_CP, WORD_SCALE_CP } from '../params';
+import { LIVE_ENGINE, MIN_EVAL_DEPTH, MIN_TOLERANCE_CP, SOUND_LOSS_CP, TACTIC_GAIN, TRAP_LOSS_CP, WORD_SCALE_CP } from '../params';
 import { lineScore, otherColor, povScore, sideToMove, usableEval } from '../repertoire/score';
 
 /** Dati a cui i fatti sono collegati. Il chiamante li prende dai file (pipeline, validatore) o dall'analisi dal vivo. */
@@ -21,7 +21,15 @@ export interface ExplainData {
   history?(key: string): readonly string[] | undefined;
   /** Profondità minima delle valutazioni: può solo ALZARE il minimo di SPEC (MIN_EVAL_DEPTH = 18), mai abbassarlo. */
   minDepth?: number;
+  /**
+   * Analisi calcolata ora nel browser (SPEC 3.10.2-3): il minimo scende a `LIVE_ENGINE.minDepth` e valgono solo i fatti di
+   * `FATTI_DAL_VIVO`. Solo per la confutazione dal vivo: mai nella pipeline, nel validatore o per i dati salvati.
+   */
+  dalVivo?: boolean;
 }
+
+/** I soli fatti ammessi nella spiegazione dal vivo (SPEC 3.10.3). */
+export const FATTI_DAL_VIVO: ReadonlySet<Fact['type']> = new Set(['materiale', 'matto', 'valutazione', 'statico']);
 
 export type FactCheck = { ok: true } | { ok: false; reason: string };
 const yes: FactCheck = { ok: true };
@@ -52,10 +60,11 @@ export function wordScaleOf(pov: number): 'equilibrio' | 'leggero-vantaggio' | '
   return 'vantaggio-decisivo';
 }
 
-/** Profondità minima effettiva: mai sotto quella di SPEC/params (un `minDepth` più basso o non numerico è ignorato). */
+/** Profondità minima effettiva: mai sotto quella di SPEC/params per il contesto (un `minDepth` più basso o non numerico è ignorato). */
 export function minDepthOf(data: ExplainData): number {
   const d = data.minDepth;
-  return typeof d === 'number' && Number.isFinite(d) ? Math.max(d, MIN_EVAL_DEPTH) : MIN_EVAL_DEPTH;
+  const minimo = data.dalVivo === true ? LIVE_ENGINE.minDepth : MIN_EVAL_DEPTH;
+  return typeof d === 'number' && Number.isFinite(d) ? Math.max(d, minimo) : minimo;
 }
 
 function evalOf(data: ExplainData, key: string, which: 'eval' | 'threat' = 'eval'): Evaluation | undefined {
@@ -335,6 +344,7 @@ const METRIC_FIELD = { solidity: 'solidityCp', popularity: 'popularity', theoryL
 /** Verifica un fatto contro i dati collegati. Mai eccezioni: un problema è un fatto rifiutato con il motivo. */
 export function verifyFact(f: Fact, data: ExplainData): FactCheck {
   try {
+    if (data.dalVivo === true && !FATTI_DAL_VIVO.has(f.type)) return no(`il fatto "${f.type}" non è ammesso nell'analisi dal vivo`);
     return verifyFactUnsafe(f, data);
   } catch (err) {
     return no(`verifica impossibile: ${(err as Error).message}`);

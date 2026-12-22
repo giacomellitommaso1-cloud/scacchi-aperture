@@ -499,7 +499,7 @@ Ogni record (tranne `reviews` e `treeCache`) ha `createdAt`, `updatedAt` e `dele
 - **Stima dei minuti:** numero di schede × tempo per scheda. Tempo per scheda = mediana personale degli ultimi 30 giorni (campo `ms` di `reviews`) se ci sono almeno 20 ripassi di quel tipo, altrimenti 20 s per un ripasso e 45 s per una posizione nuova [IPOTESI, DA RIVEDERE]. Arrotondata per eccesso al minuto.
 - **Libertà dell'utente:** può togliere i ripassi o le nuove dal piano, fermarsi in qualsiasi momento ("Fermati qui": le risposte date sono già salvate una per una, il resto resta in coda) o continuare con **"Ancora 5 minuti"**, che aggiunge schede fino a `extraMinutes` di tempo stimato, prima i ripassi scaduti rimasti fuori dal tetto, poi le posizioni nuove, anche oltre i limiti di oggi; si può ripetere. Nessun dato registra "piano non completato".
 
-**Statistiche:** linea imparata = tutte le schede del percorso in stato `review`; "da ripassare" = schede scadute; errori frequenti = schede con più `Again` negli ultimi 30 giorni.
+**Statistiche:** linea imparata = tutte le schede del percorso in stato `review` e con l'ultima risposta diversa da `Again`; "da ripassare" = schede scadute; errori frequenti = schede con più `Again` negli ultimi 30 giorni.
 **Archiviazione persistente:** `navigator.storage.persist()` dopo l'installazione (`appinstalled`) o dalla terza sessione, e dal pulsante "Richiedi"; si mostra lo stato reale. Promemoria del backup: avviso in Oggi se sono passati 7 giorni da `lastBackupAt` e c'è almeno un ripasso.
 
 ### 3.14 Backup

@@ -76,6 +76,8 @@ export interface Storage {
 
 const META_ID = 'device';
 const iso = (d: Date) => d.toISOString();
+/** `updatedAt` non precede mai `createdAt`: con l'orologio del dispositivo tornato indietro il record si salva lo stesso. */
+const nonPrima = (t: string, createdAt: string): string => (Date.parse(createdAt) > Date.parse(t) ? createdAt : t);
 
 /** La connessione è stata chiusa da `versionchange`: l'interfaccia può proporre di ricaricare. */
 const closedError = () => new StorageError('chiusa');
@@ -140,7 +142,8 @@ export async function openStorage(o: OpenOptions = {}): Promise<Storage> {
         const tx = db.transaction(name, 'readwrite');
         const probe = rec as unknown as T;
         const old = (await tx.store.get(idOf(probe))) as T | undefined;
-        const full = { ...rec, createdAt: old?.createdAt ?? rec.createdAt ?? t, updatedAt: t, deleted: rec.deleted ?? false } as T;
+        const createdAt = old?.createdAt ?? rec.createdAt ?? t;
+        const full = { ...rec, createdAt, updatedAt: nonPrima(t, createdAt), deleted: rec.deleted ?? false } as T;
         const errs = validate(full);
         if (errs.length) { tx.abort(); await tx.done.catch(() => undefined); throw invalidData(name, errs); }
         tx.done.catch(() => undefined); // se `put` rifiuta, anche `done` rifiuta: l'errore arriva da `put`
@@ -153,7 +156,7 @@ export async function openStorage(o: OpenOptions = {}): Promise<Storage> {
         tx.done.catch(() => undefined);
         const old = (await tx.store.get(id)) as T | undefined;
         if (!old) { await tx.done; return false; }
-        await tx.store.put({ ...old, deleted: true, updatedAt: iso(now()) });
+        await tx.store.put({ ...old, deleted: true, updatedAt: nonPrima(iso(now()), old.createdAt) });
         await tx.done;
         return true;
       }),
@@ -244,7 +247,8 @@ export async function openStorage(o: OpenOptions = {}): Promise<Storage> {
         const t = iso(now());
         const tx = db.transaction('profile', 'readwrite');
         const old = (await tx.store.get('profile')) as Profile | undefined;
-        const full = { ...p, id: 'profile', createdAt: old?.createdAt ?? p.createdAt ?? t, updatedAt: t, deleted: p.deleted ?? false } as Profile;
+        const createdAt = old?.createdAt ?? p.createdAt ?? t;
+        const full = { ...p, id: 'profile', createdAt, updatedAt: nonPrima(t, createdAt), deleted: p.deleted ?? false } as Profile;
         const errs = validateProfile(full);
         if (errs.length) { tx.abort(); await tx.done.catch(() => undefined); throw invalidData('profile', errs); }
         tx.done.catch(() => undefined);
@@ -275,7 +279,8 @@ export async function openStorage(o: OpenOptions = {}): Promise<Storage> {
       const rev = finishReview(review, deviceId);
       const tx = db.transaction(['cards', 'reviews'], 'readwrite');
       const old = (await tx.objectStore('cards').get(card.id)) as Card | undefined;
-      const full = { ...card, createdAt: old?.createdAt ?? card.createdAt ?? t, updatedAt: t, deleted: card.deleted ?? false } as Card;
+      const createdAt = old?.createdAt ?? card.createdAt ?? t;
+      const full = { ...card, createdAt, updatedAt: nonPrima(t, createdAt), deleted: card.deleted ?? false } as Card;
       const errs = validateCard(full);
       if (errs.length) { tx.abort(); await tx.done.catch(() => undefined); throw invalidData('cards', errs); }
       try {

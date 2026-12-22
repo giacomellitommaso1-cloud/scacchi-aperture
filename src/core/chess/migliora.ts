@@ -38,8 +38,8 @@ function attacchiCentroReali(fen: string, lato: Lato): number {
   let n = 0;
   for (const sq of CASE_CENTRO) {
     for (const da of g.attackers(sq, c)) {
-      // Sulla casa del proprio re non c'è cattura da simulare (togliere il re falserebbe la prova): chi la difende ed è
-      // inchiodato lo è per forza lungo la linea che va al re, quindi conta.
+      // Sulla casa del proprio re non c'è cattura da simulare (togliere il re falserebbe la prova): qui ogni attaccante si
+      // conta senza controllare l'inchiodatura, anche un cavallo o un pedone che non potrebbe lasciare la sua linea.
       if (!casaRe || sq === casaRe) { n++; continue; }
       const h = new Chess(fen, { skipValidation: true });
       const pezzo = h.get(da)!;

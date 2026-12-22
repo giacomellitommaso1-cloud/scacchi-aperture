@@ -88,6 +88,17 @@ export const ELIGIBILITY = { minSolidityCp: -60, minPopularity: 0.01 } as const;
 export const SYSTEM_INDEX_MIN = 0.6;
 export const SYSTEM_INDEX_PLIES_MY_MOVES = 5;
 export const KEYS_PER_GROUP = 12;
+/**
+ * Identità di una chiave candidata (V1-073, DA RIVEDERE): le mie prime N mosse della sua linea, in qualunque ordine. Per ogni
+ * identità resta una sola chiave. Nero: 1 (la mia risposta alla prima mossa: oltre, le mosse dipendono già da ciò che fa il Bianco).
+ * Bianco: 3 (l'Italiana si distingue alla terza mia mossa, 1.d4 con Af4 alla seconda).
+ */
+export const IDENTITY_MY_MOVES = { w: 3, b: 1 } as const;
+/**
+ * Due proposte dello stesso gruppo sono diverse solo se le posizioni in comune in cui gioco la stessa mossa (pesate con `reach`,
+ * dalla mia seconda mossa) sono al massimo questa quota del repertorio più piccolo. DA RIVEDERE.
+ */
+export const PROPOSALS_MAX_SHARED_MOVES = 0.5;
 export const FIRST_MOVE_MIN_SHARE = 0.1;
 export const MIN_PROPOSALS_PER_COLOR_LEVEL = 2;
 /** Copertura "alla mossa 5" (SPEC 3.6.4, tabella delle metriche): numero della mia mossa. */
@@ -172,6 +183,11 @@ export const PERSIST_FROM_SESSION = 3;
 export const CORSO_MAX_LOSS_CP = SOUND_LOSS_CP;
 /** Formato di `data/riferimento/corso-valutazioni.json`. */
 export const FORMAT_VERSION_CORSO_VALUTAZIONI = 1;
+
+// ---- Allenamento: fuori repertorio e statistiche (V1-033) --------------------------------------
+/** Quante mie mosse si giocano al massimo dopo che l'avversario è uscito dal repertorio (DESIGN 3.7: «[N]»). DA RIVEDERE. */
+export const OUT_OF_BOOK_MAX_MY_MOVES = 3;
+export const STATS = { errorWindowDays: 30, chartDays: 28, maxFrequentErrors: 10 } as const;
 
 // ---- Spiegazioni (SPEC 3.8, V6) ----------------------------------------------------------------
 export const EXPLANATION_SENTENCES = {

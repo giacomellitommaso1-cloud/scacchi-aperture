@@ -326,6 +326,7 @@ Formato di ogni compito:
     - (5) `valutazioni.ts` ~750: `continue` salta `s.dopoRisultato()`;
     - (6) con `--senza-stockfish`, `--minacce` va segnalato e non ignorato in silenzio;
     - (7) una prova manuale di Ctrl+C con `--prova --limite-righe`.
+  - Dal collaudo di V1-039: senza ricerca, Esplora comincia con Amar, Amsterdam e Anderssen. Con le statistiche di tutti i livelli, salvare in `openings.json.gz` (budget 150 KB) un dato di popolarità con la sua fonte, e mettere in cima le aperture più giocate alla fascia dell'utente.
 
 ### D. Scacchiera e motore
 
@@ -388,13 +389,13 @@ Formato di ogni compito:
   - Promemoria dovuto dopo 7 giorni dall'ultimo backup, se c'è almeno un ripasso.
   - Ritocchi dalla revisione di V1-030 (`src/storage/db.ts`): togliere il commento doppione sopra `closedError` (~riga 69); dare a `closedError` un codice dedicato (es. `chiusa`) invece di `errore`, così l'interfaccia può proporre di ricaricare; con `closed` vero un errore di dati non validi resta `dati-non-validi` (~riga 85).
 
-- [~] V1-032 `trainer`: sessione di allenamento — responsabile: trainer-dev — dipende da: V1-015, V1-024, V1-028, V1-029, V1-030
+- [x] V1-032 `trainer`: sessione di allenamento — responsabile: trainer-dev — dipende da: V1-015, V1-024, V1-028, V1-029, V1-030
   Criteri di accettazione:
   - Sessioni "impara" e "ripassa": l'app gioca la mossa dell'avversario secondo le frequenze della fascia (con un seme fisso nei test); voti come SPEC 3.13; suggerimento e salta.
   - Errore: confutazione precalcolata se esiste, altrimenti motore nel browser con spiegazione dal vivo verificata (SPEC 3.10); mossa entro la tolleranza ma diversa dal repertorio: nessuna confutazione e messaggio dedicato.
   - Ricarica a metà sessione senza perdita di progressi (test).
 
-- [ ] V1-033 `trainer`: fuori repertorio e statistiche — responsabile: trainer-dev — dipende da: V1-032, V1-004, V1-006
+- [x] V1-033 `trainer`: fuori repertorio e statistiche — responsabile: trainer-dev — dipende da: V1-032, V1-004, V1-006
   Criteri di accettazione:
   - Avversario fuori repertorio: controlli dei principi calcolati + suggerimento del motore, al massimo N mosse, nessuna penalità nella ripetizione.
   - Statistiche: linee imparate, da ripassare, posizioni nuove, errori frequenti degli ultimi 30 giorni, dati per il grafico delle ultime 4 settimane.
@@ -466,7 +467,7 @@ Formato di ogni compito:
   - Dalla revisione di design di V1-035: elenco mosse a tre colonne (DESIGN 4.10, PC e tablet) e fila di chip con «1.» davanti alla coppia (telefono), da aggiungere anche alla galleria `?dev=componenti`.
   - Da V1-052: quando il glossario dei nomi italiani è approvato, anche i filtri dei Puzzle mostrano il nome italiano con l'originale accanto. Oggi mostrano il nome inglese (DECISIONS V1-052, DA RIVEDERE).
 
-- [ ] V1-040 Posizione (Esplora) — responsabile: frontend-dev — dipende da: V1-039, V1-027
+- [~] V1-040 Posizione (Esplora) — responsabile: frontend-dev — dipende da: V1-039, V1-027
   Criteri di accettazione:
   - Mosse più giocate alla fascia del livello, con barra di frequenza o "Poche partite"; valutazione; pannello spiegazioni; tocco su una mossa per giocarla; indietro, avanti, gira; "Aggiungi al repertorio".
   - Posizione senza dati: "Analisi non disponibile", nessun contenuto riempitivo.

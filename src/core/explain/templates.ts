@@ -13,7 +13,7 @@ import { sideToMove } from '../repertoire/score';
 import { nomeQuantita, provaDelFatto } from './composizione';
 import type { ExplainData } from './facts';
 import type { Lexicon } from './lexicon';
-import { factFavored } from './facts';
+import { FATTI_DAL_VIVO, factFavored } from './facts';
 import { countSentences } from './markup';
 import { verifyExplanation } from './verify';
 
@@ -122,7 +122,6 @@ interface Unit {
 }
 
 const MAX_BASE_UNITS = 3;
-const LIVE_FACTS: ReadonlySet<Fact['type']> = new Set(['materiale', 'matto', 'valutazione', 'statico']);
 
 const NOME_COLORE: Record<Color, string> = { w: 'Bianco', b: 'Nero' };
 const col = (c: Color): string => `il ${NOME_COLORE[c]}`;
@@ -177,7 +176,7 @@ interface Ctx {
   modo: 'salvata' | 'dal-vivo';
   data: ExplainData;
 }
-const ammesso = (c: Ctx, t: Fact['type']): boolean => c.modo !== 'dal-vivo' || LIVE_FACTS.has(t);
+const ammesso = (c: Ctx, t: Fact['type']): boolean => c.modo !== 'dal-vivo' || FATTI_DAL_VIVO.has(t);
 /** `P`, `Q` o `undefined` per la base di una linea in una posizione nota. */
 function marcatore(c: Ctx, key: string): 'P' | 'Q' | undefined {
   return key === c.pos ? 'P' : c.q !== undefined && key === c.q ? 'Q' : undefined;
