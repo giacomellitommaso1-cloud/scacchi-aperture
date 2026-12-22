@@ -50,6 +50,8 @@ export interface OpzioniFonteMasters {
   limiteRete?: number;
   /** Chiamato prima di ogni richiesta in rete; se dà true ci si ferma con `ErroreLimite`. */
   fermare?: () => boolean;
+  /** Con `--solo-cache`: conteggi già salvati nel repository, per le posizioni assenti dalla cache (clone pulito). */
+  riserva?: FileMastersPiani;
 }
 
 /**
@@ -86,6 +88,15 @@ export class FonteMasters {
       r = await this.o.client.get(url);
     } catch (e) {
       if (!(e instanceof ErroreCacheAssente)) throw e;
+      const salvata = this.o.riserva?.posizioni[key];
+      if (salvata !== undefined) {
+        const data = this.o.riserva!.fonte.retrievedAt;
+        if (this.dataMin === undefined || data < this.dataMin) this.dataMin = data;
+        const v = salvata[0] > 0 ? { games: salvata[0], moves: salvata[1].map(([uci, games]) => ({ uci, games })) } : null;
+        this.viste.set(key, v);
+        this.contatori.cache++;
+        return v;
+      }
       this.contatori.assenti++;
       this.assenti.add(key);
       return undefined; // non si memorizza: non è una risposta
@@ -244,6 +255,19 @@ export async function calcolaChiave(chiave: ChiavePiano, fornitore: FornitoreMae
   return { chiave, esito: await calcolaFattiPiano(chiave.fen, fornitore) };
 }
 
+/** Posizioni che servono alle schede complete: la chiave e la fine della linea più giocata (con la FEN, per valutarle). */
+export async function posizioniDeiPiani(f: FileMastersPiani): Promise<{ key: string; fen: string }[]> {
+  const out = new Map<string, string>();
+  for (const c of f.chiavi) {
+    if (c.esito !== 'completo') continue;
+    const e = await calcolaFattiPiano(fenDaChiave(c.key), fornitoreDaFile(f));
+    if (e.stato !== 'completo') continue;
+    out.set(c.key, fenDaChiave(c.key));
+    out.set(e.fatti.mainLineEnd, fenDaChiave(e.fatti.mainLineEnd));
+  }
+  return [...out].sort(([a], [b]) => ordina(a, b)).map(([key, fen]) => ({ key, fen }));
+}
+
 // ---- Scheda per l'app (public/data/piani.json.gz) -------------------------------------------------------------------------
 export type EsitoScheda = { ok: true; piano: PlanRecord } | { ok: false; motivo: string };
 
@@ -318,9 +342,10 @@ export type DecisionePubblicazione = { azione: 'scrivi' } | { azione: 'non-richi
 
 /** Quando `--pubblica` può scrivere `public/data/piani.json.gz`: solo a ciclo concluso su tutte le chiavi e con almeno una scheda. Il file esistente non si tocca mai se si rifiuta. */
 export function decidiPubblicazione(o: {
-  pubblica: boolean; stop?: 'limite' | 'interrotto' | undefined; calcolate: number; chiavi: number; schede: number; haConteggi: boolean;
+  pubblica: boolean; stop?: 'limite' | 'interrotto' | undefined; calcolate: number; chiavi: number; schede: number; haConteggi: boolean; incomplete?: number;
 }): DecisionePubblicazione {
   if (!o.pubblica) return { azione: 'non-richiesta' };
+  if ((o.incomplete ?? 0) > 0) return { azione: 'rifiuta', messaggio: `Pubblicazione rifiutata: ${o.incomplete} chiavi hanno conteggi ancora da scaricare. public/data/piani.json.gz resta com'è.` };
   if (o.stop !== undefined || o.calcolate < o.chiavi) {
     return { azione: 'rifiuta', messaggio: `Pubblicazione rifiutata: il ciclo si è fermato${o.stop ? ` (${o.stop})` : ''} con ${o.calcolate} chiavi su ${o.chiavi}. Un file con esiti incompleti non si scrive: public/data/piani.json.gz resta com'è. Rilancia --pubblica a ciclo concluso (riparte dalla cache).` };
   }

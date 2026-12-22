@@ -10,7 +10,7 @@ import { COVERAGE_AT_MOVE, ERROR_MIN_ADVANTAGE_CP, EXPLANATION_SENTENCES, FORBID
 import { scalePoints } from '../repertoire/metrics';
 import { atLeast } from '../repertoire/num';
 import { sideToMove } from '../repertoire/score';
-import { composizioneMateriale, nomeQuantita, pezziProvati } from './composizione';
+import { nomeQuantita, provaDelFatto } from './composizione';
 import type { ExplainData } from './facts';
 import type { Lexicon } from './lexicon';
 import { factFavored } from './facts';
@@ -18,7 +18,7 @@ import { countSentences } from './markup';
 import { verifyExplanation } from './verify';
 
 /** Versione dei modelli: sale quando cambia il testo di una frase o una condizione. */
-export const TEMPLATE_VERSION = 6;
+export const TEMPLATE_VERSION = 7;
 /** Il solo messaggio quando i fatti non bastano. Mai un testo di riempimento. */
 export const ANALISI_NON_DISPONIBILE = 'Analisi non disponibile';
 
@@ -217,7 +217,7 @@ function uMateriale(c: Ctx, f: F<'materiale'> | undefined, id: string, ordine: n
   const k = col(f.side);
   const verbo = f.points > 0 ? 'vince' : 'perde';
   // I nomi dei pezzi solo se la linea, rigiocata, li prova (composizione.ts); altrimenti una formula neutra in punti-pedone.
-  const prova = pezziProvati(composizioneMateriale(f.base, f.line), factFavored(f));
+  const prova = provaDelFatto(f, factFavored(f));
   const nome = nomeQuantita(prova);
   const n = Math.abs(f.points);
   const soluz = intro.includes('soluzione'); // per i puzzle solo la virgola, mai «soluzione L:»

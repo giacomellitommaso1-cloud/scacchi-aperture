@@ -22,7 +22,7 @@
       }
     },
     "cloudNonDisponibili": 3,
-    "conValutazione": 14942,
+    "conValutazione": 14947,
     "mieConTreLinee": {
       "ottenute": 14213,
       "richieste": 14244
@@ -35,7 +35,7 @@
     },
     "pendentiDegliAlberiRimasti": {
       "senzaValutazione": 0,
-      "totaleInFile": 1
+      "totaleInFile": 0
     },
     "perFonte": {
       "archivio": {
@@ -45,16 +45,16 @@
           "mediana": 36,
           "min": 18
         },
-        "quota": 0.978639
+        "quota": 0.978315
       },
       "cloud": {
-        "posizioni": 141,
+        "posizioni": 146,
         "profondita": {
           "max": 55,
-          "mediana": 25,
+          "mediana": 26,
           "min": 18
         },
-        "quota": 0.009325
+        "quota": 0.009652
       },
       "stockfish": {
         "posizioni": 3,
@@ -76,10 +76,10 @@
         "stockfish": 0
       },
       "C2": {
-        "archivio": 571,
-        "cloud": 141,
-        "conValutazione": 715,
-        "posizioni": 715,
+        "archivio": 579,
+        "cloud": 146,
+        "conValutazione": 728,
+        "posizioni": 728,
         "senzaAnalisi": 0,
         "stockfish": 3
       },
@@ -100,8 +100,8 @@
         "stockfish": 0
       }
     },
-    "posizioni": 15121,
-    "quotaConValutazione": 0.988162,
+    "posizioni": 15126,
+    "quotaConValutazione": 0.988166,
     "regole": "archivio (CC0, in streaming, mai salvato; chiavi dell'insieme e dei loro figli) -> cloud eval (al massimo 500 posizioni per esecuzione) -> Stockfish in Node; profondita >= 18; almeno 3 linee dove muovo io (o tutte le mosse legali); una linea per C4 e per le posizioni dell'avversario",
     "senzaAnalisi": 179,
     "stato": "checkpoint in data/checkpoint/valutazioni.json.gz"

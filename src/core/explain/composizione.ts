@@ -4,6 +4,7 @@
 // non serve salvarla (è sempre ricalcolabile da `base` e `line`), e la stessa funzione serve al modello di frase e alla verifica.
 import { applicaUci, caricaPosizione } from '../chess';
 import type { Color } from '../model';
+import { MATERIAL_VALUES } from '../params';
 
 export type TipoPezzo = 'p' | 'n' | 'b' | 'r' | 'q';
 type Conteggio = Record<TipoPezzo, number>;
@@ -66,6 +67,23 @@ export function pezziProvati(comp: Composizione | undefined, favorito: Color | u
   if (usati.length === 1) return { classe: usati[0]!, n: suo[usati[0]!] };
   if (usati.length === 2 && suo.n > 0 && suo.b > 0) return { classe: 'm', n: suo.n + suo.b };
   return undefined;
+}
+
+/**
+ * Pezzi di un fatto `materiale` (base, linea, lato, punti): il nome del pezzo si può scrivere solo se la LINEA, da sola, dà gli
+ * stessi punti del fatto. Il fatto è il saldo minimo dopo la risposta migliore dell'avversario (`saldoDopoRisposta`), quindi può
+ * essere minore della linea: uvI0z vince una torre sulla linea (5), ma la risposta Qxd6 prende un pedone e il fatto dice 4. In quel
+ * caso `undefined`: niente nome, solo i punti (V1-072, DECISIONS). Usata da generatore e verificatore: una sola regola.
+ */
+export function provaDelFatto(
+  f: { base: string; line: readonly string[]; side: Color; points: number },
+  favorito: Color | undefined,
+): PezziProvati | undefined {
+  const comp = composizioneMateriale(f.base, f.line);
+  if (!comp) return undefined;
+  const saldo = (c: Color): number => TIPI.reduce((a, t) => a + (comp.persi[c === 'w' ? 'b' : 'w'][t] - comp.persi[c][t]) * MATERIAL_VALUES[t], 0);
+  if (saldo(f.side) !== f.points) return undefined;
+  return pezziProvati(comp, favorito);
 }
 
 /** La parola del testo (singolare o plurale, senza accenti) è coerente con la classe provata e con la quantità? */

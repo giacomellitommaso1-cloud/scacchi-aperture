@@ -1,0 +1,37 @@
+{
+  "formatVersion": 1,
+  "lessons": [
+    {
+      "id": "principi-06-pezzi-indifesi",
+      "module": "principi",
+      "order": 6,
+      "title": "Chi difende chi?",
+      "status": "bozza",
+      "steps": [
+        {
+          "type": "concetto",
+          "text": "Prima di muovere, fatti due domande: quale mio pezzo può essere catturato senza che io possa riprendere? E quale pezzo dell'avversario è nella stessa situazione? Non tutti i pezzi senza difesa sono in pericolo: conta che qualcuno li possa catturare."
+        },
+        {
+          "type": "esempio",
+          "fen": "r1bqkbnr/pppp1ppp/2n5/4N3/4P3/8/PPPP1PPP/RNBQKB1R b KQkq - 0 3",
+          "prompt": "Muove il Nero. Il cavallo bianco ha appena preso un pedone in e5, e nessun pezzo bianco può riprendere in e5. Cattura il pezzo di valore più alto che puoi.",
+          "expect": [
+            "c6e5"
+          ],
+          "check": "materiale",
+          "src": "chess-openings"
+        },
+        {
+          "type": "concetto",
+          "text": "Il cavallo vale 3, il pedone 1: il Bianco ha preso un pedone e, con la tua cattura, perde un cavallo. Prima di catturare un pedone, controlla chi difende la casa dove arriva il tuo pezzo."
+        },
+        {
+          "type": "esercizi",
+          "theme": "hangingPiece",
+          "count": 5
+        }
+      ]
+    }
+  ]
+}

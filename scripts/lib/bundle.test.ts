@@ -5,7 +5,7 @@ import { gzipSync } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { validateManifest, validateSourceRef } from '../../src/core/model';
 import type { SourceRef, SourcesFile } from '../../src/core/model';
-import { citazioni, confrontaManifest, contienePercorsoLocale, controllaTestoPubblico, costruisciManifest, citazioniCartella, descriviFile, elencaFile, fonteTeamText, fontiPubblicate, leggiContenuto, sha256, versioneDati } from './bundle';
+import { citazioni, confrontaManifest, contienePercorsoLocale, controllaTestoPubblico, costruisciManifest, citazioniCartella, citazioniImplicite, dataDellaVersione, leggiFontiNote, descriviFile, elencaFile, fonteTeamChessjs, fonteTeamText, fontiDelTeam, lezioniPubblicate, fontiPubblicate, leggiContenuto, sha256, versioneDati } from './bundle';
 import { jsonStabile } from './segreti';
 
 let dir = '';
@@ -100,12 +100,85 @@ describe('team-text', () => {
   it('la fonte è valida e stabile', () => {
     expect(validateSourceRef(fonteTeamText())).toEqual([]);
     expect(fonteTeamText()).toEqual(fonteTeamText());
-    expect(fonteTeamText().params).toEqual({ author: 'coach-writer' });
+    expect(fonteTeamText().params['author']).toBe('coach-writer');
+    expect(fonteTeamText().url).toBe('data/manual');
   });
   it('citazioniCartella legge i json e ignora il resto; cartella assente = vuoto', () => {
     scrivi('m/principi.json', JSON.stringify({ principles: [{ src: 'team-text' }] }));
     scrivi('m/nomi.tsv', 'src');
     expect([...citazioniCartella(join(dir, 'm'))]).toEqual(['team-text']);
     expect(citazioniCartella(join(dir, 'assente')).size).toBe(0);
+  });
+});
+
+describe('fonti del team e corso (V1-023)', () => {
+  it('nessun file cita team-text: la fonte non si pubblica', () => {
+    expect(fontiDelTeam(new Set(['chess-openings']), '1.4.0')).toEqual([]);
+    expect(fontiDelTeam(new Set(['team-text']), '1.4.0').map((f) => f.id)).toEqual(['team-text']);
+  });
+  it('team-chessjs è registrata quando citata ed è valida', () => {
+    expect(validateSourceRef(fonteTeamChessjs('1.4.0'))).toEqual([]);
+    expect(fontiDelTeam(new Set(['team-chessjs', 'team-text']), '1.4.0').map((f) => f.id)).toEqual(['team-text', 'team-chessjs']);
+  });
+  it('le citazioni si leggono anche dalle sottocartelle; i file non JSON si segnalano, il glossario no', () => {
+    scrivi('m/corso/l1.json', JSON.stringify({ lessons: [{ steps: [{ src: 'team-chessjs' }] }] }));
+    scrivi('m/nomi-it.tsv', 'a\tb');
+    scrivi('m/appunti.txt', 'x');
+    const avvisi: string[] = [];
+    expect([...citazioniCartella(join(dir, 'm'), (f) => avvisi.push(f))]).toEqual(['team-chessjs']);
+    expect(avvisi).toEqual(['appunti.txt']);
+  });
+  it('nel corso pubblicato entrano solo le lezioni approvate', () => {
+    const lezione = (id: string, status: string): unknown => ({ id, module: 'basi', order: 1, title: 't', status, steps: [] });
+    scrivi('c/a.json', JSON.stringify({ formatVersion: 1, lessons: [lezione('bozza', 'bozza')] }));
+    expect(lezioniPubblicate(join(dir, 'c'))).toEqual([]);
+    scrivi('c/b.json', JSON.stringify({ formatVersion: 1, lessons: [lezione('ok', 'approvato')] }));
+    expect(lezioniPubblicate(join(dir, 'c')).map((l) => l.id)).toEqual(['ok']);
+    expect(lezioniPubblicate(join(dir, 'assente'))).toEqual([]);
+  });
+});
+
+describe('clone senza .cache: fonti già pubblicate', () => {
+  const file = (nome: string, sources: SourceRef[]): string => {
+    scrivi(nome, jsonStabile({ formatVersion: 1, sources }));
+    return join(dir, nome);
+  };
+  it('le fonti assenti dal registro di lavoro si prendono dal pubblicato; il lavoro ha la precedenza', () => {
+    const pubblicate = file('p.json', [fonte('chess-openings'), fonte('lichess-puzzles')]);
+    const lavoro = file('l.json', [{ ...fonte('chess-openings'), version: 'nuova' }]);
+    const note = leggiFontiNote(pubblicate, lavoro);
+    expect(note.sources.map((s) => `${s.id}:${s.version}`)).toEqual(['chess-openings:nuova', 'lichess-puzzles:v']);
+    expect(leggiFontiNote(pubblicate, join(dir, 'assente.json')).sources).toHaveLength(2);
+  });
+  it('stessa versione già pubblicata: resta la sua data; versione nuova: la data dello scaricamento', () => {
+    const p = file('p.json', [fonte('chess-openings')]);
+    expect(dataDellaVersione('chess-openings', 'v', '2027-01-01T00:00:00.000Z', p)).toBe('2026-01-01T00:00:00.000Z');
+    expect(dataDellaVersione('chess-openings', 'altra', '2027-01-01T00:00:00.000Z', p)).toBe('2027-01-01T00:00:00.000Z');
+    expect(dataDellaVersione('chess-openings', 'v', '2027-01-01T00:00:00.000Z', join(dir, 'assente.json'))).toBe('2027-01-01T00:00:00.000Z');
+  });
+  it('si pubblicano solo le citate; una citata che manca ovunque resta un errore', () => {
+    const note = leggiFontiNote(file('p.json', [fonte('a'), fonte('b')]), join(dir, 'assente.json'));
+    expect(fontiPubblicate(note, new Set(['b'])).sources.map((s) => s.id)).toEqual(['b']);
+    expect(() => fontiPubblicate(note, new Set(['c']))).toThrow(/assenti/);
+  });
+});
+
+describe('citazione di team-text dal nome italiano', () => {
+  it('solo le aperture con nameIt citano il glossario del team', () => {
+    expect(citazioniImplicite('openings.json.gz', { openings: [{}, { nameIt: 'Difesa Francese' }] })).toEqual(['team-text']);
+    expect(citazioniImplicite('openings.json.gz', { openings: [{}] })).toEqual([]);
+    expect(citazioniImplicite('altro.json', { openings: [{ nameIt: 'x' }] })).toEqual([]);
+  });
+});
+
+describe('fonti del team senza il nome dell\'account', () => {
+  const con = (kind: SourceRef['kind'], url: string): unknown => ({ ...fonte('x'), kind, url, params: { author: 'a' } });
+  it('percorso del repository ammesso solo per team-text e derived', () => {
+    expect(validateSourceRef(con('team-text', 'data/manual'))).toEqual([]);
+    expect(validateSourceRef(con('derived', 'scripts/data-repertori.ts'))).toEqual([]);
+    expect(validateSourceRef(con('chess-openings', 'data/manual'))).not.toEqual([]);
+    for (const url of ['data', '/home/x/data/manual', 'data/../.env', 'data/.cache/x', 'docs/VISION.md', 'http://example.org']) {
+      expect(validateSourceRef(con('team-text', url)), url).not.toEqual([]);
+    }
   });
 });

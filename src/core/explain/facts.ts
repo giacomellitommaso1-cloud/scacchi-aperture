@@ -118,6 +118,22 @@ export function soluzioneDelPuzzle(puzzle: Puzzle): { fen: string; key: string; 
 }
 
 /**
+ * Casa in cui la soluzione (dalla posizione mostrata `fenSoluzione`) finisce con una cattura o una promozione che l'avversario può
+ * ricatturare sulla stessa casa; altrimenti `undefined`. Il saldo di una linea così non si prova (V1-052). Unica regola: la usano
+ * `verifyFact` (materiale) e `fattiDelPuzzle`, che quindi non produce un fatto che il verificatore rifiuterebbe.
+ */
+export function casaRicatturabile(fenSoluzione: string, line: readonly string[]): string | undefined {
+  if (line.length === 0) return undefined;
+  const ultima = line[line.length - 1]!;
+  const prima = playLine(fenSoluzione, line.slice(0, -1));
+  if ('error' in prima || !/[x=]/.test(uciToSan(prima.fen, ultima))) return undefined;
+  const fin = playLine(fenSoluzione, line);
+  if ('error' in fin) return undefined;
+  const a = ultima.slice(2, 4);
+  return caricaPosizione(fin.fen).moves({ verbose: true }).some((m) => m.to === a && m.captured !== undefined) ? a : undefined;
+}
+
+/**
  * Materiale guadagnato da `side` seguendo la soluzione, in modo prudente (Regola n.1): il MINIMO del bilancio su tutte le risposte
  * legali dell'avversario dopo l'ultima mossa. Se la partita è finita (matto o stallo) vale il bilancio così com'è.
  */
@@ -152,16 +168,8 @@ function checkSuSoluzione(f: Extract<Fact, { type: 'materiale' | 'matto' }>, dat
   if (f.type === 'materiale') {
     if (!sameLine(f.line, sol.line)) return no('la linea non coincide con la soluzione del puzzle');
     // Una soluzione che finisce con una cattura (o promozione) ricatturabile non prova il saldo: l'ultima mossa deve essere "tranquilla".
-    const ultima = sol.line[sol.line.length - 1]!;
-    const prima = playLine(sol.fen, sol.line.slice(0, -1));
-    if ('error' in prima) return no(prima.error);
-    if (/[x=]/.test(uciToSan(prima.fen, ultima))) {
-      const a = ultima.slice(2, 4);
-      const g = caricaPosizione(fin.fen);
-      if (g.moves({ verbose: true }).some((m) => m.to === a && m.captured !== undefined)) {
-        return no(`la soluzione finisce con una cattura o promozione in ${a} che l'avversario può ricatturare`);
-      }
-    }
+    const a = casaRicatturabile(sol.fen, sol.line);
+    if (a !== undefined) return no(`la soluzione finisce con una cattura o promozione in ${a} che l'avversario può ricatturare`);
     const delta = saldoDopoRisposta(sol.fen, fin.fen, f.side);
     if (f.points <= 0) return no(`i punti del materiale devono essere positivi, non ${f.points}`);
     return delta === f.points ? yes : no(`seguendo la soluzione il materiale per ${f.side} cambia di ${delta} punti, non di ${f.points}`);

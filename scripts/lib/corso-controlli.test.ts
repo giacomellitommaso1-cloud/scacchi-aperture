@@ -3,6 +3,12 @@
 import { describe, expect, it } from 'vitest';
 import { mosseAttese, problemiEsempio, problemiLezione, problemiPosizione, mossaSpeciale } from './corso-controlli';
 import type { ContestoCorso } from './corso-controlli';
+import { Chess } from 'chess.js';
+import { positionKey } from '../../src/core/chess';
+import type { CheckMigliorabile } from '../../src/core/chess';
+import { registryFrom } from '../../src/core/model';
+import { posizioniDaValutare } from './corso-valutazioni';
+import { FONTI_PROVA } from './validate/contesto-prova';
 
 const FEN_A = 'k7/8/8/8/8/8/8/4K2R w - - 0 1';
 const FEN_B = '8/k7/8/8/8/8/8/4K2R w - - 1 2';
@@ -11,6 +17,7 @@ const H1_TUTTE = ['h1h2', 'h1h3', 'h1h4', 'h1h5', 'h1h6', 'h1h7', 'h1h8', 'h1g1'
 const ctxFinto: ContestoCorso = {
   fonti: new Set(['T1']),
   puzzleDelTema: (t) => (t === 'mateIn1' ? 2 : undefined),
+  principi: new Map([['sicurezza-re', 'sicurezzaRe'], ['torri-collegate', 'torriCollegate'], ['stesso-pezzo', 'stessoPezzo'], ['pezzi-indifesi', 'pezziIndifesi']]),
   puzzle: (id) => {
     if (id === 'pzA') return { fen: 'k7/8/8/8/8/8/8/4K2R b - - 0 1', moves: ['a8a7', 'h1h7'] };
     if (id === 'pzUna') return { fen: 'k7/8/8/8/8/8/8/4K2R b - - 0 1', moves: ['a8a7'] };
@@ -167,6 +174,57 @@ describe('esempi (problemiEsempio): posizione, check, expect, fonte, puzzle', ()
     expect(motivi(esempio({ fen: FEN_B, expect: ['h1h7'], puzzleId: 'pzUna' }))).toEqual([
       'puzzle: puzzle "pzUna" con una sola mossa: manca la soluzione da confrontare con expect',
     ]);
+  });
+});
+
+describe('check «principio»', () => {
+  const ARROCCO_CORTO = 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 1'; // solo e1g1 porta il re in g con la torre in f
+  const DONNA = '4k3/8/8/8/8/8/4K3/R2Q3R w - - 0 1'; // le dieci mosse della donna che lasciano la prima traversa o... collegano le torri
+  const DONNA_MOSSE = ['d1c2', 'd1b3', 'd1a4', 'd1d2', 'd1d3', 'd1d4', 'd1d5', 'd1d6', 'd1d7', 'd1d8'];
+  // Valutazioni di prova, tutte pari (nessuna mossa perde): la divisione in `avoid` è provata in corso-valutazioni.test.ts.
+  const casi: [string, CheckMigliorabile][] = [[ARROCCO_CORTO, 'sicurezzaRe'], [DONNA, 'torriCollegate'], [FEN_A, 'sicurezzaRe']];
+  const voci: Record<string, unknown> = {};
+  for (const [fen, check] of casi) {
+    for (const p of posizioniDaValutare(fen, check)) {
+      const m = new Chess(p.fen).moves({ verbose: true })[0]!;
+      voci[positionKey(p.fen)] = { data: '2026-12-18T01:00:00Z', eval: { src: 'S3', depth: 20, nodes: 1, multipv: 1, pvs: [{ moves: [m.from + m.to + (m.promotion ?? '')], cp: 0 }] } };
+    }
+  }
+  const ctxEval: ContestoCorso = { ...ctxFinto, valutazioni: { voci, fonti: registryFrom(FONTI_PROVA) } };
+  const motivi = (p: Record<string, unknown>, ctx: ContestoCorso = ctxEval): string[] => problemiEsempio(p, ctx).map((x) => `${x.tipo}: ${x.motivo}`);
+  const principio = (mod: Record<string, unknown> = {}): Record<string, unknown> => esempio({ fen: ARROCCO_CORTO, check: 'principio', principle: 'sicurezza-re', expect: ['e1g1'], ...mod });
+  it('accetta expect esatto per un principio esistente e ammesso', () => {
+    expect(motivi(principio())).toEqual([]);
+    expect(motivi(principio({ fen: DONNA, principle: 'torri-collegate', expect: DONNA_MOSSE }))).toEqual([]);
+    expect(mosseAttese(ARROCCO_CORTO, 'principio', undefined, 'sicurezzaRe')).toEqual(['e1g1']);
+  });
+  it('mossa in più in expect', () => {
+    const m = motivi(principio({ expect: ['e1g1', 'e1f1'] }));
+    expect(m).toHaveLength(1);
+    expect(m[0]).toMatch(/^expect: .*«principio».*mancano nessuna; in più e1f1/);
+  });
+  it('mossa mancante in expect', () => {
+    const m = motivi(principio({ fen: DONNA, principle: 'torri-collegate', expect: DONNA_MOSSE.slice(1) }));
+    expect(m).toHaveLength(1);
+    expect(m[0]).toMatch(/mancano d1c2; in più nessuna/);
+  });
+  it('principio inesistente, escluso, mancante o usato con un altro check', () => {
+    expect(motivi(principio({ principle: 'boh' }))).toEqual(['check: principio "boh" non presente in principi.json']);
+    expect(motivi(principio({ principle: 'stesso-pezzo' }))[0]).toMatch(/^check: principio "stesso-pezzo" escluso dal check 'principio': serve la storia/);
+    expect(motivi(principio({ principle: 'pezzi-indifesi' }))[0]).toMatch(/escluso dal check 'principio': il calcolo è statico/);
+    expect(motivi(principio({ principle: undefined }))).toEqual(["check: check 'principio' richiede principle (id di un principio)"]);
+    expect(motivi(esempio({ principle: 'sicurezza-re' }))).toEqual(["check: principle si usa solo con check 'principio'"]);
+  });
+  it('senza principi nel contesto nessun principio esiste', () => {
+    expect(motivi(principio(), { ...ctxEval, principi: undefined })).toEqual(['check: principio "sicurezza-re" non presente in principi.json']);
+  });
+  it('chi muove sotto scacco: esempio scartato con un messaggio chiaro; senza scacco accettato', () => {
+    const conScacco = principio({ fen: '4r1k1/8/8/8/1b6/8/4N3/4K3 w - - 0 1', principle: 'torri-collegate', expect: ['e1d1'] });
+    expect(motivi(conScacco)).toEqual(["check: check 'principio' non ammesso con chi muove sotto scacco"]);
+    expect(motivi(principio())).toEqual([]);
+  });
+  it('principio senza mosse che migliorano: expect non vuoto è sbagliato', () => {
+    expect(motivi(principio({ fen: FEN_A, expect: ['h1h8'] }))[0]).toMatch(/mancano nessuna; in più h1h8/);
   });
 });
 

@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { ctxProva } from './contesto-prova';
 import { v9Corso, CORSO_BUNDLE } from './v9-corso';
 import type { Scarto } from './tipi';
+import { positionKey } from '../../../src/core/chess';
+import { FILE_VALUTAZIONI_CORSO, fenDopo } from '../corso-valutazioni';
 
 const FEN_A = 'k7/8/8/8/8/8/8/4K2R w - - 0 1';
 const FEN_B = '8/k7/8/8/8/8/8/4K2R w - - 1 2';
@@ -13,6 +15,18 @@ const TEMA = 'public/data/puzzles/t-mateIn1.json.gz';
 
 /** Puzzle di prova: dalla posizione prima della mossa dell'avversario (a8a7), la soluzione è h1h7. */
 const PUZZLE_A = { id: 'pzA', fen: 'k7/8/8/8/8/8/8/4K2R b - - 0 1', moves: ['a8a7', 'h1h7'], rating: 1000, themes: ['mateIn1'], families: [] };
+const PRINCIPI = 'data/manual/principi.json';
+const ARROCCO_CORTO = 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 1';
+const FILE_PRINCIPI = { [PRINCIPI]: { formatVersion: 1, principles: [
+  { id: 'sicurezza-re', check: 'sicurezzaRe' }, { id: 'stesso-pezzo', check: 'stessoPezzo' },
+] } };
+/** Valutazioni di prova (fonte S3, del motore): la posizione e quella dopo l'arrocco, con i cp dati dal lato del Bianco. */
+const voce = (cp: number, depth = 20): unknown => ({ data: '2026-12-18T01:00:00Z', eval: { src: 'S3', depth, nodes: 1, multipv: 1, pvs: [{ moves: [], cp }] } });
+const valutazioni = (voci: Record<string, unknown>): Record<string, unknown> => ({ [FILE_VALUTAZIONI_CORSO]: { formatVersion: 1, parametri: {}, valutazioni: voci } });
+const PRIMA = positionKey(ARROCCO_CORTO);
+const DOPO = positionKey(fenDopo(ARROCCO_CORTO, 'e1g1'));
+const conLinea = (cp: number, mossa: string, depth = 20): unknown => ({ data: '2026-12-18T01:00:00Z', eval: { src: 'S3', depth, nodes: 1, multipv: 1, pvs: [{ moves: [mossa], cp }] } });
+const BUONE = { [PRIMA]: conLinea(30, 'e1g1'), [DOPO]: conLinea(30, 'd7d6') };
 const FILE_PUZZLE = { [TEMA]: { formatVersion: 1, puzzles: [PUZZLE_A] } };
 
 const esempio = (mod: Record<string, unknown> = {}): Record<string, unknown> => ({
@@ -127,5 +141,60 @@ describe('V9 corso: lezione con più difetti', () => {
     expect(s.every((x) => x.file === CORSO_BUNDLE && x.id === 'prova-scacco')).toBe(true);
     // `expect` vuoto e fonte sconosciuta: due scarti di V9, più quello del bundle; nessuno scarto di schema
     expect(new Set(s.map((x) => x.tipo))).toEqual(new Set(['bozza-nel-bundle', 'expect', 'fonte']));
+  });
+});
+
+describe("V9 corso: check 'principio'", () => {
+  const principio = (mod: Record<string, unknown> = {}): Record<string, unknown> => esempio({ fen: ARROCCO_CORTO, check: 'principio', principle: 'sicurezza-re', expect: ['e1g1'], ...mod });
+  const prova = (passo: Record<string, unknown>, extra: Record<string, unknown> = FILE_PRINCIPI, voci: Record<string, unknown> = BUONE): string[] => tipi(esegui({ ...valutazioni(voci), ...extra, [MANUALE]: corso([lezione({}, [passo])]) }));
+  it('legge i principi da data/manual/principi.json', () => {
+    expect(prova(principio())).toEqual([]);
+    expect(prova(principio({ principle: 'boh' }))).toEqual(['check: passo 1: principio "boh" non presente in principi.json']);
+    expect(prova(principio({ principle: 'stesso-pezzo' }))[0]).toMatch(/escluso dal check 'principio'/);
+    expect(prova(principio({ expect: ['e1g1', 'e1f1'] }))[0]).toMatch(/^expect: passo 1: .*in più e1f1/);
+  });
+  it('senza il file dei principi nessun principio esiste', () => {
+    expect(prova(principio(), {})).toEqual(['check: passo 1: principi.json assente: non si può controllare il principio "sicurezza-re"']);
+  });
+  it('principi.json illeggibile o senza principles: il messaggio dice che il problema è il file', () => {
+    expect(prova(principio(), { [PRINCIPI]: new Error('JSON non valido') })).toEqual([
+      'check: passo 1: principi.json illeggibile: non si può controllare il principio "sicurezza-re"',
+    ]);
+    for (const rotto of [{ formatVersion: 1 }, { principles: 'no' }, []]) {
+      expect(prova(principio(), { [PRINCIPI]: rotto })).toEqual([
+        'check: passo 1: principi.json senza un elenco "principles": non si può controllare il principio "sicurezza-re"',
+      ]);
+    }
+  });
+  it('avoid: obbligatorio se una mossa che migliora perde troppo, e mai in expect', () => {
+    const cattive = { ...BUONE, [DOPO]: conLinea(-200, 'd7d6') };
+    // L'unica mossa che migliora perde 230 cp: va in avoid, e expect con quella mossa è sbagliato.
+    const r = prova(principio(), FILE_PRINCIPI, cattive);
+    expect(r).toEqual([
+      expect.stringMatching(/^expect: passo 1: expect non coincide .*in più e1g1/),
+      expect.stringMatching(/^expect: passo 1: avoid non coincide .*mancano e1g1/),
+    ]);
+    expect(prova(principio({ avoid: ['e1g1'] }))[0]).toMatch(/avoid non coincide .*in più e1g1/);
+    expect(prova(principio({ avoid: [] }))).toEqual(['expect: passo 1: avoid deve essere un elenco non vuoto di mosse in UCI']);
+    expect(tipi(esegui({ [MANUALE]: corso([lezione({}, [esempio({ avoid: ['h1g1'] })])]) }))).toEqual(["check: passo 1: avoid si usa solo con check 'principio'"]);
+  });
+  it('valutazione mancante, poco profonda, senza fonte, senza data, di un\'altra posizione: scarto e nessun confronto', () => {
+    const scarti = (voci: Record<string, unknown>): string => {
+      const r = prova(principio(), FILE_PRINCIPI, voci);
+      expect(r).toHaveLength(1);
+      expect(r[0]).toMatch(/^valutazione: passo 1: /);
+      return r[0]!;
+    };
+    expect(scarti({ [PRIMA]: BUONE[PRIMA] })).toMatch(/dopo e1g1: valutazione mancante/);
+    expect(scarti({ [DOPO]: BUONE[DOPO] })).toMatch(/posizione: valutazione mancante/);
+    expect(scarti({ ...BUONE, [DOPO]: conLinea(30, 'd7d6', 17) })).toMatch(/rifiutata .*depth/);
+    expect(scarti({ ...BUONE, [DOPO]: voce(30) })).toMatch(/rifiutata/);
+    const rotta = (mod: Record<string, unknown>): Record<string, unknown> => ({ ...BUONE, [DOPO]: { data: '2026-12-18T01:00:00Z', eval: { src: 'S3', depth: 20, nodes: 1, multipv: 1, pvs: [{ moves: ['d7d6'], cp: 30 }], ...mod } } });
+    expect(scarti(rotta({ src: 'FANTASMA' }))).toMatch(/assente dal registro/);
+    expect(scarti(rotta({ src: 'T1' }))).toMatch(/rifiutata .*T1|fonte non del motore/);
+    expect(scarti(rotta({ pvs: [{ moves: ['a7a1'], cp: 30 }] }))).toMatch(/non è legale/);
+    expect(scarti({ ...BUONE, [DOPO]: { eval: (BUONE[DOPO] as { eval: unknown }).eval } })).toMatch(/senza data/);
+    expect(prova(principio(), FILE_PRINCIPI, {})[0]).toMatch(/^valutazione: /);
+    expect(tipi(esegui({ ...FILE_PRINCIPI, [MANUALE]: corso([lezione({}, [principio()])]) }))[0]).toMatch(/assente: valutazione mancante/);
   });
 });

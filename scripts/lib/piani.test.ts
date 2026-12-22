@@ -18,7 +18,7 @@ import type { ChiaveCandidata } from './grafo';
 import { ClientHttp } from './http';
 import {
   FonteMasters, SCHEDA_NON_DISPONIBILE, calcolaChiave, chiaviPerPiani, controllaFileMasters, costruisciFileMasters, costruisciFilePiani, costruisciScheda,
-  attesaInterrompibile, codiceUscitaErrore, decidiPubblicazione, erroriFormatoPiani, escludiIdDoppi, fonteMasters, fornitoreDaFile, leggiFileMasters, posizioneDaRisposta, scriviMastersGz, urlMasters,
+  attesaInterrompibile, codiceUscitaErrore, decidiPubblicazione, erroriFormatoPiani, posizioniDeiPiani, escludiIdDoppi, fonteMasters, fornitoreDaFile, leggiFileMasters, posizioneDaRisposta, scriviMastersGz, urlMasters,
 } from './piani';
 import type { ChiavePiano } from './piani';
 import type { EsitoChiave } from './repertori';
@@ -375,5 +375,30 @@ describe('pubblicazione, id doppi, codici di uscita, attesa interrompibile', () 
     const attesa = attesaInterrompibile(() => n >= 3, 250, async (ms) => { passi.push(ms); n++; });
     await expect(attesa(60_000)).rejects.toMatchObject({ name: 'ErroreLimite', motivo: 'interrotto' });
     expect(passi).toHaveLength(3);
+  });
+});
+
+describe('V1-023: pubblicazione con chiavi mancanti e posizioni dei piani', () => {
+  it('decidiPubblicazione rifiuta se restano chiavi incomplete', () => {
+    const base = { pubblica: true, stop: undefined, calcolate: 2, chiavi: 2, schede: 1, haConteggi: true };
+    expect(decidiPubblicazione({ ...base, incomplete: 0 })).toEqual({ azione: 'scrivi' });
+    expect(decidiPubblicazione({ ...base, incomplete: 1 }).azione).toBe('rifiuta');
+  });
+  it('posizioniDeiPiani: senza chiavi complete non ci sono posizioni', async () => {
+    expect(await posizioniDeiPiani({ chiavi: [] } as never)).toEqual([]);
+  });
+});
+
+describe('V1-023: conteggi salvati come riserva', () => {
+  it('con --solo-cache e cache vuota si usa il file salvato, con la sua data; senza, il dato manca', async () => {
+    const riserva = costruisciFileMasters({
+      chiavi: [{ key: CHIAVE.key, nomi: CHIAVE.nomi, esito: 'completo' }],
+      posizioni: new Map([[chiave([]), { games: 80, moves: [{ uci: 'e2e4', games: 80 }] }]]), retrievedAt: '2026-12-01T00:00:00.000Z',
+    });
+    const con = new FonteMasters({ client: client({ soloCache: true }), riserva });
+    expect(await con.stats(chiave([]))).toEqual({ games: 80, moves: [{ uci: 'e2e4', games: 80 }] });
+    expect(con.retrievedAt).toBe('2026-12-01T00:00:00.000Z');
+    expect(await con.stats(chiave(['e2e4']))).toBeUndefined();
+    expect(chiamate).toHaveLength(0);
   });
 });

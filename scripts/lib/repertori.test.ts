@@ -1,6 +1,8 @@
 // DATI DI PROVA SINTETICI: frequenze e valutazioni inventate solo per provare la pipeline (non sono dati scacchistici reali).
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { applicaUci, positionKey } from '../../src/core/chess';
 import type { Evaluation, LevelStats, SourceRef } from '../../src/core/model';
@@ -12,7 +14,7 @@ import { fonteTeamText } from './bundle';
 import { ClientHttp } from './http';
 import type { ChiaveCandidata } from './grafo';
 import {
-  candidateProposte, controllaUscita, costruisciAlberiLivello, costruisciFileRepertorio, costruisciProposte, creaFornitoreLivello, criterioProposte, erroriFormato, fonteRepertori,
+  candidateProposte, controllaCalo, controllaUscita, richiediSupplemento, costruisciAlberiLivello, costruisciFileRepertorio, costruisciProposte, creaFornitoreLivello, criterioProposte, erroriFormato, fonteRepertori,
   mediaAlberi, pendentiAlberi, percorsoRelativo, riepilogoLivello, unisciRiepilogo, vociAlberi, valutazioniUsateDa,
 } from './repertori';
 
@@ -249,4 +251,33 @@ describe('pendenti: data:grafo e data:repertori danno gli stessi numeri', () => 
     expect(rep).toMatch(/riepilogoLivello\(/);
     expect(rep).not.toMatch(/buildTree\(/);
   });
+});
+
+describe('protezione di ciò che è pubblicato', () => {
+  const conCartella = (prova: (pubblicato: string, supplemento: string) => void): void => {
+    const d = mkdtempSync(join(tmpdir(), 'calo-'));
+    try {
+      prova(join(d, '2.json.gz'), join(d, 'suppl.json.gz'));
+    } finally {
+      rmSync(d, { recursive: true, force: true });
+    }
+  };
+  const file = (alberi: number, proposte: number): { trees: never[]; proposals: never[] } => ({ trees: Array(alberi).fill({}) as never[], proposals: Array(proposte).fill({}) as never[] });
+  it('supplemento mancante: errore solo se il livello è già pubblicato e il calo non è accettato', () => conCartella((pubblicato, supplemento) => {
+    expect(() => richiediSupplemento(2, false, pubblicato, supplemento)).not.toThrow();
+    writeFileSync(pubblicato, 'x');
+    expect(() => richiediSupplemento(2, false, pubblicato, supplemento)).toThrow(/frequenze-alberi-l2/);
+    expect(() => richiediSupplemento(2, true, pubblicato, supplemento)).not.toThrow();
+    writeFileSync(supplemento, 'x');
+    expect(() => richiediSupplemento(2, false, pubblicato, supplemento)).not.toThrow();
+  }));
+  it('meno alberi o meno proposte del pubblicato: errore, salvo accettazione esplicita', () => conCartella((pubblicato) => {
+    expect(() => controllaCalo(2, file(0, 0), false, pubblicato)).not.toThrow();
+    writeFileSync(pubblicato, gzipSync(Buffer.from(JSON.stringify(file(3, 2)))));
+    expect(() => controllaCalo(2, file(3, 2), false, pubblicato)).not.toThrow();
+    expect(() => controllaCalo(2, file(4, 3), false, pubblicato)).not.toThrow();
+    expect(() => controllaCalo(2, file(2, 2), false, pubblicato)).toThrow(/accetta-calo/);
+    expect(() => controllaCalo(2, file(3, 1), false, pubblicato)).toThrow(/proposte 1 \(pubblicate 2\)/);
+    expect(() => controllaCalo(2, file(0, 0), true, pubblicato)).not.toThrow();
+  }));
 });

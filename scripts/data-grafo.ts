@@ -3,12 +3,12 @@
 // Dove un dato manca l'albero si ferma e il dato finisce nei "pendenti" (da scaricare / valutare, poi si rilancia: a ondate).
 // Uso: npx tsx scripts/data-grafo.ts [--livelli=2,3] [--uscita=CARTELLA] [--valutazioni=CARTELLA] [--tetto=N]
 // Uscita predefinita: .cache/grafo/ (non nel repertorio). Riepilogo: reports/data/grafo.json.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import type { LevelStats, Opening } from '../src/core/model';
 import { FINESTRA, GRAPH_CAP_POSITIONS, KEYS_PER_GROUP, MIN_EVAL_DEPTH, MIN_PVS_MY_POSITION, WRONG_MOVE_MIN_FREQ } from '../src/core/params';
-import { sideToMove } from '../src/core/repertoire';
+import { sideToMove, usableEval } from '../src/core/repertoire';
 import { applicaMadre, leggiGrezze } from './lib/conteggio';
 import type { Grezze, PerLivello } from './lib/conteggio';
 import { scriviRiepilogo } from './lib/fonti';
@@ -18,7 +18,8 @@ import {
 } from './lib/grafo';
 import type { Insieme, MiaPosizione, QuotaC4, VoceC4 } from './lib/grafo';
 import { ClientHttp } from './lib/http';
-import { costruisciAlberiLivello, creaFornitoreLivello, pendentiAlberi } from './lib/repertori';
+import { FILE_MASTERS_PIANI, leggiFileMasters, posizioniDeiPiani } from './lib/piani';
+import { costruisciAlberiLivello, creaFornitoreLivello, pendentiAlberi, percorsoRelativo } from './lib/repertori';
 import { scriviSicuro } from './lib/segreti';
 import { RADICE } from './lib/token';
 
@@ -118,6 +119,17 @@ async function main(): Promise<void> {
     console.log(`Livello ${l}: ${alberi} alberi, ${nodiTot} nodi, C4 ${c4L.length}, frequenze da scaricare per gli alberi ${pendFrequenze[l]!.length} (assenti in cache e checkpoint, in tutto: ${mancanti.size})`);
   }
 
+  // ---- Posizioni delle schede «obiettivo e piani»: chiave e fine della linea più giocata dei Maestri (V1-023) --------------
+  // Le schede chiedono le valutazioni di queste due posizioni; senza conteggi salvati (data:piani mai lanciato) non si aggiunge niente.
+  let pianiPosizioni = 0;
+  if (existsSync(FILE_MASTERS_PIANI)) {
+    for (const p of await posizioniDeiPiani(leggiFileMasters(FILE_MASTERS_PIANI))) {
+      pianiPosizioni++;
+      aggiungiAllInsieme(ins, p.key, p.fen, 'C2', 1);
+      if (!usableEval(evals.get(p.key))) pendEval.set(p.key, Math.max(pendEval.get(p.key) ?? 0, 1));
+    }
+  }
+
   // ---- Tetto e conteggi ------------------------------------------------------------------------------
   const prima = ins.size;
   const quotaPrima: Record<string, QuotaC4> = {};
@@ -149,17 +161,17 @@ async function main(): Promise<void> {
   scriviRiepilogo({
     passo: 'grafo', fonti: [...idFonti],
     dati: {
-      stato: 'PROVA parziale: livelli con frequenze scaricate, valutazioni ancora assenti (V1-018): gli alberi si fermano dove manca una valutazione',
-      livelliElaborati: livelli, livelliSaltati: saltati, tetto, valutazioniNote: evals.size,
+      stato: `livelli ${livelli.join(', ')}: ${pendEval.size} valutazioni da ottenere per alberi e schede (dove manca una valutazione l'albero si ferma)`,
+      livelliElaborati: livelli, livelliSaltati: saltati, tetto, valutazioniNote: evals.size, posizioniDeiPiani: pianiPosizioni,
       regole: 'C1 = posizioni delle linee di chess-openings; C2 = nodi degli alberi delle chiavi candidate (famiglie e varianti di primo livello, 12 per colore/livello/prima mossa per popolarita) con codice di core/repertoire, piu le posizioni P+m valutate per decidere; C3 = figli di C1 con mossa >= 10% e >= 50 partite (SPEC 4.4); C4 = posizioni dopo OGNI mossa della fascia diversa dalla mia con >= 1% e >= 10 partite nelle mie posizioni degli alberi (SPEC 3.10, nessun massimo per posizione). Tetto: prima si tolgono le posizioni solo C3 (peso piu basso), poi quelle solo C3/C4 per peso C4',
       conteggi, perGruppoELivello, riduzioni: { prima, dopo: ins.size, passi: riduzioni }, perLivello,
       quotaC4: { perLivello: quota, tutti: quotaTutti, primaDelTetto: { perLivello: quotaPrima, tutti: quotaTuttiPrima }, nota: 'denominatore su tutte le mie posizioni; le P con partite non note (checkpoint filtrato o nessuna frequenza) restano fuori e sono in posizioniSenzaDato' },
       pendenti: {
         frequenzeDaScaricare: Object.fromEntries(Object.entries(pendFrequenze).map(([l, k]) => [l, k.length])),
         valutazioniPerGliAlberi: pendValutazioni.length,
-        file: 'pendenti.json.gz in .cache/grafo (elenco chiavi)',
+        file: `pendenti.json.gz in ${percorsoRelativo(RADICE, uscita)} (elenco chiavi)`,
       },
-      uscita: { cartella: '.cache/grafo (prova, non in public/data)', posizioni: { byte: bPos.buf.length, sha256: sha256(bPos.buf) }, pendenti: { byte: bPend.buf.length, sha256: sha256(bPend.buf) } },
+      uscita: { cartella: `${percorsoRelativo(RADICE, uscita)} (dati di lavoro, non in public/data)`, posizioni: { byte: bPos.buf.length, sha256: sha256(bPos.buf) }, pendenti: { byte: bPend.buf.length, sha256: sha256(bPend.buf) } },
     },
   });
   console.log(`Insieme: ${JSON.stringify(conteggi)}; riduzioni: ${JSON.stringify(riduzioni)}`);

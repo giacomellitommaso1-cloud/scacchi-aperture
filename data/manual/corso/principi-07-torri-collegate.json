@@ -1,0 +1,34 @@
+{
+  "formatVersion": 1,
+  "lessons": [
+    {
+      "id": "principi-07-torri-collegate",
+      "module": "principi",
+      "order": 7,
+      "title": "Le torri collegate",
+      "status": "bozza",
+      "steps": [
+        {
+          "type": "concetto",
+          "text": "Due torri sono collegate quando stanno sulla tua prima traversa senza pezzi in mezzo: si difendono a vicenda. Di solito ci si arriva dopo aver fatto uscire cavalli e alfieri, arroccato e spostato la donna. È un buon traguardo dell'apertura, non un obbligo."
+        },
+        {
+          "type": "esempio",
+          "fen": "r1bq1rk1/pp2ppbp/2np1np1/8/3NP3/2N1B3/PPP1BPPP/R2Q1RK1 w - - 6 9",
+          "prompt": "Muove il Bianco. Tra le torri in a1 e f1 c'è solo la donna. Spostala e collega le torri.",
+          "expect": [
+            "d1d2",
+            "d1d3"
+          ],
+          "check": "principio",
+          "principle": "torri-collegate",
+          "src": "chess-openings"
+        },
+        {
+          "type": "concetto",
+          "text": "Spostata la donna, le case tra a1 e f1 sono vuote: ogni torre difende l'altra."
+        }
+      ]
+    }
+  ]
+}

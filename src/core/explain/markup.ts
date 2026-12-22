@@ -3,7 +3,7 @@
 import { isKey, isUci } from '../model';
 import { applicaUci, caricaPosizione, positionKey } from '../chess';
 import { maxExplanationChars } from '../params';
-import { composizioneMateriale, parolaProvata, pezziProvati } from './composizione';
+import { parolaProvata, provaDelFatto } from './composizione';
 import { factFavored, factKeys } from './facts';
 import { sideToMove } from '../repertoire/score';
 import { hasForeignScript, isNegated, judgmentHits, normalizeText, words } from './lexicon';
@@ -279,18 +279,11 @@ function materialQuantity(plain: string, materialJudgment: boolean): { points: n
 }
 
 /**
- * Il nome del pezzo («un pezzo», «due pedoni»...) è provato dalla linea del fatto? Un fatto VERO (verificato) ha sempre un saldo uguale
- * a quello della composizione; se i due saldi non coincidono il fatto non è stato verificato (analisi di prova con `factOk` forzato)
- * e si lascia il solo controllo dei punti. Se la linea non si può rigiocare o ha una promozione, nessun nome è provato.
+ * Il nome del pezzo («un pezzo», «due pedoni»...) è provato dalla linea del fatto? Stessa regola del generatore (`provaDelFatto`):
+ * se la linea non dà gli stessi punti del fatto, non si può rigiocare o ha una promozione, nessun nome è provato.
  */
 function composizioneConferma(f: Extract<Fact, { type: 'materiale' }>, parola: string, quanti: number): boolean {
-  const comp = composizioneMateriale(f.base, f.line);
-  if (comp === undefined) return false;
-  const val: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9 };
-  const saldo = (c: Color): number => Object.entries(comp.persi[c === 'w' ? 'b' : 'w']).reduce((a, [t, n]) => a + n * val[t]!, 0)
-    - Object.entries(comp.persi[c]).reduce((a, [t, n]) => a + n * val[t]!, 0);
-  if (saldo(f.side) !== f.points) return false;
-  return parolaProvata(parola, quanti, pezziProvati(comp, factFavored(f)));
+  return parolaProvata(parola, quanti, provaDelFatto(f, factFavored(f)));
 }
 
 const COLOR_WORDS: Record<string, Color> = {

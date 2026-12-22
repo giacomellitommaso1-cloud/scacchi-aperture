@@ -1,0 +1,39 @@
+{
+  "formatVersion": 1,
+  "lessons": [
+    {
+      "id": "principi-05-donna-presto",
+      "module": "principi",
+      "order": 5,
+      "title": "La donna può aspettare",
+      "status": "bozza",
+      "steps": [
+        {
+          "type": "concetto",
+          "text": "La donna è il pezzo più mobile, ed è anche quello che vale di più: quando un pezzo più piccolo la attacca, di solito tocca spostarla. Regola pratica: prima cavalli e alfieri, poi la donna. L'eccezione è quando la donna può fare subito qualcosa di concreto senza farsi inseguire."
+        },
+        {
+          "type": "esempio",
+          "fen": "rnbqk1nr/pppp1ppp/8/2b1p3/4P1Q1/2N5/PPPP1PPP/R1B1KBNR b KQkq - 3 3",
+          "prompt": "Muove il Nero. La donna bianca è uscita presto, in g4. Porta fuori un cavallo o un alfiere che la attacchi, senza rimetterci.",
+          "expect": [
+            "g8f6"
+          ],
+          "avoid": [
+            "b8c6",
+            "b8a6",
+            "g8h6",
+            "g8e7"
+          ],
+          "check": "principio",
+          "principle": "sviluppo",
+          "src": "chess-openings"
+        },
+        {
+          "type": "concetto",
+          "text": "Ora il cavallo in f6 attacca la donna: se il Bianco la lascia in g4, il cavallo la cattura. Intanto hai portato fuori un altro pezzo, e il Bianco deve muovere di nuovo la donna: con le mosse migliori va in g3. Se invece porti un cavallo in un'altra casa, con le mosse migliori la donna bianca cattura il pedone in g7. Succede anche con il cavallo in h6, che pure attacca la donna."
+        }
+      ]
+    }
+  ]
+}

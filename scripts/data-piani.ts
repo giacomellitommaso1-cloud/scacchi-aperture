@@ -28,9 +28,10 @@ import {
 } from './lib/piani';
 import type { EsitoChiaveFile } from './lib/piani';
 import type { PlanRecord } from '../src/core/model';
-import { costruisciAlberiLivello, creaFornitoreLivello } from './lib/repertori';
+import { costruisciAlberiLivello, creaFornitoreLivello, richiediSupplemento } from './lib/repertori';
 import type { EsitoChiave } from './lib/repertori';
 import { jsonStabile, oscura, scriviSicuro } from './lib/segreti';
+import { leggiFileValutazioni } from './lib/valutazioni';
 import { RADICE, richiediToken } from './lib/token';
 
 /** Stima della SPEC (4.3 A) per le richieste a /masters: circa 40 posizioni per chiave. Non è una misura. */
@@ -98,6 +99,7 @@ async function esegui(opz: Opzioni, inizio: number): Promise<number> {
   const alberi = new Map<Level, EsitoChiave[]>();
   const saltati: { livello: Level; motivo: string }[] = [];
   for (const l of opz.livelli) {
+    if (opz.pubblica) richiediSupplemento(l, false);
     const fornitore = creaFornitoreLivello(l, clienteLettura, evals, nomi);
     const radice = await fornitore.stats(positionKey(INITIAL_FEN), INITIAL_FEN);
     if (!radice || radice.games === 0) { saltati.push({ livello: l, motivo: 'frequenze della posizione iniziale non scaricate' }); continue; }
@@ -110,7 +112,8 @@ async function esegui(opz: Opzioni, inizio: number): Promise<number> {
 
   // ---- Conteggi dei Maestri e fatti ---------------------------------------------------------------------------------------
   const client = new ClientHttp({ soloCache: opz.soloCache, attendi: attesaInterrompibile(() => fermare), ...(opz.pausaMs !== undefined ? { pausaMs: opz.pausaMs } : {}), log: (m) => console.log(`  [avviso] ${oscura(m)}`) });
-  const fonte = new FonteMasters({ client, ...(opz.limite !== undefined ? { limiteRete: opz.limite } : {}), fermare: () => fermare });
+  const riserva = opz.soloCache && existsSync(FILE_MASTERS_PIANI) ? leggiFileMasters(FILE_MASTERS_PIANI) : undefined;
+  const fonte = new FonteMasters({ client, ...(riserva ? { riserva } : {}), ...(opz.limite !== undefined ? { limiteRete: opz.limite } : {}), fermare: () => fermare });
   const esiti: Awaited<ReturnType<typeof calcolaChiave>>[] = [];
   let stop: 'limite' | 'interrotto' | undefined;
   for (const [i, c] of chiavi.entries()) {
@@ -149,7 +152,11 @@ async function esegui(opz: Opzioni, inizio: number): Promise<number> {
 
   // ---- Schede (solo per l'app con --pubblica) ---------------------------------------------------------------------------------------
   const fonteTesti = fonteTeamText();
-  const registroBase = leggiFonti().sources.filter((s) => s.id !== fonteTesti.id && s.id !== ID_FONTE_MASTERS);
+  // Le fonti delle valutazioni stanno nel checkpoint del repository: da un clone pulito il registro di lavoro non le ha ancora.
+  const checkpointEval = join(RADICE, 'data', 'checkpoint', 'valutazioni.json.gz');
+  const fontiEval = existsSync(checkpointEval) ? Object.values(leggiFileValutazioni(checkpointEval).fonti) : [];
+  const note = new Set(fontiEval.map((f) => f.id));
+  const registroBase = [...leggiFonti().sources.filter((s) => s.id !== fonteTesti.id && s.id !== ID_FONTE_MASTERS && !note.has(s.id)), ...fontiEval];
   const lessico = loadLexicon(JSON.parse(readFileSync(join(RADICE, 'data', 'manual', 'lessico-giudizi.json'), 'utf8')), { sources: registryFrom([...registroBase, fonteTesti]) });
   const pianiCandidati: PlanRecord[] = [];
   const motiviScheda: Record<string, number> = {};
@@ -166,7 +173,7 @@ async function esegui(opz: Opzioni, inizio: number): Promise<number> {
   const { piani, scartati: idDoppi } = escludiIdDoppi(pianiCandidati);
   for (const d of idDoppi) { motiviScheda['id-doppio'] = (motiviScheda['id-doppio'] ?? 0) + 1; perChiave.set(d.key, `${SCHEDA_NON_DISPONIBILE}: ${d.motivo}`); }
   let filePiani: { percorso: string; byte: number; sha256: string; schede: number } | null = null;
-  const decisione = decidiPubblicazione({ pubblica: opz.pubblica, stop, calcolate: esiti.length, chiavi: chiavi.length, schede: piani.length, haConteggi: existsSync(FILE_MASTERS_PIANI) && fonte.retrievedAt !== undefined });
+  const decisione = decidiPubblicazione({ pubblica: opz.pubblica, incomplete: incompleti.length, stop, calcolate: esiti.length, chiavi: chiavi.length, schede: piani.length, haConteggi: existsSync(FILE_MASTERS_PIANI) && fonte.retrievedAt !== undefined });
   if (decisione.azione === 'rifiuta') console.log(`ATTENZIONE: ${decisione.messaggio}`);
   if (decisione.azione === 'scrivi') {
     const fm = fonteMasters(leggiFileMasters(FILE_MASTERS_PIANI).fonte.retrievedAt);
@@ -177,6 +184,8 @@ async function esegui(opz: Opzioni, inizio: number): Promise<number> {
     const buf = gzipSync(Buffer.from(testo), { level: 9 });
     scriviSicuro(FILE_PIANI, buf, { controllo: testo });
     registraFonte(fm);
+    const usate = new Set(piani.flatMap((x) => [x.evalKey.src, x.evalEnd.src]));
+    for (const f of fontiEval) if (usate.has(f.id)) registraFonte(f);
     filePiani = { percorso: 'public/data/piani.json.gz', byte: buf.length, sha256: sha256(buf), schede: piani.length };
   }
 

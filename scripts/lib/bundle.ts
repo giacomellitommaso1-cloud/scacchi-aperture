@@ -5,7 +5,9 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { FORMAT_VERSION, hasSecret, validateManifest, validateSourcesFile } from '../../src/core/model';
-import type { DataManifest, ManifestFile, SourceRef, SourcesFile } from '../../src/core/model';
+import type { CourseFile, DataManifest, Lesson, ManifestFile, SourceRef, SourcesFile } from '../../src/core/model';
+import { FILE_FONTI, leggiFonti } from './fonti';
+import { RADICE } from './token';
 import { FINESTRA, MAIN_LINE_MIN_MOVES, MAX_MOVES, MIN_EVAL_DEPTH, MIN_GAMES_MOVE, MIN_GAMES_POSITION, SPEEDS, STORED_MOVES, TOLERANCE_CP } from '../../src/core/params';
 
 /** File che il bundle genera: non entrano nell'elenco del manifest (`manifest.json`) né nelle citazioni (`sources.json`). */
@@ -123,32 +125,106 @@ export function fontiPubblicate(lavoro: SourcesFile, citate: ReadonlySet<string>
   return out;
 }
 
+/** Registro pubblicato e committato (`public/data/sources.json`). */
+export const PERCORSO_FONTI_PUBBLICATE = join(RADICE, 'public', 'data', FILE_FONTI_PUBBLICATE);
+
+/**
+ * Registro di lavoro completato con quello pubblicato: da un clone senza `.cache` le fonti dei passi che non si rilanciano (per esempio
+ * `lichess-puzzles`) sono solo lì. A parità di id vale il registro di lavoro. `fontiPubblicate` tiene comunque le sole fonti citate.
+ */
+export function leggiFontiNote(pubblicate: string = PERCORSO_FONTI_PUBBLICATE, lavoro: string = FILE_FONTI): SourcesFile {
+  const perId = new Map([...leggiFonti(pubblicate).sources, ...leggiFonti(lavoro).sources].map((s) => [s.id, s] as const));
+  return { formatVersion: FORMAT_VERSION, sources: [...perId.values()].sort((a, b) => cmp(a.id, b.id)) };
+}
+
+/**
+ * Data di una fonte a versione fissa (un commit): se quella versione è già pubblicata si tiene la sua data, così un nuovo scaricamento
+ * degli stessi byte (clone senza `.cache`) non cambia i file.
+ */
+export function dataDellaVersione(id: string, version: string, scaricataIl: string, pubblicate: string = PERCORSO_FONTI_PUBBLICATE): string {
+  const f = leggiFonti(pubblicate).sources.find((s) => s.id === id);
+  return f !== undefined && f.version === version ? f.retrievedAt : scaricataIl;
+}
+
+/** Citazioni non scritte in un campo `src`: il nome italiano di un'apertura (`nameIt`) viene dal glossario del team. */
+export function citazioniImplicite(path: string, contenuto: unknown): string[] {
+  if (path !== 'openings.json.gz') return [];
+  return (contenuto as { openings: { nameIt?: string }[] }).openings.some((o) => o.nameIt !== undefined) ? [ID_TEAM_TEXT] : [];
+}
+
 /** Rifiuta testi con token o percorsi locali. */
 export function controllaTestoPubblico(nome: string, testo: string): void {
   if (hasSecret(testo) || /\blip_[A-Za-z0-9_]{6,}/.test(testo)) throw new Error(`${nome}: contiene un token o un dato riservato`);
   if (contienePercorsoLocale(testo)) throw new Error(`${nome}: contiene un percorso locale`);
 }
 
-/** Id della fonte dei testi scritti dal team (principi, SPEC 3.2): `src: "team-text"` nei file di `data/manual/`. */
+/** Id della fonte dei testi scritti dal team (principi, lessico, nomi italiani: SPEC 3.2) e di quella degli esempi del corso (V1-053). */
 export const ID_TEAM_TEXT = 'team-text';
+export const ID_TEAM_CHESSJS = 'team-chessjs';
+
+/** Cartella del repository con i testi citati da `team-text`: un percorso, non un indirizzo con il nome dell'account (DECISIONS V1-023). */
+export const URL_TEAM_TEXT = 'data/manual';
+const FILE_TEAM_TEXT = ['data/manual/lessico-giudizi.json', 'data/manual/nomi-it.tsv', 'data/manual/principi.json'];
 
 /** Fonte `team-text`. Valori fissi (nessuna data di sistema): stessi input, stessi byte. */
 export function fonteTeamText(): SourceRef {
   return {
     id: ID_TEAM_TEXT,
     kind: 'team-text',
-    url: 'https://github.com/',
+    url: URL_TEAM_TEXT,
     retrievedAt: '2026-12-18T00:00:00.000Z',
     version: 'data/manual',
     license: 'GPL-3.0-or-later',
-    params: { author: 'coach-writer' },
+    params: { author: 'coach-writer', file: [...FILE_TEAM_TEXT] },
   };
 }
 
-/** Id citati dai file `.json` di una cartella (es. `data/manual/`); cartella assente = nessuna citazione. */
-export function citazioniCartella(cartella: string): Set<string> {
+/** Fonte degli esempi del modulo Basi: posizioni costruite dal team, regola verificata con la libreria chess.js installata. */
+export function fonteTeamChessjs(versione: string): SourceRef {
+  return {
+    id: ID_TEAM_CHESSJS,
+    kind: 'team-text',
+    url: `https://www.npmjs.com/package/chess.js/v/${versione}`,
+    retrievedAt: '2026-12-22T16:22:39.000Z',
+    version: `chess.js ${versione}`,
+    license: 'GPL-3.0-or-later',
+    params: { author: 'coach-writer', descrizione: 'posizione costruita dal team, regola verificata con chess.js', libreria: 'chess.js', versioneInstallata: versione, versionePrevista: '~1.4.0' },
+  };
+}
+
+/** Le fonti del team da registrare: solo quelle citate (una fonte non citata non si pubblica). */
+export function fontiDelTeam(citate: ReadonlySet<string>, versioneChessjs: string): SourceRef[] {
+  return [
+    ...(citate.has(ID_TEAM_TEXT) ? [fonteTeamText()] : []),
+    ...(citate.has(ID_TEAM_CHESSJS) ? [fonteTeamChessjs(versioneChessjs)] : []),
+  ];
+}
+
+/** File di una cartella, ricorsivamente, in ordine (percorsi relativi con "/"); cartella assente = nessuno. */
+function fileDi(cartella: string, rel = ''): string[] {
+  if (!existsSync(join(cartella, rel))) return [];
+  return readdirSync(join(cartella, rel)).sort(cmp).flatMap((nome) => {
+    const r = rel === '' ? nome : `${rel}/${nome}`;
+    return statSync(join(cartella, r)).isDirectory() ? fileDi(cartella, r) : [r];
+  });
+}
+
+/**
+ * Id citati dai file `.json` di una cartella e delle sue sottocartelle (es. `data/manual/`, con `corso/`). I file di altro tipo non si
+ * leggono: si segnalano a `avvisa`, tranne il glossario dei nomi (letto da data:aperture e citato dalle aperture con `nameIt`).
+ */
+export function citazioniCartella(cartella: string, avvisa: (file: string) => void = () => undefined): Set<string> {
   const out = new Set<string>();
-  if (!existsSync(cartella)) return out;
-  for (const nome of readdirSync(cartella).sort(cmp)) if (nome.endsWith('.json')) citazioni(leggiContenuto(cartella, nome), out);
+  for (const r of fileDi(cartella)) {
+    if (r.endsWith('.json')) citazioni(leggiContenuto(cartella, r), out);
+    else if (r !== 'nomi-it.tsv') avvisa(r);
+  }
   return out;
+}
+
+/** Lezioni da pubblicare (SPEC 3.12): solo quelle `approvato`, ordinate per modulo, ordine e id. Le bozze restano in `data/manual/corso/`. */
+export function lezioniPubblicate(cartellaCorso: string): Lesson[] {
+  const lezioni = fileDi(cartellaCorso).filter((r) => r.endsWith('.json'))
+    .flatMap((r) => (leggiContenuto(cartellaCorso, r) as CourseFile).lessons);
+  return lezioni.filter((l) => l.status === 'approvato').sort((a, b) => cmp(a.module, b.module) || a.order - b.order || cmp(a.id, b.id));
 }

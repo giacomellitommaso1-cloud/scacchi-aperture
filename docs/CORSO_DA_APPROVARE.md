@@ -315,3 +315,109 @@ Bozza del coach-writer (stato `bozza`), da approvare. File: `data/manual/corso/b
 
 1. **Concetto.** Quando un pedone arriva sull'ultima traversa, cioè l'ottava per il Bianco e la prima per il Nero, deve trasformarsi: il giocatore sceglie tra donna, torre, alfiere e cavallo. Non può restare un pedone e non può diventare un re. La scelta si può fare anche se quel pezzo c'è già sulla scacchiera.
 2. **Esempio** (verifica: `mosse-legali`). Posizione `k7/4P3/8/8/8/8/8/7K w - - 0 1`. «Il pedone bianco è in e7, a un passo dalla promozione. Portalo in e8 e scegli un pezzo.» Mosse attese: e7e8n, e7e8b, e7e8r, e7e8q.
+
+## Modulo Tattica (V1-054)
+
+Bozza del coach-writer (stato `bozza`), da approvare. File: `data/manual/corso/tattica-*.json` (una lezione per file). I concetti sono definizioni generali del tema. Gli esempi sono posizioni dell'archivio dei puzzle (fonte `lichess-puzzles`): la posizione è quella mostrata al giocatore, cioè quella dopo la prima mossa dell'archivio, e la soluzione parte dalla mossa successiva. L'id di ogni puzzle sta in `data/manual/corso-puzzle/tattica.json`. Ogni frase sull'esempio (case, attacchi, pezzi catturati, matto, risposte dell'avversario) è verificata con chess.js dal test `scripts/lib/corso-tattica.test.ts`. In ogni esempio `expect` è l'elenco completo delle mosse che soddisfano la verifica (DECISIONS V1-053), e la soluzione dell'archivio è tra quelle. Nessun giudizio del tipo «vince» o «decisivo». Le mosse sono scritte come coppia di case (d7e5); nell'app si mostreranno nella notazione scelta dall'utente.
+
+### Lezione 1. Il pezzo non difeso
+
+1. **Concetto.** Un pezzo è non difeso (o «appeso») quando nessun altro pezzo dello stesso colore può riprendere sulla sua casa. Se l'avversario lo cattura, non deve temere una ripresa. Prima di ogni mossa conviene guardare due cose: quali tuoi pezzi non hanno difesa e quali pezzi dell'avversario non ne hanno.
+2. **Esempio** (verifica: `materiale`; puzzle `2KaXS`, tema `hangingPiece`). Posizione `8/pr6/k7/1pQ5/3p4/P5q1/1PP5/2K1R3 b - - 0 44`. «Muove il Nero. La torre bianca in e1 è attaccata dalla donna nera in g3 e nessun pezzo bianco può riprendere in e1. Cattura il pezzo di valore più alto che puoi: la presa dà anche scacco matto.» Mosse attese: g3e1.
+3. **Concetto.** Se invece il pezzo è difeso, catturarlo permette all'avversario di riprendere: allora conviene confrontare i valori dei pezzi scambiati.
+4. **Esercizi.** 5 puzzle del tema `hangingPiece`.
+
+### Lezione 2. La forchetta
+
+1. **Concetto.** Si ha una forchetta (o attacco doppio) quando un solo pezzo attacca due pezzi avversari nello stesso momento. L'avversario può rispondere a una minaccia per volta. Se uno dei due pezzi attaccati è il re, deve rispondere allo scacco, e l'altro pezzo resta attaccato. Il cavallo salta gli altri pezzi, perciò nessuno può mettersi tra lui e il suo bersaglio.
+2. **Esempio** (verifica: `scacco`; puzzle `FMoAs`, tema `fork`). Posizione `8/3N1kpp/p1r5/1pP5/1P1K4/7P/6P1/8 w - - 3 38`. «Muove il Bianco. Il re nero è in f7 e la torre nera in c6. C'è una mossa del cavallo che dà scacco e attacca anche la torre: trovala.» Mosse attese: d7e5.
+3. **Concetto.** Nell'esempio, dopo lo scacco del cavallo in e5, tutte le risposte legali del Nero sono mosse del re, e dopo ognuna il cavallo può prendere la torre in c6.
+4. **Esercizi.** 5 puzzle del tema `fork`.
+
+### Lezione 3. L'inchiodatura
+
+1. **Concetto.** Si ha un'inchiodatura quando un pezzo avversario è attaccato da un alfiere, una torre o una donna e dietro di lui, sulla stessa linea, c'è un pezzo più importante. Se dietro c'è il re, l'inchiodatura è assoluta: il pezzo inchiodato non può lasciare quella linea, perché scoprirebbe il suo re allo scacco.
+2. **Esempio** (verifica: `matto`; puzzle `OgReI`, tema `pin`). Posizione `8/1b1Q2pk/pp2p3/5r2/8/8/6RP/7K b - - 0 37`. «Muove il Nero. L'alfiere nero in b7 attacca la torre bianca in g2 e dietro la torre, sulla stessa diagonale, c'è il re bianco in h1: la torre è inchiodata. Con una mossa della torre nera dai scacco matto.» Mosse attese: f5f1.
+3. **Concetto.** Dopo la torre nera in f1 il Bianco potrebbe parare lo scacco mettendo la torre in g1, ma la torre in g2 è inchiodata e non si può muovere. Senza l'alfiere in b7 quella parata sarebbe legale.
+4. **Esercizi.** 5 puzzle del tema `pin`.
+
+### Lezione 4. L'infilata
+
+1. **Concetto.** L'infilata è il contrario dell'inchiodatura. Un alfiere, una torre o una donna attacca un pezzo di valore alto; quando questo si sposta, il pezzo che gli stava dietro, sulla stessa linea, resta attaccato. Se il pezzo davanti è il re, deve spostarsi per forza.
+2. **Esempio** (verifica: `scacco`; puzzle `NduCz`, tema `skewer`). Posizione `8/8/8/8/8/1RK5/1p2k2r/8 w - - 14 52`. «Muove il Bianco. Il re nero è in e2 e dietro di lui, sulla stessa traversa, c'è la torre nera in h2. La torre bianca in b3 può prendere il pedone in b2 e dare scacco lungo la seconda traversa. Dai scacco.» Mosse attese: b3b2.
+3. **Concetto.** Nell'esempio, dopo lo scacco ogni mossa legale del re lo porta fuori dalla seconda traversa e, qualunque casa scelga, la torre in b2 può prendere la torre in h2.
+4. **Esercizi.** 5 puzzle del tema `skewer`.
+
+### Lezione 5. L'attacco di scoperta
+
+1. **Concetto.** Si ha un attacco di scoperta quando si muove un pezzo che sta davanti a un alfiere, una torre o una donna dello stesso colore: la linea si apre e il pezzo che stava dietro comincia ad attaccare. Così una sola mossa porta due minacce, quella del pezzo che si è mosso e quella del pezzo scoperto. Se il pezzo scoperto attacca il re si chiama scacco di scoperta.
+2. **Esempio** (verifica: `scacco`; puzzle `MZ2x1`, tema `discoveredAttack`). Posizione `8/2k5/5p2/4b1p1/P2pP1P1/8/1R2K3/8 b - - 0 56`. «Muove il Nero. L'alfiere nero in e5 è chiuso dal pedone in d4, e se il pedone si sposta l'alfiere attacca la torre bianca in b2. Muovi il pedone in modo da dare anche scacco al re.» Mosse attese: d4d3.
+3. **Concetto.** Nell'esempio il pedone in d3 dà scacco, perciò il Bianco deve rispondere subito con una mossa del re: la torre in b2 non può rispondere allo scacco, e dopo ogni risposta l'alfiere può prendere la torre.
+4. **Esercizi.** 5 puzzle del tema `discoveredAttack`.
+
+### Lezione 6. Il pezzo intrappolato
+
+1. **Concetto.** Un pezzo è intrappolato quando è attaccato e ogni sua mossa lo lascia comunque catturabile: non ha una casa dove andare al sicuro. Per riconoscerlo si contano le case libere del pezzo e si guarda quali sono controllate dall'avversario. Un pezzo in un angolo ha poche case a disposizione.
+2. **Esempio** (verifica: `materiale`; puzzle `2B99n`, tema `trappedPiece`). Posizione `8/1p6/p1p5/2k3p1/P4P2/1BP2K2/1P4r1/7n w - - 0 48`. «Muove il Bianco. Il cavallo nero è in h1, nell'angolo. Cattura il pezzo di valore più alto: la torre nera in g2.» Mosse attese: f3g2.
+3. **Concetto.** Dopo la presa il re bianco in g2 attacca il cavallo in h1. Il cavallo ha due mosse, in f2 e in g3, e il re controlla entrambe le case: dovunque vada, il Bianco può catturarlo. Nella soluzione il Nero prende un pedone in f4 e il re cattura il cavallo.
+4. **Esercizi.** 5 puzzle del tema `trappedPiece`.
+
+### Lezione 7. Il matto in due
+
+1. **Concetto.** Un matto in due è una combinazione in cui, con la prima mossa, si prepara uno scacco matto da dare alla mossa dopo, qualunque sia la risposta dell'avversario. La prima mossa è spesso uno scacco, perché dopo uno scacco l'avversario ha poche risposte: spostare il re, catturare il pezzo che dà scacco o mettersi in mezzo. Per ognuna bisogna avere pronto il matto.
+2. **Esempio** (verifica: `scacco`; puzzle `zNaK0`, tema `mateIn2`). Posizione `8/Rp4k1/8/3bN3/1P5P/6P1/1r3P2/6K1 b - - 0 37`. «Muove il Nero, che può dare matto in due mosse. La prima mossa è uno scacco con la torre. Dai scacco.» Mosse attese: b2b1.
+3. **Concetto.** Nell'esempio, dopo la torre in b1 il Bianco ha una sola risposta legale: il re in h2. Poi la torre nera va in h1 e dà scacco matto, perché l'alfiere in d5 protegge la casa h1.
+4. **Esercizi.** 5 puzzle del tema `mateIn2`.
+
+## Modulo Principi (V1-055)
+
+Bozza del coach-writer (stato `bozza`), da approvare. File: `data/manual/corso/principi-*.json` (una lezione per file). I principi sono presentati come regole pratiche, con eccezioni. Le posizioni vengono da linee dell'archivio delle aperture (fonte `chess-openings`; accanto a ogni esempio c'è l'id della linea). Le frasi su case, pezzi, attacchi e conti sono verificate con chess.js da `scripts/lib/corso-principi.test.ts`. Con `check: principio` sono giuste («Mosse attese») le mosse che migliorano il conto di quel principio e, secondo il motore (`data/riferimento/corso-valutazioni.json`), perdono al massimo 50 centipedoni; le altre che migliorano il conto ma perdono di più sono «Mosse da evitare». Le mosse sono scritte come coppia di case; nell'app si mostreranno nella notazione scelta.
+
+### Lezione 1. Portare fuori i pezzi
+
+1. **Concetto.** All'inizio cavalli e alfieri stanno ancora a casa, e gli alfieri sono chiusi dietro i pedoni. Portarli fuori si chiama sviluppare. È una regola pratica: in genere conviene avere presto più pezzi pronti a lavorare. Qui contiamo come sviluppato un cavallo o un alfiere che non sta su b1, c1, f1 o g1 (per il Nero: b8, c8, f8 o g8).
+2. **Esempio** (verifica: `principio`: `sviluppo`; linea `cf18235af4`). Posizione `r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3`. «Muove il Bianco. Il cavallo in f3 è già uscito; restano a casa il cavallo in b1 e gli alfieri in c1 e f1. Sviluppa un altro cavallo o alfiere senza rimetterci.» Mosse attese: b1c3, f1e2, f1d3, f1c4, f1b5. Mosse da evitare: b1a3, f1a6.
+3. **Concetto.** L'alfiere in c1, per ora, non ha mosse: ha davanti i pedoni in b2 e d2. Attenzione: uscire non basta. L'alfiere in a6, per esempio, conta come sviluppato, ma il pedone in b7 può catturarlo e tu non puoi riprendere: hai perso un pezzo. Per questo qui quella mossa è sbagliata. Prima di uscire, guarda chi ti aspetta fuori.
+
+### Lezione 2. Il centro
+
+1. **Concetto.** Le case d4, e4, d5 ed e5 sono il centro. Da lì i pezzi arrivano lontano: un cavallo in d4 controlla 8 case, nell'angolo a1 solo 2. Per questo di solito conviene mettere al centro dei pedoni, o tenerlo d'occhio con i pezzi.
+2. **Esempio** (verifica: `principio`: `centro`; linea `f48666bf57`). Posizione `r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4`. «Muove il Bianco. Hai un pedone in e4, il Nero ne ha uno in e5. Fai una mossa che aumenti il numero dei tuoi pedoni al centro o dei tuoi attacchi sulle case centrali, senza far diminuire l'altro numero.» Mosse attese: c2c3, d2d3, d2d4, b1c3, d1e2.
+3. **Concetto.** Con il pedone in d4 porti un secondo pedone al centro, ma il Nero può catturarlo in tre modi: con il pedone, con l'alfiere o con il cavallo. L'esercizio guarda solo pedoni e attacchi al centro: non ti dice quale, tra le mosse giuste, scegliere.
+
+### Lezione 3. Il re al sicuro: l'arrocco
+
+1. **Concetto.** All'inizio il re è ancora sulla sua casa di partenza, e sulle colonne centrali di solito è più esposto. L'arrocco lo porta di lato e avvicina una torre al centro. Regola pratica: pensaci presto. Non è un obbligo: a volte c'è qualcosa di più urgente.
+2. **Esempio** (verifica: `principio`: `sicurezza-re`; linea `390d399845`). Posizione `r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4`. «Muove il Bianco. Tra il re e la torre in h1 non c'è più nessuno. Porta il re di lato con l'arrocco.» Mosse attese: e1g1.
+3. **Esempio** (verifica: `principio`: `sicurezza-re`; linea `89e6a09b22 (prime 16 semimosse)`). Posizione `r1bq1rk1/pp2ppbp/2np1np1/8/3NP3/2N1B3/PPPQBPPP/R3K2R w KQ - 4 9`. «Muove il Bianco. Qui puoi arroccare da tutte e due le parti. Scegline una.» Mosse attese: e1g1, e1c1.
+4. **Concetto.** Con l'arrocco corto il re va in g1 e la torre in f1. Con quello lungo il re va in c1 e la torre in d1. In tutti e due i casi è una mossa sola: il re va di due case verso la torre, e la torre passa dall'altra parte del re e gli si mette accanto.
+
+### Lezione 4. Non muovere sempre lo stesso
+
+1. **Concetto.** Se muovi due volte lo stesso cavallo mentre gli altri pezzi restano a casa, stai giocando con un pezzo solo. Regola pratica: all'inizio, di solito, conviene muovere un pezzo nuovo. Ha delle eccezioni: un pezzo attaccato spesso va spostato, anche se si è già mosso.
+2. **Esempio** (verifica: `principio`: `sviluppo`; linea `a0d58a9ac6` (prime 8 semimosse)). Posizione `rnbqkb1r/ppp2ppp/5n2/3p4/3P4/2N5/PP2PPPP/R1BQKBNR w KQkq - 0 5`. «Muove il Bianco. Il cavallo in c3 si è già mosso. In questo esercizio porta fuori un pezzo nuovo: un cavallo o un alfiere che è ancora a casa, senza rimetterci.» Mosse attese: c1d2, c1e3, c1f4, c1g5, g1f3. Mosse da evitare: c1h6, g1h3.
+3. **Concetto.** La tentazione è catturare il pedone in d5 con il cavallo. Ma il Nero riprende, con il cavallo o con la donna, e tu non hai niente che possa riprendere: hai dato un cavallo, che vale 3, per un pedone, che vale 1. Intanto l'altro cavallo e tutti e due gli alfieri sono ancora a casa: tocca a loro.
+
+### Lezione 5. La donna può aspettare
+
+1. **Concetto.** La donna è il pezzo più mobile, ed è anche quello che vale di più: quando un pezzo più piccolo la attacca, di solito tocca spostarla. Regola pratica: prima cavalli e alfieri, poi la donna. L'eccezione è quando la donna può fare subito qualcosa di concreto senza farsi inseguire.
+2. **Esempio** (verifica: `principio`: `sviluppo`; linea `e23fd5e95b`). Posizione `rnbqk1nr/pppp1ppp/8/2b1p3/4P1Q1/2N5/PPPP1PPP/R1B1KBNR b KQkq - 3 3`. «Muove il Nero. La donna bianca è uscita presto, in g4. Porta fuori un cavallo o un alfiere che la attacchi, senza rimetterci.» Mosse attese: g8f6. Mosse da evitare: b8c6, b8a6, g8h6, g8e7.
+3. **Concetto.** Ora il cavallo in f6 attacca la donna: se il Bianco la lascia in g4, il cavallo la cattura. Intanto hai portato fuori un altro pezzo, e il Bianco deve muovere di nuovo la donna: con le mosse migliori va in g3. Se invece porti un cavallo in un'altra casa, con le mosse migliori la donna bianca cattura il pedone in g7. Succede anche con il cavallo in h6, che pure attacca la donna.
+
+### Lezione 6. Chi difende chi?
+
+1. **Concetto.** Prima di muovere, fatti due domande: quale mio pezzo può essere catturato senza che io possa riprendere? E quale pezzo dell'avversario è nella stessa situazione? Non tutti i pezzi senza difesa sono in pericolo: conta che qualcuno li possa catturare.
+2. **Esempio** (verifica: `materiale`; linea `1c972a229b`). Posizione `r1bqkbnr/pppp1ppp/2n5/4N3/4P3/8/PPPP1PPP/RNBQKB1R b KQkq - 0 3`. «Muove il Nero. Il cavallo bianco ha appena preso un pedone in e5, e nessun pezzo bianco può riprendere in e5. Cattura il pezzo di valore più alto che puoi.» Mosse attese: c6e5.
+3. **Concetto.** Il cavallo vale 3, il pedone 1: il Bianco ha preso un pedone e, con la tua cattura, perde un cavallo. Prima di catturare un pedone, controlla chi difende la casa dove arriva il tuo pezzo.
+4. **Esercizi.** 5 puzzle del tema `hangingPiece`.
+
+### Lezione 7. Le torri collegate
+
+1. **Concetto.** Due torri sono collegate quando stanno sulla tua prima traversa senza pezzi in mezzo: si difendono a vicenda. Di solito ci si arriva dopo aver fatto uscire cavalli e alfieri, arroccato e spostato la donna. È un buon traguardo dell'apertura, non un obbligo.
+2. **Esempio** (verifica: `principio`: `torri-collegate`; linea `10d31c4fd9 (prime 16 semimosse)`). Posizione `r1bq1rk1/pp2ppbp/2np1np1/8/3NP3/2N1B3/PPP1BPPP/R2Q1RK1 w - - 6 9`. «Muove il Bianco. Tra le torri in a1 e f1 c'è solo la donna. Spostala e collega le torri.» Mosse attese: d1d2, d1d3.
+3. **Concetto.** Spostata la donna, le case tra a1 e f1 sono vuote: ogni torre difende l'altra.
+
+### Testi dei principi cambiati (`data/manual/principi.json`)
+
+- **sviluppo:** Cavalli e alfieri partono chiusi dietro i pedoni. Portarli presto fuori vuol dire avere più pezzi pronti a muoversi e a collaborare. Un cavallo o un alfiere conta come sviluppato quando non sta su b1, c1, f1 o g1 (per il Nero: b8, c8, f8 o g8), neanche se quella è la casa di partenza di un altro pezzo. Si contano solo quelli ancora in gioco, da 0 a 4 per lato: un pezzo catturato non conta.
+- **sicurezza-re:** Al centro il re di solito resta più esposto, e in più separa le due torri. Arroccare lo sposta di lato e avvicina una torre al centro. Si guarda se il re è ancora sulla casa di partenza e se si trova in una posizione tipica da dopo l'arrocco, sulla prima traversa del tuo lato: in g con la torre in f, oppure in c con la torre in d. Questo non dice se hai davvero arroccato, né se il re è al sicuro.

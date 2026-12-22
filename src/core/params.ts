@@ -164,6 +164,15 @@ export const SRS = { desiredRetention: 0.9, maximumIntervalDays: 365, enableFuzz
 export const BACKUP_REMINDER_DAYS = 7;
 export const PERSIST_FROM_SESSION = 3;
 
+// ---- Corso (V1-055) ----------------------------------------------------------------------------
+/**
+ * Con `check: 'principio'` una mossa che migliora il principio è giusta (`expect`) solo se perde al massimo questo rispetto
+ * alla mossa migliore; altrimenti va in `avoid`. È la stessa soglia della mossa «solida» (`SOUND_LOSS_CP`). DA RIVEDERE.
+ */
+export const CORSO_MAX_LOSS_CP = SOUND_LOSS_CP;
+/** Formato di `data/riferimento/corso-valutazioni.json`. */
+export const FORMAT_VERSION_CORSO_VALUTAZIONI = 1;
+
 // ---- Spiegazioni (SPEC 3.8, V6) ----------------------------------------------------------------
 export const EXPLANATION_SENTENCES = {
   coach: { base: { min: 2, max: 4 }, deep: { min: 4, max: 8 } },

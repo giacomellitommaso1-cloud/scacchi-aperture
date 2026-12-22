@@ -28,6 +28,13 @@ const SECRET_RE = /lip_[A-Za-z0-9]|bearer\s|authorization|access_token|api[_-]?k
 const TOKEN_QUERY_RE = /[?&](token|access_token|auth|key|apikey|api_key|password)=/i;
 export const hasSecret = (s: string): boolean => SECRET_RE.test(s);
 
+/**
+ * Percorso dentro il repository, al posto dell'indirizzo, per le sole fonti prodotte dal team (`team-text`, `derived`): un indirizzo
+ * pubblicherebbe il nome dell'account (DECISIONS V1-023). Nessun segmento inizia con un punto, quindi niente `..`.
+ */
+const PERCORSO_REPO_RE = /^(data|scripts|src)(\/[A-Za-z0-9_][A-Za-z0-9_.-]*)+$/;
+const KIND_CON_PERCORSO: readonly SourceKind[] = ['team-text', 'derived'];
+
 /** Parametri obbligatori per tipo di fonte (SPEC 3.2). */
 const REQUIRED_PARAMS: Partial<Record<SourceKind, readonly string[]>> = {
   'lichess-explorer': ['ratings', 'speeds', 'since', 'until'],
@@ -46,7 +53,8 @@ export function validateSourceRef(v: unknown, p = 'source'): Errors {
   const kind = fEnum(o, p, 'kind', e, SOURCE_KINDS);
   const url = fStr(o, p, 'url', e);
   if (url !== undefined) {
-    if (!/^https:\/\/[^\s/@]+(\/\S*)?$/.test(url)) add(e, at(p, 'url'), 'deve essere un indirizzo https senza credenziali');
+    const percorso = kind !== undefined && KIND_CON_PERCORSO.includes(kind) && PERCORSO_REPO_RE.test(url);
+    if (!percorso && !/^https:\/\/[^\s/@]+(\/\S*)?$/.test(url)) add(e, at(p, 'url'), 'deve essere un indirizzo https senza credenziali');
     else if (TOKEN_QUERY_RE.test(url) || hasSecret(url)) add(e, at(p, 'url'), 'l\'indirizzo contiene un token o un dato riservato');
   }
   fIso(o, p, 'retrievedAt', e);

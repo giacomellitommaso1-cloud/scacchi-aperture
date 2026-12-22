@@ -95,12 +95,21 @@ export function validateStep(v: unknown, ctx: SourceCtx, p = 'step'): Errors {
     const t = fStr(o, p, 'text', e);
     if (t !== undefined) noSourceNames(t, at(p, 'text'), e);
   } else if (type === 'esempio') {
-    only(o, p, e, ['type', 'fen', 'prompt', 'expect', 'check', 'src']);
+    only(o, p, e, ['type', 'fen', 'prompt', 'expect', 'check', 'principle', 'avoid', 'puzzleId', 'src']);
     fFen(o, p, 'fen', e);
     const t = fStr(o, p, 'prompt', e);
     if (t !== undefined) noSourceNames(t, at(p, 'prompt'), e);
     fStrList(o, p, 'expect', e, false, 1);
-    fEnum(o, p, 'check', e, EXAMPLE_CHECKS);
+    const check = fEnum(o, p, 'check', e, EXAMPLE_CHECKS);
+    if (check === 'principio') fStr(o, p, 'principle', e);
+    else if (o['principle'] !== undefined) add(e, at(p, 'principle'), "`principle` si usa solo con check 'principio'");
+    if (o['avoid'] !== undefined) {
+      if (check !== 'principio') add(e, at(p, 'avoid'), "`avoid` si usa solo con check 'principio'");
+      fStrList(o, p, 'avoid', e, false, 1);
+      const expect = o['expect'];
+      if (Array.isArray(o['avoid']) && Array.isArray(expect) && o['avoid'].some((m) => expect.includes(m))) add(e, at(p, 'avoid'), '`avoid` ed `expect` non possono avere mosse in comune');
+    }
+    fStr(o, p, 'puzzleId', e, true);
     checkSrc(o, p, 'src', ctx, e);
   } else if (type === 'esercizi') {
     only(o, p, e, ['type', 'theme', 'count']);

@@ -2,8 +2,9 @@
 // Gli alberi si costruiscono SOLO con `buildTree` di `core/repertoire` (V1-066). Questo modulo non fa richieste: legge frequenze
 // (cache e checkpoint, con lo stesso lettore di `data:grafo`) e valutazioni già note; dove un dato manca l'albero resta
 // incompleto e il dato è un pendente. Niente riempitivi: un albero senza tutte le metriche non entra nel file.
-import { existsSync } from 'node:fs';
-import { isAbsolute, relative, resolve, sep } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import type { Color, Evaluation, Explanation, Level, LevelStats, Proposal, RepertoireFile, RepertoireTree, SourceRef } from '../../src/core/model';
 import { FORMAT_VERSION, registryFrom, validateRepertoireFile } from '../../src/core/model';
 import { positionKey, applicaUci } from '../../src/core/chess';
@@ -12,7 +13,10 @@ import type { ExplainData, Lexicon } from '../../src/core/explain';
 import { SYSTEM_INDEX_MIN, MIN_PROPOSALS_PER_COLOR_LEVEL } from '../../src/core/params';
 import { atLeast, buildTree, idAlbero, selectProposals } from '../../src/core/repertoire';
 import type { BuildTreeResult, GroupSelection, KeyCandidate, TreeDataProvider } from '../../src/core/repertoire';
-import { FonteExplorer, espandi, fileCheckpoint, leggiFileFrequenze } from './frequenze';
+import { FonteExplorer, compatta, espandi, fileCheckpoint, idFonteLivello, leggiFileFrequenze } from './frequenze';
+import type { VoceCompatta } from './frequenze';
+import { jsonStabile } from './segreti';
+import { RADICE } from './token';
 import type { ClientHttp } from './http';
 import { scegliChiavi } from './grafo';
 import type { ChiaveCandidata, GruppoChiavi, SceltaChiavi } from './grafo';
@@ -31,6 +35,54 @@ export interface FornitoreLivello {
   fonte: FonteExplorer;
   /** Data del checkpoint (se c'è). */
   dataCheckpoint?: string;
+  /** Statistiche date finora, per chiave, e quelle del solo checkpoint (per il supplemento). */
+  usate: Map<string, LevelStats>;
+  checkpoint: ReadonlyMap<string, LevelStats>;
+}
+
+// ---- Supplemento delle frequenze usate dagli alberi (nel repository) ----------------------------------------------------
+// Gli alberi leggono la cache dell'explorer (risposte intere) prima del checkpoint (mosse tagliate, senza le posizioni a zero
+// partite). Perché da un clone pulito si ottengano gli stessi alberi, `data:repertori --pubblica` salva qui le sole posizioni
+// in cui i dati usati differiscono dal checkpoint. Sono conteggi interi: non contano come «filtrati».
+export const fileSupplemento = (level: Level): string => join(RADICE, 'data', 'riferimento', `frequenze-alberi-l${level}.json.gz`);
+
+// Protezione di ciò che è già pubblicato: senza il supplemento, o con frequenze o valutazioni parziali, un giro successivo può produrre
+// meno alberi e meno proposte senza nessun errore. `accettaCalo` è la scelta esplicita di chi cambia le regole (opzione --accetta-calo).
+export const fileRepertorioPubblicato = (level: Level): string => join(RADICE, 'public', 'data', 'rep', `${level}.json.gz`);
+
+/** Errore se il livello è già pubblicato e il suo supplemento delle frequenze non c'è. */
+export function richiediSupplemento(level: Level, accettaCalo: boolean, pubblicato: string = fileRepertorioPubblicato(level), supplemento: string = fileSupplemento(level)): void {
+  if (accettaCalo || !existsSync(pubblicato) || existsSync(supplemento)) return;
+  throw new Error(`Livello ${level} già pubblicato ma manca data/riferimento/frequenze-alberi-l${level}.json.gz: senza, gli alberi cambiano. Ripristinalo con git, oppure usa data:repertori --accetta-calo`);
+}
+
+/** Errore se il file nuovo ha meno alberi completi o meno proposte di quello pubblicato. */
+export function controllaCalo(level: Level, nuovo: Pick<RepertoireFile, 'trees' | 'proposals'>, accettaCalo: boolean, pubblicato: string = fileRepertorioPubblicato(level)): void {
+  if (accettaCalo || !existsSync(pubblicato)) return;
+  const prima = JSON.parse(gunzipSync(readFileSync(pubblicato)).toString('utf8')) as RepertoireFile;
+  if (nuovo.trees.length >= prima.trees.length && nuovo.proposals.length >= prima.proposals.length) return;
+  throw new Error(`Livello ${level}: alberi completi ${nuovo.trees.length} (pubblicati ${prima.trees.length}), proposte ${nuovo.proposals.length} (pubblicate ${prima.proposals.length}). Niente è stato scritto. Se il calo è voluto usa --accetta-calo`);
+}
+
+export function leggiSupplemento(level: Level, percorso: string = fileSupplemento(level)): Map<string, LevelStats> {
+  const out = new Map<string, LevelStats>();
+  if (!existsSync(percorso)) return out;
+  const f = JSON.parse(gunzipSync(readFileSync(percorso)).toString('utf8')) as { tipo?: string; livello?: number; entries?: Record<string, VoceCompatta> };
+  if (f.tipo !== 'frequenze-alberi' || f.livello !== level || f.entries === undefined) throw new Error(`${percorso}: non è il supplemento delle frequenze del livello ${level}`);
+  for (const [k, v] of Object.entries(f.entries)) out.set(k, espandi(v, idFonteLivello(level)));
+  return out;
+}
+
+/** File del supplemento (stessi dati, stessi byte) dalle statistiche usate: solo quelle diverse dal checkpoint. */
+export function costruisciSupplemento(level: Level, usate: ReadonlyMap<string, LevelStats>, checkpoint: ReadonlyMap<string, LevelStats>): { testo: string; buf: Buffer; posizioni: number } {
+  const entries: Record<string, VoceCompatta> = {};
+  for (const k of [...usate.keys()].sort(ordina)) {
+    const s = compatta(usate.get(k)!);
+    const c = checkpoint.get(k);
+    if (c === undefined || jsonStabile(compatta(c)) !== jsonStabile(s)) entries[k] = s;
+  }
+  const testo = jsonStabile({ formatVersion: FORMAT_VERSION, tipo: 'frequenze-alberi', livello: level, src: idFonteLivello(level), entries });
+  return { testo, buf: gzipSync(Buffer.from(testo), { level: 9 }), posizioni: Object.keys(entries).length };
 }
 
 /**
@@ -39,7 +91,7 @@ export interface FornitoreLivello {
  */
 export function creaFornitoreLivello(
   level: Level, client: ClientHttp, valutazioni: ReadonlyMap<string, Evaluation>, nomi: ReadonlyMap<string, readonly string[]>,
-  fileCheck: string = fileCheckpoint(level),
+  fileCheck: string = fileCheckpoint(level), fileSuppl: string = fileSupplemento(level),
 ): FornitoreLivello {
   if (!client.soloCache) throw new Error('data:repertori non fa richieste: serve un client in modalità solo-cache');
   const checkpoint = new Map<string, LevelStats>();
@@ -49,20 +101,23 @@ export function creaFornitoreLivello(
     for (const [k, v] of Object.entries(f.entries)) checkpoint.set(k, espandi(v, f.src));
     dataCheckpoint = f.fonte.retrievedAt;
   }
-  const fonte = new FonteExplorer({ client, checkpoint: { [level]: checkpoint }, ...(dataCheckpoint ? { dataCheckpoint: { [level]: dataCheckpoint } } : {}) });
+  const supplemento = leggiSupplemento(level, fileSuppl);
+  const fonte = new FonteExplorer({ client, checkpoint: { [level]: new Map([...checkpoint, ...supplemento]) }, ...(dataCheckpoint ? { dataCheckpoint: { [level]: dataCheckpoint } } : {}) });
   const mancanti = new Set<string>();
+  const usate = new Map<string, LevelStats>();
   const daCheckpoint = new Set<string>(); // frequenze prese da un checkpoint (può avere mosse tolte): l'assenza di una mossa non vuol dire zero
   const stats: TreeDataProvider['stats'] = async (key, fen) => {
     const prima = fonte.contatori.assenti;
     const primaCheck = fonte.contatori.checkpoint;
     const s = await fonte.stats(key, fen, level);
     if (fonte.contatori.assenti > prima) mancanti.add(key);
-    if (fonte.contatori.checkpoint > primaCheck) daCheckpoint.add(key);
+    if (fonte.contatori.checkpoint > primaCheck && !supplemento.has(key)) daCheckpoint.add(key);
+    if (s !== null) usate.set(key, s);
     return s;
   };
   const filtrata = (k: string): boolean => daCheckpoint.has(k);
   const dati: TreeDataProvider = { stats, valutazione: (k) => valutazioni.get(k), nomi: (k) => nomi.get(k) ?? [], filtrata };
-  return { level, dati, stats, filtrata, mancanti, fonte, ...(dataCheckpoint !== undefined ? { dataCheckpoint } : {}) };
+  return { level, dati, stats, filtrata, mancanti, fonte, usate, checkpoint, ...(dataCheckpoint !== undefined ? { dataCheckpoint } : {}) };
 }
 
 // ---- Alberi di un livello -------------------------------------------------------------------------------------------
@@ -280,7 +335,7 @@ export function fonteRepertori(level: Level, o: {
   retrievedAt: string; frequenze: string; valutazioni: readonly string[]; alberi: number; completi: number; parametri: Record<string, number>;
 }): SourceRef {
   return {
-    id: `repertori-l${level}`, kind: 'derived', url: 'https://github.com/', retrievedAt: o.retrievedAt, version: 'data:repertori formato 1',
+    id: `repertori-l${level}`, kind: 'derived', url: 'scripts/data-repertori.ts', retrievedAt: o.retrievedAt, version: 'data:repertori formato 1',
     license: 'derivato dai dati citati in params (le licenze sono quelle delle fonti)',
     params: {
       livello: level, aperture: 'chess-openings', frequenze: o.frequenze, valutazioni: [...o.valutazioni].sort(ordina), alberi: o.alberi, alberiCompleti: o.completi,

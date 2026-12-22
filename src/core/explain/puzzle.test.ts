@@ -181,7 +181,7 @@ describe('frasi: «La soluzione è …» solo con il fatto verificato', () => {
     expect(t).toMatch(/Seguendo la soluzione \[\[l:P:a4e8\]\], il Bianco vince una torre/);
     expect(t).not.toMatch(/soluzione \[\[l:[^\]]*\]\]:/); // mai «soluzione L:» con i due punti
     expect(x.facts.map((f) => f.type)).toEqual(expect.arrayContaining(['soluzione', 'matto', 'materiale']));
-    expect(x.template).toMatch(/^puzzle@6$/);
+    expect(x.template).toMatch(/^puzzle@7$/);
   });
   it('matto in 2: la frase cita la linea della soluzione', () => {
     const x = genera(MATTO2, { soluzione: soluzione(MATTO2) as never, matto: matto(MATTO2) as never })!;
@@ -223,7 +223,7 @@ describe('frasi: «La soluzione è …» solo con il fatto verificato', () => {
     const s = sol(FORCHETTA);
     const x: Explanation = {
       pos: s.key, move: s.line[0]!, type: 'puzzle', author: 'auto', base: 'Il Nero dà matto in due mosse [[f:1]].', deep: 'La soluzione è [[l:P:a5b3 a1a7 a8a7]] [[f:2]]. Il Nero dà matto [[f:1]].',
-      facts: [matto(FORCHETTA, { inN: 2 }), soluzione(FORCHETTA)], src: ['lichess-puzzles'], template: 'puzzle@6',
+      facts: [matto(FORCHETTA, { inN: 2 }), soluzione(FORCHETTA)], src: ['lichess-puzzles'], template: 'puzzle@7',
     };
     expect(verifyExplanation(x, DATA, LEX).ok).toBe(false);
   });

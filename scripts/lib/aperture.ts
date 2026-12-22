@@ -91,3 +91,23 @@ export function controllaIdUnici(aperture: readonly { id: string; eco: string; n
     visti.set(o.id, `${o.eco} ${o.name}`);
   }
 }
+
+/**
+ * Nomi italiani (V1-012, SPEC 3.4): `nameIt` solo sulle aperture con nome IDENTICO a una voce del glossario; le altre restano col nome
+ * originale. Una voce senza nessuna apertura con quel nome è un errore (il glossario non si applica a un archivio diverso).
+ */
+export function applicaNomiItaliani<T extends { name: string; nameIt?: string }>(aperture: readonly T[], voci: readonly { en: string; it: string }[]): { aperture: T[]; conNome: number } {
+  const glossario = new Map(voci.map((v) => [v.en, v.it] as const));
+  const usate = new Set<string>();
+  let conNome = 0;
+  const out = aperture.map((o) => {
+    const it = glossario.get(o.name);
+    if (it === undefined) return o;
+    usate.add(o.name);
+    conNome++;
+    return { ...o, nameIt: it };
+  });
+  const orfane = [...glossario.keys()].filter((k) => !usate.has(k));
+  if (orfane.length > 0) throw new Error(`Glossario: ${orfane.length} voci senza un'apertura con nome identico: ${orfane.slice(0, 5).join(', ')}`);
+  return { aperture: out, conNome };
+}

@@ -2,18 +2,18 @@
   "dati": {
     "conteggi": {
       "C1": 7983,
-      "C2": 715,
+      "C2": 728,
       "C3": 6230,
       "C4": 779,
       "soloC4": 470,
-      "totale": 15121
+      "totale": 15126
     },
     "livelliElaborati": [
       2
     ],
     "livelliSaltati": [],
     "pendenti": {
-      "file": "pendenti.json.gz in .cache/grafo (elenco chiavi)",
+      "file": "pendenti.json.gz in .cache/grafo-ondate (elenco chiavi)",
       "frequenzeDaScaricare": {
         "2": 0
       },
@@ -215,6 +215,7 @@
         "posizioniDiAppoggioViste": 1353
       }
     },
+    "posizioniDeiPiani": 26,
     "quotaC4": {
       "nota": "denominatore su tutte le mie posizioni; le P con partite non note (checkpoint filtrato o nessuna frequenza) restano fuori e sono in posizioniSenzaDato",
       "perLivello": {
@@ -254,24 +255,24 @@
     },
     "regole": "C1 = posizioni delle linee di chess-openings; C2 = nodi degli alberi delle chiavi candidate (famiglie e varianti di primo livello, 12 per colore/livello/prima mossa per popolarita) con codice di core/repertoire, piu le posizioni P+m valutate per decidere; C3 = figli di C1 con mossa >= 10% e >= 50 partite (SPEC 4.4); C4 = posizioni dopo OGNI mossa della fascia diversa dalla mia con >= 1% e >= 10 partite nelle mie posizioni degli alberi (SPEC 3.10, nessun massimo per posizione). Tetto: prima si tolgono le posizioni solo C3 (peso piu basso), poi quelle solo C3/C4 per peso C4",
     "riduzioni": {
-      "dopo": 15121,
+      "dopo": 15126,
       "passi": [],
-      "prima": 15121
+      "prima": 15126
     },
-    "stato": "PROVA parziale: livelli con frequenze scaricate, valutazioni ancora assenti (V1-018): gli alberi si fermano dove manca una valutazione",
+    "stato": "livelli 2: 0 valutazioni da ottenere per alberi e schede (dove manca una valutazione l'albero si ferma)",
     "tetto": 150000,
     "uscita": {
-      "cartella": ".cache/grafo (prova, non in public/data)",
+      "cartella": ".cache/grafo-ondate (dati di lavoro, non in public/data)",
       "pendenti": {
         "byte": 130,
         "sha256": "abd638abc8b8ae5cfb6f86101f6bf565a4962c96c090319bbee8620795334eb1"
       },
       "posizioni": {
-        "byte": 116383,
-        "sha256": "0d41d7c9944ae673c5d852ab0b7114fed50c61d00ab20cca73c17962e3b81162"
+        "byte": 116494,
+        "sha256": "f210444ec70e12e843c826563f1464d8ddfe1f55316ea7e4e78927b8f729f57e"
       }
     },
-    "valutazioniNote": 224276
+    "valutazioniNote": 224281
   },
   "fonti": [
     "chess-openings",

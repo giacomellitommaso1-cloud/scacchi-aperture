@@ -2,6 +2,7 @@
 // Uso: NODE_USE_ENV_PROXY=1 npx tsx scripts/data-aperture.ts [--solo-cache]
 // Produce: public/data/openings.json.gz, .cache/aperture/posizioni.json, reports/data/aperture.json, fonte "chess-openings".
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { FORMAT_VERSION } from '../src/core/model';
@@ -12,7 +13,9 @@ import { leggiOpzioni } from './lib/opzioni';
 import { registraFonte, scriviRiepilogo } from './lib/fonti';
 import { jsonStabile, scriviSicuro } from './lib/segreti';
 import { RADICE } from './lib/token';
-import { controllaIdUnici, leggiTsv, trasformaRiga } from './lib/aperture';
+import { dataDellaVersione } from './lib/bundle';
+import { applicaNomiItaliani, controllaIdUnici, leggiTsv, trasformaRiga } from './lib/aperture';
+import { GLOSSARIO_FILE, analizzaGlossario } from './lib/validate/glossario';
 
 /** Commit fissato di lichess-org/chess-openings (ramo master, ricavato con `git ls-remote` il 2026-12-18). Per cambiarlo serve una nuova versione dei dati. */
 export const COMMIT = '48a8c0e733facfdc9a3723fe882e51ec28014074';
@@ -48,9 +51,13 @@ for (const l of FILE_TSV) {
 const totaleArchivio = Object.values(righeArchivio).reduce((a, b) => a + b, 0);
 if (aperture.length !== totaleArchivio) throw new Error(`Righe prodotte ${aperture.length} diverse da quelle dell'archivio ${totaleArchivio}`);
 controllaIdUnici(aperture);
+const glossario = analizzaGlossario(readFileSync(join(RADICE, GLOSSARIO_FILE), 'utf8'));
+if (glossario.errori.length > 0) throw new Error(`Glossario non valido: ${JSON.stringify(glossario.errori.slice(0, 5))}`);
+const tradotte = applicaNomiItaliani(aperture, glossario.voci);
+aperture.splice(0, aperture.length, ...tradotte.aperture);
 
 const fonte = registraFonte({
-  id: ID_FONTE, kind: 'chess-openings', url: 'https://github.com/lichess-org/chess-openings', retrievedAt: scaricataIl,
+  id: ID_FONTE, kind: 'chess-openings', url: 'https://github.com/lichess-org/chess-openings', retrievedAt: dataDellaVersione(ID_FONTE, COMMIT, scaricataIl),
   version: COMMIT, license: 'CC0-1.0',
   params: { files: FILE_TSV.map((l) => `${l}.tsv`), righe: totaleArchivio, commit: COMMIT },
 });
@@ -73,7 +80,7 @@ scriviRiepilogo({
   fonti: [ID_FONTE],
   dati: {
     commit: COMMIT, righeArchivio, sha256Tsv, versioneNode: process.version, righe: totaleArchivio, aperture: aperture.length, scarti: 0,
-    nomiDistinti: nomi.size, famiglie: famiglie.size, posizioniDistinte: elencoPosizioni.length,
+    nomiDistinti: nomi.size, conNomeItaliano: tradotte.conNome, vociGlossario: glossario.voci.length, famiglie: famiglie.size, posizioniDistinte: elencoPosizioni.length,
     semimosseMax: Math.max(...semimosse), semimosseMedia: Math.round((semimosse.reduce((a, b) => a + b, 0) / semimosse.length) * 100) / 100,
     file: 'public/data/openings.json.gz', byte: gz.length, sha256,
     posizioni: '.cache/aperture/posizioni.json (chiavi EPD della posizione iniziale e di quella dopo ogni mossa; gruppo C1 di data:grafo)',

@@ -5,11 +5,18 @@
 // ed è esattamente l'insieme delle mosse legali che soddisfano il `check` dichiarato:
 //   scacco = le mosse legali che danno scacco; matto = quelle che danno matto; stallo = quelle che lasciano l'avversario in stallo;
 //   mosse-legali = le mosse legali del pezzo che parte dalla casa d'origine comune a tutte le mosse di `expect` (almeno una);
-//   materiale = le catture legali del pezzo di valore più alto (MATERIAL_VALUES).
+//   materiale = le catture legali del pezzo di valore più alto (MATERIAL_VALUES);
+//   principio = le mosse legali che MIGLIORANO il controllo del principio `principle` (id di `principi.json`) per il lato che muove
+//   (definizioni in src/core/chess/migliora.ts; i principi senza definizione onesta sono rifiutati, come le posizioni
+//   con chi muove sotto scacco) E che secondo il motore perdono al massimo `CORSO_MAX_LOSS_CP`; quelle che lo migliorano
+//   ma perdono di più stanno in `avoid` (valutazioni: scripts/lib/corso-valutazioni.ts).
 // Le regole speciali (arrocco, presa al varco, promozione) passano per le stesse mosse legali: chess.js le marca con i flag giusti.
 import { Chess } from 'chess.js';
-import { positionKey } from '../../src/core/chess';
+import { CHECK_ESCLUSI, eMigliorabile, MOTIVO_SOTTO_SCACCO, mosseCheMigliorano, positionKey } from '../../src/core/chess';
+import type { CheckMigliorabile } from '../../src/core/chess';
 import { COURSE_THEMES, MATERIAL_VALUES } from '../../src/core/params';
+import { classificaMosse, FILE_VALUTAZIONI_CORSO } from './corso-valutazioni';
+import type { ValutazioniCorso } from './corso-valutazioni';
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -20,12 +27,12 @@ const corto = (v: unknown, max = 40): string => {
 };
 const elenco = (l: string[]): string => (l.length === 0 ? 'nessuna' : l.join(', '));
 
-export const CHECK_ESEMPI = ['mosse-legali', 'scacco', 'matto', 'stallo', 'materiale'] as const;
+export const CHECK_ESEMPI = ['mosse-legali', 'scacco', 'matto', 'stallo', 'materiale', 'principio'] as const;
 export type CheckEsempio = (typeof CHECK_ESEMPI)[number];
 const isCheck = (v: unknown): v is CheckEsempio => typeof v === 'string' && (CHECK_ESEMPI as readonly string[]).includes(v);
 
 /** Tipo di problema: dove sta l'errore (il validatore lo riporta come tipo dello scarto). */
-export type TipoProblema = 'legalita' | 'expect' | 'check' | 'fonte' | 'esercizi' | 'puzzle' | 'struttura';
+export type TipoProblema = 'legalita' | 'expect' | 'valutazione' | 'check' | 'fonte' | 'esercizi' | 'puzzle' | 'struttura';
 export interface Problema {
   tipo: TipoProblema;
   motivo: string;
@@ -45,6 +52,12 @@ export interface ContestoCorso {
   puzzleDelTema(tema: string): number | undefined;
   /** Puzzle dell'archivio per id; `undefined` se non c'è. Serve solo se un esempio dichiara `puzzleId`. */
   puzzle(id: string): RiferimentoPuzzle | undefined;
+  /** Principi di `data/manual/principi.json`: id -> `check`. Facoltativo: senza, nessun principio esiste e `check: 'principio'` è rifiutato. */
+  principi?: ReadonlyMap<string, string>;
+  /** Perché `principi.json` non si può usare (assente, illeggibile, senza `principles`): sostituisce «non presente in principi.json». */
+  principiProblema?: string;
+  /** Valutazioni del motore per `check: 'principio'`. Facoltativo: senza, ogni esempio di quel tipo è uno scarto. */
+  valutazioni?: ValutazioniCorso;
 }
 
 /** Da UCI a oggetto per chess.js. La promozione è `undefined` se assente. */
@@ -114,7 +127,7 @@ export function problemiPosizione(fen: string): string[] {
 }
 
 /** Mosse che `expect` deve contenere, secondo la convenzione di `check`. Lancia se la FEN non si carica: chiamare dopo `problemiPosizione`. */
-export function mosseAttese(fen: string, check: CheckEsempio, origine?: string): string[] {
+export function mosseAttese(fen: string, check: CheckEsempio, origine?: string, principio?: CheckMigliorabile): string[] {
   const legali = new Chess(fen).moves({ verbose: true });
   const dopo = (m: (typeof legali)[number]): Chess => {
     const g = new Chess(fen);
@@ -132,6 +145,10 @@ export function mosseAttese(fen: string, check: CheckEsempio, origine?: string):
       if (prese.length === 0) return [];
       const max = Math.max(...prese.map(val));
       return prese.filter((m) => val(m) === max).map(comeUci);
+    }
+    case 'principio': {
+      if (principio === undefined) throw new Error('principio mancante');
+      return mosseCheMigliorano(fen, principio);
     }
   }
 }
@@ -158,8 +175,38 @@ export function posizioneMostrata(pz: RiferimentoPuzzle): string | undefined {
   }
 }
 
+/** Mosse mancanti e in più di un elenco (`expect` o `avoid`) rispetto a quello calcolato. */
+function differenze(campo: string, dato: string[], attese: string[], regola: string): Problema[] {
+  const mancanti = attese.filter((m) => !dato.includes(m));
+  const inPiu = dato.filter((m) => !attese.includes(m));
+  if (mancanti.length === 0 && inPiu.length === 0) return [];
+  return [{ tipo: 'expect', motivo: `${campo} non coincide con ${regola}: mancano ${elenco(mancanti)}; in più ${elenco(inPiu)}` }];
+}
+
+/** `check: 'principio'`: `expect` e `avoid` sono la divisione, secondo il motore, delle mosse che migliorano il principio. */
+function confrontaPrincipio(fen: string, expect: string[], avoid: unknown, principio: CheckMigliorabile, ctx: ContestoCorso): Problema[] {
+  const out: Problema[] = [];
+  let lista: string[] = [];
+  if (avoid !== undefined) {
+    if (!Array.isArray(avoid) || avoid.length === 0 || !avoid.every((m) => typeof m === 'string')) out.push({ tipo: 'expect', motivo: 'avoid deve essere un elenco non vuoto di mosse in UCI' });
+    else lista = avoid as string[];
+  }
+  for (const [campo, l] of [['expect', expect], ['avoid', lista]] as const) {
+    const ripetuta = l.find((m, i) => l.indexOf(m) !== i);
+    if (ripetuta !== undefined) out.push({ tipo: 'expect', motivo: `mossa ripetuta in ${campo}: ${ripetuta}` });
+  }
+  const c = classificaMosse(fen, principio, ctx.valutazioni ?? { voci: {}, fonti: {}, problema: 'assente' });
+  if (c.problemi.length > 0) {
+    const altri = c.problemi.length > 3 ? `; e altri ${c.problemi.length - 3}` : '';
+    return [...out, { tipo: 'valutazione', motivo: `${c.problemi.slice(0, 3).join('; ')}${altri} (${FILE_VALUTAZIONI_CORSO})` }];
+  }
+  out.push(...differenze('expect', expect, c.expect.map((m) => m.uci), `le mosse che soddisfano «principio» senza perdere troppo`));
+  out.push(...differenze('avoid', lista, c.avoid.map((m) => m.uci), 'le mosse che migliorano il principio ma perdono troppo'));
+  return out;
+}
+
 /** Confronto di `expect` con le mosse attese per il `check`: mancanti, in più, ripetute, origine comune per «mosse-legali». */
-function confrontaExpect(fen: string, expect: string[], check: CheckEsempio): Problema[] {
+function confrontaExpect(fen: string, expect: string[], check: Exclude<CheckEsempio, 'principio'>): Problema[] {
   let origine: string | undefined;
   if (check === 'mosse-legali') {
     origine = expect[0]!.slice(0, 2);
@@ -174,15 +221,26 @@ function confrontaExpect(fen: string, expect: string[], check: CheckEsempio): Pr
   } catch {
     return [...out, { tipo: 'legalita', motivo: 'posizione non leggibile da chess.js' }];
   }
-  const mancanti = attese.filter((m) => !expect.includes(m));
-  const inPiu = expect.filter((m) => !attese.includes(m));
-  if (mancanti.length > 0 || inPiu.length > 0) {
-    out.push({
-      tipo: 'expect',
-      motivo: `expect non coincide con le mosse che soddisfano «${check}»: mancano ${elenco(mancanti)}; in più ${elenco(inPiu)}`,
-    });
-  }
+  out.push(...differenze('expect', expect, attese, `le mosse che soddisfano «${check}»`));
   return out;
+}
+
+/** `principle` di un esempio: solo con `check: 'principio'`; deve essere un principio esistente e ammesso. Restituisce il controllo da usare, se valido. */
+function principioDi(p: Obj, check: unknown, ctx: ContestoCorso): { problemi: Problema[]; check?: CheckMigliorabile } {
+  const id = p['principle'];
+  if (check !== 'principio') {
+    return { problemi: id === undefined ? [] : [{ tipo: 'check', motivo: "principle si usa solo con check 'principio'" }] };
+  }
+  if (typeof id !== 'string' || id === '') return { problemi: [{ tipo: 'check', motivo: "check 'principio' richiede principle (id di un principio)" }] };
+  const c = ctx.principi?.get(id);
+  if (c === undefined && ctx.principiProblema !== undefined) {
+    return { problemi: [{ tipo: 'check', motivo: `principi.json ${ctx.principiProblema}: non si può controllare il principio "${corto(id, 30)}"` }] };
+  }
+  if (c === undefined) return { problemi: [{ tipo: 'check', motivo: `principio "${corto(id, 30)}" non presente in principi.json` }] };
+  if (!eMigliorabile(c)) {
+    return { problemi: [{ tipo: 'check', motivo: `principio "${id}" escluso dal check 'principio': ${CHECK_ESCLUSI[c] ?? 'miglioramento non definito'}` }] };
+  }
+  return { problemi: [], check: c };
 }
 
 /** Esempio con `puzzleId` (facoltativo): la FEN è la posizione mostrata del puzzle e la sua soluzione è tra le mosse di `expect`. */
@@ -219,7 +277,15 @@ export function problemiEsempio(p: Obj, ctx: ContestoCorso): Problema[] {
   if (expect === undefined) out.push({ tipo: 'expect', motivo: 'expect non è un elenco di mosse in UCI' });
   else if (expect.length === 0) out.push({ tipo: 'expect', motivo: 'expect vuoto' });
   if (!isCheck(check)) out.push({ tipo: 'check', motivo: `check sconosciuto: ${corto(check, 30)}` });
-  if (legale && expect !== undefined && expect.length > 0 && isCheck(check)) out.push(...confrontaExpect(fen!, expect, check));
+  const pr = principioDi(p, check, ctx);
+  out.push(...pr.problemi);
+  const sottoScacco = check === 'principio' && legale && new Chess(fen!).inCheck();
+  if (sottoScacco) out.push({ tipo: 'check', motivo: MOTIVO_SOTTO_SCACCO });
+  if (check !== 'principio' && p['avoid'] !== undefined) out.push({ tipo: 'check', motivo: "avoid si usa solo con check 'principio'" });
+  if (legale && expect !== undefined && expect.length > 0 && isCheck(check)) {
+    if (check !== 'principio') out.push(...confrontaExpect(fen!, expect, check));
+    else if (pr.check !== undefined && !sottoScacco) out.push(...confrontaPrincipio(fen!, expect, p['avoid'], pr.check, ctx));
+  }
 
   const src = testo(p['src']);
   if (src === undefined) out.push({ tipo: 'fonte', motivo: 'src mancante' });

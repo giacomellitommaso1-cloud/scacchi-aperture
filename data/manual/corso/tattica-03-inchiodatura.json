@@ -1,0 +1,38 @@
+{
+  "formatVersion": 1,
+  "lessons": [
+    {
+      "id": "tattica-03-inchiodatura",
+      "module": "tattica",
+      "order": 3,
+      "title": "L'inchiodatura",
+      "status": "bozza",
+      "steps": [
+        {
+          "type": "concetto",
+          "text": "Si ha un'inchiodatura quando un pezzo avversario è attaccato da un alfiere, una torre o una donna e dietro di lui, sulla stessa linea, c'è un pezzo più importante. Se dietro c'è il re, l'inchiodatura è assoluta: il pezzo inchiodato non può lasciare quella linea, perché scoprirebbe il suo re allo scacco."
+        },
+        {
+          "type": "esempio",
+          "fen": "8/1b1Q2pk/pp2p3/5r2/8/8/6RP/7K b - - 0 37",
+          "prompt": "Muove il Nero. L'alfiere nero in b7 attacca la torre bianca in g2 e dietro la torre, sulla stessa diagonale, c'è il re bianco in h1: la torre è inchiodata. Con una mossa della torre nera dai scacco matto.",
+          "expect": [
+            "f5f1"
+          ],
+          "check": "matto",
+          "puzzleId": "OgReI",
+          "src": "lichess-puzzles"
+        },
+        {
+          "type": "concetto",
+          "text": "Dopo la torre nera in f1 il Bianco potrebbe parare lo scacco mettendo la torre in g1, ma la torre in g2 è inchiodata e non si può muovere. Senza l'alfiere in b7 quella parata sarebbe legale."
+        },
+        {
+          "type": "esercizi",
+          "theme": "pin",
+          "count": 5
+        }
+      ]
+    }
+  ]
+}

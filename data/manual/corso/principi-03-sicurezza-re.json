@@ -1,0 +1,45 @@
+{
+  "formatVersion": 1,
+  "lessons": [
+    {
+      "id": "principi-03-sicurezza-re",
+      "module": "principi",
+      "order": 3,
+      "title": "Il re al sicuro: l'arrocco",
+      "status": "bozza",
+      "steps": [
+        {
+          "type": "concetto",
+          "text": "All'inizio il re è ancora sulla sua casa di partenza, e sulle colonne centrali di solito è più esposto. L'arrocco lo porta di lato e avvicina una torre al centro. Regola pratica: pensaci presto. Non è un obbligo: a volte c'è qualcosa di più urgente."
+        },
+        {
+          "type": "esempio",
+          "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+          "prompt": "Muove il Bianco. Tra il re e la torre in h1 non c'è più nessuno. Porta il re di lato con l'arrocco.",
+          "expect": [
+            "e1g1"
+          ],
+          "check": "principio",
+          "principle": "sicurezza-re",
+          "src": "chess-openings"
+        },
+        {
+          "type": "esempio",
+          "fen": "r1bq1rk1/pp2ppbp/2np1np1/8/3NP3/2N1B3/PPPQBPPP/R3K2R w KQ - 4 9",
+          "prompt": "Muove il Bianco. Qui puoi arroccare da tutte e due le parti. Scegline una.",
+          "expect": [
+            "e1g1",
+            "e1c1"
+          ],
+          "check": "principio",
+          "principle": "sicurezza-re",
+          "src": "chess-openings"
+        },
+        {
+          "type": "concetto",
+          "text": "Con l'arrocco corto il re va in g1 e la torre in f1. Con quello lungo il re va in c1 e la torre in d1. In tutti e due i casi è una mossa sola: il re va di due case verso la torre, e la torre passa dall'altra parte del re e gli si mette accanto."
+        }
+      ]
+    }
+  ]
+}

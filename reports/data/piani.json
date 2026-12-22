@@ -146,7 +146,12 @@
         "percorso": "data/riferimento/masters-piani.json.gz",
         "sha256": "ccb7eca603c670bf42928a2d072b66f94d1c3414b29517c082d015305100aa31"
       },
-      "piani": null
+      "piani": {
+        "byte": 2682,
+        "percorso": "public/data/piani.json.gz",
+        "schede": 4,
+        "sha256": "5ff337632dc4cc21b6fba35059a70d3bb42f353a2328458cfaae425ee74d1d78"
+      }
     },
     "livelliElaborati": [
       2
@@ -163,9 +168,9 @@
     },
     "richieste": {
       "assenti": 0,
-      "cache": 0,
+      "cache": 264,
       "nota": "cresce con la cache: dipende da quanto è già stato scaricato",
-      "rete": 264
+      "rete": 0
     },
     "schede": {
       "nonDisponibili": {
@@ -173,7 +178,7 @@
       },
       "pubblicabili": 4
     },
-    "stato": "PROVA: i conteggi sono in data/riferimento; public/data/piani.json.gz non si scrive senza --pubblica"
+    "stato": "schede pubblicate in public/data/piani.json.gz (solo le complete)"
   },
   "fonti": [
     "chess-openings",

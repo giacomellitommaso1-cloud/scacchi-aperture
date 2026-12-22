@@ -1,28 +1,12 @@
-// Lettore locale dei file dei puzzle (V1-052). Il caricamento generale dei dati (`src/data`, V1-024) non esiste ancora:
-// questo piccolo lettore si può sostituire con quello quando ci sarà. Fa `fetch` del file, e se i primi byte sono `1f 8b`
-// (gzip) lo decomprime con `DecompressionStream`; se il server ha già decompresso (Content-Encoding) usa il testo com'è.
-// Le risposte si tengono in memoria (una richiesta sola per file).
+// Lettore dei file dei puzzle (V1-052). Lettura, gzip, cache ed errori sono quelli di `src/data` (V1-024): qui restano solo i percorsi.
+import { creaLettoreFile, elenco, formaAperture, lettoreFile } from '../data';
+import type { Forma, OpzioniLettura } from '../data';
 import type { FilePuzzle, IndicePuzzle } from './tipi';
 
-export interface OpzioniLettore {
-  /** Cartella dei dati, con la barra finale. Predefinito: `<BASE_URL>data/puzzles/`. */
-  base?: string;
-  fetch?: typeof fetch;
-}
+export { decodifica } from '../data';
 
-function baseDati(): string {
-  const b = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
-  return `${b.endsWith('/') ? b : `${b}/`}data/puzzles/`;
-}
-
-/** Testo di un file letto: gzip (primi byte 1f 8b) oppure testo semplice. */
-export async function decodifica(byte: Uint8Array): Promise<string> {
-  if (byte.length >= 2 && byte[0] === 0x1f && byte[1] === 0x8b) {
-    const flusso = new Blob([byte as BlobPart]).stream().pipeThrough(new DecompressionStream('gzip'));
-    return new Response(flusso).text();
-  }
-  return new TextDecoder().decode(byte);
-}
+/** `base` è la cartella dei puzzle, con la barra finale. Predefinito: `<BASE_URL>data/puzzles/`, con la cache comune dell'app. */
+export type OpzioniLettore = OpzioniLettura;
 
 /** Delle aperture di `openings.json.gz` servono solo la chiave di posizione e la famiglia (per «Le mie aperture»). */
 export interface ApertureFile {
@@ -37,29 +21,24 @@ export interface LettorePuzzle {
   file(nome: string): Promise<FilePuzzle>;
 }
 
+const vociConFile = (x: unknown): boolean =>
+  elenco(x, 'file') && (x as { difficulty?: unknown }[]).every((v) => typeof v.difficulty === 'object' && v.difficulty !== null);
+const formaIndice: Forma = (x) => vociConFile(x['families']) && vociConFile(x['themes']);
+const formaPuzzle: Forma = (x) => elenco(x['puzzles'], 'id');
+
 export function creaLettore(o: OpzioniLettore = {}): LettorePuzzle {
-  const base = o.base ?? baseDati();
-  const prendi = o.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
-  const cache = new Map<string, Promise<unknown>>();
-  const leggi = <T>(nome: string): Promise<T> => {
-    let p = cache.get(nome) as Promise<T> | undefined;
-    if (!p) {
-      p = (async () => {
-        const r = await prendi(`${base}${nome}.json.gz`);
-        if (!r.ok) throw new Error(`file non trovato: ${nome} (${r.status})`);
-        return JSON.parse(await decodifica(new Uint8Array(await r.arrayBuffer()))) as T;
-      })();
-      cache.set(nome, p);
-      p.catch(() => cache.delete(nome)); // un errore non resta in memoria: si può riprovare
-    }
-    return p;
-  };
+  // Con le opzioni (test) un lettore proprio sulla cartella dei puzzle; altrimenti quello comune, che parte da `data/`.
+  const proprio = o.base !== undefined || o.fetch !== undefined;
+  const lettore = proprio ? creaLettoreFile(o) : lettoreFile();
+  const cartella = proprio ? '' : 'puzzles/';
+  const aperture = proprio ? '../openings.json.gz' : 'openings.json.gz';
+  const leggi = <T>(nome: string, forma: Forma): Promise<T> => lettore.leggi<T>(`${cartella}${nome}.json.gz`, forma);
   return {
-    indice: () => leggi<IndicePuzzle>('index'),
-    aperture: () => leggi<ApertureFile>('../openings'),
+    indice: () => leggi<IndicePuzzle>('index', formaIndice),
+    aperture: () => lettore.leggi<ApertureFile>(aperture, formaAperture),
     file: (nome) => {
       if (!/^[ft]-[A-Za-z0-9_]+$/.test(nome)) return Promise.reject(new Error(`nome di file non valido: ${nome}`));
-      return leggi<FilePuzzle>(nome);
+      return leggi<FilePuzzle>(nome, formaPuzzle);
     },
   };
 }

@@ -66,8 +66,8 @@ export function conteggiRicalcolati(ratings: readonly number[]): Record<string, 
   return o;
 }
 
-/** Puzzle salvati nella cache dell'archivio (passata completa): id -> rowHash. Motivo se non si può usare. */
-export function leggiRowHashCache(ctx: Contesto): { ok: true; mappa: Map<string, string> } | { ok: false; motivo: string } {
+/** Puzzle salvati nella cache dell'archivio (passata completa): id -> rowHash e mosse (V1-072 le usa per la soluzione). Motivo se non si può usare. */
+export function leggiCachePuzzle(ctx: Contesto): { ok: true; mappa: Map<string, { rowHash: string; moves?: string[] }> } | { ok: false; motivo: string } {
   if (ctx.ci) return { ok: false, motivo: 'in CI la cache non si usa' };
   const percorso = join(ctx.radice, CACHE_PUZZLE);
   if (!existsSync(percorso)) return { ok: false, motivo: `cache ${CACHE_PUZZLE} assente` };
@@ -79,13 +79,23 @@ export function leggiRowHashCache(ctx: Contesto): { ok: true; mappa: Map<string,
   }
   if (!isObj(v) || !isObj(v['secchi'])) return { ok: false, motivo: `cache ${CACHE_PUZZLE} di formato sconosciuto` };
   if (v['prova'] === true) return { ok: false, motivo: `cache ${CACHE_PUZZLE} è di prova (--prova), non dell'archivio completo` };
-  const mappa = new Map<string, string>();
+  const mappa = new Map<string, { rowHash: string; moves?: string[] }>();
   for (const secchio of Object.values(v['secchi'])) {
     for (const p of lista(secchio)) {
-      if (isObj(p) && typeof p['id'] === 'string' && typeof p['rowHash'] === 'string') mappa.set(p['id'], p['rowHash']);
+      if (isObj(p) && typeof p['id'] === 'string' && typeof p['rowHash'] === 'string') {
+        const moves = Array.isArray(p['moves']) && p['moves'].every((m) => typeof m === 'string') ? (p['moves'] as string[]) : undefined;
+        mappa.set(p['id'], { rowHash: p['rowHash'], ...(moves ? { moves } : {}) });
+      }
     }
   }
   return { ok: true, mappa };
+}
+
+/** Id -> rowHash della cache dell'archivio (vedi `leggiCachePuzzle`). */
+export function leggiRowHashCache(ctx: Contesto): { ok: true; mappa: Map<string, string> } | { ok: false; motivo: string } {
+  const c = leggiCachePuzzle(ctx);
+  if (!c.ok) return c;
+  return { ok: true, mappa: new Map([...c.mappa].map(([id, v]) => [id, v.rowHash])) };
 }
 
 interface VoceIndice {

@@ -1,7 +1,7 @@
 // Test diretti della composizione del materiale (V1-020). Posizioni FEN reali; ogni mossa è controllata con chess.js nel test stesso.
 import { Chess } from 'chess.js';
 import { describe, expect, it } from 'vitest';
-import { composizioneMateriale, nomeQuantita, parolaProvata, pezziProvati } from './composizione';
+import { composizioneMateriale, nomeQuantita, parolaProvata, pezziProvati, provaDelFatto } from './composizione';
 
 /** Rigioca la linea con chess.js: lancia se una mossa è illegale. */
 function legale(fen: string, line: string[]): void {
@@ -94,5 +94,19 @@ describe('composizioneMateriale', () => {
     expect(parolaProvata('pedone', 1, p)).toBe(true);
     expect(parolaProvata('pedoni', 2, p)).toBe(false);
     expect(parolaProvata('pedone', 1, undefined)).toBe(false);
+  });
+});
+
+describe('provaDelFatto: il nome del pezzo solo con i punti del fatto (V1-072)', () => {
+  // uvI0z: la linea Qf3 f5 Qxa8 vince una torre (5), ma la risposta migliore dell'avversario (Qxd6, prende un pedone) lascia 4:
+  // il fatto è 4 punti. Verificato con chess.js: il saldo minimo dopo ogni risposta è 4.
+  const BASE = 'rnb1k2r/p2pBp1p/3P2p1/2p5/2B5/1Pb1P3/3q1PPP/3Q1RK1 w kq -';
+  const LINEA = ['d1f3', 'f7f5', 'f3a8'];
+  it('la linea da sola dà 5 punti: con il fatto a 4 punti nessun nome (sarebbe «una torre»)', () => {
+    expect(provaDelFatto({ base: BASE, line: LINEA, side: 'w', points: 4 }, 'w')).toBeUndefined();
+    expect(nomeQuantita(provaDelFatto({ base: BASE, line: LINEA, side: 'w', points: 4 }, 'w'))).toBeUndefined();
+  });
+  it('con il fatto a 5 punti (uguale alla linea) il nome è provato: una torre', () => {
+    expect(nomeQuantita(provaDelFatto({ base: BASE, line: LINEA, side: 'w', points: 5 }, 'w'))).toBe('una torre');
   });
 });

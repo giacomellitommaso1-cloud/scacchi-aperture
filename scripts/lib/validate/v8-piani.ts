@@ -92,13 +92,15 @@ export function confrontaFatti(pl: Obj, fatti: FattiPiano): string[] {
 }
 
 /** Motivi di una scheda (vuoto = corretta): fonte, fatti ricalcolati, valutazioni. */
-export async function controllaPiano(pl: Obj, rif: FileMastersPiani, registro: Contesto['registro'], idx: Indice): Promise<string[]> {
+export async function controllaPiano(
+  pl: Obj, rif: FileMastersPiani, registro: Contesto['registro'], idx: Indice, fornitore: ReturnType<typeof fornitoreDaFile> = fornitoreDaFile(rif),
+): Promise<string[]> {
   const chiave = pl['key'];
   if (typeof chiave !== 'string' || !chiaveValida(chiave)) return ['chiave della posizione mancante o non normalizzata'];
   const motivi = controllaFonte(pl, rif, registro);
   let esito: EsitoFattiPiano;
   try {
-    esito = await calcolaFattiPiano(fenDaChiave(chiave), fornitoreDaFile(rif));
+    esito = await calcolaFattiPiano(fenDaChiave(chiave), fornitore);
   } catch (e) {
     return [...motivi, `ricalcolo dei fatti non possibile: ${(e as Error).message}`];
   }
@@ -130,7 +132,10 @@ export const v8Piani: ControlloAsincrono = {
       if (!l.ok) continue; // già segnalato da V1
       for (const [i, pl] of lista(isObj(l.valore) ? l.valore['plans'] : undefined).entries()) {
         controllati++;
-        if (!isObj(pl)) continue;
+        if (!isObj(pl)) {
+          scarti.push({ file: rel, id: `#${i}`, tipo: 'piano', motivo: 'la scheda non è un oggetto' });
+          continue;
+        }
         piani.push({ rel, id: typeof pl['id'] === 'string' ? pl['id'] : `#${i}`, pl });
       }
     }
@@ -147,8 +152,9 @@ export const v8Piani: ControlloAsincrono = {
       return { id: 'V8', nome: 'Obiettivo e piani', controllati, scarti, avvisi };
     }
 
+    const fornitore = fornitoreDaFile(rif.file);
     for (const p of piani) {
-      const motivi = await controllaPiano(p.pl, rif.file, ctx.registro, idx);
+      const motivi = await controllaPiano(p.pl, rif.file, ctx.registro, idx, fornitore);
       if (motivi.length > 0) scarti.push({ file: p.rel, id: p.id, tipo: 'piano', motivo: accorcia(motivi.slice(0, 3).join('; '), 400) });
     }
     return { id: 'V8', nome: 'Obiettivo e piani', controllati, scarti, avvisi };

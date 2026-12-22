@@ -4,7 +4,7 @@
     {
       "id": "sviluppo",
       "check": "sviluppo",
-      "text": "Cavalli e alfieri partono chiusi dietro i pedoni. Portarli presto fuori dalle case di partenza vuol dire avere più pezzi pronti a muoversi e a collaborare. Si contano i cavalli e gli alfieri che sono ancora in gioco e non stanno più sulla loro casa iniziale (da 0 a 4 per lato): un pezzo catturato non conta.",
+      "text": "Cavalli e alfieri partono chiusi dietro i pedoni. Portarli presto fuori vuol dire avere più pezzi pronti a muoversi e a collaborare. Un cavallo o un alfiere conta come sviluppato quando non sta su b1, c1, f1 o g1 (per il Nero: b8, c8, f8 o g8), neanche se quella è la casa di partenza di un altro pezzo. Si contano solo quelli ancora in gioco, da 0 a 4 per lato: un pezzo catturato non conta.",
       "status": "bozza",
       "src": "team-text"
     },
@@ -18,7 +18,7 @@
     {
       "id": "sicurezza-re",
       "check": "sicurezzaRe",
-      "text": "Al centro il re di solito resta più esposto, e in più blocca le torri. Arroccare lo sposta di lato e mette una torre in gioco. Si guarda se il re è ancora sulla casa di partenza, se ha ancora il diritto di arroccare e se si trova in una posizione tipica dopo l'arrocco: in g con la torre in f, oppure in c con la torre in d. Questo non dice se hai già arroccato.",
+      "text": "Al centro il re di solito resta più esposto, e in più separa le due torri. Arroccare lo sposta di lato e avvicina una torre al centro. Si guarda se il re è ancora sulla casa di partenza e se si trova in una posizione tipica da dopo l'arrocco, sulla prima traversa del tuo lato: in g con la torre in f, oppure in c con la torre in d. Questo non dice se hai davvero arroccato, né se il re è al sicuro.",
       "status": "bozza",
       "src": "team-text"
     },

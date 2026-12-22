@@ -2,6 +2,7 @@
 .env
 reports/*
 !reports/data/
+!reports/schede/
 dist/
 node_modules/
 test-results/

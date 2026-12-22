@@ -1,0 +1,35 @@
+{
+  "dati": {
+    "analisiNonDisponibile": 0,
+    "byte": 463737,
+    "conFattoMateriale": 7,
+    "conStatistiche": 734,
+    "conValutazione": 734,
+    "mosseDaSpiegare": 239,
+    "motiviNonDisponibile": {},
+    "nonDisponibili": [],
+    "nonFatte": [
+      "minacce (nessuna analisi «threat»)",
+      "confutazioni in conf/ (fuori dal lotto ridotto)"
+    ],
+    "perTipo": {
+      "errore-avversario": 9,
+      "mossa": 230
+    },
+    "pianiConSpiegazione": 4,
+    "posizioni": 734,
+    "quotaDisponibili": 1,
+    "secchi": 238,
+    "secchioMassimo": 4820,
+    "spiegazioni": 239
+  },
+  "fonti": [
+    "chess-openings",
+    "explorer-l2",
+    "lichess-cloud-eval",
+    "lichess-eval-archive",
+    "stockfish-pipeline"
+  ],
+  "formatVersion": 1,
+  "passo": "spiegazioni"
+}

@@ -217,7 +217,7 @@ Formato di ogni compito:
   - Test su posizioni costruite apposta, in cui ogni caso si verifica dalla definizione (anche pedoni passati bloccati e pedoni doppiati e isolati insieme).
   - La usano `data:piani` (V1-022) e V8 (V1-068).
 
-- [~] V1-022 `data:repertori` e `data:piani` — responsabile: data-engineer — dipende da: V1-016, V1-018, V1-066, V1-067
+- [x] V1-022 `data:repertori` e `data:piani` — responsabile: data-engineer — dipende da: V1-016, V1-018, V1-066, V1-067
   Criteri di accettazione:
   - Alberi per ogni chiave candidata e livello, metriche, almeno 2 proposte per colore e livello (per il Nero, per ogni prima mossa principale del Bianco).
   - Da V1-016: la scelta delle chiavi candidate (`KEYS_PER_GROUP`, le più popolari per gruppo) si fa qui, prima di costruire gli alberi.
@@ -258,7 +258,7 @@ Formato di ogni compito:
   - Test con un server finto: lettura dell'elenco dei pendenti, richiesta senza filtro, ripresa dalla cache, nessuna richiesta per le posizioni già presenti.
   - I giri `data:grafo` → `data:frequenze --pendenti` → `data:valutazioni` → `data:repertori` si ripetono fino a esaurire i pendenti o fino a quando restano solo dati non ottenibili, contati nel riepilogo. Li coordina il director in V1-023.
 
-- [ ] V1-023 Lotto ridotto ma reale: spiegazioni, schede dei fatti e bundle — responsabile: data-engineer — dipende da: V1-020, V1-021, V1-022, V1-068, V1-070, V1-071
+- [x] V1-023 Lotto ridotto ma reale: spiegazioni, schede dei fatti e bundle — responsabile: data-engineer — dipende da: V1-020, V1-021, V1-022, V1-068, V1-070, V1-071
   Criteri di accettazione:
   - Pipeline intera su un lotto ridotto (livello 2, due proposte per colore) → `public/data/` con manifest, fonti, aperture, posizioni, alberi e piani.
   - Da V1-053 (DECISIONS V1-053, DA RIVEDERE): `data:bundle` (`scripts/lib/bundle.ts`) deve registrare la fonte `team-chessjs` e leggere anche `data/manual/corso/`. Oggi rigenera `sources.json` solo dalle fonti citate in `data/manual/*.json`, quindi `team-chessjs` sparirebbe. Serve un test.
@@ -278,12 +278,34 @@ Formato di ogni compito:
   - Da V1-012: `data:aperture` legge `data/manual/nomi-it.tsv` (formato sopra, in V1-021) e imposta `nameIt` solo sulle aperture con nome identico; da fare: le voci con `nameIt` citano anche `team-text` (oggi `data:bundle` registra `team-text` solo dalle citazioni dei `.json` di `data/manual/`, cioè da `principi.json`); `openings.json.gz` rigenerato e ripetibile.
   - Dalla revisione della fonte `team-text` (V1-006, `scripts/lib/bundle.ts`, `scripts/data-bundle.ts`): avviso a console per i file non `.json` presenti in `data/manual/` (oggi ignorati in silenzio da `citazioniCartella`); test del caso "nessun file cita `team-text` → la fonte non si pubblica" (l'`if` di `data-bundle.ts` ~riga 20 va reso testabile).
 
-- [ ] V1-024 Caricamento dei dati nell'app (`src/data`) — responsabile: data-engineer — dipende da: V1-005, V1-023
+- [ ] V1-073 Proposte di repertorio davvero diverse e riconoscibili — responsabile: data-engineer — dipende da: V1-023
+  Criteri di accettazione:
+  - Problema visto sui dati veri del livello 2 (2026-12-22): le due proposte per il Bianco sono «King's Pawn Game» e «King's Knight Opening», cioè una contiene l'altra (1.e4 e 1.e4 e5 2.Cf3), con nomi troppo generici per un principiante; l'Italiana ha un albero completo ma non viene proposta. Lo stesso va controllato per il Nero («King's Knight Opening: Normal Variation» e «Four Knights Game»).
+  - `selectProposals` non sceglie insieme due chiavi quando la posizione di una sta sulla linea dell'altra; a parità di criteri preferisce la chiave più specifica. La regola usa solo i dati (posizioni e metriche), nessuna preferenza scritta a mano. Se così le proposte scendono sotto 2 per colore, si dichiara e non si riempie.
+  - Regola in DECISIONS (DA RIVEDERE), test con i casi sopra, `npm run validate` al 100%, elenco delle proposte prima e dopo.
+  - Dalla seconda revisione di V1-023: `data:piani --pubblica` rifiuta anche un calo del numero di schede (stesso controllo e `--accetta-calo` di `data:repertori`, `scripts/data-piani.ts:175-189`); in DECISIONS una riga sull'esito dei budget e sulle 179 posizioni senza analisi.
+
+- [x] V1-024 Caricamento dei dati nell'app (`src/data`) — responsabile: data-engineer — dipende da: V1-005, V1-023
   Criteri di accettazione:
   - `fetch` + `DecompressionStream` (lettura diretta se il file non è gzip), secchi FNV-1a, cache in memoria, errore gestito ("Dati non ancora scaricati").
   - Test unitari sui file del lotto ridotto.
 
-- [ ] V1-025 Pipeline completa (tutti i livelli) — responsabile: data-engineer — dipende da: V1-023
+- [ ] V1-075 Spiegazioni automatiche: più «perché» — responsabile: data-engineer — dipende da: V1-023, V1-072
+  Criteri di accettazione (VISION 1 e 3.4: il cuore dell'app è il perché di ogni mossa):
+  - Problema visto dal director sul lotto vero del livello 2 (2026-12-22): i testi sono veri ma poveri. In 64 mosse su 239 la spiegazione base dice solo la valutazione («Dopo questa mossa la posizione è in equilibrio»).
+  - Nuovi tipi di fatto calcolabili con chess.js e verificati da `verifyFact`, con il verificatore indipendente: case centrali controllate dalla mossa, linea aperta per alfiere o donna, arrocco fatto o reso possibile, pezzo che viene difeso, cattura e ricattura, pezzo inchiodato, principio seguito (riusando `src/core/chess/migliora.ts`). Solo fatti della posizione: mai intenzioni («vuole», «prepara») senza la linea del motore.
+  - I fatti si ordinano per importanza; la base ne mostra al massimo 2-3, prima il perché e poi la valutazione. «Ha già sviluppato almeno un pezzo» non si usa da solo quando c'è un fatto più preciso.
+  - Obiettivo misurato: le spiegazioni base con la sola valutazione scendono sotto il 5% nel lotto del livello 2; quelle rimaste sono elencate.
+  - Ritocco di lingua: «nel 11,4%» → «nell'11,4%» (anche 8 e 80-89, 1 e 11), nomi con forma italiana dove il glossario la prevede.
+  - `npm run validate` al 100%, TEMPLATE_VERSION aumentata, test. Validazione del chess-validator su un campione.
+
+- [ ] V1-076 Confutazioni precalcolate (`conf/`, SPEC 3.10.1) — responsabile: data-engineer — dipende da: V1-023, V1-032
+  Criteri di accettazione:
+  - Nessun compito generava i file `conf/<hh>.json.gz`: senza, ogni errore in allenamento dipende dal motore del telefono. Le valutazioni C4 del livello 2 ci sono già.
+  - File nel formato di SPEC 3.10.1, nel manifest, entro i budget; `reports/data/confutazioni.json` con la quota di partite coperte; `npm run validate` rigenera e verifica le spiegazioni `confutazione` (V6) e controlla più di 0 contenuti.
+  - L'allenamento usa la confutazione salvata quando esiste (test con un file vero).
+
+- [ ] V1-025 Pipeline completa (tutti i livelli) — responsabile: data-engineer — dipende da: V1-023, V1-073, V1-075, V1-076
   Criteri di accettazione:
   - `npm run data:tutto` produce i dati di tutti e 5 i livelli entro i budget di SPEC 5 (≤ 25 MB compressi, ogni file ≤ 5 MB).
   - `npm run validate` al 100%; riepiloghi in `reports/data/` con fonti, conteggi e tempi.
@@ -366,7 +388,7 @@ Formato di ogni compito:
   - Promemoria dovuto dopo 7 giorni dall'ultimo backup, se c'è almeno un ripasso.
   - Ritocchi dalla revisione di V1-030 (`src/storage/db.ts`): togliere il commento doppione sopra `closedError` (~riga 69); dare a `closedError` un codice dedicato (es. `chiusa`) invece di `errore`, così l'interfaccia può proporre di ricaricare; con `closed` vero un errore di dati non validi resta `dati-non-validi` (~riga 85).
 
-- [ ] V1-032 `trainer`: sessione di allenamento — responsabile: trainer-dev — dipende da: V1-015, V1-024, V1-028, V1-029, V1-030
+- [~] V1-032 `trainer`: sessione di allenamento — responsabile: trainer-dev — dipende da: V1-015, V1-024, V1-028, V1-029, V1-030
   Criteri di accettazione:
   - Sessioni "impara" e "ripassa": l'app gioca la mossa dell'avversario secondo le frequenze della fascia (con un seme fisso nei test); voti come SPEC 3.13; suggerimento e salta.
   - Errore: confutazione precalcolata se esiste, altrimenti motore nel browser con spiegazione dal vivo verificata (SPEC 3.10); mossa entro la tolleranza ma diversa dal repertorio: nessuna confutazione e messaggio dedicato.
@@ -437,7 +459,7 @@ Formato di ogni compito:
 
 ### G. Schermate
 
-- [ ] V1-039 Esplora e Scheda apertura — responsabile: frontend-dev — dipende da: V1-024, V1-035
+- [~] V1-039 Esplora e Scheda apertura — responsabile: frontend-dev — dipende da: V1-024, V1-035
   Criteri di accettazione:
   - Ricerca per nome italiano, nome inglese e codice ECO; chip della prima mossa; pagine da 30 con "Mostra altre"; nome italiano con l'inglese accanto; stato vuoto della ricerca.
   - Scheda apertura con "Obiettivo e piani" oppure "Scheda non ancora disponibile per questa apertura".
@@ -467,6 +489,7 @@ Formato di ogni compito:
   - Test e2e su tre viewport con risposte giuste e sbagliate apposta e ricarica a metà sessione.
   - Dalla revisione di design di V1-035: se lo usa, elenco mosse a tre colonne e fila di chip con «1.» (vedi V1-039).
   - Da V1-052 (DESIGN.md, «Layout generale della scacchiera»): con il telefono in orizzontale (altezza ≤ 500 px) la scacchiera sta a sinistra e la colonna a destra, il pulsante principale è sempre visibile e la pagina non scorre. Serve un e2e a 740x360.
+  - Da V1-032 (decisione del director): in «Impara» una posizione nuova si **mostra** prima (mossa giusta animata e il suo perché), poi si chiede; il primo tentativo dopo la presentazione è quello che conta.
 
 - [ ] V1-044 Oggi e Statistiche — responsabile: frontend-dev — dipende da: V1-043, V1-031
   Criteri di accettazione:
@@ -513,7 +536,7 @@ Formato di ogni compito:
   - Dalla validazione di V1-020: oggi la linea del puzzle si scrive con la formula neutra «Una linea di gioco è …». Per dire «La soluzione è …» serve un fatto dedicato in `core/model` e `core/explain` (id del puzzle, mosse della soluzione dell'archivio in UCI, fonte). `verifyFact` lo conferma solo se la linea citata coincide con quelle mosse ed è legale dalla posizione del puzzle. Servono anche i test.
   - Gli esempi della sezione 6 di `docs/CORSO_DA_APPROVARE.md` segnati «non ancora attivo» (materiale e matto) diventano attivi con questo compito.
 
-- [ ] V1-072 `validate`: spiegazioni dei puzzle — responsabile: chess-validator — dipende da: V1-052, V1-051
+- [~] V1-072 `validate`: spiegazioni dei puzzle — responsabile: chess-validator — dipende da: V1-052, V1-051
   Criteri di accettazione:
   - Oggi le spiegazioni dei puzzle nascono nell'app (`fattiDelPuzzle` + template) e `npm run validate` non le controlla: V6 ne conta 0. La terza validazione di V1-052 le ha verificate solo con uno script a parte, su tutti i 22.628 puzzle.
   - Aggiungere a V7, o a un controllo nuovo, la generazione della spiegazione di ogni puzzle pubblicato con lo stesso codice dell'app, e la verifica di ogni fatto con `verifyFact`/`verifyExplanation`: mosse legali, matto, materiale con la regola di `saldoDopoRisposta`, soluzione uguale all'archivio. Una frase che non si conferma è uno scarto.
@@ -523,10 +546,23 @@ Formato di ogni compito:
 
 - [x] V1-053 Corso: testi del modulo Basi — responsabile: coach-writer — dipende da: V1-005, V1-050
 - [~] V1-054 Corso: testi del modulo Tattica — responsabile: coach-writer — dipende da: V1-053
-- [ ] V1-055 Corso: testi del modulo Principi — responsabile: coach-writer — dipende da: V1-054, V1-006
+- [~] V1-055 Corso: testi del modulo Principi — responsabile: coach-writer — dipende da: V1-054, V1-006
   Criteri di accettazione (V1-053 → V1-055):
   - Testi originali e brevi in `docs/CORSO_DA_APPROVARE.md` e lezioni in `data/manual/corso/*.json` con stato `bozza`.
   - Esempi: per Basi, posizioni che mostrano regole verificabili con chess.js; per Tattica e Principi, posizioni dai puzzle o dai dati delle aperture. Esercizi dai puzzle del tema e del livello.
+  - Dalla revisione della preparazione del modello e di V1-054, minori:
+    - `v9-corso.test.ts:147-149`: aggiungere un test con `principi.json` rotto o senza `principles`. Con il file illeggibile, il messaggio «non presente in principi.json» è fuorviante;
+    - `corso-tattica.test.ts:321-322`: il test «giudizio non verificato» prova solo una stringa scritta nel test. Va tolto, o reso una funzione vera;
+    - `corso-tattica.test.ts:66-208`: i fatti sono scritti a mano per ogni lezione, e solo la lezione 1 è legata al testo con una regex. Serve un controllo per lezione sulle case citate nel testo;
+    - `corso-tattica.test.ts:31-34`: i `!` danno errori poco chiari con un file rotto;
+    - `corso-tattica.test.ts:233-246`: ci sono controlli ripetuti con `problemiPuzzleId`.
+
+- [ ] V1-074 Corso: piani semplici e finali elementari (modulo Principi) — responsabile: coach-writer — dipende da: V1-055, V1-056
+  Criteri di accettazione (VISION 3.7, punto 3: «principi dell'apertura, piani semplici, finali elementari»; V1-055 copre solo i principi):
+  - Lezioni in `data/manual/corso/`, stato `bozza`, con testi in `docs/CORSO_DA_APPROVARE.md`, stesse regole di V1-053…V1-055 (`expect` completo, ogni frase verificabile nella posizione).
+  - Finali elementari: matti con donna e con torre, regola del quadrato e opposizione in re e pedone. Le posizioni vengono dai puzzle pubblicati (temi dei finali) oppure sono verificate con Stockfish, profondità registrata.
+  - Piani semplici: solo ciò che i dati dimostrano (struttura dei pedoni di V1-067, schede dei piani, linee del motore). Se i dati non bastano per un piano, la lezione non lo afferma.
+  - `npm run validate` al 100%.
 
 - [x] V1-056 `validate`: corso — responsabile: chess-validator — dipende da: V1-053, V1-051
   Criteri di accettazione:

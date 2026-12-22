@@ -183,3 +183,9 @@ describe('V8: valutazioni', () => {
     expect(motivi(r).some((m) => /valutazione della fine della linea: posizione assente dai dati/.test(m))).toBe(true);
   });
 });
+
+describe('V8: elemento di plans che non è un oggetto (V1-023)', () => {
+  it('è uno scarto', async () => {
+    expect(motivi(await esegui([null]))).toEqual(['la scheda non è un oggetto']);
+  });
+});

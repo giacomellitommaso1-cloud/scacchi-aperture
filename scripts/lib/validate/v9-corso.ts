@@ -1,15 +1,20 @@
 // V9: corso (SPEC 3.12 e 6). Nel bundle `public/data/corso.json.gz` solo lezioni `approvato`; ogni esempio ha una posizione legale,
 // `expect` esatto per il `check`, una fonte nel registro; gli esercizi usano temi con il file dei puzzle e `count` non più alto dei puzzle del file.
 // Facoltativo: un esempio con `puzzleId` deve avere la FEN della posizione mostrata del puzzle e la sua soluzione in `expect`.
+// `check: 'principio'`: `principle` è l'id di un principio di `data/manual/principi.json` ammesso (src/core/chess/migliora.ts).
+// Con quel check `expect` e `avoid` si ricavano anche dalle valutazioni di `data/riferimento/corso-valutazioni.json`.
 // Lo schema dei file di corso (bundle e `data/manual/corso/*.json`) è di V1, non qui: un file illeggibile o non valido lo scarta V1.
 // I controlli veri stanno in `scripts/lib/corso-controlli.ts` (condivisi con le prove dei dati di Basi).
 import type { Contesto, Controllo, EsitoControllo, Scarto } from './tipi';
 import { idVoce, tipoDi } from './file-tipi';
 import { problemiCorso } from '../corso-controlli';
 import type { ContestoCorso, RiferimentoPuzzle } from '../corso-controlli';
+import { FILE_VALUTAZIONI_CORSO, valutazioniDaFile } from '../corso-valutazioni';
+import type { ValutazioniCorso } from '../corso-valutazioni';
 
 /** Il bundle di produzione: nel bundle entrano solo le lezioni approvate. */
 export const CORSO_BUNDLE = 'public/data/corso.json.gz';
+const FILE_PRINCIPI = 'data/manual/principi.json';
 const TIPI_CORSO = ['corso', 'corso-manuale'] as const;
 
 type Obj = Record<string, unknown>;
@@ -25,7 +30,28 @@ function contestoCorso(ctx: Contesto): ContestoCorso {
     const mosse = v['moves'].filter((m): m is string => typeof m === 'string');
     return { fen: v['fen'], moves: mosse };
   };
+  const principi = new Map<string, string>();
+  let principiProblema: string | undefined;
+  if (ctx.file.includes(FILE_PRINCIPI)) {
+    const l = ctx.leggiJson(FILE_PRINCIPI);
+    // Se il file non si legge lo dice anche V1: qui nessun principio esiste, quindi `check: 'principio'` non è accettato.
+    if (l.ok && isObj(l.valore) && Array.isArray(l.valore['principles'])) {
+      for (const x of l.valore['principles']) if (isObj(x) && typeof x['id'] === 'string' && typeof x['check'] === 'string') principi.set(x['id'], x['check']);
+    } else {
+      principiProblema = l.ok ? 'senza un elenco "principles"' : 'illeggibile';
+    }
+  } else {
+    principiProblema = 'assente';
+  }
+  let valutazioni: ValutazioniCorso = { voci: {}, fonti: ctx.registro, problema: 'assente' };
+  if (ctx.esiste(FILE_VALUTAZIONI_CORSO)) {
+    const l = ctx.leggiJson(FILE_VALUTAZIONI_CORSO);
+    valutazioni = l.ok ? valutazioniDaFile(l.valore, ctx.registro) : { ...valutazioni, problema: 'illeggibile' };
+  }
   return {
+    principi,
+    valutazioni,
+    principiProblema,
     fonti: new Set(Object.keys(ctx.registro)),
     puzzleDelTema(tema) {
       if (temi.has(tema)) return temi.get(tema);

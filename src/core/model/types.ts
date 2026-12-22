@@ -272,10 +272,14 @@ export interface PuzzlesFile {
 }
 
 // ---- 3.12 Corso --------------------------------------------------------------------------------
-export const EXAMPLE_CHECKS = ['mosse-legali', 'scacco', 'matto', 'stallo', 'materiale'] as const;
+export const EXAMPLE_CHECKS = ['mosse-legali', 'scacco', 'matto', 'stallo', 'materiale', 'principio'] as const;
 export type Step =
   | { type: 'concetto'; text: string }
-  | { type: 'esempio'; fen: string; prompt: string; expect: string[]; check: (typeof EXAMPLE_CHECKS)[number]; src: string }
+  // `principle`: obbligatorio con `check: 'principio'` (id di un principio di `principi.json`), vietato con gli altri check.
+  // Con `principio`, `expect` = mosse che migliorano il principio e non perdono più di `CORSO_MAX_LOSS_CP`; `avoid` = le altre
+  // che lo migliorano (obbligatorio se ce ne sono, assente se no, vietato con gli altri check): seguono il principio ma costano.
+  // `puzzleId` (facoltativo): la FEN è la posizione mostrata del puzzle e la sua soluzione è in `expect`.
+  | { type: 'esempio'; fen: string; prompt: string; expect: string[]; check: (typeof EXAMPLE_CHECKS)[number]; principle?: string; avoid?: string[]; puzzleId?: string; src: string }
   | { type: 'esercizi'; theme: string; count: number };
 export interface Lesson {
   id: string;
