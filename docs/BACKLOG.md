@@ -241,7 +241,7 @@ Formato di ogni compito:
     - (c) in `v5-repertori.ts` (~198), una proposta con categoria non ammessa non conta per il minimo;
     - (d) in `v7-puzzle.ts` (~181), indice e file di puzzle entrambi assenti: oggi lo copre solo V1 tramite il manifest; valutare uno scarto se il manifest dichiara i puzzle.
 
-- [ ] V1-071 `data:frequenze`: scaricare le frequenze pendenti degli alberi — responsabile: data-engineer — dipende da: V1-066, V1-022
+- [x] V1-071 `data:frequenze`: scaricare le frequenze pendenti degli alberi — responsabile: data-engineer — dipende da: V1-066, V1-022
   Criteri di accettazione (dalla prova di `data:repertori` sul livello 2, 2026-12-19: 0 alberi completi su 36, con 241 frequenze da scaricare, perché la corsa per livelli non scende nelle posizioni che servono agli alberi):
   - Nuova modalità di `data:frequenze` (per esempio `--pendenti`): legge le frequenze da scaricare scritte da `data:grafo` e `data:repertori` (`frequenzeDaScaricare`, per livello) e le chiede all'explorer con la stessa forma di richiesta, la stessa cache e lo stesso checkpoint della corsa normale. Le API di Lichess vanno chiamate una richiesta alla volta, e in caso di 429 si aspetta almeno un minuto.
   - Per le chiavi segnate come filtrate, la richiesta si rifà senza filtro (punto di V1-066, prima annotato su V1-025).

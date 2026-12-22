@@ -2,9 +2,11 @@
 // dall'Opening Explorer di Lichess, con potatura per campione piccolo. Una richiesta alla volta, cache su disco,
 // ripartenza dalla cache e dai checkpoint per livello.
 // Uso: NODE_USE_ENV_PROXY=1 npx tsx scripts/data-frequenze.ts [--livelli=2,3] [--limite=N] [--senza-potatura] [--solo-cache] [--pausa=MS]
+// Modalità --pendenti [--elenco=FILE] (V1-071): scarica le frequenze che gli alberi chiedono (`frequenzeDaScaricare` di
+// `.cache/grafo/pendenti.json.gz`, scritto da `data:grafo`), con la stessa richiesta, cache e checkpoint; vedi `main` sotto.
 // Il token (LICHESS_TOKEN, o file .env) non viene mai scritto né stampato.
 import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import type { Level, LevelStats, Opening } from '../src/core/model';
 import { FORMAT_VERSION } from '../src/core/model';
@@ -18,6 +20,8 @@ import {
 import type { EsitoVisita } from './lib/frequenze';
 import { jsonStabile, oscura, scriviSicuro } from './lib/segreti';
 import { ErroreTokenMancante, RADICE, leggiToken, richiediToken } from './lib/token';
+import { acquisisciBlocco } from './lib/blocco-frequenze';
+import { FILE_PENDENTI_GRAFO, leggiElencoPendenti, scaricaPendenti, separaOpzioniPendenti } from './lib/frequenze-pendenti';
 
 const FEN_INIZIALE = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const FILE_APERTURE = join(RADICE, 'public', 'data', 'openings.json.gz');
@@ -32,9 +36,51 @@ const cumulateVuote: Cumulate = { corse: 0, richiesteRete: 0, risposte429: 0, se
 const arrotonda = (x: number, d = 1): number => Math.round(x * 10 ** d) / 10 ** d;
 const ora = (s: number): string => (s >= 3600 ? `${arrotonda(s / 3600)} h` : s >= 60 ? `${Math.round(s / 60)} min` : `${Math.round(s)} s`);
 
-async function main(): Promise<number> {
-  const opz = leggiOpzioniFrequenze(process.argv.slice(2));
+async function pendenti(opz: ReturnType<typeof leggiOpzioniFrequenze>, elenco: string): Promise<number> {
+  // Prima di tutto: nessuna altra corsa insieme (file di blocco + ricerca della corsa lunga già avviata, che non lo crea).
+  const rilascia = acquisisciBlocco({ cercaAltri: true });
+  try {
+    return await pendentiConBlocco(opz, elenco);
+  } finally {
+    rilascia();
+  }
+}
+
+async function pendentiConBlocco(opz: ReturnType<typeof leggiOpzioniFrequenze>, elenco: string): Promise<number> {
   if (!opz.soloCache) richiediToken(); // senza token ci si ferma subito, senza richieste
+  let fermare = false;
+  const segnale = (): void => {
+    if (fermare) process.exit(130);
+    fermare = true;
+    console.log('Interruzione richiesta: finisco la richiesta in corso e salvo (un secondo segnale esce subito).');
+  };
+  process.on('SIGINT', segnale);
+  process.on('SIGTERM', segnale);
+  const lista = leggiElencoPendenti(elenco);
+  const livelli = opz.livelli.filter((l) => lista[l] !== undefined);
+  console.log(`Pendenti da ${elenco.replace(`${RADICE}/`, '')}: ${livelli.map((l) => `L${l} ${lista[l]!.length}`).join(', ') || 'nessuno'}${opz.soloCache ? ' (solo cache: nessuna richiesta)' : ''}`);
+  const client = new ClientHttp({ soloCache: opz.soloCache, pausaMs: opz.pausaMs, log: (m) => console.log(`  [avviso] ${oscura(m)}`) });
+  const migrate = migraCacheVecchia(client, CACHE_EXPLORER);
+  if (migrate > 0) console.log(`Cache: ${migrate} risposte vecchie copiate sotto l'indirizzo attuale (nessuna richiesta rifatta)`);
+  const esito = await scaricaPendenti({ client, elenco: lista, livelli, limiteRete: opz.limite, fermare: () => fermare, log: (m) => console.log(m) });
+  const somma = (f: (r: (typeof esito.livelli)[number]) => number): number => esito.livelli.reduce((a, r) => a + f(r), 0);
+  for (const r of esito.livelli) {
+    console.log(`Livello ${r.livello}: ${r.pendenti} pendenti, ${r.giaInCache} già in cache, ${r.scaricate} scaricate (${r.soloInCheckpointFiltrato} erano solo nel checkpoint filtrato), ${r.nonOttenibiliSenzaPartite} non ottenibili (0 partite o risposta 404), ${r.restanti} ancora da scaricare; checkpoint ${r.checkpoint}`);
+  }
+  console.log(`Totale: ${somma((r) => r.pendenti)} pendenti, ${somma((r) => r.giaInCache)} già in cache, ${somma((r) => r.scaricate)} scaricate, ${somma((r) => r.nonOttenibiliSenzaPartite)} non ottenibili (0 partite), ${somma((r) => r.restanti)} ancora da scaricare${esito.motivoStop ? ` (stop: ${esito.motivoStop})` : ''}.`);
+  const pieni = somma((r) => r.conElencoPieno);
+  if (pieni > 0) console.log(`Nota: ${pieni} risposte scaricate hanno l'elenco pieno (20 mosse): una mossa oltre la ventesima non è nella risposta; se manca dopo data:grafo resta «non nota» e non è ottenibile da qui.`);
+  console.log('Poi rilancia npm run data:grafo e npm run data:repertori per vedere cosa resta.');
+  return 0;
+}
+
+async function main(): Promise<number> {
+  const modo = separaOpzioniPendenti(process.argv.slice(2));
+  if (modo.pendenti && modo.resto.includes('--senza-potatura')) throw new Error('--senza-potatura non si usa con --pendenti (non c\'è visita degli alberi da potare): toglila.');
+  const opz = leggiOpzioniFrequenze(modo.resto);
+  if (modo.pendenti) return pendenti(opz, modo.elenco ? resolve(modo.elenco) : FILE_PENDENTI_GRAFO);
+  if (!opz.soloCache) richiediToken(); // senza token ci si ferma subito, senza richieste
+  acquisisciBlocco(); // si toglie da solo all'uscita (anche con segnali o errori)
   const inizio = Date.now();
 
   // Segnali: si finisce la richiesta in corso, si scrivono indici e riepilogo, poi si esce (la cache resta).
