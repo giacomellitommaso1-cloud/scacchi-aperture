@@ -883,3 +883,8 @@ Codice: `scripts/data-confronto-motori.ts` (`npm run data:confronto-motori`), ca
 - **Progressi:** `courseProgress` ha due campi nuovi facoltativi, `step` e `done` (SPEC 3.13), inclusi nel backup.
 - Durante una lezione la navigazione è nascosta e resta «Esci», come nei puzzle. «Indietro» del telefono torna al passo prima.
 
+## Organizzazione del lavoro (richiesta dell'utente, 2026-12-23)
+L'utente chiede di finire, se possibile, entro due limiti d'uso, **senza saltare niente**. Il director riorganizza così; restano fermi «Definizione di finito» e Regola n.1:
+- i dati dei livelli 1, 3, 4 e 5 si scaricano in background, anche mentre gli agenti sono fermi;
+- i compiti vicini si affidano insieme allo stesso agente (V1-076 con V1-025; V1-058 con V1-060; V1-046, V1-047, V1-048 e V1-049 a lotti);
+- revisione, validazione e collaudo restano di agenti diversi dall'autore, ma si fanno una volta per gruppo; i giri seguenti controllano solo i rilievi.
