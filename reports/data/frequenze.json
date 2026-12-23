@@ -90,16 +90,19 @@
         "senzaPartite": 2
       },
       "5": {
-        "checkpoint": null,
-        "chieste": 2053,
-        "completo": false,
-        "conDati": 2052,
-        "indice": {
-          "byte": 123038,
-          "sha256": "caba22cd7644a606f6a9d3b73ab8bd32b954cf5bf48e24a2a6fe01758fb1b527"
+        "checkpoint": {
+          "byte": 303706,
+          "file": "data/checkpoint/frequenze-l5.json.gz",
+          "sha256": "f2fc880b96ba215f43e0243631fdd9228ff1939a381113f8938955f42ecc651f"
         },
-        "motivoStop": "interrotto",
-        "nonChieste": 5930,
+        "chieste": 5854,
+        "completo": true,
+        "conDati": 5853,
+        "indice": {
+          "byte": 303706,
+          "sha256": "f2fc880b96ba215f43e0243631fdd9228ff1939a381113f8938955f42ecc651f"
+        },
+        "nonChieste": 2129,
         "partiteRadice": 1943189,
         "potatura": true,
         "ratings": [
