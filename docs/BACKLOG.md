@@ -299,13 +299,14 @@ Formato di ogni compito:
   - Ritocco di lingua: «nel 11,4%» → «nell'11,4%» (anche 8 e 80-89, 1 e 11), nomi con forma italiana dove il glossario la prevede.
   - `npm run validate` al 100%, TEMPLATE_VERSION aumentata, test. Validazione del chess-validator su un campione.
 
-- [ ] V1-076 Confutazioni precalcolate (`conf/`, SPEC 3.10.1) — responsabile: data-engineer — dipende da: V1-023, V1-032
+- [~] V1-076 Confutazioni precalcolate (`conf/`, SPEC 3.10.1) — responsabile: data-engineer — dipende da: V1-023, V1-032
   Criteri di accettazione:
   - Nessun compito generava i file `conf/<hh>.json.gz`: senza, ogni errore in allenamento dipende dal motore del telefono. Le valutazioni C4 del livello 2 ci sono già.
   - File nel formato di SPEC 3.10.1, nel manifest, entro i budget; `reports/data/confutazioni.json` con la quota di partite coperte; `npm run validate` rigenera e verifica le spiegazioni `confutazione` (V6) e controlla più di 0 contenuti.
   - L'allenamento usa la confutazione salvata quando esiste (test con un file vero).
+  - Visto dal director in V1-043 (`telefono-errore.png`): 1.d4 d5 2.a3 dà «Non è questa» e «Spiegazione non disponibile». Una mossa imprecisa ma non punita con materiale deve avere comunque un perché vero: quanto perde rispetto alla mossa giusta (o che la differenza è piccola), che cosa concede secondo i fatti di V1-075, e che cosa fa invece la mossa giusta. Vale anche dal vivo. Obiettivo: «non disponibile» solo se manca davvero l'analisi; quota misurata sulle 5 mosse sbagliate più giocate di ogni mia posizione del livello 2.
 
-- [ ] V1-025 Pipeline completa (tutti i livelli) — responsabile: data-engineer — dipende da: V1-023, V1-073, V1-075, V1-076
+- [~] V1-025 Pipeline completa (tutti i livelli) — responsabile: data-engineer — dipende da: V1-023, V1-073, V1-075, V1-076
   Criteri di accettazione:
   - `npm run data:tutto` produce i dati di tutti e 5 i livelli entro i budget di SPEC 5 (≤ 25 MB compressi, ogni file ≤ 5 MB).
   - `npm run validate` al 100%; riepiloghi in `reports/data/` con fonti, conteggi e tempi.
@@ -506,7 +507,7 @@ Formato di ogni compito:
   - Da V1-052 (DESIGN.md, «Layout generale della scacchiera»): con il telefono in orizzontale (altezza ≤ 500 px) la scacchiera sta a sinistra e la colonna a destra, il pulsante principale è sempre visibile e la pagina non scorre. Serve un e2e a 740x360.
   - Da V1-032 (decisione del director): in «Impara» una posizione nuova si **mostra** prima (mossa giusta animata e il suo perché), poi si chiede; il primo tentativo dopo la presentazione è quello che conta.
 
-- [ ] V1-044 Oggi e Statistiche — responsabile: frontend-dev — dipende da: V1-043, V1-031
+- [~] V1-044 Oggi e Statistiche — responsabile: frontend-dev — dipende da: V1-043, V1-031
   Criteri di accettazione:
   - Oggi: "piano di oggi" proposto dall'app (ripassi e posizioni nuove, con stima dei minuti) e libertà di farne solo una parte o di continuare ("Ancora 5 minuti"); "Inizia ripasso", "Impara nuove linee", progressi, promemoria del backup, stati "nessun repertorio" e "Hai finito per oggi".
   - Statistiche: tre numeri, grafico delle 4 settimane con tabella per i lettori di schermo, errori frequenti con "Allena questa", filtro per colore.

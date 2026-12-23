@@ -102,8 +102,29 @@ function catturaLegale(g: Chess, da: Square, verso: Square): boolean {
   return !c.isAttacked(casaRe, pezzo.color === "w" ? "b" : "w");
 }
 
+/**
+ * Il calcolo è puro e costoso (decine di millisecondi per posizione: gioca ogni cattura e ogni ricattura) e il verificatore dei
+ * fatti lo chiede molte volte per la stessa posizione: senza memoria i test con tanti fatti statici superavano il tempo limite.
+ */
+const MEMORIA_ATTACCHI = new Map<string, AttaccoDifesa[]>();
+const copia = (a: AttaccoDifesa): AttaccoDifesa => ({
+  ...a, attaccanti: [...a.attaccanti], difensori: [...a.difensori],
+  ricatturePerAttaccante: Object.fromEntries(Object.entries(a.ricatturePerAttaccante).map(([k, v]) => [k, [...v]])),
+});
+
 /** Per ogni pezzo sulla scacchiera, chi lo attacca e chi lo difende (tenendo conto delle inchiodature, dei re e dell'en passant). Ordine: dalla casa a8 alla h1. */
 export function attacchiDifese(fen: string): AttaccoDifesa[] {
+  let r = MEMORIA_ATTACCHI.get(fen);
+  if (!r) {
+    r = calcolaAttacchiDifese(fen);
+    if (MEMORIA_ATTACCHI.size >= 500) MEMORIA_ATTACCHI.clear();
+    MEMORIA_ATTACCHI.set(fen, r);
+  }
+  // Copie: chi riceve l'elenco può modificarlo senza toccare la memoria.
+  return r.map(copia);
+}
+
+function calcolaAttacchiDifese(fen: string): AttaccoDifesa[] {
   const g = caricaPosizione(fen);
   const r: AttaccoDifesa[] = [];
   for (const sq of CASE) {

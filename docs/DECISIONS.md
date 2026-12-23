@@ -871,6 +871,12 @@ Codice: `scripts/data-confronto-motori.ts` (`npm run data:confronto-motori`), ca
 - **Ripetizioni:** ciò che fa il pezzo mosso sta in una frase sola (`unisciSoggetto`). Gli effetti di poco peso (priorità 16 o più) entrano nella base solo se non c'è di meglio. `TEMPLATE_VERSION` 9.
 - **Nomi italiani:** 29 voci nuove in `nomi-it.tsv`, copiate in `CORSO_DA_APPROVARE.md`; stesso criterio di prima (bozza `team-text`, da approvare). «King's Gambit Accepted» lasciato fuori: la sua voce fa fallire un'asserzione di `src/screens/esplora-ricerca.test.ts` (file di un altro agente).
 - **Piani non ripubblicati:** `data:piani` rifiuta (10 chiavi senza i conteggi dei Maestri); `piani.json.gz` resta quello di prima.
+- **Dopo la validazione indipendente** (2026-12-23, DA RIVEDERE; `TEMPLATE_VERSION` 11):
+  - Etichetta del Nero basata sulle mosse, solo per «King's Pawn Game» e «Queen's Pawn Game»: «Rispondere 1...e5 a 1.e4», «Rispondere 1...d5 a 1.d4».
+  - I nomi poco comuni (per esempio le varianti Ceca, San Giorgio, Gurgenidze) restano in inglese, per intero: un nome non è mai metà italiano e metà inglese.
+  - Un ripiego che non è né sistema né classica e tattica ha `category: 'altra'` (e non «classica-tattica»). La schermata non deve mostrare un'etichetta per `altra`, ma il `fallback.message`.
+  - Verificatore: la lista dei verbi di presa è chiusa; in una frase con una presa ogni pezzo nominato deve stare in un fatto; le percentuali vengono solo da fatti `frequenza` o `metrica`.
+  - Test instabile (`templates.test.ts`): `attacchiDifese` costa decine di millisecondi per posizione e il verificatore la richiamava più volte; con tutti i test in parallelo si superavano i 5 secondi. Ora ha una memoria.
 
 ## V1-057 Corso: modulo e schermata (puzzle-dev, 2026-12-23) — DA RIVEDERE
 - Codice: `src/course/` (caricamento, esempio, percorso, progressi, temi), `src/screens/Corso.tsx`, `corso-esercizi.tsx`, `corso.css`, `src/puzzles/esercizi.ts`, e2e `tests/e2e/corso.spec.ts`.
@@ -888,3 +894,14 @@ L'utente chiede di finire, se possibile, entro due limiti d'uso, **senza saltare
 - i dati dei livelli 1, 3, 4 e 5 si scaricano in background, anche mentre gli agenti sono fermi;
 - i compiti vicini si affidano insieme allo stesso agente (V1-076 con V1-025; V1-058 con V1-060; V1-046, V1-047, V1-048 e V1-049 a lotti);
 - revisione, validazione e collaudo restano di agenti diversi dall'autore, ma si fanno una volta per gruppo; i giri seguenti controllano solo i rilievi.
+
+## V1-043 Allenamento (frontend-dev, 2026-12-23) — DA RIVEDERE
+- **File:** `screens/Allenamento.tsx` (+ `allenamento-regista.ts`, `allenamento-dati.ts`, `allenamento.css`), e2e `tests/e2e/allenamento.spec.ts`. Caricata a pezzo a parte.
+- **Inizio:** senza `modo` nell'indirizzo un riquadro propone «Inizia», «Solo ripasso», «Solo posizioni nuove»; il modo resta nell'indirizzo, così una ricarica riprende subito.
+- **Ricarica:** le risposte date restano; una posizione sbagliata torna, ma in fondo alla coda (non per forza dopo 3 posizioni).
+- **Mossa giusta:** «Giusto!» e si va avanti dopo 0,9 s. La spiegazione è a richiesta («Perché?», poi «Perché la mossa di prima?») o sempre, con «Spiega ogni mossa giusta» (ricordato su questo dispositivo, non nel backup). DESIGN 3.7 la vorrebbe subito in vista: in 0,9 s non si leggerebbe. Chi l'ha chiesta non viene portato avanti, nemmeno tornando all'app.
+- **Esito entro 100 ms:** per una mossa diversa da quella attesa si dice subito «Non è la mossa del repertorio.», in tono neutro; «Non è questa» (rosso, con suono) arriva solo quando i dati confermano che non è una buona alternativa.
+- **Errore:** la mossa resta un istante, poi la risposta dell'avversario si anima (400 ms per mossa; con animazioni ridotte solo la prima). Senza risposta da mostrare la mossa torna indietro. La risposta si rivede toccando la linea; non c'è «Pausa».
+- **Non fatti:** scuotimento e vibrazione sull'errore; barra di valutazione con il telefono in orizzontale (non c'è posto accanto alla scacchiera).
+- **Disposizione sul telefono:** titolo del pannello ed etichetta «La risposta:» solo per i lettori di schermo, per far vedere la spiegazione a 360x740. L'avviso breve (per esempio «Repertorio salvato») compare in testata, per non coprire il pulsante principale.
+- **`trainer/confutazione.ts`:** modifica tenuta perché necessaria. Con V1-077 il verificatore accetta «indifeso» solo senza difensori: un pezzo difeso ma non riprendibile perdeva il fatto. Ora diventa «non-ripreso» con il motivo (prova in `trainer/confutazione.test.ts`).

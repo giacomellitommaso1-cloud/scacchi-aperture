@@ -22,7 +22,7 @@ import { descriviSan, etichettaMosse, type Notazione } from '../ui/notazione';
 import { PannelloSpiegazioni, type ModoSpiegazione } from '../ui/PannelloSpiegazioni';
 import { pannelloAperto } from '../ui/pila';
 import { Scacchiera } from '../ui/Scacchiera';
-import { segmentiDaMarkup } from '../ui/spiegazioni';
+import { primaFrase, segmentiDaMarkup } from '../ui/spiegazioni';
 import { Dialogo, FoglioInferiore } from '../ui/Sovrapposti';
 import { StatoVuoto } from '../ui/StatoVuoto';
 import {
@@ -30,6 +30,7 @@ import {
   type Parametri, type Pronto, type Caricato,
 } from './allenamento-dati';
 import { movimentoRidotto, useRegista, type Tavola } from './allenamento-regista';
+import { AVVISI } from './repertorio-dati';
 import './allenamento.css';
 
 /** Dopo un cambio di passo i comandi non rispondono per un attimo: il secondo di un doppio tocco non fa nulla. */
@@ -85,7 +86,10 @@ function Corsa({ parametri }: { parametri: ReturnType<typeof leggiParametri> }) 
         const r = await carica(parametri, st, dati(), i);
         if (vivo) setEsito(r);
       } catch (e) {
-        const testo = e instanceof DatiError ? e.testoUtente : e instanceof Error && e.message ? e.message : 'Non riesco ad aprire questi dati. Riprova.';
+        // Si mostrano solo messaggi scritti per l'utente: mai quelli tecnici del browser.
+        const testo = e instanceof DatiError ? e.testoUtente
+          : e instanceof Error && (e.name === 'StorageError' || e.message === AVVISI.dati) ? e.message
+            : 'Non riesco ad aprire questi dati. Riprova.';
         if (vivo) setEsito({ stato: 'errore', testo });
       }
     })();
@@ -164,6 +168,33 @@ function Mossa({ fen, uci, notazione }: { fen: string; uci: string; notazione: N
   );
 }
 
+/** La prima frase del perché, subito in vista: il resto si apre a richiesta (DESIGN 3.7). */
+function PrimaFrase({ x, notazione, children }: { x: SpiegazioneMossa; notazione: Notazione; children?: ComponentChildren }) {
+  const paragrafi = x.tipo === 'ok' ? segmentiDaMarkup(x.spiegazione.base, x.spiegazione.pos, x.spiegazione.move) : null;
+  return (
+    <p class="all-frase" data-testid="all-frase">
+      {children}
+      {paragrafi
+        ? primaFrase(paragrafi).map((s, i) => (s.tipo === 'testo' ? <span key={i}>{s.testo}</span> : (
+          <span key={i} class="all-mossa">
+            {s.mosse.map((m, j) => (
+              <span key={j}>{j > 0 && ' '}<span aria-hidden="true"><MossaSan san={m.san} notazione={notazione} /></span><span class="solo-lettori">{descriviSan(m.san)}</span></span>
+            ))}
+          </span>
+        )))
+        : 'Analisi non disponibile.'}
+    </p>
+  );
+}
+
+const orizzontale = (): boolean => typeof window.matchMedia === 'function' && window.matchMedia('(orientation: landscape) and (max-height: 500px)').matches;
+
+/** Vibrazione leggera su errore e fine sessione (DESIGN 5): tace con «Riduci animazioni» o con i suoni spenti. */
+function vibra(): void {
+  if (movimentoRidotto() || !impostazioni.value.suoni || navigator.userActivation?.hasBeenActive === false) return;
+  navigator.vibrate?.(60);
+}
+
 function ancheTelefono(): number {
   if (typeof window.matchMedia !== 'function') return 640;
   if (window.matchMedia('(orientation: landscape) and (max-height: 500px)').matches) return Math.max(240, Math.min(640, window.innerHeight - 56));
@@ -195,8 +226,8 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
   const notazione = imp.notazione;
   const lato = useLato();
   const [suoni] = useState(() => creaSuoni());
-  const { tavola, regia } = useRegista((fen, uci) => {
-    if (!impostazioni.value.suoni) return;
+  const { tavola, regia, copione } = useRegista((fen, uci) => {
+    if (!impostazioni.value.suoni || document.visibilityState === 'hidden') return;
     const x = san(fen, uci);
     suoni.suona(/[+#]/.test(x) ? 'scacco' : x.includes('x') ? 'cattura' : 'computer', impostazioni.value.volume);
   });
@@ -228,6 +259,7 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
   const cambiatoAl = useRef(0);
   const sempreRef = useRef(sempre);
   sempreRef.current = sempre;
+  const daLeggere = useRef(false); // l'utente ha chiesto la spiegazione: non si va avanti da soli
   const salvata = useRef<Tavola | null>(null); // la scacchiera prima di un'anteprima
   const inizio = useRef(0); // quando la domanda è diventata giocabile
   const avanzamento = useRef<number | undefined>(undefined);
@@ -286,6 +318,11 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
     return regia.mosse(da, passo.mosse.slice(k), 350, 250);
   }
 
+  /** Senza una risposta da mostrare la mossa sbagliata si ritira dopo un istante. */
+  function annullaMossa(n: Extract<StatoSessione, { fase: 'errore' }>): void {
+    regia.avvia([{ dopo: 600, fai: () => regia.cambia({ fen: n.passo.fen, ultima: n.passo.mosse.at(-1), frecce: [], cerchi: [] }) }]);
+  }
+
   function mostraPunizione(n: Extract<StatoSessione, { fase: 'errore' }>): void {
     if (n.confutazione.stato !== 'pronta') return;
     const da = applicaUci(n.passo.fen, n.mossaGiocata);
@@ -293,9 +330,13 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
     regia.cambia({ fen: da, ultima: n.mossaGiocata, frecce: [], cerchi: [], bloccata: true });
     regia.avvia([
       { dopo: 300, fai: () => regia.cambia({ frecce: [freccia(linea[0]!, 'errore')] }) },
-      ...regia.mosse(da, linea, 500, 600, (uci) => regia.cambia({ frecce: [freccia(uci, 'errore')] })),
+      ...regia.mosse(da, linea, 400, 400, (uci) => regia.cambia({ frecce: [freccia(uci, 'errore')] })),
     ]);
   }
+
+  const suonaEsito = (tipo: 'giusto' | 'errore') => {
+    if (impostazioni.value.suoni) suoni.suona(tipo, impostazioni.value.volume);
+  };
 
   function suStato(n: StatoSessione): void {
     const prima = stato.current;
@@ -316,7 +357,8 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
           regia.cambia(a ? { frecce: [freccia(da + a, 'giusta')], cerchi: [] } : { cerchi: [{ casa: da, tipo: 'giusta' }], frecce: [] });
         }
       } else if (n.fase === 'errore' && prima?.fase === 'errore' && prima.confutazione !== n.confutazione && vistaRef.current === 'esito') {
-        mostraPunizione(n);
+        if (n.confutazione.stato === 'non-disponibile') annullaMossa(n);
+        else mostraPunizione(n);
       }
       return;
     }
@@ -329,6 +371,7 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
     setRisposta(null);
     setNota(null);
     setSpiega(sempreRef.current);
+    daLeggere.current = false;
     setFuori(null);
     setFoglio(false);
     setAnteprima(false);
@@ -340,6 +383,7 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
         regia.avvia([...versoLaDomanda(n.passo), { dopo: 0, fai: () => { inizio.current = performance.now(); regia.cambia({ bloccata: false }); } }]);
         break;
       case 'presentazione': {
+        setPrecedente(null);
         const passi = versoLaDomanda(n.passo);
         regia.avvia([
           ...passi,
@@ -349,6 +393,7 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
         break;
       }
       case 'giusta':
+        suonaEsito('giusto');
         regia.cambia({ cerchi: [{ casa: n.mossa.slice(2, 4), tipo: 'giusta' }], frecce: [], bloccata: true });
         setPrecedente({ fen: n.passo.fen, mossa: n.mossa, spiegazione: n.spiegazione });
         if (!sempreRef.current) programmaAvanzamento();
@@ -368,9 +413,13 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
       case 'errore':
         setPrecedente(null);
         regia.cambia({ cerchi: [{ casa: n.mossaGiocata.slice(2, 4), tipo: 'errore' }], frecce: [], bloccata: true });
+        suonaEsito('errore');
+        vibra();
         if (n.confutazione.stato === 'pronta') mostraPunizione(n);
+        else if (n.confutazione.stato === 'non-disponibile') annullaMossa(n);
         break;
       case 'fine':
+        if (n.motivo === 'completata') vibra();
         regia.ferma();
         break;
     }
@@ -399,7 +448,7 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
         if (nascosta) inizio.current += performance.now() - nascosta;
         nascosta = 0;
         const n = stato.current;
-        if (n?.fase === 'giusta' && !deviazione.current && !sempreRef.current && !salvata.current) programmaAvanzamento();
+        if (n?.fase === 'giusta' && !deviazione.current && !sempreRef.current && !daLeggere.current && !salvata.current) programmaAvanzamento();
       }
     };
     document.addEventListener('visibilitychange', visibilita);
@@ -455,6 +504,7 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
   const indizio = () => {
     const n = stato.current;
     if (n?.fase !== 'domanda' || occupato.current || deviazione.current || troppoPresto()) return;
+    if (salvata.current) ripristina();
     sessione.current.suggerimento();
   };
   const salta = conPausa(() => { if (!occupato.current) sessione.current.salta(); });
@@ -488,6 +538,7 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
   });
   const perche = () => {
     fermaAvanzamento();
+    daLeggere.current = true;
     setSpiega(true);
   };
   const cambiaSempre = () => {
@@ -571,7 +622,7 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
     let vivo = true;
     prossimoRipasso(pronto.storage, pronto.indice).then((p) => { if (vivo) setProssimo(p); }, () => {});
     return () => { vivo = false; };
-  }, [s?.fase]);
+  }, [s?.fase, s?.fase === 'fine' ? s.riepilogo.posizioni : 0]);
 
   if (!s) return <><Titolo /><StatoCaricamento /></>;
 
@@ -655,12 +706,13 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
           </>
         );
   } else if (s.fase === 'domanda') {
-    if (risposta === 'giusta') { tono = 'giusto'; messaggio = 'Giusto!'; } else if (risposta === 'no') { tono = 'errore'; messaggio = 'Non è questa.'; } else if (avviso) {
+    // Finché i dati non dicono se è un errore o una buona alternativa, l'esito resta neutro.
+    if (risposta === 'giusta') { tono = 'giusto'; messaggio = 'Giusto!'; } else if (risposta === 'no') { messaggio = 'Non è la mossa del repertorio.'; } else if (avviso) {
       tono = 'errore'; messaggio = avviso;
     } else if (s.suggerimento) {
       messaggio = s.suggerimento.a
         ? <>La mossa è <Mossa fen={p.fen} uci={attesaUci} notazione={notazione} />. Giocala.</>
-        : `Indizio: muovi il pezzo in ${s.suggerimento.da}.`;
+        : `Suggerimento: muovi il pezzo in ${s.suggerimento.da}.`;
     } else {
       messaggio = (
         <>
@@ -702,7 +754,7 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
       </>
     );
   } else {
-    messaggio = <>{s.testo}. La mossa del repertorio è <Mossa fen={p.fen} uci={s.mossaGiusta} notazione={notazione} />.</>;
+    messaggio = <>{s.testo.replace(/\.$/, '')}. La mossa del repertorio è <Mossa fen={p.fen} uci={s.mossaGiusta} notazione={notazione} />.</>;
   }
 
   // Spiegazione sotto i comandi.
@@ -749,9 +801,17 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
   } else if (s.fase === 'presentazione') {
     spiegazione = pannello('Perché questa mossa', s.spiegazione);
   } else if (s.fase === 'giusta') {
-    if (spiega) spiegazione = pannello('Perché questa mossa', s.spiegazione);
+    spiegazione = spiega ? pannello('Perché questa mossa', s.spiegazione) : <PrimaFrase x={s.spiegazione} notazione={notazione} />;
   } else if (s.fase === 'domanda') {
     if (anteprima) spiegazione = <Pulsante variante="testuale" onClick={ripristina}>Torna alla posizione</Pulsante>;
+    else if (precedente && !s.suggerimento && !risposta) {
+      // Si va avanti senza aspettare: la frase della mossa appena giocata resta leggibile sotto la domanda nuova.
+      spiegazione = (
+        <PrimaFrase x={precedente.spiegazione} notazione={notazione}>
+          La mossa di prima, <Mossa fen={precedente.fen} uci={precedente.mossa} notazione={notazione} />:{' '}
+        </PrimaFrase>
+      );
+    }
   } else if (vista === 'soluzione' || vista === 'prova-ok') {
     spiegazione = pannello('Perché sì', s.spiegazioneGiusta);
   } else if (vista === 'esito') {
@@ -764,12 +824,19 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
       const sans = c.linea.map((u) => { const x = san(f, u); f = applicaUci(f, u); return x; });
       spiegazione = (
         <>
-          <p class="all-linea">
+          <div class="all-linea">
             <span>La risposta:</span>
             <Chip class="chip-linea" etichetta={`Rivedi la risposta: ${etichettaMosse(sans, notazione)}`} onClick={() => mostraPunizioneDaCapo()}>
               {sans.map((x, i) => <span key={i}>{i > 0 && ' '}<MossaSan san={x} notazione={notazione} /></span>)}
             </Chip>
-          </p>
+            <Pulsante
+              variante="testuale"
+              data-testid="all-pausa"
+              onClick={() => (copione === 'scorre' ? regia.pausa() : copione === 'pausa' ? regia.riprendi() : mostraPunizioneDaCapo())}
+            >
+              {copione === 'scorre' ? 'Pausa' : copione === 'pausa' ? 'Riprendi' : 'Ripeti'}
+            </Pulsante>
+          </div>
           <PannelloSpiegazioni
             titolo="Perché non funziona"
             spiegazione={c.spiegazione}
@@ -804,13 +871,13 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
   if (fuori) {
     azioni = fuori.fase === 'fine'
       ? primario('Continua', conPausa(() => sessione.current.avanti()), 'all-avanti')
-      : <>{primario('Torna al repertorio', conPausa(() => sessione.current.avanti()), 'all-avanti')}{gira}</>;
+      : <>{primario('Torna alle mie linee', conPausa(() => sessione.current.avanti()), 'all-avanti')}{gira}</>;
   } else if (s.fase === 'domanda') {
     azioni = (
       <>
         {s.suggerimento?.a
           ? null
-          : <Pulsante onClick={indizio} data-testid="all-indizio">{s.suggerimento ? 'Mostra la mossa' : 'Indizio'}</Pulsante>}
+          : <Pulsante onClick={indizio} data-testid="all-indizio">{s.suggerimento ? 'Mostra la mossa' : 'Suggerimento'}</Pulsante>}
         <Pulsante onClick={salta} data-testid="all-salta">Salta</Pulsante>
         {gira}
         {precedente && !s.suggerimento && !risposta && (
@@ -858,10 +925,10 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
           <div style={{ width: `${totale ? Math.round((fatte / totale) * 100) : 0}%` }} />
         </div>
       </div>
-      <p class={`all-messaggio all-messaggio-${tono}`} role="status" aria-atomic="true" data-testid="all-messaggio"><span>{messaggio}</span></p>
+      <p class={`all-messaggio all-messaggio-${fuori ? 'fuori' : tono}`} role="status" aria-atomic="true" data-testid="all-messaggio"><span>{messaggio}</span></p>
       <div class="all-campo">
         <div class="all-valutazione" data-visibile={valutazione ? 'si' : 'no'}>
-          {valutazione && <BarraValutazione valutazione={valutazione} direzione="orizzontale" />}
+          {valutazione && <BarraValutazione valutazione={valutazione} direzione={orizzontale() ? 'verticale' : 'orizzontale'} girata={orientamento === 'nero'} />}
         </div>
         <Scacchiera
           fen={tavola.fen}

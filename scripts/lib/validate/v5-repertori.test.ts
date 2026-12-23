@@ -122,6 +122,14 @@ describe('V5: alberi validi (ricostruzione con buildTree)', () => {
     expect(motivi(r).filter((m) => m.startsWith('segno di ripiego diverso'))).toHaveLength(2);
   });
 
+  it('un ripiego «altra» non può dirsi «classica e tattica», e «altra» vale solo per lui', async () => {
+    const f = await fileBuono();
+    f.props[2]!['fallback'] = { message: NO_CLASSIC_MESSAGE, keyClass: 'altra' }; // categoria rimasta quella di prima
+    f.props[0]!['category'] = 'altra'; // senza ripiego
+    const r = await esegui(f.trees, f.props);
+    expect(motivi(r).filter((m) => m.includes('vale per i soli ripieghi'))).toHaveLength(2);
+  });
+
   it('gli alberi di prova sono completi e hanno le chiavi attese (la fixture è valida)', async () => {
     const tw = await alberoBuono('w', CHIAVE_BIANCO);
     const tb = await alberoBuono('b', CHIAVE_NERO, 'e2e4');

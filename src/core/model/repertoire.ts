@@ -93,7 +93,9 @@ export function validateProposal(v: unknown, ctx: SourceCtx, p = 'proposal'): Er
     fEnum(fb, fp, 'keyClass', e, ['sistema', 'classica-tattica', 'altra']);
   }
   fStr(o, p, 'id', e); fStr(o, p, 'treeId', e); fStr(o, p, 'planId', e, true);
-  fEnum(o, p, 'category', e, ['sistema', 'classica-tattica']);
+  fEnum(o, p, 'category', e, ['sistema', 'classica-tattica', 'altra']);
+  // `altra` e il ripiego di classe `altra` vanno insieme: nessuna etichetta non vera e nessuna proposta senza tipo «per caso».
+  if ((o['category'] === 'altra') !== (fb?.['keyClass'] === 'altra')) e.push({ path: at(p, 'category'), reason: '"altra" vale per i soli ripieghi di classe "altra", e per loro è obbligatoria' });
   // Almeno uno tra pro e contro non vuoto: una lista può essere vuota (l'interfaccia mostra solo ciò che c'è).
   const lunghezze: number[] = [];
   for (const k of ['pros', 'cons'] as const) {

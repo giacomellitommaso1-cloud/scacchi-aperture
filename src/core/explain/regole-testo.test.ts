@@ -48,6 +48,15 @@ describe('il verificatore rifiuta le frasi inventate', () => {
     'La donna viene presa [[f:1]].',
     'Questa posizione si chiama «Difesa dei Due Cavalli, tre pezzi» [[f:1]].',
     'Il Bianco ha un alfiere [[f:1]].',
+    'Il Bianco strappa la donna [[f:1]].',
+    'Il Bianco si aggiudica la torre [[f:1]].',
+    'Il Bianco fa fuori il cavallo [[f:1]].',
+    'Il Bianco ottiene la torre [[f:1]].',
+    'La donna cade [[f:1]].',
+    'Il Bianco ruba la donna [[f:1]].',
+    'Il Bianco prende «Difesa dei Due Cavalli» [[f:1]].',
+    'Il Bianco prende «due cavalli [[f:1]].',
+    'La mossa si gioca nel 90% delle partite [[f:1]].',
   ])('con un fatto «nome»: %s', (testo) => expect(passa(testo, [NOME])).toBe(false));
 
   it.each([
@@ -62,6 +71,21 @@ describe('il verificatore rifiuta le frasi inventate', () => {
     'Il Bianco prende la donna [[f:1]][[f:2]].',
     'Meglio di «Rispondere 1...c5 a 1.e4» [[f:1]][[f:2]].',
   ])('con fatti «metrica»: %s', (testo) => expect(passa(testo, METRICHE)).toBe(false));
+
+  it('con un fatto «cattura» vale solo il pezzo preso, anche se una virgola lo separa dal verbo', () => {
+    const pos = chiave('e4 d5');
+    const presa = effettiDellaMossa(pos, 'e4d5').filter((f) => f.kind === 'cattura');
+    const prova = (testo: string): boolean => analyzeText(testo, { pos, move: 'e4d5', facts: presa, factOk: [true], lexicon: LEX }).ok;
+    expect(prova('Il pedone prende il pedone in d5 [[f:1]].')).toBe(true);
+    for (const t of [
+      'Il Bianco prende, senza fatica, la donna [[f:1]].',
+      'Il Bianco prende il pedone in d5 e la donna [[f:1]].',
+      'Il Bianco prende la donna [[f:1]].',
+      'Il Bianco prende due pedoni [[f:1]].',
+      'Il Bianco prende 3 pedoni [[f:1]].',
+      'Il Bianco prende un cavallo [[f:1]].',
+    ]) expect(prova(t), t).toBe(false);
+  });
 
   it('il nome esatto del fatto e i numeri del fatto restano ammessi', () => {
     expect(passa('Questa posizione si chiama «Difesa dei Due Cavalli» [[f:1]].', [NOME])).toBe(true);

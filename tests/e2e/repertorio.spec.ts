@@ -13,7 +13,7 @@ const BASE = '/scacchi-aperture/';
 const leggi = <T>(file: string): T => JSON.parse(gunzipSync(readFileSync(`public/data/${file}`)).toString()) as T;
 interface Albero { id: string; color: 'w' | 'b'; key?: string; firstMove?: string; metrics: { solidityCp: number; popularity: number; theoryLoad: number; coverage5: number } }
 interface Testo { base: string }
-interface File_ { trees: Albero[]; proposals: { id: string; treeId: string; planId?: string; pros: Testo[]; cons: Testo[] }[] }
+interface File_ { trees: Albero[]; proposals: { id: string; treeId: string; category: string; fallback?: { keyClass: string }; planId?: string; pros: Testo[]; cons: Testo[] }[] }
 interface Apertura { id: string; name: string; family: string; nameIt?: string; uci: string[] }
 const LIVELLI = readdirSync('public/data/rep').map((f) => Number(f.split('.')[0]));
 const REP = leggi<File_>('rep/2.json.gz');
@@ -79,7 +79,10 @@ test('proposte con indicatori, pro e contro; scegli, sostituisci, togli; resta d
   for (const t of proposti('w')) {
     const c = carta(page, t);
     const p = REP.proposals.find((x) => x.treeId === t.id)!;
-    await expect(c.locator('.rep-categoria')).toHaveText(/^(Sistema|Classica e tattica)$/);
+    // Un ripiego lo dice, e non si presenta come «Classica e tattica».
+    await expect(c.getByTestId('rep-ripiego')).toHaveCount(p.fallback ? 1 : 0);
+    const etichetta = p.fallback ? (p.fallback.keyClass === 'sistema' ? 'Sistema' : null) : p.category === 'sistema' ? 'Sistema' : 'Classica e tattica';
+    await expect(c.locator('.rep-categoria')).toHaveText(etichetta ? [etichetta] : []);
     const punti = (['solidity', 'popularity', 'theoryLoad'] as const).map((k) =>
       `${scalePoints(k, k === 'solidity' ? t.metrics.solidityCp : t.metrics[k])} punti su 5`);
     for (const [i, el] of (await c.locator('.rep-punti').all()).entries()) await expect(el).toHaveAttribute('aria-label', punti[i]!);

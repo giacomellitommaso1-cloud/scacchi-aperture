@@ -23,9 +23,11 @@
 .all-ferma { margin: 0; min-height: 44px; white-space: nowrap; }
 .all-barra { height: 4px; border-radius: var(--raggio-pillola); background: var(--colore-bordo); overflow: hidden; }
 .all-barra div { height: 100%; background: var(--colore-primario); transition: width var(--durata-lenta) var(--curva-esce); }
-.all-messaggio { display: flex; align-items: center; min-height: 48px; font-size: 16px; line-height: 22px; font-weight: 600; }
+.all-messaggio { display: flex; align-items: center; min-height: 46px; font-size: 16px; line-height: 22px; font-weight: 600; }
 .all-messaggio-giusto { color: var(--colore-giusto); }
 .all-messaggio-errore { color: var(--colore-errore); }
+/* Avversario fuori repertorio: banner calmo, informativo (DESIGN 3.7). */
+.all-messaggio-fuori { padding: 0 var(--spazio-3); border: 1px solid var(--colore-info); border-left-width: 4px; border-radius: var(--raggio-pulsante); color: var(--colore-testo); }
 .all-etichetta { margin-left: var(--spazio-2); padding: 0 var(--spazio-2); border: 1px solid var(--colore-bordo-controlli); border-radius: var(--raggio-pillola); font-size: 12px; color: var(--colore-testo-secondario); }
 .all-campo { display: flex; flex-direction: column; gap: var(--spazio-1); min-width: 0; }
 .all-valutazione { min-height: 20px; }
@@ -38,6 +40,14 @@
 .all-pannello .pannello-testata { padding: var(--spazio-2) var(--spazio-3) 0; }
 .all-pannello .pannello-titolo { font-size: 16px; }
 .all-pannello .pannello-corpo { padding: var(--spazio-2) var(--spazio-3) var(--spazio-3); overflow: visible; }
+.all-frase { font-size: 14px; line-height: 20px; }
+.all-linea .pulsante { width: auto; margin: 0; }
+/* Mossa che non funziona: una scossa breve (DESIGN 5), mai con le animazioni ridotte. */
+.contenuto:has(.all) { overflow-x: clip; }
+.all[data-fase='errore'][data-vista='esito'] .all-campo .scacchiera { animation: all-scossa 150ms linear; }
+@keyframes all-scossa { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+:root[data-movimento='ridotto'] .all .all-campo .scacchiera { animation: none; }
+@media (prefers-reduced-motion: reduce) { .all .all-campo .scacchiera { animation: none !important; } }
 .all-linea { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spazio-2); font-weight: 600; }
 .all-sempre { display: flex; align-items: center; gap: var(--spazio-2); min-height: 44px; font-size: 14px; }
 .all-sempre input { width: 20px; height: 20px; accent-color: var(--colore-primario); }
@@ -49,6 +59,12 @@
 
 @media (max-width: 599px) {
   .all-campo .scacchiera-radice { margin-inline: calc(var(--spazio-4) * -1); width: calc(100% + 2 * var(--spazio-4)) !important; }
+}
+
+/* Telefono in verticale: ogni riga risparmiata è una riga di spiegazione in più (a 360x740 ne servono almeno due). */
+@media (max-width: 599px) and (orientation: portrait) {
+  .all { gap: var(--spazio-1); margin-block: calc(var(--spazio-2) * -1); height: calc(100dvh - 48px - var(--spazio-4)); }
+  .all-pannello .pannello-titolo { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 
 /* Tablet e PC: scacchiera a sinistra, colonna a destra. */
@@ -76,7 +92,7 @@
   .all {
     display: grid;
     height: calc(100dvh - var(--testata-orizzontale) - 2 * var(--margine-orizzontale));
-    grid-template-columns: var(--lato-orizzontale) minmax(0, 1fr);
+    grid-template-columns: calc(var(--lato-orizzontale) + 16px) minmax(0, 1fr);
     grid-template-rows: auto auto minmax(0, 1fr) auto;
     grid-template-areas: 'campo testa' 'campo messaggio' 'campo pannello' 'campo azioni';
     column-gap: var(--spazio-4);
@@ -85,9 +101,27 @@
   }
   .all-testa { grid-area: testa; }
   .all-messaggio { grid-area: messaggio; min-height: 44px; }
-  .all-campo { grid-area: campo; gap: 0; }
-  .all-campo .scacchiera-radice { margin-inline: 0; width: 100% !important; }
-  .all-valutazione { display: none; }
+  /* Barra di valutazione verticale (12 px) a sinistra della scacchiera; il valore resta nell'etichetta accessibile. */
+  .all-campo { grid-area: campo; flex-direction: row; gap: 4px; align-self: stretch; align-items: flex-start; }
+  .all-campo .scacchiera-radice { margin-inline: 0; width: var(--lato-orizzontale) !important; }
+  .all-valutazione { display: flex; width: 12px; height: var(--lato-orizzontale); min-height: 0; }
+  .all-valutazione .barra-val-verticale { --pista: 12px; width: 12px; min-height: 0; }
+  .all-valutazione .barra-val-numero { display: none; }
   .all-pannello { grid-area: pannello; align-self: stretch; min-height: 0; overflow-y: auto; }
   .all-azioni { grid-area: azioni; align-self: end; }
+}
+
+/* In orizzontale l'azione principale è in fondo e «Fermati qui» in cima: l'avviso breve sta sopra la riga del messaggio,
+   che non ha comandi. In verticale resta in basso, sotto i pulsanti. */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root body:has(.all) .toast-area {
+    top: calc(env(safe-area-inset-top, 0px) + var(--testata-orizzontale) + var(--margine-orizzontale) + 48px);
+    bottom: auto;
+    padding-left: calc(var(--lato-orizzontale) + 48px);
+  }
+}
+
+/* Telefono (in verticale e in orizzontale): la linea di risposta si presenta da sé, l'etichetta resta ai lettori di schermo. */
+@media (max-width: 599px), (orientation: landscape) and (max-height: 500px) {
+  .all-linea > span { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }

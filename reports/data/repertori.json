@@ -6030,9 +6030,9 @@
           }
         ],
         "file": {
-          "byte": 119060,
+          "byte": 119066,
           "percorso": "public/data/rep/2.json.gz",
-          "sha256": "f40c0c8dc50dac62a9eac1242d09e21635caf9baf2adc35126bf3b2fa4567ede"
+          "sha256": "2038917de20cc483bc37ec78fef86ce8d3a6d854b0376004b2ce24ddfa79203f"
         },
         "fonteDerivata": {
           "id": "repertori-l2",
@@ -6158,7 +6158,7 @@
             ],
             "nota": "chiavi idonee scartate perché troppo uguali a una proposta scelta (quota pesata con reach delle mie mosse uguali, sul repertorio più piccolo)"
           },
-          "classicaTattica": 5,
+          "classicaTattica": 4,
           "conProConScartati": 0,
           "criterioMinimoDue": {
             "motivi": [],

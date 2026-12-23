@@ -7,7 +7,7 @@ import { impostazioni, impostazioniPronte } from '../app/impostazioni';
 import { apriStorage } from '../app/motore-completo';
 import type { Color, Explanation, Level, Opening, PlanRecord, Proposal, RepertoireFile, RepertoireTree } from '../core/model/types';
 import { positionKey } from '../core/chess';
-import { idAlbero, scalePoints } from '../core/repertoire';
+import { idAlbero, NO_CLASSIC_MESSAGE, scalePoints } from '../core/repertoire';
 import { dati } from '../data';
 import { calcolaStatistiche } from '../trainer';
 import { useAnteprimaLinea } from '../ui/anteprima';
@@ -223,7 +223,23 @@ function nomePerduto(s: Scelto, c: Contenuto): string {
 
 // ---- Parti ----------------------------------------------------------------------------------------
 
-const CATEGORIE: Record<Proposal['category'], string> = { sistema: 'Sistema', 'classica-tattica': 'Classica e tattica' };
+const CATEGORIE: Record<string, string> = { sistema: 'Sistema', 'classica-tattica': 'Classica e tattica' };
+
+type Tipo = 'sistema' | 'classica-tattica';
+/** Il tipo che mancava, per una proposta di ripiego (SPEC 3.6.4). */
+const tipoMancante = (p: Proposal): Tipo | null => (p.fallback ? (p.fallback.message === NO_CLASSIC_MESSAGE ? 'classica-tattica' : 'sistema') : null);
+/** L'etichetta del tipo; un ripiego ha solo «Sistema», e solo se lo è davvero. */
+const etichettaTipo = (p: Proposal): string | undefined =>
+  (p.fallback ? (p.fallback.keyClass === 'sistema' ? CATEGORIE.sistema : undefined) : CATEGORIE[p.category]);
+const RIPIEGO: Record<Tipo, string> = {
+  sistema: 'Qui non abbiamo trovato un sistema adatto, cioè un modo di giocare quasi sempre le stesse mosse: ti proponiamo un’altra scelta.',
+  'classica-tattica': 'Qui non abbiamo trovato una scelta adatta in cui le mosse seguono di più quelle dell’avversario: ti proponiamo un’altra scelta.',
+};
+
+function Ripiego({ proposta }: { proposta: Proposal }) {
+  const manca = tipoMancante(proposta);
+  return manca ? <p class="rep-nota" data-testid="rep-ripiego">{RIPIEGO[manca]}</p> : null;
+}
 
 const percento = (q: number): string => (q > 0 && q < 0.01 ? 'meno dell’1%' : `${Math.round(q * 100)}%`);
 const pedoni = (cp: number): string => (cp / 100).toLocaleString('it-IT', { maximumFractionDigits: 2, signDisplay: 'exceptZero' });
@@ -380,8 +396,9 @@ function Carta({ albero, proposta, c, azioni }: { albero: RepertoireTree; propos
   return (
     <li class={`scheda rep-carta ${proposta ? 'rep-proposta' : 'rep-altro'}`} data-albero={albero.id}>
       <Cima albero={albero} c={c}>
-        {proposta && <p class="rep-categoria">{CATEGORIE[proposta.category]}</p>}
+        {proposta && etichettaTipo(proposta) && <p class="rep-categoria">{etichettaTipo(proposta)}</p>}
       </Cima>
+      {proposta && <Ripiego proposta={proposta} />}
       <Indicatori albero={albero} conPunti={!!proposta} />
       <NotaConsigliate albero={albero} c={c} />
       {proposta && <ProContro proposta={proposta} />}
@@ -527,7 +544,8 @@ function Elenco({ c, livello, onCambia, onRiprova, riprovo }: PropsVista) {
     return { mossa, proposte, altri };
   });
   const manca = (proposte: { proposta: Proposal }[]) =>
-    proposte.length === 0 ? [] : (['sistema', 'classica-tattica'] as const).filter((k) => !proposte.some((p) => p.proposta.category === k));
+    proposte.length === 0 ? [] : (['sistema', 'classica-tattica'] as const)
+      .filter((k) => !proposte.some((p) => p.proposta.category === k || tipoMancante(p.proposta) === k));
 
   return (
     <div class="rep" data-testid="repertorio">
@@ -633,8 +651,9 @@ function Dettaglio({ id, c, livello, onCambia, onRiprova, riprovo }: PropsVista 
         <h1 id="titolo-pagina" tabIndex={-1} class="rep-nome"><Nome albero={albero} c={c} /></h1>
         <p class="rep-categoria">
           {albero.color === 'w' ? 'Con il Bianco' : <>Con il Nero. {contro(albero.firstMove, impostazioni.value.notazione)}</>}
-          {proposta && ` · ${CATEGORIE[proposta.category]}`}
+          {proposta && etichettaTipo(proposta) && ` · ${etichettaTipo(proposta)}`}
         </p>
+        {proposta && <Ripiego proposta={proposta} />}
         <Partenza albero={albero} c={c} />
       </header>
       <Indicatori albero={albero} />

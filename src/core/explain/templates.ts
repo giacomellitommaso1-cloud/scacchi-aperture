@@ -19,7 +19,7 @@ import { countSentences } from './markup';
 import { verifyExplanation } from './verify';
 
 /** Versione dei modelli: sale quando cambia il testo di una frase o una condizione. */
-export const TEMPLATE_VERSION = 10;
+export const TEMPLATE_VERSION = 11;
 /** Il solo messaggio quando i fatti non bastano. Mai un testo di riempimento. */
 export const ANALISI_NON_DISPONIBILE = 'Analisi non disponibile';
 
@@ -336,7 +336,7 @@ function testoStatico(f: F<'statico'>): string[] | undefined {
       if (!x) return undefined;
       const ind = x.f ? 'indifesa' : 'indifeso';
       const art = `${cap(x.art)}${x.art === "l'" ? '' : ' '}`;
-      return [`${art}${x.n} in ${sq} è ${ind} {F0}.`, `${art}${x.n} in ${sq} resta ${ind} {F0}.`];
+      return [`${art}${x.n} in ${sq} è ${ind} {F0}.`, `In ${sq} ${art.toLowerCase()}${x.n} è ${ind} {F0}.`];
     }
     case 'centro': {
       const sq = p['casa'];
@@ -449,7 +449,9 @@ function unitaMossa(c: Ctx, x: FattiSpiegazione): Unit[] {
     if (!giaDetto || f?.type !== 'statico' || f.kind !== 'indifeso' || f.params['casa'] !== soggetto) return u;
     const pz = pezzoSu(f.pos, String(f.params['casa']));
     const ind = pz?.f ? 'indifesa' : 'indifeso';
-    return { ...u, varianti: [`Lì, in ${soggetto}, è ${ind} {F0}.`, `In ${soggetto} resta ${ind} {F0}.`] };
+    // Il pezzo si nomina sempre: «lì» dopo una frase su un altro pezzo non si capisce a chi si riferisce.
+    const chi = `${pz?.art ?? 'il'}${pz?.art === "l'" ? '' : ' '}${pz?.n ?? 'pezzo'}`;
+    return { ...u, varianti: [`In ${soggetto} ${chi} è ${ind} {F0}.`, `${cap(chi)}, in ${soggetto}, è ${ind} {F0}.`] };
   }));
   if (x.minaccia && ammesso(c, 'minaccia') && c.q !== undefined && x.minaccia.pos === c.q) {
     const k = col(sideToMove(c.pos));
@@ -512,9 +514,9 @@ function uMigliore(c: Ctx, x: FattiSpiegazione, ordine: number): Unit | undefine
     const altra = `[[l:P:${prima ? k.b : k.a}]]`;
     const testi: Record<F<'confronto'>['distacco'], string[]> = prima
       ? {
-        minimo: [`È la prima scelta dell'analisi, ma la seconda, ${altra}, è quasi allo stesso livello {F0}{F1}.`, `L'analisi la mette davanti a ${altra}, che però è quasi allo stesso livello {F0}{F1}.`],
-        piccolo: [`È la prima scelta dell'analisi: la seconda, ${altra}, resta poco indietro {F0}{F1}.`, `L'analisi la preferisce a ${altra}, anche se la differenza tra le due è piccola {F0}{F1}.`],
-        sensibile: [`È la prima scelta dell'analisi, e con la seconda, ${altra}, la differenza è sensibile {F0}{F1}.`, `L'analisi la preferisce a ${altra}, che resta più indietro {F0}{F1}.`],
+        minimo: [`È la prima scelta dell'analisi, ma la seconda, ${altra}, è quasi allo stesso livello {F0}{F1}.`, `L'analisi la mette davanti alla mossa ${altra}, che però è quasi allo stesso livello {F0}{F1}.`],
+        piccolo: [`È la prima scelta dell'analisi: la seconda, ${altra}, resta poco indietro {F0}{F1}.`, `L'analisi la preferisce alla mossa ${altra}, anche se la differenza tra le due è piccola {F0}{F1}.`],
+        sensibile: [`È la prima scelta dell'analisi, e con la seconda, ${altra}, la differenza è sensibile {F0}{F1}.`, `L'analisi la preferisce alla mossa ${altra}, che resta più indietro {F0}{F1}.`],
       }
       : {
         minimo: [`L'analisi preferisce ${altra}, ma questa mossa è quasi allo stesso livello {F0}{F1}.`, `La prima scelta dell'analisi è ${altra}: giocare l'una o l'altra è quasi la stessa cosa {F0}{F1}.`],

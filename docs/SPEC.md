@@ -335,7 +335,7 @@ interface RepertoireTree {
   }[];
   metrics: { solidityCp: number; popularity: number; theoryLoad: number; coverage5: number; S: number; T: number };
 }
-interface Proposal { id: string; treeId: string; category: 'sistema' | 'classica-tattica';
+interface Proposal { id: string; treeId: string; category: 'sistema' | 'classica-tattica' | 'altra'; // 'altra' solo con fallback.keyClass 'altra'
   pros: Explanation[]; cons: Explanation[]; planId?: string;
   fallback?: { message: string; keyClass: 'sistema' | 'classica-tattica' | 'altra' } } // solo per i ripieghi (V1-077)
 ```
@@ -383,11 +383,14 @@ interface Explanation {
 | `minaccia` | pos, uci, effetto (materiale/matto) | `threat` della posizione |
 | `frequenza` | pos, livello, uci, percentuale | `stats` (tolleranza 0,5 punti) |
 | `risultati` | pos, livello, percentuali | `stats` |
-| `statico` | pos, tipo (attacca, indifeso, centro, sviluppo, arrocco), parametri | chess.js sulla posizione |
+| `statico` | pos, tipo (attacca, indifeso, non-ripreso, centro, sviluppo, arrocco), parametri | chess.js sulla posizione. `indifeso` = nessun pezzo del proprietario batte la casa e c'è una presa legale senza ricattura; `non-ripreso` = la casa ha difensori ma la presa indicata non si può riprendere (la presa en passant non conta per nessuno dei due) |
 | `effetto` | pos, uci, tipo (`core/explain/effetti.ts`), parametri | ciò che la mossa cambia, ricalcolato con chess.js; in `validate` anche con regole riscritte a parte (`effetti-indipendente.ts`) |
 | `principio` | pos, id del principio, esito | funzione di controllo del principio (3.9) |
 | `nome` | pos, id apertura | indice delle aperture |
 | `tema` | id puzzle, tema | colonna `Themes` dell'archivio |
+
+**«Senza difensori» e «non si può riprendere»** sono due affermazioni diverse, con fatti diversi (`statico` `indifeso`/`non-ripreso`, `effetto` `attacca` con `difensori: nessuno`/`non-ripresa`); «nessun pezzo protegge» e «indifeso» richiedono il primo. Il motivo («la presa darebbe scacco», «c'è solo il re») si scrive solo se la scacchiera lo dimostra. `effetti-indipendente.ts` ricontrolla entrambi.
+**Testo tra «», prese, quantità e percentuali** (`core/explain/regole-testo.ts`): tra «» si ignora solo il nome esatto di un fatto della frase; una presa e «un/una + pezzo» vogliono un fatto che li confermi; in una frase con una presa ogni pezzo nominato sta in un fatto; una percentuale viene da un fatto `frequenza` (o `metrica`). La lista dei verbi di presa è chiusa: protegge i testi automatici e gli errori comuni, non ogni possibile giro di parole.
 
 **Regola dei giudizi.** Il file `data/manual/lessico-giudizi.json` elenca le radici delle parole di giudizio (vince, guadagna, perde, matto, minaccia, vantaggio, decisivo, errore, svista, trappola, pari, migliore, peggiore, ...). Ogni frase che contiene una di queste radici deve contenere almeno un `[[f:n]]` a un fatto vero. Ogni mossa citata deve stare dentro un `[[l:...]]` legale.
 

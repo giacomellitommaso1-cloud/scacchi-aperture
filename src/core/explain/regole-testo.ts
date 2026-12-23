@@ -7,6 +7,7 @@
 import { composizioneMateriale } from './composizione';
 import { numeriDellaMetrica } from './numeri';
 import { normalizeText, words } from './lexicon';
+import { caricaPosizione } from '../chess';
 import type { ExplainData } from './facts';
 import type { Fact } from '../model';
 
@@ -15,7 +16,11 @@ const TIPI: Record<string, string> = {
   donna: 'q', donne: 'q', regina: 'q', regine: 'q', pezzo: '*', pezzi: '*', qualita: '*',
 };
 const NUMERI = new Set(['due', 'tre', 'quattro', 'cinque', 'sei', 'sette', 'otto', 'nove', 'dieci', 'undici', 'dodici', 'venti', 'cento', 'mille', 'paio', 'paia', 'coppia', 'coppie', 'doppio', 'doppia', 'mezzo', 'mezza']);
-const PRESA = /^(?:(?:ri)?prend\p{L}*|(?:ri)?pres[aoie]|cattur\p{L}*|mangi\p{L}*|conquist\p{L}*|incass\p{L}*|elimin\p{L}*|intasc\p{L}*|soffi[aoi]\p{L}*|raccogli\p{L}*|arraff\p{L}*)$/u;
+const PRESA = /^(?:(?:ri)?prend\p{L}*|(?:ri)?pres[aoie]|cattur\p{L}*|mangi\p{L}*|conquist\p{L}*|incass\p{L}*|elimin\p{L}*|intasc\p{L}*|soffi[aoi]\p{L}*|raccogli\p{L}*|arraff\p{L}*|strapp\p{L}*|sottra\p{L}*|aggiudic\p{L}*|distrugg\p{L}*|ottien\p{L}*|otten\p{L}*|rub(?:a|i|ano|ando|are|at[aoie])|cad(?:e|ono|ut[aoie]))$/u;
+/** Locuzioni di presa di due o tre parole. */
+const locuzione = (ws: readonly string[], i: number): boolean =>
+  (ws[i] === 'porta' && ((ws[i + 1] === 'a' && ws[i + 2] === 'casa') || ws[i + 1] === 'via')) || (ws[i] === 'fa' && ws[i + 1] === 'fuori')
+  || (ws[i] === 'toglie' && ws[i + 1] === 'di' && ws[i + 2] === 'mezzo');
 
 /** I nomi esatti (tra «») che i fatti dati permettono di citare. */
 export function nomiDeiFatti(fatti: readonly Fact[], data: ExplainData): string[] {
@@ -51,7 +56,7 @@ export function controllaFraseMetrica(testo: string, metriche: readonly Metrica[
   const ws = words(pulita);
   ws.forEach((w, i) => {
     if (NUMERI.has(w)) errori.push(`quantità "${w}" in una frase di metrica`);
-    if (PRESA.test(w) || (w === 'porta' && (ws[i + 1] === 'a' && ws[i + 2] === 'casa'))) errori.push(`"${w}" in una frase di metrica`);
+    if (PRESA.test(w) || locuzione(ws, i)) errori.push(`"${w}" in una frase di metrica`);
     if (Object.hasOwn(TIPI, w) && !(TIPI[w] === 'p' && tipi.has('solidity'))) errori.push(`"${w}" non è un'unità del fatto "metrica"`);
     if (w === 'posizioni' && /\d/.test(ws[i - 1] ?? '') && !tipi.has('theoryLoad')) errori.push('"posizioni" contate senza il fatto del carico di teoria');
   });
@@ -61,16 +66,28 @@ export function controllaFraseMetrica(testo: string, metriche: readonly Metrica[
 /** I pezzi che un fatto nomina: servono a confermare «un cavallo», «una torre». */
 function pezziDelFatto(f: Fact): string[] {
   switch (f.type) {
-    case 'effetto': return [f.params['pezzo'], f.params['preso'], f.params['con'], f.params['chi'], f.params['contro'], ...(f.params['pezzi'] ?? '').split(' ').map((x) => x[0])].filter((x): x is string => !!x);
+    // Anche il pezzo che muove: non tutti i fatti lo ripetono nei parametri («controlla-casa»).
+    case 'effetto': return [f.params['pezzo'], f.params['preso'], f.params['con'], f.params['chi'], f.params['contro'], ...(f.params['pezzi'] ?? '').split(' ').map((x) => x[0]), ...pezzoIn(f.pos, f.uci.slice(0, 2))].filter((x): x is string => !!x);
     case 'materiale': {
       const c = composizioneMateriale(f.base, f.line);
       return c ? (['w', 'b'] as const).flatMap((l) => Object.entries(c.persi[l]).filter(([, n]) => n > 0).map(([t]) => t)) : [];
     }
-    case 'statico': return f.kind === 'centro' ? ['p'] : f.kind === 'sviluppo' ? ['n', 'b'] : [];
+    case 'statico': return f.kind === 'centro' ? ['p'] : f.kind === 'sviluppo' ? ['n', 'b'] : [f.params['casa'], f.params['da'], f.params['a']].flatMap((casa) => pezzoIn(f.pos, casa));
     case 'tema': return ['*'];
     default: return [];
   }
 }
+/** Il tipo del pezzo sulla casa, se c'è. */
+function pezzoIn(pos: string, casa: unknown): string[] {
+  if (typeof casa !== 'string') return [];
+  try {
+    const p = caricaPosizione(`${pos} 0 1`).get(casa as never);
+    return p ? [p.type] : [];
+  } catch {
+    return [];
+  }
+}
+
 const combacia = (parola: string, pezzi: readonly string[]): boolean =>
   pezzi.includes('*') || (TIPI[parola] === '*' ? pezzi.some((t) => t === 'n' || t === 'b') : pezzi.includes(TIPI[parola]!));
 
@@ -86,12 +103,20 @@ const nonSiRiprende = (f: Fact): boolean => effetto(f, 'cattura')?.params['ripre
 
 /** Parole della frase divise per proposizione (virgole, due punti, parentesi): il verbo e il suo oggetto stanno nella stessa. */
 const proposizioni = (testo: string): string[][] => testo.split(/[,;:()]/).map(words).filter((p) => p.length > 0);
-const presaIn = (ws: readonly string[], i: number): boolean =>
-  PRESA.test(ws[i]!) || (ws[i] === 'porta' && ws[i + 1] === 'a' && ws[i + 2] === 'casa') || (ws[i] === 'porta' && ws[i + 1] === 'via');
+const presaIn = (ws: readonly string[], i: number): boolean => PRESA.test(ws[i]!) || locuzione(ws, i);
 
 /** Prese e «un/una + pezzo»: ognuno vuole un fatto della frase che lo confermi. */
 export function controllaPrese(testo: string, fatti: readonly Fact[]): string[] {
   const errori: string[] = [];
+  // In una frase che parla di una presa ogni pezzo nominato deve stare in un fatto, anche se una virgola lo separa dal verbo
+  // («prende, senza fatica, la donna»).
+  const tutte = words(testo);
+  if (tutte.some((_w, i) => presaIn(tutte, i))) {
+    const noti = fatti.flatMap(pezziDelFatto);
+    for (const w of new Set(tutte)) {
+      if (Object.hasOwn(TIPI, w) && TIPI[w] !== '*' && !combacia(w, noti)) errori.push(`"${w}" in una frase con una presa, ma nessun fatto della frase parla di quel pezzo`);
+    }
+  }
   for (const ws of proposizioni(testo)) {
     ws.forEach((w, i) => {
       if (!presaIn(ws, i)) return;
@@ -134,9 +159,16 @@ const DISTACCO: [RegExp, string][] = [
   [/differenza [^.]*sensibile|più indietro/i, 'sensibile'],
 ];
 
-/** Frasi che affermano qualcosa di preciso: chi apre la linea, la mossa più giocata, la seconda scelta, il distacco. */
+/** Frasi che affermano qualcosa di preciso: le percentuali, chi apre la linea, la mossa più giocata, la seconda scelta, il distacco. */
 export function controllaAffermazioni(testo: string, fatti: readonly Fact[]): string[] {
   const errori: string[] = [];
+  // Una percentuale viene da un fatto `frequenza` (le frasi di metrica hanno le loro regole): non basta un fatto qualsiasi.
+  if (!fatti.some((f) => f.type === 'metrica')) {
+    for (const m of testo.matchAll(/(\d+(?:[.,]\d+)?)\s*(?:%|per\s*cento)/gi)) {
+      const n = Number(m[1]!.replace(',', '.'));
+      if (!fatti.some((f) => f.type === 'frequenza' && Math.abs(f.percent - n) <= 0.5)) errori.push(`la percentuale ${m[1]}% non viene da un fatto "frequenza" della frase`);
+    }
+  }
   const apre = fatti.map((f) => effetto(f, 'apre')).find((f) => f !== undefined);
   if (apre) {
     const a = apre.uci.slice(0, 2);

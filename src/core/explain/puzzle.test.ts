@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { applicaUci, positionKey } from '../chess';
 import type { Explanation, Fact, Puzzle, SourceRef } from '../model';
 import { registryFrom, validateExplanation, validateFact } from '../model';
-import { generaSpiegazione, loadLexicon, soluzioneDelPuzzle, verifyExplanation, verifyFact } from './index';
+import { TEMPLATE_VERSION, generaSpiegazione, loadLexicon, soluzioneDelPuzzle, verifyExplanation, verifyFact } from './index';
 import type { ExplainData, FattiSpiegazione, Lexicon } from './index';
 
 const TEAM: SourceRef = { id: 'team-text', kind: 'team-text', url: 'https://example.org/team', retrievedAt: '2026-12-18T00:00:00Z', version: 'test', license: 'CC0', params: { author: 'team' } };
@@ -181,7 +181,7 @@ describe('frasi: «La soluzione è …» solo con il fatto verificato', () => {
     expect(t).toMatch(/Seguendo la soluzione \[\[l:P:a4e8\]\], il Bianco vince una torre/);
     expect(t).not.toMatch(/soluzione \[\[l:[^\]]*\]\]:/); // mai «soluzione L:» con i due punti
     expect(x.facts.map((f) => f.type)).toEqual(expect.arrayContaining(['soluzione', 'matto', 'materiale']));
-    expect(x.template).toMatch(/^puzzle@10$/);
+    expect(x.template).toBe(`puzzle@${TEMPLATE_VERSION}`);
   });
   it('matto in 2: la frase cita la linea della soluzione', () => {
     const x = genera(MATTO2, { soluzione: soluzione(MATTO2) as never, matto: matto(MATTO2) as never })!;

@@ -217,10 +217,13 @@ export const v5Repertori: ControlloAsincrono = {
         }
         const categoria = pr['category'];
         // Una categoria non ammessa non conta per il minimo (nota di V1-068 (c)): la proposta non è valida.
-        if (categoria !== 'sistema' && categoria !== 'classica-tattica') {
+        const classeRipiego = isObj(pr['fallback']) ? pr['fallback']['keyClass'] : undefined;
+        if (categoria !== 'sistema' && categoria !== 'classica-tattica' && categoria !== 'altra') {
           scarto(rel, id, `categoria "${String(categoria)}" non ammessa`);
           return;
         }
+        if ((categoria === 'altra') !== (classeRipiego === 'altra')) scarto(rel, id, `categoria "${categoria}" con ripiego di classe "${String(classeRipiego)}": "altra" vale per i soli ripieghi di classe "altra"`);
+        else if (categoria === 'altra' && s >= SYSTEM_INDEX_MIN) scarto(rel, id, `categoria "altra" ma indice S ${s} da ${SYSTEM_INDEX_MIN} in su: è un sistema`);
         if (categoria === 'sistema' && s < SYSTEM_INDEX_MIN) scarto(rel, id, `categoria "sistema" ma indice S ${s} sotto ${SYSTEM_INDEX_MIN}`);
         else if (categoria === 'classica-tattica' && s >= SYSTEM_INDEX_MIN) scarto(rel, id, `categoria "classica-tattica" ma indice S ${s} da ${SYSTEM_INDEX_MIN} in su`);
         const colore = String(albero['color']);

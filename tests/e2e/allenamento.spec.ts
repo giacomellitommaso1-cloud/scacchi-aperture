@@ -1,13 +1,24 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { applicaUci, caricaPosizione, positionKey } from '../../src/core/chess';
-import type { RepertoireTree } from '../../src/core/model/types';
+import type { PositionRecord, RepertoireTree } from '../../src/core/model/types';
+import { candidatesWithinTolerance, clampToleranceCp, usableEval } from '../../src/core/repertoire';
+import { sideToMove } from '../../src/core/repertoire/score';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 
 const BASE = '/scacchi-aperture/';
 // I dati si rigenerano: le mosse giuste si ricavano dagli stessi file che l'app legge, senza nomi o numeri fissi.
 const ALBERI = (JSON.parse(gunzipSync(readFileSync('public/data/rep/2.json.gz')).toString()) as { trees: RepertoireTree[] }).trees;
+
+// Mosse entro la tolleranza predefinita, calcolate dagli stessi file e dalla stessa funzione che usa l'app.
+const RECORD = new Map(readdirSync('public/data/pos').flatMap((f) => (
+  (JSON.parse(gunzipSync(readFileSync(`public/data/pos/${f}`)).toString()) as { records: PositionRecord[] }).records
+)).map((r) => [r.key, r]));
+const buone = (fen: string): string[] => {
+  const e = RECORD.get(positionKey(fen))?.eval;
+  return usableEval(e) ? candidatesWithinTolerance(e, sideToMove(positionKey(fen)), clampToleranceCp(undefined)).map((v) => v.uci) : [];
+};
 
 test.use({ serviceWorkers: 'block' });
 
@@ -69,8 +80,9 @@ async function sbagliata(page: Page, albero: RepertoireTree): Promise<string> {
 
 async function centro(page: Page, casa: string) {
   // Dopo un cambio di misura chessground ridisegna le caselle: si aspetta che ci siano.
-  await expect.poll(async () => (await page.locator('.all cg-board').boundingBox()) !== null).toBe(true);
-  const b = (await page.locator('.all cg-board').boundingBox())!;
+  let misura = null as null | { x: number; y: number; width: number; height: number };
+  await expect.poll(async () => (misura = await page.locator('.all cg-board').boundingBox()) !== null).toBe(true);
+  const b = misura!;
   const bianco = (await scacchiera(page).getAttribute('data-orientamento')) !== 'nero';
   const x = casa.charCodeAt(0) - 97;
   const y = Number(casa[1]) - 1;
@@ -142,8 +154,18 @@ test('giro completo: presentazione, risposta giusta, errore con confutazione, ri
   await muovi(page, await giusta(page, albero));
   await expect(messaggio(page)).toContainText('Giusto!');
   await expect(all(page)).toHaveAttribute('data-fase', 'giusta');
+  // La prima frase del perché è subito in vista, il resto a richiesta.
+  await expect(page.getByTestId('all-frase')).toBeInViewport();
   await page.getByTestId('all-perche').click();
   await expect(page.locator('.all .pannello')).toBeVisible();
+  if (info.project.name.startsWith('telefono')) {
+    // La spiegazione si legge senza scorrere il riquadro: almeno la prima riga del testo è in vista.
+    const spazio = await page.locator('.all-pannello').evaluate((p) => {
+      const testo = p.querySelector('.pannello-corpo p, .non-disponibile');
+      return testo ? p.getBoundingClientRect().bottom - testo.getBoundingClientRect().top : 0;
+    });
+    expect(spazio).toBeGreaterThanOrEqual(24);
+  }
   await foto(page, info, 'giusta');
   await senzaScorrimento(page, info.project.name.startsWith('telefono'));
   await page.getByTestId('all-avanti').click();
@@ -155,8 +177,8 @@ test('giro completo: presentazione, risposta giusta, errore con confutazione, ri
   // Errore: perché non va, la risposta sulla scacchiera, poi la mossa giusta e si riprova.
   const male = await sbagliata(page, albero);
   await muovi(page, male);
-  await expect(messaggio(page)).toContainText('Non è questa');
   await expect(all(page)).toHaveAttribute('data-fase', 'errore');
+  await expect(messaggio(page)).toContainText('Non è questa');
   await expect(page.locator('.all .pannello, [data-testid="all-senza-analisi"]').first()).toBeVisible({ timeout: 15_000 });
   if (await page.locator('.all-linea').count()) {
     await expect(page.getByTestId('descrizioni-segni')).toContainText('rossa');
@@ -165,6 +187,21 @@ test('giro completo: presentazione, risposta giusta, errore con confutazione, ri
   } else await expect(page.getByTestId('all-senza-analisi')).toContainText('Analisi non disponibile');
   await senzaScorrimento(page, info.project.name.startsWith('telefono'));
   await foto(page, info, 'errore');
+  if (info.project.name.startsWith('telefono') && (await page.locator('.all .pannello-paragrafo').count())) {
+    // La prima frase del «perché non va» si legge senza scorrere il riquadro.
+    const sotto = await page.locator('.all .pannello-paragrafo').first().evaluate((p) => {
+      const nodi = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+      const r = document.createRange();
+      for (let n = nodi.nextNode(); n; n = nodi.nextNode()) {
+        const fine = /[.!?](?=\s|$)/.exec(n.textContent ?? '');
+        r.setStart(n, 0);
+        r.setEnd(n, fine ? fine.index + 1 : n.textContent!.length);
+        if (fine) break;
+      }
+      return r.getBoundingClientRect().bottom - p.closest('.all-pannello')!.getBoundingClientRect().bottom;
+    });
+    expect(sotto).toBeLessThanOrEqual(1);
+  }
   await inPiedi(page);
   await page.getByTestId('all-giusta').click();
   await expect(messaggio(page)).toContainText('La mossa giusta è');
@@ -175,6 +212,8 @@ test('giro completo: presentazione, risposta giusta, errore con confutazione, ri
   await giocabile(page);
   await muovi(page, male);
   await expect(messaggio(page)).toContainText('Non è questa. Prova ancora.');
+  // La mossa torna indietro: si gioca di nuovo solo quando la posizione è tornata quella di prima.
+  await expect.poll(async () => posizione(page)).toBe(fen);
   await giocabile(page);
   await muovi(page, nodoDi(albero, fen).my!.uci);
   await expect(messaggio(page)).toContainText('È la mossa del repertorio');
@@ -220,7 +259,8 @@ test('ricarica a metà: le risposte date restano e la sessione riprende', async 
   await page.reload();
   await expect(all(page)).toBeVisible();
   const viste = new Set<string>();
-  for (let i = 0; i < 6 && !viste.has(male); i++) {
+  // Dopo la ricarica torna in coda (anche in fondo): si salta finché ricompare.
+  for (let i = 0; i < 30 && !viste.has(male); i++) {
     await allaDomanda(page);
     viste.add((await all(page).getAttribute('data-scheda'))!);
     if (!viste.has(male)) await page.getByTestId('all-salta').click();
@@ -240,7 +280,7 @@ test('indizio, «Mostra la mossa», tastiera', async ({ page }, info) => {
   await giocabile(page);
   const g = await giusta(page, albero);
   await page.keyboard.press('s');
-  await expect(messaggio(page)).toContainText(`Indizio: muovi il pezzo in ${g.slice(0, 2)}`);
+  await expect(messaggio(page)).toContainText(`Suggerimento: muovi il pezzo in ${g.slice(0, 2)}`);
   await expect(page.getByTestId('descrizioni-segni')).toContainText(g.slice(0, 2));
   await page.getByTestId('all-indizio').click();
   await expect(messaggio(page)).toContainText('La mossa è');
@@ -316,13 +356,13 @@ test('l’esito compare entro 100 ms dal rilascio, anche se il salvataggio è fe
       addEventListener('pointerup', () => { w.rilascio = performance.now(); }, { capture: true });
       const m = document.querySelector('[data-testid="all-messaggio"]')!;
       new MutationObserver((_x, o) => {
-        if (!/Giusto!|Non è questa/.test(m.textContent ?? '')) return;
+        if (!/Giusto!|Non è la mossa del repertorio|Non è questa/.test(m.textContent ?? '')) return;
         w.esito = performance.now();
         o.disconnect();
       }).observe(m, { subtree: true, childList: true, characterData: true });
     });
     await muovi(page, uci);
-    await expect(messaggio(page)).toContainText(tipo === 'giusta' ? 'Giusto!' : 'Non è questa', { timeout: 1000 });
+    await expect(messaggio(page)).toContainText(tipo === 'giusta' ? 'Giusto!' : /Non è (la mossa del repertorio|questa)/, { timeout: 1000 });
     const ms = await page.evaluate(() => { const w = window as unknown as { rilascio: number; esito: number }; return w.esito - w.rilascio; });
     expect(ms).toBeGreaterThanOrEqual(0);
     expect(ms).toBeLessThanOrEqual(100);
@@ -341,16 +381,82 @@ test('motore fermo: «analisi non disponibile» e si va avanti', async ({ page }
   const { albero, id } = await scegliRepertorio(page);
   await inizia(page, id);
   await allaDomanda(page);
+  const fen = await posizione(page);
   await muovi(page, await sbagliata(page, albero));
   await expect(all(page)).toHaveAttribute('data-fase', 'errore');
   await expect(page.getByTestId('all-avanti')).toBeVisible(); // mai bloccato, anche mentre analizza
   await expect(page.getByTestId('all-senza-analisi')).toContainText('Analisi non disponibile', { timeout: 12_000 });
+  // Senza una risposta da far vedere, la mossa sbagliata si ritira.
+  await expect.poll(async () => posizione(page)).toBe(fen);
   await foto(page, info, 'senza-analisi');
   await inPiedi(page);
   await page.getByTestId('all-avanti').click();
   await allaDomanda(page);
   expect(errori).toEqual([]);
 });
+
+test('dati non leggibili: messaggio e «Riprova»', async ({ page }, info) => {
+  const { id } = await scegliRepertorio(page);
+  await page.route('**/data/rep/**', (r) => r.abort());
+  await page.goto(`${BASE}#/allenamento?repertorio=${id}`);
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Riprova' })).toBeVisible();
+  await foto(page, info, 'dati-non-leggibili');
+  await page.unroute('**/data/rep/**');
+  await page.getByRole('button', { name: 'Riprova' }).click();
+  await expect(page.getByTestId('all-inizia')).toBeVisible();
+});
+
+test('chiesta la spiegazione, non si va avanti da soli nemmeno tornando all’app', async ({ page }) => {
+  const errori = ascolta(page);
+  const { albero, id } = await scegliRepertorio(page);
+  await inizia(page, id);
+  await allaDomanda(page);
+  await muovi(page, await giusta(page, albero));
+  await page.getByTestId('all-perche').click();
+  await visibilita(page, 'hidden');
+  await visibilita(page, 'visible');
+  await page.waitForTimeout(1500);
+  await expect(all(page)).toHaveAttribute('data-fase', 'giusta');
+  expect(errori).toEqual([]);
+});
+
+test('buona mossa fuori repertorio: non è mai mostrata come errore', async ({ page }, info) => {
+  const errori = ascolta(page);
+  const { albero, id } = await scegliRepertorio(page);
+  await inizia(page, id);
+  let trovata = false;
+  for (let i = 0; i < 8 && !trovata; i++) {
+    await allaDomanda(page);
+    const fen = await posizione(page);
+    const attesa = nodoDi(albero, fen).my!.uci;
+    const altra = buone(fen).find((u) => u !== attesa && u.length === 4 && !u.startsWith('e1'));
+    if (!altra) {
+      await muovi(page, attesa);
+      await page.getByTestId('all-avanti').click();
+      continue;
+    }
+    trovata = true;
+    await page.evaluate(() => {
+      const w = window as unknown as { testi: string[] };
+      w.testi = [];
+      const m = document.querySelector('[data-testid="all-messaggio"]')!;
+      new MutationObserver(() => w.testi.push(m.textContent ?? '')).observe(m, { subtree: true, childList: true, characterData: true });
+    });
+    await muovi(page, altra);
+    await expect(all(page)).toHaveAttribute('data-fase', 'alternativa');
+    await expect(messaggio(page)).toContainText('Buona mossa');
+    expect(await page.evaluate(() => (window as unknown as { testi: string[] }).testi.join('|'))).not.toContain('Non è questa');
+    await foto(page, info, 'alternativa');
+  }
+  test.skip(!trovata, 'nei dati non c’è una seconda mossa buona nelle prime posizioni');
+  expect(errori).toEqual([]);
+});
+
+const visibilita = (page: Page, v: string) => page.evaluate((s) => {
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => s });
+  document.dispatchEvent(new Event('visibilitychange'));
+}, v);
 
 test('app in secondo piano: non va avanti da sola finché non si torna', async ({ page }) => {
   const errori = ascolta(page);
@@ -359,14 +465,10 @@ test('app in secondo piano: non va avanti da sola finché non si torna', async (
   await allaDomanda(page);
   await muovi(page, await giusta(page, albero));
   await expect(all(page)).toHaveAttribute('data-fase', 'giusta');
-  const visibilita = (v: string) => page.evaluate((s) => {
-    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => s });
-    document.dispatchEvent(new Event('visibilitychange'));
-  }, v);
-  await visibilita('hidden');
+  await visibilita(page, 'hidden');
   await page.waitForTimeout(2000);
   await expect(all(page)).toHaveAttribute('data-fase', 'giusta');
-  await visibilita('visible');
+  await visibilita(page, 'visible');
   await expect(all(page)).not.toHaveAttribute('data-fase', 'giusta');
   expect(errori).toEqual([]);
 });

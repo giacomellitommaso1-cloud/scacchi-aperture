@@ -277,6 +277,8 @@ function unisciSoggetto(frasiOrdinate: FraseEffetto[], controllate: (s: string) 
     fattiUsati += u.fatti.length;
   }
   if (scelte.length === 0 || (apertura === undefined && testi.length < 2)) return frasiOrdinate;
+  // «Occupa il centro e controlla la casa d5 al centro»: il centro si dice una volta sola.
+  if (testi.includes('occupa il centro')) testi.forEach((t, i) => { if (t.startsWith('controlla ')) testi[i] = t.replace(/ al centro$/, ''); });
   const coda = testi.length === 1 ? testi[0]!
     : `${testi.slice(0, -1).join(', ')}${testi[testi.length - 2]!.includes(', ') ? ', e' : ' e'} ${testi[testi.length - 1]!}`;
   const usate = [...(apertura ? [apertura] : []), ...scelte];

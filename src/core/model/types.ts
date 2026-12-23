@@ -158,17 +158,23 @@ export interface RepertoireTree {
   metrics: TreeMetrics;
 }
 export type ProposalCategory = 'sistema' | 'classica-tattica';
+/**
+ * La categoria scritta nel file: la casella, oppure `altra` per un ripiego che non è né un sistema né una «classica e tattica»
+ * (mai un'etichetta non vera). Il tipo resta aperto a `string` perché una schermata senza voce per `altra` non mostri niente;
+ * i soli valori ammessi li controllano `validateProposal` e V5.
+ */
+export type CategoriaProposta = ProposalCategory | (string & Record<never, never>);
 export interface Proposal {
   id: string;
   treeId: string;
-  category: ProposalCategory;
+  category: CategoriaProposta;
   pros: Explanation[];
   cons: Explanation[];
   planId?: string;
   /**
    * Presente solo se la proposta è un ripiego (SPEC 3.6.4, V1-077): nel gruppo manca una chiave del tipo cercato e si propone la
    * seconda migliore. `message` dice che cosa manca; `keyClass` è il tipo vero della chiave (`altra`: né sistema né classica e
-   * tattica, e allora `category` non va mostrata come etichetta).
+   * tattica, e allora anche `category` è `altra`).
    */
   fallback?: ProposalFallback;
 }

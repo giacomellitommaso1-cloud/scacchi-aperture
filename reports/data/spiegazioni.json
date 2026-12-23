@@ -1,7 +1,7 @@
 {
   "dati": {
     "analisiNonDisponibile": 0,
-    "byte": 1061102,
+    "byte": 1061199,
     "conFattoMateriale": 18,
     "conStatistiche": 1738,
     "conValutazione": 1738,
@@ -21,7 +21,7 @@
     "posizioni": 1738,
     "quotaDisponibili": 1,
     "secchi": 254,
-    "secchioMassimo": 9463,
+    "secchioMassimo": 9472,
     "spiegazioni": 539
   },
   "fonti": [

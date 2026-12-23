@@ -98,3 +98,17 @@ export function segmentiDaMarkup(testo: string, pos: string, move?: string): Par
   const pieni = paragrafi.filter((p) => p.segmenti.some((s) => s.tipo === 'linea' || s.testo.trim() !== ''));
   return pieni.length > 0 ? pieni : null;
 }
+
+/** I segmenti fino alla prima fine di frase (punto, esclamativo o interrogativo seguito da spazio o da niente). */
+export function primaFrase(paragrafi: readonly Paragrafo[]): Segmento[] {
+  const fuori: Segmento[] = [];
+  for (const s of paragrafi[0]?.segmenti ?? []) {
+    const fine = s.tipo === 'testo' ? /[.!?](?=\s|$)/.exec(s.testo) : null;
+    if (s.tipo === 'testo' && fine) {
+      fuori.push({ tipo: 'testo', testo: s.testo.slice(0, fine.index + 1) });
+      break;
+    }
+    fuori.push(s);
+  }
+  return fuori;
+}

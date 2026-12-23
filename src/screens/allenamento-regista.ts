@@ -28,6 +28,8 @@ export function useRegista(suono: (fenPrima: string, uci: string) => void) {
   const attuale = useRef(tavola);
   const coda = useRef<Passo[]>([]);
   const timer = useRef<number | undefined>(undefined);
+  /** Solo per i comandi «Pausa» e «Ripeti»: se il copione sta andando, è fermo a metà o è finito. */
+  const [copione, setCopione] = useState<'fermo' | 'scorre' | 'pausa'>('fermo');
 
   const [regia] = useState(() => {
     const cambia = (x: Partial<Tavola>): void => {
@@ -38,10 +40,11 @@ export function useRegista(suono: (fenPrima: string, uci: string) => void) {
       clearTimeout(timer.current);
       timer.current = undefined;
       coda.current = [];
+      setCopione('fermo');
     };
     const avanti = (): void => {
       const p = coda.current[0];
-      if (!p) { timer.current = undefined; return; }
+      if (!p) { timer.current = undefined; setCopione('fermo'); return; }
       timer.current = window.setTimeout(() => {
         coda.current.shift();
         p.fai();
@@ -55,6 +58,18 @@ export function useRegista(suono: (fenPrima: string, uci: string) => void) {
       avvia(passi: Passo[]): void {
         ferma();
         coda.current = passi;
+        if (passi.length) setCopione('scorre');
+        avanti();
+      },
+      pausa(): void {
+        if (!coda.current.length) return;
+        clearTimeout(timer.current);
+        timer.current = undefined;
+        setCopione('pausa');
+      },
+      riprendi(): void {
+        if (!coda.current.length || timer.current !== undefined) return;
+        setCopione('scorre');
         avanti();
       },
       /** Esegue subito tutto ciò che resta. */
@@ -79,7 +94,7 @@ export function useRegista(suono: (fenPrima: string, uci: string) => void) {
   });
 
   useEffect(() => () => regia.ferma(), [regia]);
-  return { tavola, regia };
+  return { tavola, regia, copione };
 }
 
 export type Regia = ReturnType<typeof useRegista>['regia'];

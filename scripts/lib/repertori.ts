@@ -237,7 +237,8 @@ export function costruisciProposte(alberi: readonly EsitoChiave[], o: OpzioniPro
   for (const sel of selezioni) {
     for (const d of sel.proposals) {
       const albero = alberoPerId.get(d.treeId)!;
-      const categoria = atLeast(albero.metrics.S, SYSTEM_INDEX_MIN) ? 'sistema' as const : 'classica-tattica' as const;
+      // Un ripiego che non è né sistema né classica e tattica lo dice anche nella categoria: mai un'etichetta non vera.
+      const categoria = d.fallback?.keyClass === 'altra' ? 'altra' : atLeast(albero.metrics.S, SYSTEM_INDEX_MIN) ? 'sistema' : 'classica-tattica';
       const genera = (tipo: 'pro' | 'contro', elenco: typeof d.pros): Explanation[] => {
         const out: Explanation[] = [];
         for (const pc of elenco) {

@@ -286,7 +286,8 @@ describe('materiale: il nome dei pezzi è provato dalla composizione della linea
   });
 });
 
-// Ogni variante ricalcola i fatti con chess.js (circa 1 s a macchina libera): con altri lavori in corso superava i 5 s predefiniti.
+// Ogni variante ricalcola i fatti con chess.js (attacchi e difese di tutta la scacchiera): con molti file di test in parallelo
+// superava i 5 s predefiniti. Ora il calcolo ha memoria (`attacchiDifese`); il tempo più largo resta come margine.
 describe('ogni variante di ogni frase passa la verifica', { timeout: 60_000 }, () => {
   // Scenari con i fatti statici, per provare le frasi di ogni genere (con il lato, il pezzo, l'arrocco).
   const SQ_Q2 = rec(play('e4 d5 exd5 Qxd5 Nc3').key, { eval: ev([{ moves: ['d5a5'], cp: -20 }]) });
@@ -321,7 +322,8 @@ describe('ogni variante di ogni frase passa la verifica', { timeout: 60_000 }, (
         const r = generaSpiegazione(caso.tipo, caso.fatti, { ...caso.c, varianteForzata: v });
         if (!r.ok) throw new Error(`variante ${v}: ${r.motivo}`);
         controlla(r.spiegazione);
-        expect(r.frasiRifiutate, `variante ${v}: nessuna frase deve essere rifiutata (${JSON.stringify(verifyExplanation(r.spiegazione, DATA, LEX).issues)})`).toBe(0);
+        // Il dettaglio si calcola solo se serve: è una verifica intera.
+        if (r.frasiRifiutate !== 0) throw new Error(`variante ${v}: ${r.frasiRifiutate} frasi rifiutate (${JSON.stringify(verifyExplanation(r.spiegazione, DATA, LEX).issues)})`);
       }
     });
   }
