@@ -3,8 +3,10 @@
 // chi analizza posizioni usa `motoreAutomatico()` (completo se pronto, altrimenti lite).
 import { creaGestoreMotoreCompleto, creaMotoreAutomatico } from '../engine';
 import type { ArchivioMotore, GestoreMotoreCompleto, Motore, OpzioniMotoreAutomatico } from '../engine';
-import { openStorage } from '../storage';
+import { apriStorage } from './archivio';
 import type { Storage } from '../storage';
+
+export { apriStorage };
 
 /** Lo stato del motore sta in `meta.engineFull` (dati del dispositivo, fuori dal backup). */
 export function archivioMotoreMeta(meta: () => Promise<Storage['meta']>): ArchivioMotore {
@@ -22,14 +24,7 @@ export function archivioMotoreMeta(meta: () => Promise<Storage['meta']>): Archiv
   };
 }
 
-let archivio: Promise<Storage> | null = null;
 let gestore: GestoreMotoreCompleto | null = null;
-
-/** L'archivio dell'app, aperto una volta sola (lo usano anche le schermate: profilo, persistenza). */
-export function apriStorage(): Promise<Storage> {
-  // Un'apertura fallita non resta in memoria: «Riprova» nelle schermate ci riprova davvero.
-  return (archivio ??= openStorage().catch((e: unknown) => { archivio = null; throw e; }));
-}
 
 /** Il gestore unico dell'app: stato, avvia il download, annulla, rimuovi, osserva. */
 export function gestoreMotoreCompleto(): GestoreMotoreCompleto {

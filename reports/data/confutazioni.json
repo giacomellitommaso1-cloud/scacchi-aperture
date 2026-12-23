@@ -1,0 +1,60 @@
+{
+  "dati": {
+    "byte": 127221,
+    "confutazioni": 1662,
+    "perFonte": {
+      "lichess-cloud-eval": 1,
+      "lichess-eval-archive": 1263,
+      "stockfish-pipeline": 398
+    },
+    "perLivello": {
+      "1": {
+        "cinqueMossePiuGiocate": {
+          "conMateriale": 103,
+          "conSpiegazione": 635,
+          "dalVivo": 121,
+          "errori": 0,
+          "quotaConSpiegazionePronta": 0.8399,
+          "totale": 756
+        },
+        "confutazioni": 832,
+        "miePosizioni": 143,
+        "partiteConAltreMosseSopraSoglia": 66824469,
+        "partiteCoperte": 19996857,
+        "perditaPiccolaNonSalvata": 163,
+        "quotaPartiteCoperte": 0.2992,
+        "senzaAnalisi": 0
+      },
+      "2": {
+        "cinqueMossePiuGiocate": {
+          "conMateriale": 159,
+          "conSpiegazione": 1118,
+          "dalVivo": 302,
+          "errori": 0,
+          "quotaConSpiegazionePronta": 0.7873,
+          "totale": 1420
+        },
+        "confutazioni": 1344,
+        "miePosizioni": 274,
+        "partiteConAltreMosseSopraSoglia": 193031843,
+        "partiteCoperte": 60083038,
+        "perditaPiccolaNonSalvata": 280,
+        "quotaPartiteCoperte": 0.3113,
+        "senzaAnalisi": 0
+      }
+    },
+    "posizioni": 275,
+    "regole": "in ogni mia posizione degli alberi pubblicati, ogni mossa diversa dalla mia giocata in almeno 1% e 10 partite che perde piu di 10 centesimi; una linea del motore, profondita >= 18",
+    "secchi": 179,
+    "secchioMassimo": 1953,
+    "spiegazioniNonRiuscite": []
+  },
+  "fonti": [
+    "chess-openings",
+    "lichess-cloud-eval",
+    "lichess-eval-archive",
+    "stockfish-pipeline"
+  ],
+  "formatVersion": 1,
+  "passo": "confutazioni"
+}

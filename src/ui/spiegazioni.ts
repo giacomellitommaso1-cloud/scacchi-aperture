@@ -1,7 +1,7 @@
 // Dal markup delle spiegazioni (SPEC 3.8, `core/explain`) ai segmenti da mostrare. Funzioni pure, senza DOM.
 // Questo file NON contiene testi scacchistici: trasforma soltanto testi che arrivano come dati.
 import { applicaUci, caricaPosizione, uciToSan } from '../core/chess';
-import { parseMarkup } from '../core/explain';
+import { parseMarkup } from '../core/explain/markup';
 
 export interface MossaLinea {
   uci: string;

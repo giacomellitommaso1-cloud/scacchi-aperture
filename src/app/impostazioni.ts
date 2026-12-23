@@ -7,7 +7,7 @@ import { DAILY_NEW, DAILY_REVIEWS, LEVELS, MAX_MOVES, TOLERANCE_CP } from '../co
 import type { Adjustable } from '../core/params';
 import type { Color, ExplanationDepth, Level, Notation, Profile } from '../core/model/types';
 import type { Storage } from '../storage';
-import { apriStorage } from './motore-completo';
+import { apriStorage } from './archivio';
 import { CHIAVE_ENTRAMBI, codaScritture, scelteEffettive, segnaEntrambi } from './primo-avvio';
 import type { SceltaColore } from './primo-avvio';
 import { impostaTema } from './tema';

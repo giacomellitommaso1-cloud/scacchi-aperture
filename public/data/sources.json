@@ -21,6 +21,23 @@
       "version": "48a8c0e733facfdc9a3723fe882e51ec28014074"
     },
     {
+      "id": "explorer-l1",
+      "kind": "lichess-explorer",
+      "license": "non dichiarata (si salvano solo i conteggi)",
+      "params": {
+        "livello": 1,
+        "minGamesMove": 20,
+        "moves": 20,
+        "ratings": "0",
+        "since": "2025-12",
+        "speeds": "rapid,classical",
+        "until": "2026-11"
+      },
+      "retrievedAt": "2026-12-18T02:23:10.377Z",
+      "url": "https://explorer.lichess.ovh/lichess",
+      "version": "finestra 2025-12..2026-11"
+    },
+    {
       "id": "explorer-l2",
       "kind": "lichess-explorer",
       "license": "non dichiarata (si salvano solo i conteggi)",
@@ -38,13 +55,64 @@
       "version": "finestra 2025-12..2026-11"
     },
     {
+      "id": "explorer-l3",
+      "kind": "lichess-explorer",
+      "license": "non dichiarata (si salvano solo i conteggi)",
+      "params": {
+        "livello": 3,
+        "minGamesMove": 20,
+        "moves": 20,
+        "ratings": "1400,1600",
+        "since": "2025-12",
+        "speeds": "rapid,classical",
+        "until": "2026-11"
+      },
+      "retrievedAt": "2026-12-18T02:22:19.131Z",
+      "url": "https://explorer.lichess.ovh/lichess",
+      "version": "finestra 2025-12..2026-11"
+    },
+    {
+      "id": "explorer-l4",
+      "kind": "lichess-explorer",
+      "license": "non dichiarata (si salvano solo i conteggi)",
+      "params": {
+        "livello": 4,
+        "minGamesMove": 20,
+        "moves": 20,
+        "ratings": "1800,2000",
+        "since": "2025-12",
+        "speeds": "rapid,classical",
+        "until": "2026-11"
+      },
+      "retrievedAt": "2026-12-18T02:24:01.409Z",
+      "url": "https://explorer.lichess.ovh/lichess",
+      "version": "finestra 2025-12..2026-11"
+    },
+    {
+      "id": "explorer-l5",
+      "kind": "lichess-explorer",
+      "license": "non dichiarata (si salvano solo i conteggi)",
+      "params": {
+        "livello": 5,
+        "minGamesMove": 20,
+        "moves": 20,
+        "ratings": "2200,2500",
+        "since": "2025-12",
+        "speeds": "rapid,classical",
+        "until": "2026-11"
+      },
+      "retrievedAt": "2026-12-18T02:24:52.458Z",
+      "url": "https://explorer.lichess.ovh/lichess",
+      "version": "finestra 2025-12..2026-11"
+    },
+    {
       "id": "lichess-cloud-eval",
       "kind": "lichess-cloud-eval",
       "license": "non dichiarata dalla fonte (si salvano valutazioni e linee, non il testo delle risposte)",
       "params": {
         "maxPerEsecuzione": 500,
         "multiPv": 5,
-        "scaricateAl": "2026-12-23T00:42:43Z"
+        "scaricateAl": "2026-12-23T17:50:42Z"
       },
       "retrievedAt": "2026-12-22T19:30:10Z",
       "url": "https://lichess.org/api/cloud-eval",
@@ -115,6 +183,34 @@
       "retrievedAt": "2026-12-18T08:44:32.315Z",
       "url": "https://database.lichess.org/lichess_db_puzzle.csv.zst",
       "version": "etag \"6b0f3441-128994a6\"; last-modified Tue, 01 Dec 2026 20:55:29 GMT"
+    },
+    {
+      "id": "repertori-l1",
+      "kind": "derived",
+      "license": "derivato dai dati citati in params (le licenze sono quelle delle fonti)",
+      "params": {
+        "alberi": 36,
+        "alberiCompleti": 16,
+        "aperture": "chess-openings",
+        "chiaviPerGruppo": 12,
+        "finestraA": 202611,
+        "finestraDa": 202512,
+        "frequenze": "explorer-l1",
+        "livello": 1,
+        "maxChiaviPerIdentita": 3,
+        "maxMosseUgualiTraProposte": 0.5,
+        "mieMosseIdentitaBianco": 3,
+        "mieMosseIdentitaNero": 1,
+        "minProfonditaValutazione": 18,
+        "nota": "alberi e alberiCompleti contano anche gli alberi non pubblicati (nel file entrano solo i completi)",
+        "valutazioni": [
+          "lichess-cloud-eval",
+          "lichess-eval-archive"
+        ]
+      },
+      "retrievedAt": "2026-12-18T02:23:10.377Z",
+      "url": "scripts/data-repertori.ts",
+      "version": "data:repertori formato 1"
     },
     {
       "id": "repertori-l2",

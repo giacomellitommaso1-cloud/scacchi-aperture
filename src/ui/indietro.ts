@@ -14,6 +14,8 @@ let ultimoId = 0;
 let inAscolto = false;
 let ritorno: ReturnType<typeof setTimeout> | null = null;
 let dopo: (() => void)[] = [];
+/** Voce per cui si è già chiesto di tornare senza risposta in tempo: non lo si chiede due volte, o si andrebbe indietro di troppo. */
+let inRitardo: number | undefined;
 
 const stratoCorrente = (): number | undefined => (window.history.state as { strato?: number } | null)?.strato;
 const morta = (s: number | undefined): boolean => s !== undefined && !pila.some((l) => l.id === s);
@@ -25,9 +27,10 @@ const conStrato = (id: number) => ({ ...(window.history.state as object | null),
  */
 function riallinea(): void {
   if (ritorno !== null) return;
-  if (morta(stratoCorrente())) {
-    // Se il browser non risponde (non dovrebbe succedere) non si resta bloccati.
-    ritorno = setTimeout(() => { ritorno = null; for (const f of dopo.splice(0)) f(); }, 1000);
+  const qui = stratoCorrente();
+  if (morta(qui) && qui !== inRitardo) {
+    // Se il browser non risponde in tempo (telefono sotto sforzo) non si resta bloccati; la risposta può arrivare dopo.
+    ritorno = setTimeout(() => { ritorno = null; inRitardo = qui; for (const f of dopo.splice(0)) f(); }, 1000);
     window.history.back();
     return;
   }
@@ -42,6 +45,7 @@ function riallinea(): void {
 function suCambio(): void {
   if (ritorno !== null) clearTimeout(ritorno);
   ritorno = null;
+  inRitardo = undefined;
   const qui = stratoCorrente() ?? 0;
   const sopra = pila.filter((l) => l.inserito && l.id > qui).reverse();
   pila = pila.filter((l) => !sopra.includes(l));

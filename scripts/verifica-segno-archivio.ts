@@ -2,6 +2,7 @@
 // La pagina https://database.lichess.org/ non lo dice. Qui si prendono dall'archivio (prime righe, lettura breve) posizioni sbilanciate
 // con il NERO al tratto e si confrontano con Stockfish locale (che dà sempre il punto di vista del Bianco, test in stockfish.test.ts).
 // Se il segno dell'archivio è uguale a quello di Stockfish con il Nero al tratto, l'archivio è dal punto di vista del Bianco.
+// Stampa «uguale» o «diverso» per ogni posizione ed esce con errore se almeno una è diversa.
 // Uso: NODE_USE_ENV_PROXY=1 npx tsx scripts/verifica-segno-archivio.ts   (solo database.lichess.org; non scrive file)
 import { ClientHttp } from './lib/http';
 import { PoolStockfish } from './lib/stockfish';
@@ -34,7 +35,7 @@ async function main(): Promise<void> {
       const m = materiale(o.fen);
       const s: Scelta = { fen: o.fen, archivio: pv.cp !== undefined ? { cp: pv.cp } : { mate: pv.mate! }, depth: e.depth, materiale: m };
       // cp: sbilanciata di almeno 5 punti e con |cp| >= 500; fino a 3 con il Bianco in vantaggio e 3 con il Nero in vantaggio.
-      if (pv.cp !== undefined && Math.abs(pv.cp) >= 500 && Math.abs(m) >= 5 && Math.sign(m) === Math.sign(pv.cp) && quante((x) => x.archivio.cp !== undefined && Math.sign(x.materiale) === Math.sign(m)) < 3) scelte.push(s);
+      if (pv.cp !== undefined && Math.abs(pv.cp) >= 500 && Math.abs(m) >= 5 && quante((x) => x.archivio.cp !== undefined && Math.sign(x.materiale) === Math.sign(m)) < 3) scelte.push(s);
       else if (pv.mate !== undefined && quante((x) => x.archivio.mate !== undefined) < 3) scelte.push(s);
       if (scelte.length >= 8) break;
     }
@@ -45,7 +46,10 @@ async function main(): Promise<void> {
     for (const s of scelte) {
       const r = await pool.analizza(`${s.fen} 0 1`, { nodi: 1_000_000, multipv: 1, src: 'verifica' });
       const p = r.evaluation.pvs[0]!;
-      console.log(JSON.stringify({ fen: s.fen, tratto: 'b', archivio: s.archivio, profondita: s.depth, materialeBiancoMenoNero: s.materiale, stockfishPuntoDiVistaBianco: { ...(p.cp !== undefined ? { cp: p.cp } : { mate: p.mate }), profondita: r.evaluation.depth } }));
+      // Stesso punto di vista se i due segni coincidono (cp, o matto).
+      const uguale = Math.sign((s.archivio.cp ?? s.archivio.mate)!) === Math.sign((p.cp ?? p.mate)!);
+      if (!uguale) process.exitCode = 1;
+      console.log(JSON.stringify({ segno: uguale ? 'uguale' : 'diverso', fen: s.fen, tratto: 'b', archivio: s.archivio, profondita: s.depth, materialeBiancoMenoNero: s.materiale, stockfishPuntoDiVistaBianco: { ...(p.cp !== undefined ? { cp: p.cp } : { mate: p.mate }), profondita: r.evaluation.depth } }));
     }
   } finally {
     await pool.chiudi();

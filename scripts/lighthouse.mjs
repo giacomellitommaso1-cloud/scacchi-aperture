@@ -44,7 +44,7 @@ function leggiRun() {
 }
 
 // Nome breve di una pagina: la parte dopo il `#` (es. `#/esplora` -> `esplora`).
-const nomePagina = (url) => (url.split('#')[1] || 'oggi').replace(/^\//, '');
+const nomePagina = (url) => (url.includes('?primo-avvio') ? 'benvenuto' : (url.split('#')[1] || 'oggi').replace(/^\//, ''));
 
 // Per ogni categoria: la mediana di ogni pagina (su tutte le sue esecuzioni). Vale l'esito peggiore tra le pagine.
 function riepilogo(runs) {

@@ -5,7 +5,6 @@ import type { Color, Opening, RepertoireRecord, RepertoireTree } from '../core/m
 import { keyLineOf } from '../core/repertoire';
 import type { Dati } from '../data';
 import type { Storage } from '../storage';
-import { allineaSchede } from '../trainer';
 import { impostazioni } from '../app/impostazioni';
 import { alberoEffettivo, conScelta, daRicalcolare, diverse, scelteRaggiungibili, type Effettivo, type Limiti, type Motivo, type Scelte } from './albero-dati';
 import { mosseDi } from './esplora-comune';
@@ -146,6 +145,8 @@ export async function allinea(storage: Storage, scelti: readonly Scelto[]): Prom
     const suoi = scelti.filter((s) => s.record.color === color);
     if (suoi.every((s) => s.albero && !s.motivo)) per[color] = suoi.map((s) => s.albero!);
   }
+  // Il ripasso (con il suo pianificatore) si carica solo quando si salva una scelta: l'elenco non ne ha bisogno.
+  const { allineaSchede } = await import('../trainer/piano');
   await allineaSchede(storage, per);
 }
 

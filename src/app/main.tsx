@@ -1,4 +1,5 @@
 import { render } from 'preact';
+import { avviaIndietro } from '../ui/indietro';
 import { App } from './App';
 import './stili.css';
 import './primo-avvio.css';
@@ -33,6 +34,9 @@ if (paginaDev === 'scacchiera') {
     performance.mark('app-pronta');
   });
 } else {
+  // Prima di disegnare: la voce di cronologia rimasta da una ricarica con un foglio aperto si lascia subito. Gli effetti di
+  // App partono dopo il primo disegno (tardi, su un telefono carico) e un «Indietro» premuto nel frattempo andrebbe perso.
+  avviaIndietro();
   render(<App />, radice);
   performance.mark('app-pronta');
 }

@@ -525,7 +525,7 @@ Formato di ogni compito:
   - Il director le mostra all'utente per un parere; il resto del lavoro non si ferma.
   - Da V1-019: copia leggibile del lessico dei giudizi (`data/manual/lessico-giudizi.json`: radici, cosa le conferma, lato) nella sezione "Lessico dei giudizi" di `docs/CORSO_DA_APPROVARE.md`, perché l'utente la approvi.
 
-- [ ] V1-046 Spiegazioni: proposte del livello 1 — responsabile: coach-writer — dipende da: V1-025, V1-045
+- [~] V1-046 Spiegazioni: proposte del livello 1 — responsabile: coach-writer — dipende da: V1-025, V1-045
 - [~] V1-047 Spiegazioni: proposte del livello 2 — responsabile: coach-writer — dipende da: V1-046
 - [ ] V1-048 Spiegazioni: proposte del livello 3 — responsabile: coach-writer — dipende da: V1-047
 - [ ] V1-049 Spiegazioni: linee principali delle 10 famiglie più giocate ai livelli 2-3 — responsabile: coach-writer — dipende da: V1-048

@@ -163,8 +163,13 @@ kbd { font: inherit; }
   animation: dissolvi var(--durata-media) var(--curva-esce);
 }
 .senza-nav .contenuto { padding-bottom: var(--spazio-4); }
+/* Esplora e Repertorio in caricamento (screens/intro.tsx): stessa posizione che titolo e frase hanno a pagina pronta. */
+.testa-attesa { display: flex; align-items: center; min-height: 44px; margin-bottom: var(--spazio-4); }
+.testa-attesa h1 { margin: 0; }
+.intro + .scheletro { margin-top: var(--spazio-4); }
 .contenuto > * { max-width: 720px; margin-inline: 0 auto; }
-@keyframes dissolvi { from { opacity: 0; } to { opacity: 1; } }
+/* Parte da un valore visibile: con opacità 0 il primo disegno della pagina non conta (Lighthouse: NO_FCP). */
+@keyframes dissolvi { from { opacity: 0.4; } to { opacity: 1; } }
 
 /* Navigazione: barra inferiore (telefono) */
 .nav { background: var(--colore-superficie); }

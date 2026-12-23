@@ -2,7 +2,7 @@
 // si contano giorni di calendario, quindi l'ora legale (giorni di 23 o 25 ore) non sposta nulla.
 import type { Color, RepertoireTree, Review } from '../core/model/types';
 import { STATS } from '../core/params';
-import { endOfLocalDay, localDay } from '../core/srs';
+import { endOfLocalDay, localDay } from '../core/srs/day';
 import type { Storage } from '../storage';
 import { idScheda, indicizza } from './indice';
 

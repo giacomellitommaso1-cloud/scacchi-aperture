@@ -21,6 +21,7 @@ import { clicSemplice, fraseErrore, MosseCompatte, mosseDi, nomeDi, passaggio, t
 import { cercaAperture, FEN_INIZIALE, giocaMosse, PASSO_ELENCO, preparaIndice, PRIME_MOSSE, raggruppa } from './esplora-ricerca';
 import type { FiltroPrimaMossa, VoceIndice } from './esplora-ricerca';
 import { Posizione } from './Posizione';
+import { Intro, TestaInAttesa } from './intro';
 import './esplora.css';
 
 // Stato dell'elenco: vive fuori dai componenti, così si ritrova tornando indietro.
@@ -62,7 +63,7 @@ export function Esplora() {
   if (!indice || !impostazioniPronte.value) {
     return (
       <>
-        <h1 id="titolo-pagina" tabIndex={-1}>Esplora</h1>
+        {sotto.id === null ? <TestaInAttesa pagina="esplora" titolo="Esplora" /> : <h1 id="titolo-pagina" tabIndex={-1}>Esplora</h1>}
         {errore ? (
           <StatoErrore frase={fraseErrore(errore)} onRiprova={() => { setErrore(null); setTentativo(tentativo + 1); }} />
         ) : (
@@ -179,6 +180,7 @@ function Elenco({ indice }: { indice: VoceIndice[] }) {
           {schedeLivello()[livello - 1]!.titolo}
         </a>
       </div>
+      <Intro pagina="esplora" />
       <div class="espl-filtri">
         <CampoRicerca valore={ricerca} onCambia={cambiaRicerca} etichetta="Cerca un'apertura" segnaposto="Nome o codice ECO" />
         <div class="espl-chip" role="group" aria-label="Prima mossa">

@@ -2,8 +2,9 @@
 // (tranne `allineaSchede`, che cambia solo `suspended`).
 import type { Color, RepertoireTree, Review } from '../core/model/types';
 import { TIME_PER_CARD } from '../core/params';
-import { buildPlan, estimateMinutes, localDay, startOfLocalDay, timePerCard } from '../core/srs';
-import type { Plan, TimePerCard } from '../core/srs';
+import { localDay, startOfLocalDay } from '../core/srs/day';
+import { buildPlan, estimateMinutes, timePerCard } from '../core/srs/plan';
+import type { Plan, TimePerCard } from '../core/srs/plan';
 import type { Storage } from '../storage';
 import { indicizza } from './indice';
 

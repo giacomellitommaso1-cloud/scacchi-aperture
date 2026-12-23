@@ -39,6 +39,24 @@ export function controllaChiaveAlbero(key: unknown, aperture: readonly Opening[]
   return [];
 }
 
+/**
+ * Popolarità per fascia (`pop`, V1-025): ricalcolata dalle statistiche pubblicate in `pos/`, dove quella posizione e quella
+ * iniziale le hanno (sotto le soglie di scaricamento `pos/` non ne pubblica e il numero non si ricontrolla). Motivi (vuoto = ok).
+ */
+export function controllaPopolarita(v: Obj, su: number, posizioni: ReadonlyMap<string, { stats?: Partial<Record<number, { games: number }>> }>): string[] {
+  const pop = v['pop'];
+  if (!Array.isArray(pop)) return [];
+  const radice = posizioni.get(positionKey(POSIZIONE_INIZIALE));
+  const qui = typeof v['key'] === 'string' ? posizioni.get(v['key']) : undefined;
+  return pop.flatMap((x, i) => {
+    const tutte = radice?.stats?.[i + 1]?.games;
+    const sue = qui?.stats?.[i + 1]?.games;
+    if (tutte === undefined || sue === undefined || tutte <= 0) return [];
+    const attesa = Math.round((sue / tutte) * su);
+    return x === attesa ? [] : [`popolarità del livello ${i + 1}: ${String(x)}, dalle statistiche pubblicate risulta ${attesa}`];
+  });
+}
+
 /** Nome, famiglia e nome italiano di un'apertura. Motivi (vuoto = ok). */
 export function controllaNomi(v: Obj, italiano: ReadonlyMap<string, string>): string[] {
   const out: string[] = [];
@@ -80,6 +98,7 @@ export const v4Aperture: Controllo = {
       const l = ctx.leggiJson(rel);
       if (!l.ok) continue; // già segnalato da V1
       const voci = vociDi(tipoDi(rel)!, l.valore).filter(isObj);
+      const scala = isObj(l.valore) && isObj(l.valore['popularity']) ? Number(l.valore['popularity']['per']) : undefined;
       voci.forEach((voce, i) => {
         controllati++;
         const id = idVoce(voce, i);
@@ -87,6 +106,8 @@ export const v4Aperture: Controllo = {
         if (legalita.length > 0) scarto(rel, id, 'legalita', legalita.slice(0, 3).join('; '));
         const nomi = controllaNomi(voce, italiano);
         if (nomi.length > 0) scarto(rel, id, 'nome', nomi.slice(0, 3).join('; '));
+        const popolarita = scala === undefined ? (voce['pop'] === undefined ? [] : ['popolarità senza scala e fonti nel file']) : controllaPopolarita(voce, scala, indiceDi(ctx).posizioni);
+        if (popolarita.length > 0) scarto(rel, id, 'popolarita', popolarita.slice(0, 3).join('; '));
       });
     }
 

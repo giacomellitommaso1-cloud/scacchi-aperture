@@ -14,6 +14,7 @@ import { registraFonte, scriviRiepilogo } from './lib/fonti';
 import { jsonStabile, scriviSicuro } from './lib/segreti';
 import { RADICE } from './lib/token';
 import { dataDellaVersione } from './lib/bundle';
+import { POPOLARITA_SU, aggiungiPopolarita } from './lib/popolarita';
 import { applicaNomiItaliani, controllaIdUnici, leggiTsv, trasformaRiga } from './lib/aperture';
 import { GLOSSARIO_FILE, analizzaGlossario } from './lib/validate/glossario';
 
@@ -61,10 +62,18 @@ const fonte = registraFonte({
   version: COMMIT, license: 'CC0-1.0',
   params: { files: FILE_TSV.map((l) => `${l}.tsv`), righe: totaleArchivio, commit: COMMIT },
 });
-const errori = validateOpeningsFile({ formatVersion: FORMAT_VERSION, openings: aperture }, { sources: registryFrom(fonte.sources) });
+// Popolarità per fascia (V1-025): dai checkpoint delle frequenze, se ci sono tutti.
+const popolare = aggiungiPopolarita(aperture);
+let registro = fonte;
+if (popolare) {
+  aperture.splice(0, aperture.length, ...popolare.aperture);
+  for (const f of popolare.fonti) registro = registraFonte(f);
+}
+const popularity = popolare ? { src: popolare.fonti.map((f) => f.id), per: POPOLARITA_SU } : undefined;
+const file: OpeningsFile = { formatVersion: FORMAT_VERSION, ...(popularity ? { popularity } : {}), openings: aperture };
+const errori = validateOpeningsFile(file, { sources: registryFrom(registro.sources) });
 if (errori.length > 0) throw new Error(`Aperture non valide: ${JSON.stringify(errori.slice(0, 5))}`);
 
-const file: OpeningsFile = { formatVersion: FORMAT_VERSION, openings: aperture };
 const testoJson = JSON.stringify(file);
 const gz = gzipSync(Buffer.from(testoJson), { level: 9 });
 scriviSicuro(USCITA, gz, { controllo: testoJson });

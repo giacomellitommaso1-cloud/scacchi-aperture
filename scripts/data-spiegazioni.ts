@@ -1,7 +1,8 @@
 // data:spiegazioni (V1-023, SPEC 4.2): posizioni del lotto (public/data/pos/<hh>.json.gz) con le spiegazioni automatiche.
 // Legge i file già pubblicati (aperture, alberi, piani), le frequenze (checkpoint, supplemento, cache) e le valutazioni del
 // checkpoint. Non fa richieste. Stessi dati, stessi byte. Riepilogo: reports/data/spiegazioni.json.
-// Uso: npx tsx scripts/data-spiegazioni.ts   (dopo data:repertori --pubblica e data:piani --pubblica)
+// Uso: npx tsx scripts/data-spiegazioni.ts [--calcola=N]   (N: calcola con Stockfish le valutazioni mancanti delle mosse giocate almeno N volte)
+//      (dopo data:repertori --pubblica e data:piani --pubblica)
 import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -10,21 +11,27 @@ import { loadLexicon } from '../src/core/explain';
 import type { ExplainData } from '../src/core/explain';
 import { FORMAT_VERSION, bucketOf, registryFrom, validatePositionBucket } from '../src/core/model';
 import type { Level, LevelStats, PositionRecord } from '../src/core/model';
-import { INITIAL_FEN } from '../src/core/repertoire';
+import { MIN_GAMES_MOVE, MIN_GAMES_POSITION } from '../src/core/params';
+import { INITIAL_FEN, usableEval } from '../src/core/repertoire';
 import { fonteTeamText, leggiFontiNote } from './lib/bundle';
 import { leggiAperture, leggiPiani, leggiRepertori } from './lib/dati-pubblicati';
 import { registraFonte, scriviRiepilogo } from './lib/fonti';
 import { nomiPerPosizione } from './lib/grafo';
+import { calcolaMancanti } from './lib/motore-mancanti';
+import { QUOTA_MOSSA_MOSTRATA, figliMostrati, ridotta, statisticheC1 } from './lib/posizioni';
 import { ClientHttp } from './lib/http';
 import { creaFornitoreLivello } from './lib/repertori';
 import type { FornitoreLivello } from './lib/repertori';
 import { jsonStabile, scriviSicuro } from './lib/segreti';
 import { aperturePerPosizione, chiaviDellAlbero, mosseDellAlbero, record, spiegaMossa } from './lib/spiegazioni';
 import { RADICE } from './lib/token';
-import { leggiFileValutazioni } from './lib/valutazioni';
+import { leggiFileValutazioni, scriviFileValutazioni, valutazioniVuote } from './lib/valutazioni';
 
 const PUBBLICI = join(RADICE, 'public', 'data');
 const ordina = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+const argv = process.argv.slice(2);
+for (const a of argv) if (!/^--calcola=\d+$/.test(a)) throw new Error(`Opzione sconosciuta: ${a}`);
+const calcolaDa = argv[0] === undefined ? undefined : Number(argv[0].slice('--calcola='.length));
 
 async function main(): Promise<void> {
   const aperture = leggiAperture(PUBBLICI);
@@ -67,12 +74,90 @@ async function main(): Promise<void> {
     for (const t of file.trees) for (const m of mosseDellAlbero(t)) await metti(positionKey(applicaUci(`${m.pos} 0 1`, m.uci)), level);
   }
 
-  const records = new Map<string, PositionRecord>([...chiavi].sort(ordina).map((k) => {
+  // Esplora (V1-025): le linee con nome e un passo fuori, con le statistiche di ogni livello. Le posizioni degli alberi
+  // tengono le loro statistiche complete (V5 ci ricostruisce gli alberi): qui si aggiungono solo i livelli che mancano.
+  const c1 = await statisticheC1(aperture, client);
+  const aggiungiStats = (k: string): void => {
+    for (const [l, m] of c1.perLivello) {
+      const s = m.get(k);
+      if (s && stats.get(k)?.[l] === undefined) stats.set(k, { ...(stats.get(k) ?? {}), [l]: s });
+    }
+  };
+  for (const k of [...c1.c1, ...c1.c3]) chiavi.add(k);
+  for (const k of chiavi) aggiungiStats(k);
+
+  const perChiave = (k: string): PositionRecord => {
     const s = stats.get(k) ?? {};
-    return [k, record(k, Object.fromEntries(Object.entries(s).sort(([a], [b]) => ordina(a, b))), valutazioni.evals, nomi)] as const;
-  }));
+    return record(k, Object.fromEntries(Object.entries(s).sort(([a], [b]) => ordina(a, b))), valutazioni.evals, nomi);
+  };
+  const records = new Map<string, PositionRecord>([...chiavi].sort(ordina).map((k) => [k, perChiave(k)] as const)
+    .filter(([k, r]) => r.stats !== undefined || r.eval !== undefined || k === positionKey(INITIAL_FEN)));
+
+  // La valutazione della posizione che segue ogni mossa mostrata (almeno il 5%): checkpoint, poi le analisi già in
+  // data/checkpoint/valutazioni-mosse.json.gz, quelle delle confutazioni, la cache dei figli dell'archivio.
+  const fileMosse = join(RADICE, 'data', 'checkpoint', 'valutazioni-mosse.json.gz');
+  const mosse = existsSync(fileMosse) ? leggiFileValutazioni(fileMosse) : valutazioniVuote();
+  const altre = [join(RADICE, 'data', 'checkpoint', 'valutazioni-conf.json.gz'), join(RADICE, '.cache', 'valutazioni', 'archivio-figli.json.gz')]
+    .filter((p) => existsSync(p)).map((p) => leggiFileValutazioni(p));
+  const senzaFiglio = new Set<string>();
+  let copiate = 0;
+  const figli = new Set([...records.values()].flatMap(figliMostrati));
+  for (const k of [...figli].sort(ordina)) {
+    if (records.get(k)?.eval) continue;
+    let e = valutazioni.evals.get(k) ?? mosse.evals.get(k);
+    if (!usableEval(e)) {
+      const da = altre.find((v) => usableEval(v.evals.get(k)));
+      e = da?.evals.get(k);
+      if (da && e) {
+        mosse.evals.set(k, e);
+        mosse.fonti[e.src] ??= valutazioni.fonti[e.src] ?? da.fonti[e.src]!;
+        copiate++;
+      }
+    }
+    if (!usableEval(e)) { senzaFiglio.add(k); continue; }
+    valutazioni.fonti[e.src] ??= mosse.fonti[e.src]!;
+    aggiungiStats(k);
+    const gia = records.get(k);
+    if (gia) gia.eval = ridotta(e);
+    else records.set(k, { ...perChiave(k), eval: ridotta(e) });
+  }
+  // Le mosse che la schermata mostrerebbe con «n/d»: percentuale mostrata, almeno il 5%, nessuna valutazione né nella
+  // posizione che segue né tra le linee di quella di partenza.
+  const senzaValore = (): Map<string, number> => {
+    const out = new Map<string, number>();
+    for (const r of records.values()) {
+      for (const s of Object.values(r.stats ?? {})) {
+        for (const m of s.moves) {
+          if (s.games < MIN_GAMES_POSITION || m.games < MIN_GAMES_MOVE || m.games < s.games * QUOTA_MOSSA_MOSTRATA) continue;
+          if (r.eval?.pvs.some((x) => x.moves[0] === m.uci)) continue;
+          const q = positionKey(applicaUci(`${r.key} 0 1`, m.uci));
+          if (!records.get(q)?.eval) out.set(q, Math.max(out.get(q) ?? 0, m.games));
+        }
+      }
+    }
+    return out;
+  };
+  if (calcolaDa !== undefined) {
+    const voci = [...senzaValore()].filter(([, n]) => n >= calcolaDa).sort(([a, x], [b, y]) => y - x || ordina(a, b))
+      .map(([chiave]) => ({ chiave, gruppi: ['C4'], linee: 1, pesoC4: null }));
+    console.log(`Valutazioni di mosse da calcolare (almeno ${calcolaDa} partite): ${voci.length}`);
+    if (voci.length > 0) {
+      mosse.fonti['stockfish-pipeline'] ??= valutazioni.fonti['stockfish-pipeline']!;
+      await calcolaMancanti(mosse, fileMosse, voci);
+      for (const { chiave } of voci) {
+        const e = mosse.evals.get(chiave);
+        if (!usableEval(e)) continue;
+        valutazioni.fonti[e.src] ??= mosse.fonti[e.src]!;
+        aggiungiStats(chiave);
+        records.set(chiave, { ...(records.get(chiave) ?? perChiave(chiave)), eval: ridotta(e) });
+      }
+    }
+  }
+  if (copiate > 0 || calcolaDa !== undefined) scriviFileValutazioni(fileMosse, mosse);
+  const scoperte = senzaValore();
 
   // Fonti dei dati pubblicati: dai file del repository (checkpoint), non dall'orologio.
+  for (const f of c1.fonti) registraFonte(f);
   for (const f of fornitori.values()) registraFonte(f.fonte.source(f.level));
   const usate = new Set([...records.values()].flatMap((r) => (r.eval ? [r.eval.src] : [])));
   for (const id of [...usate].sort(ordina)) registraFonte(valutazioni.fonti[id]!);
@@ -139,6 +224,18 @@ async function main(): Promise<void> {
       posizioni: records.size,
       conStatistiche: [...records.values()].filter((r) => r.stats).length,
       conValutazione: [...records.values()].filter((r) => r.eval).length,
+      esplora: {
+        livelliConStatistiche: [...c1.perLivello.keys()], posizioniLineeConNome: c1.c1.length, unPassoFuori: c1.c3.length,
+        posizioniDopoLeMosseMostrate: figli.size, senzaValutazione: senzaFiglio.size,
+        // Mosse di almeno il 5% che la schermata mostrerebbe con «n/d», dalle più giocate.
+        mosseSenzaValore: scoperte.size,
+        primeSenzaValore: [...scoperte].sort(([a, x], [b, y]) => y - x || ordina(a, b)).slice(0, 50).map(([pos, partite]) => ({ pos, partite })),
+        nomiItalianiScoperti: aperture.filter((a) => a.nameIt).flatMap((a) => {
+          const r = records.get(a.key);
+          const senza = [...c1.perLivello.keys()].filter((l) => !r?.stats?.[l]);
+          return !r?.eval || senza.length > 0 ? [{ nome: a.nameIt!, senzaValutazione: !r?.eval, livelliSenzaStatistiche: senza }] : [];
+        }),
+      },
       secchi: nuovi.size, byte, secchioMassimo: maxByte,
       mosseDaSpiegare: totale, spiegazioni: disponibili, analisiNonDisponibile: assenti.length,
       quotaDisponibili: totale > 0 ? Math.round((disponibili / totale) * 10000) / 10000 : null,
@@ -147,7 +244,7 @@ async function main(): Promise<void> {
       frasiRifiutateDallaVerifica: frasiRifiutate,
       motiviNonDisponibile: motivi, nonDisponibili: assenti,
       pianiConSpiegazione: piani.length,
-      nonFatte: ['minacce (nessuna analisi «threat»)', 'confutazioni in conf/ (fuori dal lotto ridotto)'],
+      nonFatte: ['minacce (nessuna analisi «threat»)'],
     },
   });
   console.log(`Posizioni ${records.size} in ${nuovi.size} secchi (${byte} byte); spiegazioni ${disponibili} su ${totale} mosse (${assenti.length} analisi non disponibile)`);

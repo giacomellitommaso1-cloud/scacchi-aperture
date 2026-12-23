@@ -4,9 +4,10 @@
 // Funzioni pure: niente file, niente rete.
 import { applicaUci, materiale, positionKey, uciToSan } from '../../src/core/chess';
 import { difesaDi } from '../../src/core/explain/difesa';
+import { MAX_SEMIMOSSE_MATERIALE, punizioneDi } from '../../src/core/explain/punizione';
 import { saldoQuiete } from '../../src/core/explain/quiete';
 import { distaccoDi, effettiDellaMossa, generaSpiegazione, wordScaleOf } from '../../src/core/explain';
-import type { ExplainData, FattiSpiegazione, Lexicon, Punizione } from '../../src/core/explain';
+import type { ExplainData, FattiSpiegazione, Lexicon } from '../../src/core/explain';
 import type { Color, Evaluation, Explanation, Fact, Level, LevelStats, Opening, PositionRecord, RepertoireTree } from '../../src/core/model';
 import { ERROR_MIN_ADVANTAGE_CP, MIN_GAMES_MOVE, MIN_GAMES_POSITION, SOUND_LOSS_CP } from '../../src/core/params';
 import { buildTree, keyLineOf, lineScore, povScore, sideToMove, usableEval } from '../../src/core/repertoire';
@@ -15,9 +16,9 @@ import { jsonStabile } from './segreti';
 
 const ordina = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const fenDi = (key: string): string => `${key} 0 1`;
-/** Semimosse esaminate al massimo per dire che una linea cambia il materiale. */
-const MAX_SEMIMOSSE_MATERIALE = 8;
 const MAX_MATTO = 10;
+
+export { punizioneDi };
 
 // ---- Posizioni che servono agli alberi --------------------------------------------------------------------------------
 /** Chiavi chieste a `buildTree` per ricostruire un albero pubblicato (le stesse che chiederà il validatore V5). */
@@ -109,42 +110,6 @@ export function materialeDellaLinea(base: string, valutazione: Evaluation): { li
     return { line: pv.slice(0, n), side, points: punti, ...(quiete !== Math.abs(d) ? { minimo: true as const } : {}) };
   }
   return undefined;
-}
-
-/**
- * La punizione di un errore (V1-077): la prima mossa del motore da `q` è una presa e, in ogni punto delle prime semimosse della
- * linea, chi prende resta avanti di materiale rispetto a `q` (uno scambio alla pari non passa). Il saldo dichiarato è quello del
- * primo punto «tranquillo» ed è il minimo di quelle semimosse. La valutazione deve dare a chi prende almeno `ERROR_MIN_ADVANTAGE_CP`.
- */
-export function punizioneDi(
-  q: string, valutazione: Evaluation, effettiRisposta: readonly Extract<Fact, { type: 'effetto' }>[], presaPrima: Extract<Fact, { type: 'effetto' }> | undefined,
-): Punizione | undefined {
-  const presa = effettiRisposta.find((f) => f.kind === 'cattura');
-  const punteggio = lineScore(valutazione.pvs[0]!);
-  const side = sideToMove(q);
-  if (!presa || punteggio === undefined || povScore(punteggio, side) < ERROR_MIN_ADVANTAGE_CP) return undefined;
-  const pv = valutazione.pvs[0]!.moves;
-  if (pv[0] !== presa.uci) return undefined;
-  const fens = [fenDi(q)];
-  for (const m of pv.slice(0, MAX_SEMIMOSSE_MATERIALE + 1)) fens.push(applicaUci(fens[fens.length - 1]!, m));
-  const saldi = fens.slice(1, MAX_SEMIMOSSE_MATERIALE + 1).map((f) => netto(f, side) - netto(fens[0]!, side));
-  const minimo = Math.min(...saldi);
-  if (!(minimo > 0)) return undefined;
-  let n = 1;
-  while (n < fens.length - 1 && n < pv.length && /[x=]/.test(uciToSan(fens[n]!, pv[n]!))) n++;
-  if (saldi[n - 1] !== minimo) return undefined;
-  const casa = presa.params['casa']!;
-  const d = difesaDi(fenDi(q), casa);
-  // Con le prese ancora possibili alla fine della linea la quantità non è certa: resta solo «guadagna materiale».
-  const quiete = saldoQuiete(fens[n]!, side) - netto(fens[0]!, side);
-  if (!(quiete > 0)) return undefined;
-  const punti = Math.min(minimo, quiete);
-  return {
-    cattura: presa,
-    materiale: { type: 'materiale', base: q, line: pv.slice(0, n), side, points: punti, ...(quiete !== minimo ? { minimo: true as const } : {}) },
-    ...(d && d.difensori.length === 0 && d.senzaRicattura.length > 0 ? { indifeso: { type: 'statico', pos: q, kind: 'indifeso', params: { casa } } } : {}),
-    ...(presaPrima ? { presaPrima } : {}),
-  };
 }
 
 /**

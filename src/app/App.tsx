@@ -1,13 +1,12 @@
+import type { ComponentType } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { PrimoAvvio } from '../screens/PrimoAvvio';
-import { Sezione } from '../screens/Sezione';
+import { Pigra, Sezione } from '../screens/Sezione';
 import { Icona } from '../ui/Icona';
 import { Marchio } from '../ui/Marchio';
 import { avviaIndietro } from '../ui/indietro';
 import { AreaToast } from '../ui/Sovrapposti';
 import { AvvisoAggiornamento } from './AvvisoAggiornamento';
 import { avviaImpostazioni, impostazioni } from './impostazioni';
-import { IndicatoreMotore } from './IndicatoreMotore';
 import { Navigazione } from './Navigazione';
 import { dimenticaPasso, primoAvvioFatto, segnaPrimoAvvioFatto } from './primo-avvio';
 import { TITOLI } from './navigazione';
@@ -59,6 +58,14 @@ export function App() {
     prova();
     return () => cancelAnimationFrame(id);
   }, [fatto]);
+
+  // Il motore completo (e il suo indicatore) arriva dopo il primo disegno: non pesa sul caricamento.
+  const [Indicatore, setIndicatore] = useState<ComponentType | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    import('./IndicatoreMotore').then((m) => { if (vivo) setIndicatore(() => m.IndicatoreMotore); }, () => { /* senza rete e senza cache: niente indicatore */ });
+    return () => { vivo = false; };
+  }, []);
 
   useEffect(() => {
     const stopRouter = avviaRouter();
@@ -123,7 +130,7 @@ export function App() {
       <a class="salta" href="#contenuto" onClick={(e) => { e.preventDefault(); document.getElementById('titolo-pagina')?.focus(); }}>
         Salta al contenuto
       </a>
-      {!fatto && <PrimoAvvio onFine={fineAvvio} />}
+      {!fatto && <Pigra carica={() => import('../screens/PrimoAvvio').then((m) => () => <m.PrimoAvvio onFine={fineAvvio} />)} />}
       {fatto && !senzaBarra && <Navigazione rotta={rotta} />}
       {fatto && <header class="testata">
         {esciSchermo ? (
@@ -149,7 +156,7 @@ export function App() {
         </main>
       )}
       <AvvisoAggiornamento />
-      <IndicatoreMotore />
+      {Indicatore && <Indicatore />}
       <AreaToast />
     </div>
   );

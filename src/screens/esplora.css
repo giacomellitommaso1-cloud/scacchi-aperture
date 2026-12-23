@@ -1,14 +1,17 @@
 /* Schermate Esplora e Scheda apertura (DESIGN 3.3, 3.4). Solo token di app/stili.css. */
 .espl, .espl-scheda { min-width: 0; }
-.espl-testa { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spazio-2); margin-bottom: var(--spazio-3); }
+.espl-testa { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spazio-2); margin-bottom: var(--spazio-4); }
 .espl-testa h1 { margin: 0; }
 .espl-fascia { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--spazio-3); border: 1px solid var(--colore-bordo-controlli); border-radius: var(--raggio-pillola); font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; text-decoration: none; }
+.espl > .intro { margin-bottom: var(--spazio-3); }
 .espl-filtri { display: flex; flex-direction: column; gap: var(--spazio-2); }
 .espl-chip { display: flex; flex-wrap: wrap; gap: var(--spazio-2); }
 .espl-conto { margin: var(--spazio-2) 0; min-height: 20px; font-size: 0.875rem; line-height: 1.25rem; color: var(--colore-testo-secondario); }
 
 .espl-sinistra { display: flex; flex-direction: column; gap: var(--spazio-3); min-width: 0; }
 .espl-elenco { display: flex; flex-direction: column; gap: var(--spazio-2); margin: 0; padding: 0; list-style: none; }
+/* Le voci fuori dallo schermo non si impaginano finché non ci si arriva. */
+.espl-elenco > li:nth-child(n + 8) { content-visibility: auto; contain-intrinsic-size: auto 96px; }
 .espl-voce { display: flex; align-items: flex-start; gap: var(--spazio-3); min-height: 56px; padding: var(--spazio-2) var(--spazio-3); border: 1px solid var(--colore-bordo); border-radius: var(--raggio-scheda); background: var(--colore-superficie); box-shadow: var(--ombra-1); text-decoration: none; color: var(--colore-testo); }
 .espl-voce:active { background: var(--colore-velo-premuto); }
 @media (hover: hover) { .espl-voce:hover { background: var(--colore-primario-tenue); } }

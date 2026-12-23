@@ -88,4 +88,20 @@ describe('apriStrato', () => {
     await aspetta();
     expect(ora).toBe(0);
   });
+
+  it('il browser risponde tardi: non si torna indietro due volte', async () => {
+    voci = [null, null, { strato: 5 }];
+    ora = 2;
+    let risposte = 0;
+    window.history.back = () => { risposte++; };
+    vi.useFakeTimers();
+    try {
+      indietro.avviaIndietro();
+      vi.advanceTimersByTime(1500);
+      indietro.avviaIndietro();
+      expect(risposte).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

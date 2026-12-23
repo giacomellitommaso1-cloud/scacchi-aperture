@@ -1,7 +1,7 @@
 {
   "dati": {
     "aperture": 3865,
-    "byte": 131476,
+    "byte": 143984,
     "commit": "48a8c0e733facfdc9a3723fe882e51ec28014074",
     "conNomeItaliano": 285,
     "famiglie": 149,
@@ -20,7 +20,7 @@
     "scarti": 0,
     "semimosseMax": 36,
     "semimosseMedia": 9.75,
-    "sha256": "d3d1814917303ebf85c10a5e1fb50036f0e8f1502229c9d66ae93bc194ad2c05",
+    "sha256": "1ac761251649e441c98396499a176a8275e2664f94aa823629b8d5e3f9f91f62",
     "sha256Tsv": {
       "a.tsv": "3282e4c9155289a29224f9a85fba0decb46efa35c2fa5e39662d2ac48fb0f793",
       "b.tsv": "2744a3890879bd9dce79093147fe5b6c3a9d9d42a3388af698e67b6829be1c48",

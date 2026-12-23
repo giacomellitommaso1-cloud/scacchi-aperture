@@ -144,6 +144,19 @@ export function controllaEffetto(f: FattoLetto): string | undefined {
   const tipo = (s: Scacchiera, q: string | undefined, t: string | undefined): boolean => q !== undefined && s.get(q)?.t === t;
   const arrocco = pezzo === 'k' && Math.abs(col(a) - col(b)) === 2;
   switch (kind) {
+    case 'doppio-attacco': {
+      if (p['da'] !== b || p['con'] !== dopo || dopo === 'k' || !sicuro(Q, b)) return no;
+      const chi = chiBatte(Q, re(Q, opposto(io)), io);
+      if (p['scacco'] === 'si' ? !(chi.includes(p['chi']!) && tipo(Q, p['chi'], p['chiPezzo']) && p['casa2'] === '') : !(chi.length === 0 && p['chi'] === '' && p['chiPezzo'] === '' && p['casa2'] !== '' && p['casa2'] !== p['casa1'])) return no;
+      return se((p['scacco'] === 'si' ? ['1'] : ['1', '2']).every((n) => {
+        const casa = p[`casa${n}`]!;
+        const o = Q.get(casa);
+        if (!o || o.c === io || o.t === 'k' || o.t !== p[`pezzo${n}`]) return false;
+        if (!catture(Q, casa, io).includes(b) || (P.has(casa) && catture(P, casa, io).includes(a))) return false;
+        const difensori = chiBatte(Q, casa, opposto(io)).length;
+        return p[`perche${n}`] === 'senza-difesa' ? difensori === 0 : p[`perche${n}`] === 'vale-di-piu' && difensori > 0 && VAL[o.t]! > VAL[dopo]!;
+      }));
+    }
     case 'scacco':
       return se(tipo(Q, p['da'], p['pezzo']) && Q.get(p['da']!)!.c === io && batte(Q, p['da']!, re(Q, opposto(io))));
     case 'para-scacco': {
@@ -274,7 +287,7 @@ export function controllaEffetto(f: FattoLetto): string | undefined {
 const CENTRALI = ['sfida-centro', 'occupa-centro', 'controlla-centro'];
 /** Parola nel testo → tipi di effetto (o di fatto) che la possono sostenere. */
 const PAROLE: [RegExp, string[]][] = [
-  [/scacco/i, ['scacco', 'para-scacco', 'inchioda']],
+  [/scacco/i, ['doppio-attacco', 'scacco', 'para-scacco', 'inchioda']],
   [/inchioda/i, ['inchioda']],
   [/arrocc/i, ['arrocco', 'libera-arrocco', 'perde-arrocco', 'statico']],
   [/\bprende\b|\bpresa\b|prendendo|riprendere/i, ['cattura', 'para-scacco', 'controlla-casa']],
@@ -307,7 +320,8 @@ export function controllaEffetti(x: SpiegazioneLetta): string[] {
       // La definizione di un principio e le frasi di altri fatti (nomi, metriche) hanno parole proprie.
       // «Nessun pezzo protegge» e «non può essere ripreso» vogliono il fatto che lo dice, ognuno il suo.
       const par = (f: FattoLetto): Record<string, string> => (f['params'] ?? {}) as Record<string, string>;
-      const nessuno = citati.some((f) => (f.type === 'statico' && f['kind'] === 'indifeso') || (f.type === 'effetto' && f['kind'] === 'attacca' && par(f)['difensori'] === 'nessuno') || (f.type === 'effetto' && f['kind'] === 'difende' && par(f)['stato'] === 'scoperto'));
+      const doppioSenza = (f: FattoLetto): boolean => f.type === 'effetto' && f['kind'] === 'doppio-attacco' && (par(f)['perche1'] === 'senza-difesa' || par(f)['perche2'] === 'senza-difesa');
+      const nessuno = citati.some((f) => doppioSenza(f) || (f.type === 'statico' && f['kind'] === 'indifeso') || (f.type === 'effetto' && f['kind'] === 'attacca' && par(f)['difensori'] === 'nessuno') || (f.type === 'effetto' && f['kind'] === 'difende' && par(f)['stato'] === 'scoperto'));
       const nonRipreso = citati.some((f) => (f.type === 'statico' && f['kind'] === 'non-ripreso') || (f.type === 'effetto' && f['kind'] === 'attacca' && par(f)['difensori'] === 'non-ripresa') || (f.type === 'effetto' && f['kind'] === 'cattura' && par(f)['riprende'] === 'no'));
       if (/nessun pezzo (?:protegge|proteggeva)|\bindifes[oa]\b|senza protezione/i.test(pulita) && !nessuno) motivi.add(`"senza difensori" senza un fatto che lo provi: "${pulita.trim()}"`);
       if (/non (?:può essere ripres|si può riprendere)/i.test(pulita) && !nonRipreso) motivi.add(`"non si può riprendere" senza un fatto che lo provi: "${pulita.trim()}"`);
@@ -321,7 +335,7 @@ export function controllaEffetti(x: SpiegazioneLetta): string[] {
       if (citati.filter((f) => f.type === 'effetto').length > 2) motivi.add('più di due effetti nella stessa frase');
       if (!tipi.has('nome') && !tipi.has('metrica')) {
         // «che nessun pezzo protegge» è la condizione di un attacco a un pezzo senza difesa: la sostiene solo quel fatto.
-        const senzaDifesa = citati.some((f) => f.type === 'effetto' && f['kind'] === 'attacca' && par(f)['perche'] === 'senza-difesa');
+        const senzaDifesa = citati.some((f) => doppioSenza(f)) || citati.some((f) => f.type === 'effetto' && f['kind'] === 'attacca' && par(f)['perche'] === 'senza-difesa');
         // Le formule di «senza difensori» e «non si può riprendere» sono già controllate qui sopra: non si rileggono parola per parola.
         let daLeggere = senzaDifesa ? pulita.replace(/che nessun pezzo protegge/g, ' ') : pulita;
         if (nonRipreso) {
@@ -347,7 +361,7 @@ export function controllaEffetti(x: SpiegazioneLetta): string[] {
         pezzi.add(m.pezzo).add(m.dopo);
         colori.add(m.io === 'w' ? 'Bianco' : 'Nero');
         for (const v of Object.values(p)) for (const s of v.match(/[a-h][1-8]/g) ?? []) case_.add(s);
-        for (const k of ['pezzo', 'preso', 'con', 'chi', 'contro']) if (/^[pnbrqk]$/.test(p[k] ?? '')) pezzi.add(p[k]!);
+        for (const k of ['pezzo', 'preso', 'con', 'chi', 'contro', 'pezzo1', 'pezzo2', 'chiPezzo']) if (/^[pnbrqk]$/.test(p[k] ?? '')) pezzi.add(p[k]!);
         for (const v of (p['pezzi'] ?? '').split(' ')) if (v) pezzi.add(v[0]!);
         if (f['kind'] === 'colonna') pezzi.add('p').add('r');
         if (f['kind'] === 'arrocco' || f['kind'] === 'libera-arrocco') pezzi.add('r');

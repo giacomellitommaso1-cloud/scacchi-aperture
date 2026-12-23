@@ -4,6 +4,7 @@ import { VOCI_ALTRO } from '../app/navigazione';
 import { Icona } from '../ui/Icona';
 import { StatoCaricamento, StatoErrore } from '../ui/Componenti';
 import { useEffect, useState } from 'preact/hooks';
+import { TestaInAttesa, type PaginaConIntro } from './intro';
 import type { ComponentType } from 'preact';
 
 /** Sceglie la schermata della rotta; ognuna arriva in un pezzo a parte. */
@@ -11,9 +12,9 @@ export function Sezione({ rotta }: { rotta: Rotta }) {
   if (rotta === 'altro') return <Altro />;
   if (rotta === 'impostazioni') return <Pigra key={rotta} titolo="Impostazioni" carica={() => import('./Impostazioni').then((m) => m.Impostazioni)} />;
   if (rotta === 'puzzle') return <Pigra key={rotta} titolo="Puzzle" carica={() => import('./Puzzle').then((m) => m.Puzzle)} />;
-  if (rotta === 'esplora') return <Pigra key={rotta} titolo="Esplora" carica={() => import('./Esplora').then((m) => m.Esplora)} />;
+  if (rotta === 'esplora') return <Pigra key={rotta} titolo="Esplora" intro="esplora" carica={() => import('./Esplora').then((m) => m.Esplora)} />;
   if (rotta === 'corso') return <Pigra key={rotta} titolo="Corso" carica={() => import('./Corso').then((m) => m.Corso)} />;
-  if (rotta === 'repertorio') return <Pigra key={rotta} titolo="Repertorio" carica={() => import('./Repertorio').then((m) => m.Repertorio)} />;
+  if (rotta === 'repertorio') return <Pigra key={rotta} titolo="Repertorio" intro="repertorio" carica={() => import('./Repertorio').then((m) => m.Repertorio)} />;
   if (rotta === 'allenamento') return <Pigra key={rotta} titolo="Allenamento" carica={() => import('./Allenamento').then((m) => m.Allenamento)} />;
   // In Oggi e Statistiche il titolo resta fuori dal pezzo caricato dopo: il fuoco messo sul titolo non va perso.
   return (
@@ -46,7 +47,7 @@ function Altro() {
 }
 
 /** Schermata in un pezzo caricato solo quando serve (budget SPEC 5). */
-function Pigra({ titolo, carica }: { titolo?: string; carica: () => Promise<ComponentType> }) {
+export function Pigra({ titolo, intro, carica }: { titolo?: string; intro?: PaginaConIntro; carica: () => Promise<ComponentType> }) {
   const [Schermata, setSchermata] = useState<ComponentType | null>(null);
   const [errore, setErrore] = useState(false);
   useEffect(() => {
@@ -54,7 +55,9 @@ function Pigra({ titolo, carica }: { titolo?: string; carica: () => Promise<Comp
     carica().then((c) => { if (vivo) setSchermata(() => c); }, () => { if (vivo) setErrore(true); });
     return () => { vivo = false; };
   }, []);
-  const h = titolo ? <h1 id="titolo-pagina" tabIndex={-1}>{titolo}</h1> : null;
+  // La frase sta solo sull'elenco, non sulle pagine interne (`#/esplora/<id>`).
+  const conIntro = intro && !window.location.hash.replace(/^#\/?/, '').split('?')[0]!.split('/')[1];
+  const h = !titolo ? null : conIntro ? <TestaInAttesa pagina={intro} titolo={titolo} /> : <h1 id="titolo-pagina" tabIndex={-1}>{titolo}</h1>;
   if (errore) return <>{h}<StatoErrore onRiprova={() => window.location.reload()} /></>;
   if (!Schermata) return <>{h}<StatoCaricamento /></>;
   return <Schermata />;

@@ -1,0 +1,111 @@
+// V14: confutazioni precalcolate (`conf/`, SPEC 3.10.1 e 6; la SPEC lo chiama V12, numero già usato dai crediti). V1-076.
+// Per ogni voce: la posizione è una mia posizione di un albero pubblicato; la mossa è legale, diversa dalla mia e giocata
+// almeno nell'1% e in 10 partite; l'analisi ha profondità sufficiente e una linea; la perdita supera la tolleranza minima.
+// Poi la spiegazione si rigenera con lo stesso codice dell'allenamento e si ricontrolla (V6): fatti veri, effetti con le regole
+// riscritte a parte, parole sul distacco coerenti con la perdita ricalcolata qui.
+import { Chess } from 'chess.js';
+import { spiegaConfutazione, verifyExplanation, loadLexicon, fattiConfutazione } from '../../../src/core/explain';
+import type { Evaluation, Level, RefutationSet, RepertoireTree } from '../../../src/core/model';
+import { GAP_MINIMAL_CP, MAX_PV_PLIES, MIN_EVAL_DEPTH, MIN_TOLERANCE_CP, SOUND_LOSS_CP, WRONG_MOVE_MIN_FREQ } from '../../../src/core/params';
+import { controllaEffetti } from './effetti-indipendente';
+import { indiceDi } from './indice';
+import type { Contesto, Controllo, EsitoControllo, Scarto } from './tipi';
+import { LESSICO_FILE, fontiNelTesto } from './v6-spiegazioni';
+
+const RE_CONF = /^public\/data\/conf\/[0-9a-f]{2}\.json\.gz$/;
+
+/** Punteggio di una linea dal punto di vista di chi muove in `pos` (i punteggi sono dal punto di vista del Bianco). Riscritto a parte. */
+function punti(pos: string, pv: { cp?: number; mate?: number } | undefined): number | undefined {
+  const segno = pos.split(' ')[1] === 'w' ? 1 : -1;
+  if (pv && typeof pv.cp === 'number') return segno * pv.cp;
+  if (pv && typeof pv.mate === 'number' && pv.mate !== 0) return segno * Math.sign(pv.mate) * (100_000 - 100 * Math.abs(pv.mate));
+  return undefined;
+}
+
+/** Le parole sul distacco dicono il vero rispetto alla perdita ricalcolata. */
+function controllaParole(testo: string, perdita: number): string | undefined {
+  if (/quasi allo stesso livello|quasi la stessa cosa/i.test(testo) && !(perdita <= GAP_MINIMAL_CP)) return `«quasi la stessa cosa» con una perdita di ${perdita}`;
+  if (/di poco indietro|è piccola/i.test(testo) && !(perdita > GAP_MINIMAL_CP && perdita <= SOUND_LOSS_CP)) return `differenza «piccola» con una perdita di ${perdita}`;
+  if (/è sensibile|più indietro/i.test(testo) && !(perdita > SOUND_LOSS_CP)) return `differenza «sensibile» con una perdita di ${perdita}`;
+  return undefined;
+}
+
+export const v14Confutazioni: Controllo = {
+  id: 'V14',
+  nome: 'Confutazioni',
+  esegui(ctx: Contesto): EsitoControllo {
+    const scarti: Scarto[] = [];
+    const file = ctx.file.filter((f) => RE_CONF.test(f));
+    if (file.length === 0) return { id: 'V14', nome: 'Confutazioni', controllati: 0, scarti, avvisi: ['nessun file in public/data/conf/'] };
+    const lettura = ctx.leggiJson(LESSICO_FILE);
+    let lessico: ReturnType<typeof loadLexicon>;
+    try {
+      if (!lettura.ok) throw new Error(lettura.motivo);
+      lessico = loadLexicon(lettura.valore, { sources: ctx.registro });
+    } catch (e) {
+      scarti.push({ file: LESSICO_FILE, id: 'lessico', tipo: 'spiegazione', motivo: `lessico non utilizzabile: ${(e as Error).message.slice(0, 120)}` });
+      return { id: 'V14', nome: 'Confutazioni', controllati: 0, scarti, avvisi: [] };
+    }
+    const idx = indiceDi(ctx);
+    // Le mie posizioni degli alberi pubblicati: per ognuna, livello e mossa mia.
+    const mie = new Map<string, { level: Level; mia: string }[]>();
+    for (const t of idx.alberi.values() as Iterable<RepertoireTree>) {
+      for (const n of t.nodes) {
+        if (n.my) mie.set(n.key, [...(mie.get(n.key) ?? []), { level: t.level, mia: n.my.uci }]);
+      }
+    }
+    for (const l of mie.values()) l.sort((a, b) => a.level - b.level || (a.mia < b.mia ? -1 : 1));
+
+    let controllati = 0;
+    for (const rel of file) {
+      const l = ctx.leggiJson(rel);
+      if (!l.ok) continue; // già segnalato da V1
+      const insiemi = (l.valore as { sets?: RefutationSet[] }).sets ?? [];
+      for (const set of insiemi) {
+        const scarta = (w: string, tipo: string, motivo: string): void => void scarti.push({ file: rel, id: `${set.key} ${w}`, tipo, motivo });
+        const scelte = mie.get(set.key);
+        const record = idx.posizioni.get(set.key);
+        for (const [w, valutazione] of Object.entries(set.byMove ?? {}) as [string, Evaluation][]) {
+          controllati++;
+          try {
+            if (!scelte) { scarta(w, 'repertorio', 'la posizione non è una mia posizione di un albero pubblicato'); continue; }
+            const g = new Chess(`${set.key} 0 1`);
+            g.move({ from: w.slice(0, 2), to: w.slice(2, 4), promotion: w[4] });
+            const scelta = scelte.find((s) => {
+              const st = record?.stats?.[s.level];
+              const m = st?.moves.find((x) => x.uci === w);
+              return s.mia !== w && !!st && !!m && m.games >= WRONG_MOVE_MIN_FREQ.games && m.games * 100 >= WRONG_MOVE_MIN_FREQ.percent * st.games;
+            });
+            if (!scelta) { scarta(w, 'repertorio', 'mossa uguale alla mia, o giocata meno di 1% e 10 partite in ogni livello che ha la posizione'); continue; }
+            const pv = valutazione.pvs[0];
+            if (!(valutazione.depth >= MIN_EVAL_DEPTH) || valutazione.pvs.length !== 1 || !pv || pv.moves.length === 0 || pv.moves.length > MAX_PV_PLIES) {
+              scarta(w, 'valutazione', 'profondità insufficiente o forma non ammessa (una linea di al più 12 mosse)');
+              continue;
+            }
+            const prima = punti(set.key, record?.eval?.pvs[0]);
+            const poi = punti(set.key, record?.eval?.pvs.find((x) => x.moves[0] === w) ?? pv);
+            const perdita = prima === undefined || poi === undefined ? undefined : prima - poi;
+            if (perdita === undefined || !(perdita > MIN_TOLERANCE_CP)) { scarta(w, 'valutazione', `la mossa non perde più di ${MIN_TOLERANCE_CP} (ricalcolo: ${perdita ?? 'non calcolabile'})`); continue; }
+
+            const ingresso = { p: set.key, uci: w, level: scelta.level, giusta: scelta.mia, valutazioneQ: valutazione, ...(record ? { recordP: record } : {}) };
+            const r = spiegaConfutazione(ingresso, lessico);
+            if (!r.ok) { scarta(w, 'spiegazione', `la spiegazione non si genera: ${r.motivo.slice(0, 160)}`); continue; }
+            const x = r.spiegazione;
+            const motivi: string[] = [];
+            const v = verifyExplanation(x, fattiConfutazione(ingresso).data, lessico);
+            if (!v.ok) motivi.push(...v.issues.map((i) => `${i.path}: ${i.reason}`));
+            motivi.push(...controllaEffetti(x));
+            const parole = controllaParole(`${x.base} ${x.deep}`, perdita);
+            if (parole) motivi.push(parole);
+            const nomi = fontiNelTesto(x);
+            if (nomi.length > 0) motivi.push(`nome di fonte nel testo: ${nomi.join(', ')}`);
+            if (motivi.length > 0) scarta(w, 'spiegazione', motivi.slice(0, 3).join('; '));
+          } catch (e) {
+            scarta(w, 'legalita', `voce non leggibile: ${(e as Error).message.slice(0, 120)}`);
+          }
+        }
+      }
+    }
+    return { id: 'V14', nome: 'Confutazioni', controllati, scarti, avvisi: [] };
+  },
+};

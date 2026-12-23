@@ -8,7 +8,12 @@ module.exports = {
       startServerReadyPattern: 'Local',
       startServerReadyTimeout: 60000,
       // Le cinque voci della barra del telefono (navigazione.ts, VOCI_TELEFONO). Ogni pagina è una misura a sé.
+      // Con il primo avvio già fatto (scripts/lighthouse-primo-avvio.cjs); la prima è la schermata di benvenuto.
+      puppeteerScript: 'scripts/lighthouse-primo-avvio.cjs',
+      // Con puppeteerScript il browser lo avvia Puppeteer: le opzioni di riga di comando vanno qui (`chromeFlags` è ignorato).
+      puppeteerLaunchOptions: { args: ['--no-sandbox'] },
       url: [
+        'http://localhost:4173/scacchi-aperture/?primo-avvio#/oggi',
         'http://localhost:4173/scacchi-aperture/#/oggi',
         'http://localhost:4173/scacchi-aperture/#/esplora',
         'http://localhost:4173/scacchi-aperture/#/repertorio',
@@ -17,9 +22,6 @@ module.exports = {
       ],
       numberOfRuns: 3,
       chromePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium',
-      settings: {
-        chromeFlags: '--headless --no-sandbox',
-      },
     },
     assert: {
       assertions: {

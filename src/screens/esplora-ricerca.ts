@@ -68,15 +68,21 @@ export function preparaIndice(aperture: readonly Opening[]): VoceIndice[] {
   for (const a of aperture) if (a.nameIt && a.name === a.family) famiglie.set(a.family, a.nameIt);
   return aperture.map((a) => {
     const famiglia = famiglie.get(a.family);
-    // Il terzo è il nome italiano della famiglia + la variante come nell'originale.
-    const nomi = forme([a.nameIt, a.name, famiglia && famiglia + a.name.slice(a.family.length)]);
+    let c: Pick<VoceIndice, 'nomi' | 'chiavi' | 'tutti' | 'famiglia'> | undefined;
+    // I testi di ricerca si preparano alla prima ricerca: normalizzare migliaia di nomi bloccherebbe l'apertura di Esplora.
+    const campi = () => {
+      if (c) return c;
+      // Il terzo è il nome italiano della famiglia + la variante come nell'originale.
+      const nomi = forme([a.nameIt, a.name, famiglia && famiglia + a.name.slice(a.family.length)]);
+      return (c = { nomi, chiavi: nomi.map((n) => parolePiene(n).join(' ')), tutti: testi(nomi), famiglia: testi(forme([famiglia, a.family])) });
+    };
     return {
       apertura: a,
-      nomi,
-      chiavi: nomi.map((n) => parolePiene(n).join(' ')),
-      tutti: testi(nomi),
-      famiglia: testi(forme([famiglia, a.family])),
       eco: a.eco.toLowerCase(),
+      get nomi() { return campi().nomi; },
+      get chiavi() { return campi().chiavi; },
+      get tutti() { return campi().tutti; },
+      get famiglia() { return campi().famiglia; },
     };
   });
 }

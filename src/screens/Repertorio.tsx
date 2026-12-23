@@ -9,7 +9,7 @@ import type { Color, Explanation, Level, Opening, PlanRecord, Proposal, Repertoi
 import { positionKey } from '../core/chess';
 import { idAlbero, NO_CLASSIC_MESSAGE, scalePoints } from '../core/repertoire';
 import { dati } from '../data';
-import { calcolaStatistiche } from '../trainer';
+import { calcolaStatistiche } from '../trainer/statistiche';
 import { useAnteprimaLinea } from '../ui/anteprima';
 import { Pulsante, Segmentato, StatoCaricamento, StatoErrore, StatoNonDisponibile } from '../ui/Componenti';
 import { Icona } from '../ui/Icona';
@@ -25,6 +25,7 @@ import { clicSemplice, fraseErrore, mosseDi, MosseCompatte, tornaSu, useTitolo }
 import { FEN_INIZIALE, giocaMosse } from './esplora-ricerca';
 import { AVVISI, haMosseCambiate, leggiScelti, lineaDiPartenza, notaConsigliate, nomeAlbero, risolvi, scegli, sostituiti, togli, type Scelto } from './repertorio-dati';
 import { Albero } from './Albero';
+import { Intro, TestaInAttesa } from './intro';
 import './repertorio.css';
 
 interface Contenuto {
@@ -119,7 +120,7 @@ export function Repertorio() {
   if (!contenuto || contenuto.livello !== livello) {
     return (
       <>
-        <h1 id="titolo-pagina" tabIndex={-1}>Repertorio</h1>
+        {id === null ? <TestaInAttesa pagina="repertorio" titolo="Repertorio" /> : <h1 id="titolo-pagina" tabIndex={-1}>Repertorio</h1>}
         {errore
           ? <StatoErrore frase={`${riprovo === 'fatto' ? 'Ho riprovato, ma non ci riesco ancora. ' : ''}${fraseErrore(errore)}`} onRiprova={riprova} />
           : <StatoCaricamento etichetta="Carico il repertorio" />}
@@ -552,6 +553,7 @@ function Elenco({ c, livello, onCambia, onRiprova, riprovo }: PropsVista) {
         <h1 id="titolo-pagina" tabIndex={-1}>Repertorio</h1>
         <a class="espl-fascia rep-fascia" href="#/impostazioni" aria-label={`Livello ${livello}, cambia nelle impostazioni`}>Livello {livello}</a>
       </div>
+      <Intro pagina="repertorio" />
       <Segmentato
         opzioni={[{ valore: 'w', etichetta: 'Bianco' }, { valore: 'b', etichetta: 'Nero' }]}
         valore={colore}

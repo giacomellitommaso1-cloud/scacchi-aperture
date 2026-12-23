@@ -3,8 +3,8 @@
     "livelli": {
       "1": {
         "alberi": {
-          "completi": 0,
-          "incompleti": 16,
+          "completi": 16,
+          "incompleti": 0,
           "nonCalcolabili": 0,
           "nonIdonei": 20,
           "totale": 36
@@ -2046,9 +2046,9 @@
             "colore": "b",
             "id": "b1-alekhine-defense-e2e4",
             "motivo": "mossa-fuori-tolleranza (mossa g8f6, semimossa 2)",
-            "nodi": 31,
+            "nodi": 35,
             "pendenti": {
-              "frequenze": 64,
+              "frequenze": 1,
               "valutazioni": 0
             },
             "popolaritaChiave": 0.030648,
@@ -2060,9 +2060,9 @@
             "colore": "b",
             "id": "b1-benoni-defense-d2d4",
             "motivo": "mossa-fuori-tolleranza (mossa c7c5, semimossa 2)",
-            "nodi": 5,
+            "nodi": 9,
             "pendenti": {
-              "frequenze": 9,
+              "frequenze": 0,
               "valutazioni": 0
             },
             "popolaritaChiave": 0.011039,
@@ -2074,9 +2074,9 @@
             "colore": "b",
             "id": "b1-borg-defense-d2d4",
             "motivo": "mossa-fuori-tolleranza (mossa g7g5, semimossa 2)",
-            "nodi": 5,
+            "nodi": 9,
             "pendenti": {
-              "frequenze": 9,
+              "frequenze": 0,
               "valutazioni": 0
             },
             "popolaritaChiave": 0.00218,
@@ -2087,24 +2087,24 @@
             "chiave": "Caro-Kann Defense",
             "colore": "b",
             "id": "b1-caro-kann-defense-e2e4",
-            "motivo": "47 frequenze da scaricare",
-            "nodi": 23,
+            "motivo": null,
+            "nodi": 31,
             "pendenti": {
-              "frequenze": 47,
+              "frequenze": 0,
               "valutazioni": 0
             },
             "popolaritaChiave": 0.035791,
             "primaMossa": "e2e4",
-            "stato": "incompleto"
+            "stato": "completo"
           },
           {
             "chiave": "Dutch Defense",
             "colore": "b",
             "id": "b1-dutch-defense-d2d4",
             "motivo": "mossa-fuori-tolleranza (mossa f7f5, semimossa 2)",
-            "nodi": 5,
+            "nodi": 9,
             "pendenti": {
-              "frequenze": 9,
+              "frequenze": 0,
               "valutazioni": 0
             },
             "popolaritaChiave": 0.010518,
@@ -2116,9 +2116,9 @@
             "colore": "b",
             "id": "b1-english-defense-d2d4",
             "motivo": "mossa-fuori-tolleranza (mossa b7b6, semimossa 2)",
-            "nodi": 5,
+            "nodi": 9,
             "pendenti": {
-              "frequenze": 9,
+              "frequenze": 0,
               "valutazioni": 0
             },
             "popolaritaChiave": 0.009107,
@@ -2130,9 +2130,9 @@
             "colore": "b",
             "id": "b1-englund-gambit-d2d4",
             "motivo": "mossa-fuori-tolleranza (mossa e7e5, semimossa 2)",
-            "nodi": 5,
+            "nodi": 9,
             "pendenti": {
-              "frequenze": 9,
+              "frequenze": 0,
               "valutazioni": 0
             },
             "popolaritaChiave": 0.106564,
@@ -2143,24 +2143,24 @@
             "chiave": "French Defense",
             "colore": "b",
             "id": "b1-french-defense-e2e4",
-            "motivo": "1 valutazioni da ottenere, 28 frequenze da scaricare",
-            "nodi": 15,
+            "motivo": null,
+            "nodi": 19,
             "pendenti": {
-              "frequenze": 28,
-              "valutazioni": 1
+              "frequenze": 0,
+              "valutazioni": 0
             },
             "popolaritaChiave": 0.049841,
             "primaMossa": "e2e4",
-            "stato": "incompleto"
+            "stato": "completo"
           },
           {
             "chiave": "Goldsmith Defense",
             "colore": "b",
             "id": "b1-goldsmith-defense-e2e4",
             "motivo": "mossa-fuori-tolleranza (mossa h7h5, semimossa 2)",
-            "nodi": 31,
+            "nodi": 35,
             "pendenti": {
-              "frequenze": 64,
+              "frequenze": 1,
               "valutazioni": 0
             },
             "popolaritaChiave": 0.00268,
@@ -2172,9 +2172,9 @@
             "colore": "b",
             "id": "b1-horwitz-defense-d2d4",
             "motivo": "mossa-fuori-tolleranza (mossa e7e6, semimossa 2)",
-            "nodi": 5,
+            "nodi": 9,
             "pendenti": {
-              "frequenze": 9,
+              "frequenze": 0,
               "valutazioni": 0
             },
             "popolaritaChiave": 0.0913,
@@ -2185,38 +2185,38 @@
             "chiave": "Indian Defense",
             "colore": "b",
             "id": "b1-indian-defense-d2d4",
-            "motivo": "9 frequenze da scaricare",
-            "nodi": 5,
+            "motivo": null,
+            "nodi": 9,
             "pendenti": {
-              "frequenze": 9,
+              "frequenze": 0,
               "valutazioni": 0
             },
             "popolaritaChiave": 0.061538,
             "primaMossa": "d2d4",
-            "stato": "incompleto"
+            "stato": "completo"
           },
           {
             "chiave": "King's Pawn Game",
             "colore": "b",
             "id": "b1-king-s-pawn-game-e2e4",
-            "motivo": "65 frequenze da scaricare",
-            "nodi": 31,
+            "motivo": null,
+            "nodi": 35,
             "pendenti": {
-              "frequenze": 65,
+              "frequenze": 0,
               "valutazioni": 0
             },
             "popolaritaChiave": 0.668596,
             "primaMossa": "e2e4",
-            "stato": "incompleto"
+            "stato": "completo"
           },
           {
             "chiave": "Mikenas Defense",
             "colore": "b",
             "id": "b1-mikenas-defense-d2d4",
             "motivo": "mossa-fuori-tolleranza (mossa b8c6, semimossa 2)",
-            "nodi": 5,
+            "nodi": 9,
             "pendenti": {
-              "frequenze": 9,
+              "frequenze": 0,
               "valutazioni": 0
             },
             "popolaritaChiave": 0.055421,
@@ -2228,9 +2228,9 @@
             "colore": "b",
             "id": "b1-modern-defense-e2e4",
             "motivo": "mossa-fuori-tolleranza (mossa g7g6, semimossa 2)",
-            "nodi": 31,
+            "nodi": 35,
             "pendenti": {
-              "frequenze": 64,
+              "frequenze": 1,
               "valutazioni": 0
             },
             "popolaritaChiave": 0.01115,
@@ -2242,9 +2242,9 @@
             "colore": "b",
             "id": "b1-nimzowitsch-defense-e2e4",
             "motivo": "mossa-fuori-tolleranza (mossa b8c6, semimossa 2)",
-            "nodi": 31,
+            "nodi": 35,
             "pendenti": {
-              "frequenze": 64,
+              "frequenze": 1,
               "valutazioni": 0
             },
             "popolaritaChiave": 0.018398,
@@ -2256,9 +2256,9 @@
             "colore": "b",
             "id": "b1-owen-defense-e2e4",
             "motivo": "mossa-fuori-tolleranza (mossa b7b6, semimossa 2)",
-            "nodi": 31,
+            "nodi": 35,
             "pendenti": {
-              "frequenze": 64,
+              "frequenze": 1,
               "valutazioni": 0
             },
             "popolaritaChiave": 0.007207,
@@ -2269,24 +2269,24 @@
             "chiave": "Pirc Defense",
             "colore": "b",
             "id": "b1-pirc-defense-e2e4",
-            "motivo": "19 frequenze da scaricare",
-            "nodi": 13,
+            "motivo": null,
+            "nodi": 23,
             "pendenti": {
-              "frequenze": 19,
+              "frequenze": 0,
               "valutazioni": 0
             },
             "popolaritaChiave": 0.0284,
             "primaMossa": "e2e4",
-            "stato": "incompleto"
+            "stato": "completo"
           },
           {
             "chiave": "Polish Defense",
             "colore": "b",
             "id": "b1-polish-defense-d2d4",
             "motivo": "mossa-fuori-tolleranza (mossa b7b5, semimossa 2)",
-            "nodi": 5,
+            "nodi": 9,
             "pendenti": {
-              "frequenze": 9,
+              "frequenze": 0,
               "valutazioni": 0
             },
             "popolaritaChiave": 0.003613,
@@ -2297,24 +2297,24 @@
             "chiave": "Queen's Pawn Game",
             "colore": "b",
             "id": "b1-queen-s-pawn-game-d2d4",
-            "motivo": "17 frequenze da scaricare",
-            "nodi": 7,
+            "motivo": null,
+            "nodi": 9,
             "pendenti": {
-              "frequenze": 17,
+              "frequenze": 0,
               "valutazioni": 0
             },
             "popolaritaChiave": 0.558317,
             "primaMossa": "d2d4",
-            "stato": "incompleto"
+            "stato": "completo"
           },
           {
             "chiave": "Queen's Pawn Game: Modern Defense",
             "colore": "b",
             "id": "b1-queen-s-pawn-game-modern-defense-d2d4",
             "motivo": "mossa-fuori-tolleranza (mossa g7g6, semimossa 2)",
-            "nodi": 5,
+            "nodi": 9,
             "pendenti": {
-              "frequenze": 9,
+              "frequenze": 0,
               "valutazioni": 0
             },
             "popolaritaChiave": 0.016075,
@@ -2326,9 +2326,9 @@
             "colore": "b",
             "id": "b1-scandinavian-defense-e2e4",
             "motivo": "mossa-fuori-tolleranza (mossa d7d5, semimossa 2)",
-            "nodi": 31,
+            "nodi": 35,
             "pendenti": {
-              "frequenze": 64,
+              "frequenze": 1,
               "valutazioni": 0
             },
             "popolaritaChiave": 0.095762,
@@ -2339,24 +2339,24 @@
             "chiave": "Sicilian Defense",
             "colore": "b",
             "id": "b1-sicilian-defense-e2e4",
-            "motivo": "26 frequenze da scaricare",
-            "nodi": 21,
+            "motivo": null,
+            "nodi": 29,
             "pendenti": {
-              "frequenze": 26,
+              "frequenze": 0,
               "valutazioni": 0
             },
             "popolaritaChiave": 0.036107,
             "primaMossa": "e2e4",
-            "stato": "incompleto"
+            "stato": "completo"
           },
           {
             "chiave": "Wade Defense",
             "colore": "b",
             "id": "b1-wade-defense-d2d4",
             "motivo": "mossa-fuori-tolleranza (mossa d7d6, semimossa 2)",
-            "nodi": 5,
+            "nodi": 9,
             "pendenti": {
-              "frequenze": 9,
+              "frequenze": 0,
               "valutazioni": 0
             },
             "popolaritaChiave": 0.00131,
@@ -2368,9 +2368,9 @@
             "colore": "b",
             "id": "b1-ware-defense-e2e4",
             "motivo": "mossa-fuori-tolleranza (mossa a7a5, semimossa 2)",
-            "nodi": 31,
+            "nodi": 35,
             "pendenti": {
-              "frequenze": 64,
+              "frequenze": 1,
               "valutazioni": 0
             },
             "popolaritaChiave": 0.003236,
@@ -2381,66 +2381,66 @@
             "chiave": "Bishop's Opening",
             "colore": "w",
             "id": "w1-bishop-s-opening",
-            "motivo": "45 frequenze da scaricare",
-            "nodi": 20,
+            "motivo": null,
+            "nodi": 22,
             "pendenti": {
-              "frequenze": 45,
+              "frequenze": 0,
               "valutazioni": 0
             },
             "popolaritaChiave": 0.099692,
             "primaMossa": null,
-            "stato": "incompleto"
+            "stato": "completo"
           },
           {
             "chiave": "Italian Game",
             "colore": "w",
             "id": "w1-italian-game",
-            "motivo": "65 frequenze da scaricare",
-            "nodi": 24,
+            "motivo": null,
+            "nodi": 26,
             "pendenti": {
-              "frequenze": 65,
+              "frequenze": 0,
               "valutazioni": 0
             },
             "popolaritaChiave": 0.142787,
             "primaMossa": null,
-            "stato": "incompleto"
+            "stato": "completo"
           },
           {
             "chiave": "King's Knight Opening",
             "colore": "w",
             "id": "w1-king-s-knight-opening",
-            "motivo": "29 frequenze da scaricare",
-            "nodi": 18,
+            "motivo": null,
+            "nodi": 22,
             "pendenti": {
-              "frequenze": 29,
+              "frequenze": 0,
               "valutazioni": 0
             },
             "popolaritaChiave": 0.367232,
             "primaMossa": null,
-            "stato": "incompleto"
+            "stato": "completo"
           },
           {
             "chiave": "King's Pawn Game",
             "colore": "w",
             "id": "w1-king-s-pawn-game",
-            "motivo": "2 valutazioni da ottenere, 32 frequenze da scaricare",
-            "nodi": 14,
+            "motivo": null,
+            "nodi": 18,
             "pendenti": {
-              "frequenze": 32,
-              "valutazioni": 2
+              "frequenze": 0,
+              "valutazioni": 0
             },
             "popolaritaChiave": 0.697072,
             "primaMossa": null,
-            "stato": "incompleto"
+            "stato": "completo"
           },
           {
             "chiave": "King's Pawn Game: Wayward Queen Attack",
             "colore": "w",
             "id": "w1-king-s-pawn-game-wayward-queen-attack",
             "motivo": "mossa-fuori-tolleranza (mossa d1h5, semimossa 3)",
-            "nodi": 18,
+            "nodi": 22,
             "pendenti": {
-              "frequenze": 29,
+              "frequenze": 0,
               "valutazioni": 0
             },
             "popolaritaChiave": 0.073954,
@@ -2452,9 +2452,9 @@
             "colore": "w",
             "id": "w1-latvian-gambit-accepted",
             "motivo": "mossa-avversario-non-inclusa (mossa f7f5, semimossa 4)",
-            "nodi": 18,
+            "nodi": 22,
             "pendenti": {
-              "frequenze": 29,
+              "frequenze": 0,
               "valutazioni": 0
             },
             "popolaritaChiave": 0.169937,
@@ -2466,9 +2466,9 @@
             "colore": "w",
             "id": "w1-latvian-gambit-accepted-main-line",
             "motivo": "mossa-avversario-non-inclusa (mossa f7f5, semimossa 4)",
-            "nodi": 18,
+            "nodi": 22,
             "pendenti": {
-              "frequenze": 29,
+              "frequenze": 0,
               "valutazioni": 0
             },
             "popolaritaChiave": 0.043003,
@@ -2479,79 +2479,83 @@
             "chiave": "Queen's Pawn Game",
             "colore": "w",
             "id": "w1-queen-s-pawn-game",
-            "motivo": "35 frequenze da scaricare",
-            "nodi": 16,
+            "motivo": null,
+            "nodi": 22,
             "pendenti": {
-              "frequenze": 35,
+              "frequenze": 0,
               "valutazioni": 0
             },
             "popolaritaChiave": 0.178923,
             "primaMossa": null,
-            "stato": "incompleto"
+            "stato": "completo"
           },
           {
             "chiave": "Queen's Pawn Game: Accelerated London System",
             "colore": "w",
             "id": "w1-queen-s-pawn-game-accelerated-london-system",
-            "motivo": "28 frequenze da scaricare",
-            "nodi": 14,
+            "motivo": null,
+            "nodi": 22,
             "pendenti": {
-              "frequenze": 28,
+              "frequenze": 0,
               "valutazioni": 0
             },
             "popolaritaChiave": 0.03709,
             "primaMossa": null,
-            "stato": "incompleto"
+            "stato": "completo"
           },
           {
             "chiave": "Scotch Game",
             "colore": "w",
             "id": "w1-scotch-game",
-            "motivo": "1 valutazioni da ottenere, 65 frequenze da scaricare",
-            "nodi": 20,
+            "motivo": null,
+            "nodi": 26,
             "pendenti": {
-              "frequenze": 65,
-              "valutazioni": 1
+              "frequenze": 0,
+              "valutazioni": 0
             },
             "popolaritaChiave": 0.04003,
             "primaMossa": null,
-            "stato": "incompleto"
+            "stato": "completo"
           },
           {
             "chiave": "Three Knights Opening",
             "colore": "w",
             "id": "w1-three-knights-opening",
-            "motivo": "63 frequenze da scaricare",
-            "nodi": 18,
+            "motivo": null,
+            "nodi": 24,
             "pendenti": {
-              "frequenze": 63,
+              "frequenze": 0,
               "valutazioni": 0
             },
             "popolaritaChiave": 0.110472,
             "primaMossa": null,
-            "stato": "incompleto"
+            "stato": "completo"
           },
           {
             "chiave": "Vienna Game",
             "colore": "w",
             "id": "w1-vienna-game",
-            "motivo": "1 valutazioni da ottenere, 70 frequenze da scaricare",
-            "nodi": 22,
+            "motivo": null,
+            "nodi": 24,
             "pendenti": {
-              "frequenze": 70,
-              "valutazioni": 1
+              "frequenze": 0,
+              "valutazioni": 0
             },
             "popolaritaChiave": 0.041284,
             "primaMossa": null,
-            "stato": "incompleto"
+            "stato": "completo"
           }
         ],
-        "file": null,
+        "file": {
+          "byte": 54485,
+          "percorso": "public/data/rep/1.json.gz",
+          "sha256": "2ee137b837eeaf5e493305c48355a7f9e5e2e2e8082d533692c858c3f6a6d1d8"
+        },
         "fonteDerivata": {
           "id": "repertori-l1",
           "params": {
             "alberi": 36,
-            "alberiCompleti": 0,
+            "alberiCompleti": 16,
             "aperture": "chess-openings",
             "chiaviPerGruppo": 12,
             "finestraA": 202611,
@@ -2565,6 +2569,7 @@
             "minProfonditaValutazione": 18,
             "nota": "alberi e alberiCompleti contano anche gli alberi non pubblicati (nel file entrano solo i completi)",
             "valutazioni": [
+              "lichess-cloud-eval",
               "lichess-eval-archive"
             ]
           },
@@ -2590,9 +2595,9 @@
         },
         "livello": 1,
         "pendenti": {
-          "frequenze": 603,
+          "frequenze": 0,
           "nota": "chiavi distinte dei soli alberi incompleti (non i non idonei né i non calcolabili)",
-          "valutazioni": 5
+          "valutazioni": 0
         },
         "perGruppo": [
           {
@@ -2603,7 +2608,7 @@
             "colore": "b",
             "primaMossa": "d2d4",
             "stati": {
-              "incompleto": 2,
+              "completo": 2,
               "non-idonea": 10
             }
           },
@@ -2615,7 +2620,7 @@
             "colore": "b",
             "primaMossa": "e2e4",
             "stati": {
-              "incompleto": 5,
+              "completo": 5,
               "non-idonea": 7
             }
           },
@@ -2627,65 +2632,84 @@
             "colore": "w",
             "primaMossa": null,
             "stati": {
-              "incompleto": 9,
+              "completo": 9,
               "non-idonea": 3
             }
           }
         ],
         "proposte": {
           "chiaviGeneriche": {
-            "elenco": [],
+            "elenco": [
+              {
+                "albero": "w1-king-s-knight-opening",
+                "chiavePiuSpecifica": "w1-italian-game"
+              },
+              {
+                "albero": "w1-king-s-pawn-game",
+                "chiavePiuSpecifica": "w1-italian-game"
+              },
+              {
+                "albero": "w1-queen-s-pawn-game",
+                "chiavePiuSpecifica": "w1-queen-s-pawn-game-accelerated-london-system"
+              }
+            ],
             "nota": "chiavi idonee non proposte perché la loro posizione sta sulla linea di una chiave più specifica (o viceversa)"
           },
           "chiaviSimili": {
-            "elenco": [],
+            "elenco": [
+              {
+                "albero": "w1-italian-game",
+                "quotaMosseUguali": 0.52796,
+                "simileA": "w1-three-knights-opening"
+              },
+              {
+                "albero": "w1-scotch-game",
+                "quotaMosseUguali": 0.541405,
+                "simileA": "w1-three-knights-opening"
+              }
+            ],
             "nota": "chiavi idonee scartate perché troppo uguali a una proposta scelta (quota pesata con reach delle mie mosse uguali, sul repertorio più piccolo)"
           },
-          "classicaTattica": 0,
+          "classicaTattica": 3,
           "conProConScartati": 0,
           "criterioMinimoDue": {
-            "motivi": [
-              "colore w: 0 proposte, il minimo è 2",
-              "colore b: 0 proposte, il minimo è 2",
-              "Nero dopo d2d4: 0 proposte (alberi completi 0 su 12 chiavi), il minimo è 2",
-              "Nero dopo e2e4: 0 proposte (alberi completi 0 su 12 chiavi), il minimo è 2"
-            ],
-            "soddisfatto": false,
+            "motivi": [],
+            "soddisfatto": true,
             "voci": [
               {
-                "alberiCompleti": 0,
+                "alberiCompleti": 2,
                 "chiaviScelte": 12,
                 "colore": "b",
                 "primaMossa": "d2d4",
-                "proposte": 0,
-                "soddisfatto": false
+                "proposte": 2,
+                "soddisfatto": true
               },
               {
-                "alberiCompleti": 0,
+                "alberiCompleti": 5,
                 "chiaviScelte": 12,
                 "colore": "b",
                 "primaMossa": "e2e4",
-                "proposte": 0,
-                "soddisfatto": false
+                "proposte": 2,
+                "soddisfatto": true
               },
               {
-                "alberiCompleti": 0,
+                "alberiCompleti": 9,
                 "chiaviScelte": 12,
                 "colore": "w",
                 "primaMossa": null,
-                "proposte": 0,
-                "soddisfatto": false
+                "proposte": 2,
+                "soddisfatto": true
               }
             ]
           },
           "proConScartati": [],
-          "riempitivi": 0,
+          "riempitivi": 3,
           "scelteSenzaProESenzaContro": {
             "nota": "scelte da selectProposals ma non pubblicabili: il formato vuole almeno uno tra pro e contro non vuoto",
             "proposte": []
           },
-          "sistema": 0,
-          "totale": 0
+          "sistema": 2,
+          "totale": 6
         },
         "riserve": {
           "elenco": [
@@ -3102,17 +3126,17 @@
           ],
           "nota": "identità la cui chiave più popolare non ha un albero idoneo: chiavi provate in ordine e chiave usata (null: nessuna)"
         },
-        "stato": "non pubblicato: nessun albero completo",
+        "stato": "pubblicato in public/data/rep",
         "stimeSpec362": {
           "alberiCompleti": {
+            "alberi": 16,
+            "caricoTeoriaMedio": 11.06,
+            "lineaPrincipaleMedia": 6.69
+          },
+          "alberiIncompletiParziali": {
             "alberi": 0,
             "caricoTeoriaMedio": null,
             "lineaPrincipaleMedia": null
-          },
-          "alberiIncompletiParziali": {
-            "alberi": 16,
-            "caricoTeoriaMedio": 8.56,
-            "lineaPrincipaleMedia": 4.56
           },
           "nota": "carico di teoria = mie posizioni per albero; linea principale = mie mosse sulla linea principale; solo alberi completi (parziali = incompleti, con i dati che hanno oggi)",
           "stimaSpec": {
@@ -3121,8 +3145,13 @@
           }
         },
         "valutazioniUsate": {
+          "lichess-cloud-eval": {
+            "posizioni": 63,
+            "profonditaMax": 50,
+            "profonditaMin": 18
+          },
           "lichess-eval-archive": {
-            "posizioni": 200,
+            "posizioni": 214,
             "profonditaMax": 75,
             "profonditaMin": 27
           }
@@ -6032,7 +6061,7 @@
         "file": {
           "byte": 119066,
           "percorso": "public/data/rep/2.json.gz",
-          "sha256": "2038917de20cc483bc37ec78fef86ce8d3a6d854b0376004b2ce24ddfa79203f"
+          "sha256": "20eaf871ee5a111bcc9f2a7223127a3040f282c9f5dc38ec74c9b1149025657c"
         },
         "fonteDerivata": {
           "id": "repertori-l2",
@@ -16837,6 +16866,7 @@
     "explorer-l5",
     "lichess-cloud-eval",
     "lichess-eval-archive",
+    "repertori-l1",
     "repertori-l2"
   ],
   "formatVersion": 1,

@@ -926,6 +926,8 @@ L'utente chiede di finire, se possibile, entro due limiti d'uso, **senza saltare
 - `pos/` contiene gli alberi, le linee con nome (C1) e un passo fuori (C3) con le statistiche di tutti i livelli, più la posizione dopo ogni mossa giocata almeno nel 5% dei casi, con la sua analisi accorciata (1 linea, 8 semimosse). Le posizioni senza statistiche né analisi non si pubblicano.
 - Le analisi che mancano per le mosse mostrate si calcolano a partire dalle più giocate (`data:spiegazioni --calcola=N`, predefinito in `data:tutto`: 1000 partite) e restano in `data/checkpoint/valutazioni-mosse.json.gz`. Le restanti sono contate ed elencate nel riepilogo (`esplora.mosseSenzaValore`).
 - `openings.json.gz`: `pop` = partite di ogni livello che arrivano alla posizione dell'apertura, ogni 10.000 (dai checkpoint delle frequenze). L'ordinamento in Esplora resta da fare nella schermata. V4 ricontrolla il numero contro `pos/`.
+- Pubblicati i repertori, le spiegazioni e le confutazioni dei livelli 1 e 2; i livelli 3-5 si pubblicano quando la loro ondata è finita (`npm run data:tutto -- --solo-cache --livelli=1,2,3`).
+- Le schede dei piani restano quelle di prima: 11 chiavi hanno conteggi dei Maestri ancora da scaricare.
 - Rimandati a coda di scaricamento finita i ritocchi sui file che la coda usa, e i conteggi dei Maestri per le schede dei piani.
 
 ## V1-077 schermata, V1-043 ritocchi (frontend-dev, 2026-12-23) — DA RIVEDERE
@@ -976,3 +978,19 @@ L'utente chiede di finire, se possibile, entro due limiti d'uso, **senza saltare
 - **SPEC 3.10.5:** il motore completo si avvia con Allenamento; «Posizione» non analizza dal vivo.
 - **Telefono orizzontale:** testata e pulsanti a 44 px; soglia e limiti della scacchiera in `src/ui/orizzontale.ts`, con un test che li confronta con il CSS.
 - **Puzzle:** le famiglie fanno da secondo giro se i file dei temi finiscono senza una serie; il blocco contro il doppio tocco non ignora più l'Invio da tastiera (ignorato solo il tasto tenuto premuto).
+
+## V1-047 Spiegazioni del coach: proposte del livello 2 (coach-writer, 2026-12-23) — DA RIVEDERE
+- **Che cosa c'è:** 76 spiegazioni (base e approfondita) in `data/manual/spiegazioni/<id albero>.json` (`{ formatVersion: 1, explanations: Explanation[] }`): la linea principale delle 6 proposte e l'errore utile 1.d4 e5. Una posizione condivisa tra più proposte ha una sola spiegazione, nel file della prima. Verificate con `verifyExplanation`, `controllaEffetti` e il controllo dei nomi di fonte: 0 scarti.
+- **Robustezza:** ogni spiegazione porta i propri fatti, quindi gli indici `[[f:n]]` non dipendono da quelli automatici. Nel testo non ci sono percentuali in cifre. **Non ancora fatto:** `data:spiegazioni` non legge questi file (SPEC 3.8 lo prevede). Deve sostituire l'automatica solo se `verifyExplanation` passa con i dati di quel momento; altrimenti tiene l'automatica e riporta quale è caduta.
+- **Frequenze:** «la più giocata» e simili solo da posizioni con almeno 100 partite nella fascia. Più in là nelle linee il testo si appoggia all'analisi.
+- **Voce:** «il Bianco» e «il Nero» nelle posizioni comuni a colori diversi; «tu» solo dove la posizione è di una proposta di un solo colore.
+- **Lessico (V1-045):** copia leggibile in `CORSO_DA_APPROVARE.md`, «Lessico dei giudizi».
+- **Correzioni dopo la validazione: regole di scrittura del coach (director), valgono per tutte le 76 e per i lotti futuri.** Controllate da `scripts/lib/spiegazioni-coach.test.ts` (1, 2, 3 e la verifica di ogni testo); le altre si controllano in revisione.
+  1. «Tu» solo per mosse del colore del repertorio (lo dice il nome del file: `w…` Bianco, `b…` Nero). Se una linea comincia con una mossa dell'avversario: «Se il Bianco gioca X, la tua mossa è X Y».
+  2. Niente intenzioni, superlativi o frequenze senza fatto: «piano», «idea», «prepara», «vuole», «deve», «quasi tutti», «poco conosciuta», «di gran lunga», «la più aggressiva», «il massimo», «strada meno battuta», «quella da conoscere bene». «Di solito» solo sopra il 50%. «La mossa giusta è» solo con il fatto `migliore`, oppure se è la mossa del repertorio («la tua mossa è»).
+  3. «Analisi» solo per la prima mossa di una linea; per le successive «una possibile continuazione è».
+  4. Giudizio sulla posizione solo se cambia di almeno 50 centipedoni lungo la linea o è oltre 100.
+  5. Se il pedone preso non si riprende, si dice, senza rassicurare.
+  6. «Lasciando X…» al massimo una volta per spiegazione (base e approfondita insieme); variare la forma o ometterla.
+  7. Niente frasi figurate che non si capiscono; il tono caldo resta, purché non nasconda un'affermazione scacchistica falsa.
+  8. Il nome inglese accanto a quello italiano la prima volta, quando è diverso.

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { applicaUci, positionKey } from '../../../src/core/chess';
 import { CHIAVE_INIZIALE } from './ricostruzione';
 import { ctxProva } from './contesto-prova';
-import { controllaNomi, v4Aperture } from './v4-aperture';
+import { controllaNomi, v4Aperture, controllaPopolarita } from './v4-aperture';
 import { v1Schema } from './v1-schema';
 
 const E4 = positionKey(applicaUci(`${CHIAVE_INIZIALE} 0 1`, 'e2e4'));
@@ -119,5 +119,14 @@ describe('V4: chiave degli alberi (famiglia o variante di primo livello)', () =>
   it('archivio delle aperture non leggibile: la chiave non si verifica, quindi scarto', () => {
     const r = eseguiAlberi([albero("King's Pawn")], null);
     expect(r.scarti.some((s) => s.tipo === 'chiave-apertura' && /non leggibile/.test(s.motivo))).toBe(true);
+  });
+});
+
+describe('V4: popolarità per fascia (V1-025)', () => {
+  const INIZIO = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -';
+  const posizioni = new Map([[INIZIO, { stats: { 1: { games: 1000 } } }], ['k', { stats: { 1: { games: 250 } } }]]);
+  it('il numero deve venire dalle statistiche pubblicate', () => {
+    expect(controllaPopolarita({ key: 'k', pop: [2500, 0, 0, 0, 0] }, 10_000, posizioni)).toEqual([]);
+    expect(controllaPopolarita({ key: 'k', pop: [9000, 0, 0, 0, 0] }, 10_000, posizioni)[0]).toContain('risulta 2500');
   });
 });

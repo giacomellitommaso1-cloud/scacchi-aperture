@@ -509,3 +509,34 @@ Bozza del coach-writer (stato `bozza`), da approvare. File: `data/manual/corso/f
 1. **Concetto.** Un pedone è passato quando davanti a lui non ci sono pedoni avversari, né sulla sua colonna né su quelle vicine. Nessun pedone può più fermarlo: toccherà ai pezzi. Un piano semplice è spingerlo quando è sostenuto.
 2. **Esempio** (verifica: `mosse-legali`; fonte `lichess-puzzles`; puzzle `omFn3`). Posizione `b7/4k2p/1P6/2N2p2/8/8/6P1/7K w - - 0 41`. «Muove il Bianco. Il pedone in b6 è passato e il cavallo in c5 sostiene la casa b7. Spingi il pedone.» Mosse attese: b6b7.
 3. **Concetto.** Il pedone in b7 attacca la casa a8, dove c'è l'alfiere, e minaccia di promuoversi. Se l'alfiere cattura in b7, il cavallo riprende: il Bianco ha dato un pedone, che vale 1, per un alfiere, che vale 3.
+
+## Lessico dei giudizi
+
+Parole che nei testi si possono usare solo se un dato le conferma. «…» indica che vale ogni parola che comincia così; senza, solo la parola intera. «A favore di» e «contro» dicono a quale colore deve dare ragione il dato. La regola si applica a ogni frase; una negazione accanto (non, senza, mai…) fa rifiutare la frase. Copia leggibile di `data/manual/lessico-giudizi.json` (stato: bozza, da approvare).
+
+| Parole | Serve almeno uno di questi dati | Chi |
+|---|---|---|
+| vince…, vincer…, vinto…, vinta…, vinti, vinte, vincon…, vincent…, vinse…, vincit… | una linea del motore che mostra materiale in più; un matto trovato dal motore; valutazione da vantaggio decisivo (almeno 3 pedoni) | a favore di |
+| guadagn… | una linea del motore che mostra materiale in più | a favore di |
+| perd…, perso, persa, persi, perse | una linea del motore che mostra materiale in più; un matto trovato dal motore; la mossa costa qualcosa rispetto alla migliore; valutazione da vantaggio decisivo (almeno 3 pedoni) | contro |
+| matto…, scaccomatt… | un matto trovato dal motore; una minaccia di matto calcolata dal motore | — |
+| minacc… | una minaccia di materiale calcolata dal motore; una minaccia di matto calcolata dal motore | a favore di |
+| vantagg… | valutazione con un vantaggio; una linea del motore che mostra materiale in più | a favore di |
+| svantagg… | valutazione con un vantaggio; una linea del motore che mostra materiale in più | contro |
+| decisiv… | valutazione da vantaggio decisivo (almeno 3 pedoni); un matto trovato dal motore | a favore di |
+| error…, svist…, sbagli… | la mossa perde più di mezzo pedone | — |
+| trappol…, punibil…, punisc…, punizion… | la mossa perde più di mezzo pedone; una linea del motore che mostra materiale in più; un matto trovato dal motore | — |
+| pari… | valutazione in equilibrio (meno di 0,3 pedoni) | — |
+| miglior…, meglio | la prima scelta del motore; la mossa costa qualcosa rispetto alla migliore | — |
+| peggior…, peggio | la mossa costa qualcosa rispetto alla migliore | — |
+| debol… | un pezzo che, sulla scacchiera, nessuno difende; la mossa perde più di mezzo pedone | — |
+| indifes… | un pezzo che, sulla scacchiera, nessuno difende | — |
+| arrocc… | la situazione dell'arrocco sulla scacchiera; la mossa è un arrocco; la mossa libera la strada all'arrocco; la mossa fa perdere il diritto di arrocco | — |
+| arroccat… | il re ha davvero arroccato | — |
+| cattur… | un attacco visibile sulla scacchiera; una linea del motore che mostra materiale in più; la prima scelta del motore | — |
+| regal… | una linea del motore che mostra materiale in più; la mossa perde più di mezzo pedone | contro |
+| sacrific… | una linea del motore che mostra materiale in più; la mossa costa qualcosa rispetto alla migliore; un matto trovato dal motore | contro |
+| legger… | valutazione da leggero vantaggio (da 0,3 a 1 pedone) | a favore di |
+| chiar… | valutazione da vantaggio chiaro (da 1 a 3 pedoni) | a favore di |
+| nett…, schiacciant…, enorm… | valutazione da vantaggio decisivo (almeno 3 pedoni) | a favore di |
+| grav… | la mossa costa molto | — |
