@@ -485,13 +485,16 @@ Formato di ogni compito:
   Criteri di accettazione:
   - Segmentato Bianco/Nero; proposte del livello con indicatori a 5 punti, pro e contro, "Obiettivo e piani"; "Scegli questo repertorio" crea il repertorio; le schede di ripasso nascono alla prima risposta in allenamento (DECISIONS V1-041).
 
-- [ ] V1-077 Proposte di repertorio comprensibili — responsabile: data-engineer (testi), poi frontend-dev (schermata) — dipende da: V1-041, V1-075
+- [~] V1-077 Proposte di repertorio comprensibili — responsabile: data-engineer (testi), poi frontend-dev (schermata) — dipende da: V1-041, V1-075
   Criteri di accettazione (visto dal director sulla schermata vera: un giocatore da 1000 non riesce a scegliere):
   - Testi: pro e contro in italiano semplice, senza «punti» né «Un numero da confrontare»; dicono che cosa significa per chi studia (per esempio «Più prevedibile: il 26% delle partite segue le tue linee fino alla quinta mossa, contro l'8%»). Stesse unità della schermata, nomi italiani dove il glossario li ha, stessi fatti verificati. Una differenza trascurabile (per esempio -0,07 contro -0,19 pedoni) non è né un pro né un contro: soglie in `params`.
   - Schermata: in ogni riquadro si vedono le mosse di partenza e una miniatura della posizione; gli indicatori sono compatti e «Come leggere i numeri» li spiega; gli «Altri repertori» sono ordinati per popolarità e più compatti delle proposte (oggi la pagina è alta 5.200 px sul telefono).
   - `npm run validate` al 100%, e2e, giudizio dell'ux-designer.
+  - `templates.ts`, metrica `popularity`: `frase` («giocate dal X% delle partite») e `significato` sono sbagliate: il valore è il prodotto delle frequenze delle sole mie mosse. Per il Nero `coverage5` conta su tutte le partite, prima mossa del Bianco compresa: dirlo o misurarla dopo quella mossa. Il testo del verificatore va corretto insieme.
+  - Nomi: ogni repertorio mostrato (proposte e altri, tutti i livelli) ha un nome italiano nel glossario se ne esiste uno d'uso comune (es. Sistema Londra accelerato, Tre Cavalli, Pirc, Difesa Indiana), con l'inglese accanto; l'elenco di quelli lasciati in inglese va nel rapporto. Le chiavi generiche («King's Pawn Game» = 1.e4) hanno un'etichetta che dica cosa sono.
+  - Dalla revisione: stessa frase sbagliata in `src/core/repertoire/proposals.ts:349`; togliere «punti» (`templates.ts:507`) e «Un numero da confrontare» (:562). Una proposta di ripiego (`scripts/lib/repertori.ts:238`) non deve essere etichettata «Classica e tattica» se non lo è: portare `fallback` nei dati e dirlo nella scheda (SPEC 3.6.4).
 
-- [ ] V1-042 Repertorio: albero delle linee — responsabile: frontend-dev — dipende da: V1-041
+- [~] V1-042 Repertorio: albero delle linee — responsabile: frontend-dev — dipende da: V1-041
   Criteri di accettazione:
   - Albero indentato con lo stato di ogni nodo (nuova, in studio, imparata), frequenze e motivo delle foglie; "Cambia mossa" mostra solo le mosse entro la tolleranza e ricalcola l'albero.
 
@@ -569,7 +572,7 @@ Formato di ogni compito:
     - `corso-tattica.test.ts:31-34`: i `!` danno errori poco chiari con un file rotto;
     - `corso-tattica.test.ts:233-246`: ci sono controlli ripetuti con `problemiPuzzleId`.
 
-- [~] V1-074 Corso: piani semplici e finali elementari (modulo Principi) — responsabile: coach-writer — dipende da: V1-055, V1-056
+- [x] V1-074 Corso: piani semplici e finali elementari (modulo Principi) — responsabile: coach-writer — dipende da: V1-055, V1-056
   Criteri di accettazione (VISION 3.7, punto 3: «principi dell'apertura, piani semplici, finali elementari»; V1-055 copre solo i principi):
   - Lezioni in `data/manual/corso/`, stato `bozza`, con testi in `docs/CORSO_DA_APPROVARE.md`, stesse regole di V1-053…V1-055 (`expect` completo, ogni frase verificabile nella posizione).
   - Finali elementari: matti con donna e con torre, regola del quadrato e opposizione in re e pedone. Le posizioni vengono dai puzzle pubblicati (temi dei finali) oppure sono verificate con Stockfish, profondità registrata.
@@ -588,6 +591,7 @@ Formato di ogni compito:
   - Indice dei 3 moduli con avanzamento; lezione a passi (concetto, esempio interattivo con "Riprova", esercizi); progressi salvati; con `VITE_CORSO_BOZZE=1` si vedono anche le bozze.
   - Nell'esempio interattivo è giusta ogni mossa di `expect`, che è l'elenco completo (DECISIONS V1-053); ogni altra mossa vale «Riprova».
   - Da V1-052 (DESIGN.md, «Layout generale della scacchiera»): con il telefono in orizzontale (altezza ≤ 500 px) la scacchiera sta a sinistra e la colonna a destra, il pulsante principale è sempre visibile e la pagina non scorre. Serve un e2e a 740x360.
+  - Dalla revisione di V1-074: in `finali-04` altre mosse vincono oltre a quella chiesta (e4d4, e4f4): il messaggio di riprova non deve dire «mossa sbagliata», ma ripetere che cosa si cerca.
 
 ### K. Rifinitura e pubblicazione
 

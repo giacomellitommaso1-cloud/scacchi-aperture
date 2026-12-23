@@ -11,6 +11,663 @@
     "threads": 1
   },
   "valutazioni": {
+    "4k3/4P3/3K4/8/8/8/8/8 w - -": {
+      "data": "2026-12-23T00:06:32Z",
+      "eval": {
+        "depth": 53,
+        "multipv": 3,
+        "nodes": 2000419,
+        "pvs": [
+          {
+            "cp": 0,
+            "moves": [
+              "d6e6"
+            ]
+          },
+          {
+            "cp": 0,
+            "moves": [
+              "d6d5",
+              "e8e7",
+              "d5e5",
+              "e7d7",
+              "e5d5",
+              "d7c7",
+              "d5c5",
+              "c7b7",
+              "c5b5",
+              "b7a7",
+              "b5a5",
+              "a7b8"
+            ]
+          },
+          {
+            "cp": 0,
+            "moves": [
+              "d6e5",
+              "e8e7",
+              "e5f5",
+              "e7d6",
+              "f5f6",
+              "d6c5",
+              "f6f7",
+              "c5c4",
+              "f7e6",
+              "c4c3",
+              "e6d5",
+              "c3d3"
+            ]
+          }
+        ],
+        "src": "stockfish-pipeline"
+      }
+    },
+    "8/8/4k3/8/4K3/4P3/8/8 b - -": {
+      "data": "2026-12-23T00:06:31Z",
+      "eval": {
+        "depth": 36,
+        "multipv": 1,
+        "nodes": 1437599,
+        "pvs": [
+          {
+            "cp": 728,
+            "moves": [
+              "e6f6",
+              "e4d5",
+              "f6e7",
+              "d5e5",
+              "e7d7",
+              "e5f6",
+              "d7e8",
+              "e3e4",
+              "e8f8",
+              "f6e6",
+              "f8g7",
+              "e4e5"
+            ]
+          }
+        ],
+        "src": "stockfish-pipeline"
+      }
+    },
+    "8/8/4k3/8/4K3/4P3/8/8 w - -": {
+      "data": "2026-12-23T00:07:15Z",
+      "eval": {
+        "depth": 52,
+        "multipv": 3,
+        "nodes": 2000253,
+        "pvs": [
+          {
+            "cp": 0,
+            "moves": [
+              "e4d3",
+              "e6e5",
+              "d3c3",
+              "e5e4",
+              "c3d2",
+              "e4e5"
+            ]
+          },
+          {
+            "cp": 0,
+            "moves": [
+              "e4d4",
+              "e6d6",
+              "d4d3",
+              "d6e5",
+              "d3c3",
+              "e5e4",
+              "c3d2",
+              "e4e5",
+              "d2d1",
+              "e5e4"
+            ]
+          },
+          {
+            "cp": 0,
+            "moves": [
+              "e4f4",
+              "e6f6",
+              "e3e4",
+              "f6e6",
+              "f4e3",
+              "e6f6",
+              "e3d4",
+              "f6e6"
+            ]
+          }
+        ],
+        "src": "stockfish-pipeline"
+      }
+    },
+    "8/8/4k3/8/4K3/8/4P3/8 w - -": {
+      "data": "2026-12-23T00:06:29Z",
+      "eval": {
+        "depth": 37,
+        "multipv": 3,
+        "nodes": 2000168,
+        "pvs": [
+          {
+            "cp": 722,
+            "moves": [
+              "e4f4",
+              "e6f6",
+              "e2e3",
+              "f6e6",
+              "f4e4",
+              "e6f6",
+              "e4d5",
+              "f6e7",
+              "d5e5",
+              "e7d7",
+              "e5f6",
+              "d7d6"
+            ]
+          },
+          {
+            "cp": 722,
+            "moves": [
+              "e4d4",
+              "e6d6",
+              "e2e3",
+              "d6e6",
+              "d4e4",
+              "e6f6",
+              "e4d5",
+              "f6e7",
+              "d5e5",
+              "e7d7",
+              "e5f6",
+              "d7d6"
+            ]
+          },
+          {
+            "cp": 722,
+            "moves": [
+              "e2e3",
+              "e6f6",
+              "e4d5",
+              "f6e7",
+              "d5e5",
+              "e7d7",
+              "e5f6",
+              "d7d6",
+              "e3e4",
+              "d6d7",
+              "e4e5",
+              "d7e8"
+            ]
+          }
+        ],
+        "src": "stockfish-pipeline"
+      }
+    },
+    "8/8/4k3/8/P7/8/8/7K w - -": {
+      "data": "2026-12-23T00:07:04Z",
+      "eval": {
+        "depth": 59,
+        "multipv": 1,
+        "nodes": 2000204,
+        "pvs": [
+          {
+            "cp": 0,
+            "moves": [
+              "h1g2",
+              "e6d5",
+              "g2f3",
+              "d5c4",
+              "f3e4",
+              "c4b4",
+              "e4d4",
+              "b4a4",
+              "d4c4",
+              "a4a5",
+              "c4c5",
+              "a5a6"
+            ]
+          }
+        ],
+        "src": "stockfish-pipeline"
+      }
+    },
+    "8/8/5k2/8/P7/8/8/7K w - -": {
+      "data": "2026-12-23T00:07:06Z",
+      "eval": {
+        "depth": 51,
+        "multipv": 1,
+        "nodes": 2000067,
+        "pvs": [
+          {
+            "mate": 13,
+            "moves": [
+              "a4a5",
+              "f6e7",
+              "a5a6",
+              "e7d7",
+              "a6a7",
+              "d7c7",
+              "a7a8q",
+              "c7b6",
+              "h1g2",
+              "b6c5",
+              "a8a5",
+              "c5d6"
+            ]
+          }
+        ],
+        "src": "stockfish-pipeline"
+      }
+    },
+    "8/8/6k1/8/P7/8/8/7K w - -": {
+      "data": "2026-12-23T00:07:07Z",
+      "eval": {
+        "depth": 43,
+        "multipv": 1,
+        "nodes": 2000195,
+        "pvs": [
+          {
+            "mate": 13,
+            "moves": [
+              "a4a5",
+              "g6f5",
+              "a5a6",
+              "f5e6",
+              "a6a7",
+              "e6d5",
+              "h1g2",
+              "d5c4",
+              "a7a8q",
+              "c4b5",
+              "g2f3",
+              "b5c5"
+            ]
+          }
+        ],
+        "src": "stockfish-pipeline"
+      }
+    },
+    "8/8/8/4k3/P7/8/8/7K w - -": {
+      "data": "2026-12-23T00:07:14Z",
+      "eval": {
+        "depth": 58,
+        "multipv": 1,
+        "nodes": 2000215,
+        "pvs": [
+          {
+            "cp": 0,
+            "moves": [
+              "h1g2",
+              "e5d6",
+              "g2f2",
+              "d6c5",
+              "f2e3",
+              "c5b4",
+              "e3d4",
+              "b4a4",
+              "d4c4",
+              "a4a5",
+              "c4c5",
+              "a5a4"
+            ]
+          }
+        ],
+        "src": "stockfish-pipeline"
+      }
+    },
+    "8/8/8/5k2/P7/8/8/7K b - -": {
+      "data": "2026-12-23T00:07:04Z",
+      "eval": {
+        "depth": 47,
+        "multipv": 3,
+        "nodes": 2000299,
+        "pvs": [
+          {
+            "cp": 0,
+            "moves": [
+              "f5e6",
+              "h1g2",
+              "e6d5",
+              "g2f3",
+              "d5c5",
+              "f3e4",
+              "c5b4",
+              "e4d3",
+              "b4a4",
+              "d3c4",
+              "a4a3",
+              "c4c3"
+            ]
+          },
+          {
+            "cp": 0,
+            "moves": [
+              "f5e4",
+              "h1g2",
+              "e4d4",
+              "g2f3",
+              "d4c5",
+              "f3e4",
+              "c5b4",
+              "e4d3",
+              "b4a4",
+              "d3c4",
+              "a4a3",
+              "c4c3"
+            ]
+          },
+          {
+            "cp": 0,
+            "moves": [
+              "f5e5",
+              "h1g2",
+              "e5d5",
+              "g2f3",
+              "d5c5",
+              "f3e4",
+              "c5c4",
+              "e4e3",
+              "c4b4",
+              "e3d3",
+              "b4a4",
+              "d3c4"
+            ]
+          }
+        ],
+        "src": "stockfish-pipeline"
+      }
+    },
+    "8/8/8/5k2/P7/8/8/7K w - -": {
+      "data": "2026-12-23T00:06:26Z",
+      "eval": {
+        "depth": 37,
+        "multipv": 3,
+        "nodes": 2000193,
+        "pvs": [
+          {
+            "mate": 13,
+            "moves": [
+              "a4a5",
+              "f5e6",
+              "a5a6",
+              "e6d5",
+              "a6a7",
+              "d5d4",
+              "h1g2",
+              "d4c5",
+              "g2f3",
+              "c5d5",
+              "a7a8q",
+              "d5c4"
+            ]
+          },
+          {
+            "cp": 0,
+            "moves": [
+              "h1g2",
+              "f5e4",
+              "a4a5",
+              "e4d5",
+              "g2f3",
+              "d5c6",
+              "f3e3",
+              "c6b7",
+              "e3d4",
+              "b7a6",
+              "d4c4",
+              "a6a5"
+            ]
+          },
+          {
+            "cp": 0,
+            "moves": [
+              "h1g1",
+              "f5e6",
+              "a4a5",
+              "e6d7",
+              "g1f2",
+              "d7c6",
+              "a5a6",
+              "c6b6",
+              "f2e3",
+              "b6a6",
+              "e3d4",
+              "a6b5"
+            ]
+          }
+        ],
+        "src": "stockfish-pipeline"
+      }
+    },
+    "8/8/8/6k1/P7/8/8/7K w - -": {
+      "data": "2026-12-23T00:07:09Z",
+      "eval": {
+        "depth": 48,
+        "multipv": 1,
+        "nodes": 2000192,
+        "pvs": [
+          {
+            "mate": 13,
+            "moves": [
+              "a4a5",
+              "g5f6",
+              "a5a6",
+              "f6e6",
+              "a6a7",
+              "e6d7",
+              "h1g2",
+              "d7c6",
+              "a7a8q",
+              "c6c5",
+              "g2f3",
+              "c5b6"
+            ]
+          }
+        ],
+        "src": "stockfish-pipeline"
+      }
+    },
+    "8/8/8/8/P3k3/8/8/7K w - -": {
+      "data": "2026-12-23T00:07:13Z",
+      "eval": {
+        "depth": 47,
+        "multipv": 1,
+        "nodes": 2000168,
+        "pvs": [
+          {
+            "cp": 0,
+            "moves": [
+              "a4a5",
+              "e4d5",
+              "a5a6",
+              "d5c6",
+              "a6a7",
+              "c6b7",
+              "a7a8r",
+              "b7a8",
+              "h1g1",
+              "a8b7",
+              "g1h2",
+              "b7a6"
+            ]
+          }
+        ],
+        "src": "stockfish-pipeline"
+      }
+    },
+    "8/8/8/8/P4k2/8/8/7K w - -": {
+      "data": "2026-12-23T00:07:12Z",
+      "eval": {
+        "depth": 50,
+        "multipv": 1,
+        "nodes": 2000500,
+        "pvs": [
+          {
+            "mate": 14,
+            "moves": [
+              "a4a5",
+              "f4e5",
+              "a5a6",
+              "e5d5",
+              "a6a7",
+              "d5c6",
+              "a7a8q",
+              "c6c5",
+              "h1g2",
+              "c5d6",
+              "g2g3",
+              "d6c5"
+            ]
+          }
+        ],
+        "src": "stockfish-pipeline"
+      }
+    },
+    "8/8/8/8/P5k1/8/8/7K w - -": {
+      "data": "2026-12-23T00:07:10Z",
+      "eval": {
+        "depth": 43,
+        "multipv": 1,
+        "nodes": 2000158,
+        "pvs": [
+          {
+            "mate": 13,
+            "moves": [
+              "a4a5",
+              "g4f5",
+              "a5a6",
+              "f5e6",
+              "a6a7",
+              "e6d5",
+              "h1g2",
+              "d5c5",
+              "a7a8q",
+              "c5d6",
+              "g2f3",
+              "d6c5"
+            ]
+          }
+        ],
+        "src": "stockfish-pipeline"
+      }
+    },
+    "8/8/8/P4k2/8/8/8/7K b - -": {
+      "data": "2026-12-23T00:06:28Z",
+      "eval": {
+        "depth": 47,
+        "multipv": 1,
+        "nodes": 2000071,
+        "pvs": [
+          {
+            "mate": 13,
+            "moves": [
+              "f5e5",
+              "a5a6",
+              "e5d5",
+              "a6a7",
+              "d5d4",
+              "h1h2",
+              "d4c4",
+              "h2g3",
+              "c4b5",
+              "a7a8q",
+              "b5c5",
+              "g3f4"
+            ]
+          }
+        ],
+        "src": "stockfish-pipeline"
+      }
+    },
+    "b7/1P2k2p/8/2N2p2/8/8/6P1/7K b - -": {
+      "data": "2026-12-23T00:07:03Z",
+      "eval": {
+        "depth": 19,
+        "multipv": 1,
+        "nodes": 596339,
+        "pvs": [
+          {
+            "cp": 476,
+            "moves": [
+              "a8b7",
+              "c5b7",
+              "e7f6",
+              "h1h2",
+              "f5f4",
+              "h2g1",
+              "f6f5",
+              "g1f2",
+              "f5g4",
+              "b7c5",
+              "g4f5",
+              "f2f3"
+            ]
+          }
+        ],
+        "src": "stockfish-pipeline"
+      }
+    },
+    "b7/4k2p/1P6/2N2p2/8/8/6P1/7K w - -": {
+      "data": "2026-12-23T00:07:00Z",
+      "eval": {
+        "depth": 21,
+        "multipv": 3,
+        "nodes": 2000323,
+        "pvs": [
+          {
+            "cp": 395,
+            "moves": [
+              "b6b7",
+              "a8b7",
+              "c5b7",
+              "e7d7",
+              "b7a5",
+              "d7e6",
+              "h1h2",
+              "e6d5",
+              "h2g3",
+              "d5e4",
+              "a5c4",
+              "e4d4"
+            ]
+          },
+          {
+            "cp": 0,
+            "moves": [
+              "h1h2",
+              "a8g2",
+              "h2g2",
+              "e7d6",
+              "g2h3",
+              "d6c6",
+              "b6b7",
+              "c6c7",
+              "h3h4",
+              "h7h6",
+              "h4h3",
+              "h6h5"
+            ]
+          },
+          {
+            "cp": 0,
+            "moves": [
+              "h1g1",
+              "a8g2",
+              "g1g2",
+              "e7d6",
+              "g2h3",
+              "d6c6",
+              "b6b7",
+              "c6c7",
+              "h3h4",
+              "h7h6",
+              "h4h3",
+              "h6h5"
+            ]
+          }
+        ],
+        "src": "stockfish-pipeline"
+      }
+    },
     "r1bq1rk1/pp2ppbp/2np1np1/8/3NP3/2N1B3/PPP1BPPP/R2Q1RK1 w - -": {
       "data": "2026-12-22T22:45:14Z",
       "eval": {
@@ -561,6 +1218,124 @@
               "b7c6",
               "e1g1",
               "f8c5"
+            ]
+          }
+        ],
+        "src": "stockfish-pipeline"
+      }
+    },
+    "r1bqkb1r/pppp1ppp/2n2n2/4p3/3PP3/2N2N2/PPP2PPP/R1BQKB1R b KQkq -": {
+      "data": "2026-12-23T00:06:58Z",
+      "eval": {
+        "depth": 28,
+        "multipv": 1,
+        "nodes": 1753124,
+        "pvs": [
+          {
+            "cp": 6,
+            "moves": [
+              "e5d4",
+              "f3d4",
+              "f8b4",
+              "d4c6",
+              "b7c6",
+              "f1d3",
+              "e8g8",
+              "e1g1",
+              "d7d5",
+              "e4d5",
+              "c6d5",
+              "h2h3"
+            ]
+          }
+        ],
+        "src": "stockfish-pipeline"
+      }
+    },
+    "r1bqkb1r/pppp1ppp/2n2n2/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R w KQkq -": {
+      "data": "2026-12-23T00:06:40Z",
+      "eval": {
+        "depth": 21,
+        "multipv": 3,
+        "nodes": 2000438,
+        "pvs": [
+          {
+            "cp": 8,
+            "moves": [
+              "f1b5",
+              "c6d4",
+              "f3d4",
+              "e5d4",
+              "e4e5",
+              "d4c3",
+              "e5f6",
+              "d8f6",
+              "d2c3",
+              "f8c5",
+              "d1e2",
+              "f6e6"
+            ]
+          },
+          {
+            "cp": 5,
+            "moves": [
+              "h2h3",
+              "d7d5",
+              "e4d5",
+              "f6d5",
+              "f1b5",
+              "d5c3",
+              "b2c3",
+              "f8d6",
+              "d2d4",
+              "c8d7",
+              "e1g1",
+              "e8g8"
+            ]
+          },
+          {
+            "cp": 5,
+            "moves": [
+              "d2d4",
+              "e5d4",
+              "f3d4",
+              "f8b4",
+              "d4c6",
+              "b7c6",
+              "f1d3",
+              "e8g8",
+              "e1g1",
+              "d7d5",
+              "c1d2",
+              "b4c3"
+            ]
+          }
+        ],
+        "src": "stockfish-pipeline"
+      }
+    },
+    "r1bqkb1r/pppp1ppp/2n2n2/4p3/4P3/2NP1N2/PPP2PPP/R1BQKB1R b KQkq -": {
+      "data": "2026-12-23T00:06:50Z",
+      "eval": {
+        "depth": 25,
+        "multipv": 1,
+        "nodes": 1836747,
+        "pvs": [
+          {
+            "cp": -23,
+            "moves": [
+              "d7d5",
+              "e4d5",
+              "f6d5",
+              "f1e2",
+              "f8b4",
+              "c1d2",
+              "d5c3",
+              "d2c3",
+              "b4c3",
+              "b2c3",
+              "f7f5",
+              "e1g1"
             ]
           }
         ],

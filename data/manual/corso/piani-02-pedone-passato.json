@@ -1,0 +1,33 @@
+{
+  "formatVersion": 1,
+  "lessons": [
+    {
+      "id": "piani-02-pedone-passato",
+      "module": "principi",
+      "order": 13,
+      "title": "Un piano: il pedone passato",
+      "status": "bozza",
+      "steps": [
+        {
+          "type": "concetto",
+          "text": "Un pedone è passato quando davanti a lui non ci sono pedoni avversari, né sulla sua colonna né su quelle vicine. Nessun pedone può più fermarlo: toccherà ai pezzi. Un piano semplice è spingerlo quando è sostenuto."
+        },
+        {
+          "type": "esempio",
+          "fen": "b7/4k2p/1P6/2N2p2/8/8/6P1/7K w - - 0 41",
+          "prompt": "Muove il Bianco. Il pedone in b6 è passato e il cavallo in c5 sostiene la casa b7. Spingi il pedone.",
+          "expect": [
+            "b6b7"
+          ],
+          "check": "mosse-legali",
+          "puzzleId": "omFn3",
+          "src": "lichess-puzzles"
+        },
+        {
+          "type": "concetto",
+          "text": "Il pedone in b7 attacca la casa a8, dove c'è l'alfiere, e minaccia di promuoversi. Se l'alfiere cattura in b7, il cavallo riprende: il Bianco ha dato un pedone, che vale 1, per un alfiere, che vale 3."
+        }
+      ]
+    }
+  ]
+}

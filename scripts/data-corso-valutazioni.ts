@@ -2,14 +2,17 @@
 // (la posizione e quella dopo ogni mossa che migliora il principio), in `data/riferimento/corso-valutazioni.json`.
 // Stessi parametri della pipeline (`PIPELINE_ENGINE`), mai sotto `MIN_EVAL_DEPTH`. Ripartibile e ripetibile: il file si
 // salva dopo ogni analisi e ciò che c'è già non si ricalcola. Nessuna rete.
+// V1-074: per gli esempi di finali e piani (`finali-*`, `piani-*`) valuta anche la posizione e quella dopo ogni mossa di
+// `expect` (più alcune posizioni citate nei testi, `EXTRA`): servono a `corso-finali.test.ts`.
 // Uso: npm run data:corso-valutazioni -- [--pool=N]   (predefinito 2)
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { Chess } from 'chess.js';
 import { eMigliorabile, positionKey } from '../src/core/chess';
 import type { CheckMigliorabile } from '../src/core/chess';
 import { registryFrom } from '../src/core/model';
 import { FORMAT_VERSION_CORSO_VALUTAZIONI, MIN_EVAL_DEPTH, PIPELINE_ENGINE } from '../src/core/params';
-import { classificaMosse, FILE_VALUTAZIONI_CORSO, posizioniDaValutare, valutazioneDi, valutazioniDaFile } from './lib/corso-valutazioni';
+import { classificaMosse, fenDopo, FILE_VALUTAZIONI_CORSO, posizioniDaValutare, valutazioneDi, valutazioniDaFile } from './lib/corso-valutazioni';
 import type { FileValutazioniCorso } from './lib/corso-valutazioni';
 import { leggiFonti } from './lib/fonti';
 import { fenDaChiave } from './lib/frequenze';
@@ -32,11 +35,19 @@ const fonti = registryFrom(leggiFonti(join(RADICE, 'public', 'data', 'sources.js
 if (fonti[SRC]?.kind !== 'stockfish-pipeline') throw new Error(`Fonte "${SRC}" assente da public/data/sources.json`);
 
 const principi = new Map((leggi('data/manual/principi.json') as { principles: { id: string; check: string }[] }).principles.map((p) => [p.id, p.check]));
-interface Passo { type: string; fen?: string; check?: string; principle?: string }
+interface Passo { type: string; fen?: string; expect?: string[]; check?: string; principle?: string }
 const esempi: { nome: string; fen: string; check: CheckMigliorabile }[] = [];
+const finali: { fen: string; expect: string[] }[] = [];
+/** Posizioni citate nei testi dei finali: `risposte` chiede anche la posizione dopo ogni mossa legale. */
+const EXTRA = [
+  { fen: '8/8/8/5k2/P7/8/8/7K b - - 0 1', risposte: true }, // regola del quadrato, con il Nero al tratto
+  { fen: '8/8/4k3/8/4K3/4P3/8/8 w - - 0 1', risposte: false }, // opposizione, con il Bianco al tratto
+];
 for (const n of readdirSync(join(RADICE, 'data/manual/corso')).filter((x) => x.endsWith('.json')).sort()) {
   for (const l of (leggi(`data/manual/corso/${n}`) as { lessons: { id: string; steps: Passo[] }[] }).lessons) {
     l.steps.forEach((s, i) => {
+      // Gli esempi di matto li decide chess.js (e il motore dà profondità oltre lo schema): non si valutano.
+      if (s.type === 'esempio' && s.check !== 'matto' && /^(finali|piani)-/.test(n) && s.fen !== undefined) finali.push({ fen: s.fen, expect: s.expect ?? [] });
       if (s.type !== 'esempio' || s.check !== 'principio') return;
       const check = principi.get(s.principle ?? '');
       if (check === undefined || !eMigliorabile(check) || s.fen === undefined) throw new Error(`${l.id}, passo ${i + 1}: principio o FEN non validi`);
@@ -67,6 +78,19 @@ for (const e of esempi) {
     const k = positionKey(p.fen);
     lavoro.set(k, Math.max(p.multipv, lavoro.get(k) ?? 0));
   }
+}
+const aggiungi = (fen: string, multipv: number): void => {
+  if (new Chess(fen).moves().length === 0) return; // matto e stallo li dice chess.js
+  const k = positionKey(fen);
+  lavoro.set(k, Math.max(multipv, lavoro.get(k) ?? 0));
+};
+for (const f of finali) {
+  aggiungi(f.fen, PIPELINE_ENGINE.multipvMine);
+  for (const m of f.expect) aggiungi(fenDopo(f.fen, m), PIPELINE_ENGINE.multipvOther);
+}
+for (const x of EXTRA) {
+  aggiungi(x.fen, PIPELINE_ENGINE.multipvMine);
+  if (x.risposte) for (const m of new Chess(x.fen).moves({ verbose: true })) aggiungi(fenDopo(x.fen, m.lan), PIPELINE_ENGINE.multipvOther);
 }
 const giaFatta = (k: string, multipv: number): boolean => {
   const r = valutazioneDi(fenDaChiave(k), valutazioniDaFile(file, fonti));

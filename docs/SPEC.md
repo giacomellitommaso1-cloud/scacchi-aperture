@@ -296,7 +296,10 @@ In una posizione `P` in cui muovo io, i **candidati** sono le linee dell'analisi
 La tolleranza dell'utente cambia quali mosse può scegliere con "Cambia mossa"; la mossa predefinita resta la migliore salvo le regole 2-3. Se la nuova mossa porta fuori dai dati disponibili, la linea finisce con "dati non disponibili".
 
 #### 3.6.4 Repertori proposti per livello
-**Chiavi candidate.** Per ogni colore e livello: le famiglie (`Caro-Kann Defense`) e le varianti di primo livello (testo prima della prima virgola, `London System`) di `chess-openings` la cui linea più corta finisce con una mossa del mio colore. Per il Nero si raggruppano per prima mossa del Bianco giocata in almeno il 10% delle partite della fascia (di solito 1.e4 e 1.d4: da verificare sui dati); le altre prime mosse si coprono con la regola 3.6.3 senza chiave. Si costruisce l'albero solo per le 12 chiavi più popolari per (colore, livello, prima mossa).
+**Chiavi candidate.** Per ogni colore e livello: le famiglie (`Caro-Kann Defense`) e le varianti di primo livello (testo prima della prima virgola, `London System`) di `chess-openings` la cui linea più corta finisce con una mossa del mio colore; per il Nero si aggiungono i nomi della sola risposta alla prima mossa (`King's Pawn Game` per 1.e4 e5). Per il Nero si raggruppano per prima mossa del Bianco giocata in almeno il 10% delle partite della fascia (di solito 1.e4 e 1.d4: da verificare sui dati); le altre prime mosse si coprono con la regola 3.6.3 senza chiave.
+- **Filtro dei nomi:** un nome resta se la sua famiglia nasce da una mossa del mio colore, o se la linea non contiene scelte dell'avversario oltre alla prima mossa del gruppo.
+- **Identità:** le mie prime `IDENTITY_MY_MOVES` mosse della linea (Nero 1, Bianco 3), in qualunque ordine. Per identità si usa la chiave più popolare (parità: linea più corta, poi nome). Si costruisce l'albero solo per le 12 identità più popolari per (colore, livello, prima mossa).
+- **Riserve:** se l'albero della chiave è non idoneo si prova la successiva della stessa identità, al massimo `IDENTITY_MAX_KEYS` (3) in tutto; se è incompleto si aspettano i dati.
 
 **Metriche** (calcolate sull'albero con i parametri di default del livello):
 
@@ -310,6 +313,7 @@ La tolleranza dell'utente cambia quali mosse può scegliere con "Cambia mossa"; 
 
 **Idoneità:** solidità >= −60 cp, popolarità >= 1%, almeno `minGamesPosition` partite nella posizione della chiave.
 **Classificazione:** **Sistema** se S >= 0,6; **Classica e tattica** se S < 0,6 e T >= mediana di T tra le chiavi idonee dello stesso gruppo.
+**Differenza minima:** prima della scelta, di due chiavi sulla stessa linea resta la più specifica. Due proposte non possono avere più di `PROPOSALS_MAX_SHARED_MOVES` (0,5) di mosse mie uguali (dalla seconda, pesate con `reach`, sul repertorio più piccolo). A parità di casella si preferisce una prima mossa non ancora proposta. V5 ricalcola le proposte dagli alberi e scarta le differenze.
 **Scelta:** sistema = idoneo con S >= 0,6 e carico di teoria minimo (parità: popolarità maggiore, poi nome); classica e tattica = popolarità maggiore tra le classiche e tattiche (parità: solidità, poi nome). Se un tipo manca nei dati, si propone la seconda chiave idonea migliore e la scheda lo dice ("nessun sistema adatto trovato nei dati"). Risultato: almeno 2 proposte per colore e livello (per il Nero, per ciascuna prima mossa principale del Bianco).
 **Pro e contro:** frasi generate dal confronto delle metriche tra le proposte, ciascuna con il suo fatto (es. "[N] posizioni da imparare" contro "[M]"). Il coach-writer può riscriverle con gli stessi fatti.
 **Trappole** (DESIGN, livelli bassi): elenco derivato delle mosse incluse come "tattica" o "trappola", ordinate per `reach`.
@@ -379,13 +383,14 @@ interface Explanation {
 | `frequenza` | pos, livello, uci, percentuale | `stats` (tolleranza 0,5 punti) |
 | `risultati` | pos, livello, percentuali | `stats` |
 | `statico` | pos, tipo (attacca, indifeso, centro, sviluppo, arrocco), parametri | chess.js sulla posizione |
+| `effetto` | pos, uci, tipo (`core/explain/effetti.ts`), parametri | ciò che la mossa cambia, ricalcolato con chess.js; in `validate` anche con regole riscritte a parte (`effetti-indipendente.ts`) |
 | `principio` | pos, id del principio, esito | funzione di controllo del principio (3.9) |
 | `nome` | pos, id apertura | indice delle aperture |
 | `tema` | id puzzle, tema | colonna `Themes` dell'archivio |
 
 **Regola dei giudizi.** Il file `data/manual/lessico-giudizi.json` elenca le radici delle parole di giudizio (vince, guadagna, perde, matto, minaccia, vantaggio, decisivo, errore, svista, trappola, pari, migliore, peggiore, ...). Ogni frase che contiene una di queste radici deve contenere almeno un `[[f:n]]` a un fatto vero. Ogni mossa citata deve stare dentro un `[[l:...]]` legale.
 
-**Spiegazioni automatiche** (`core/explain/templates`): modelli di frase in italiano con condizioni sui fatti; tra varianti equivalenti si sceglie con l'hash di `pos+move` (deterministico, evita testi tutti uguali). Base: idea (fatti statici e minaccia), valutazione a parole. Approfondita: alternative con valutazione, linea concreta, errori frequenti dell'avversario e come punirli.
+**Spiegazioni automatiche** (`core/explain/templates`): modelli di frase in italiano con condizioni sui fatti; tra varianti equivalenti si sceglie con l'hash di `pos+move` (deterministico, evita testi tutti uguali). Base: fino a 3 frasi, di cui al massimo due di «perché» (effetti della mossa, in ordine di importanza) e la valutazione a parole; nel testo il perché viene prima. Per l'errore dell'avversario prima ciò che concede, poi la valutazione. Approfondita: alternative con valutazione, linea concreta, errori frequenti dell'avversario e come punirli.
 **Spiegazioni del coach-writer:** file `data/manual/spiegazioni/<chiave>.json` con lo stesso formato. Il coach lavora su una **scheda dei fatti** generata dallo script `data:schede` (valutazioni, linee, statistiche, fatti statici per ogni mossa da spiegare). Nel bundle una spiegazione del coach sostituisce quella automatica per la stessa mossa.
 **Base / approfondita:** l'utente sceglie; il default dipende dal livello (3.3).
 

@@ -1,0 +1,33 @@
+{
+  "formatVersion": 1,
+  "lessons": [
+    {
+      "id": "piani-01-spinta-centro",
+      "module": "principi",
+      "order": 12,
+      "title": "Un piano: la spinta al centro",
+      "status": "bozza",
+      "steps": [
+        {
+          "type": "concetto",
+          "text": "Fatti uscire i primi pezzi, serve un'idea. Una delle più semplici è spingere un pedone al centro per sfidare quello avversario. La vediamo in una posizione con quattro cavalli in gioco, dove una spinta possibile è d4."
+        },
+        {
+          "type": "esempio",
+          "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R w KQkq - 4 4",
+          "prompt": "Muove il Bianco. Il pedone in d2 può avanzare di una casa o di due. Gioca una delle due mosse, vanno bene entrambe: poi vediamo che cosa cambia.",
+          "expect": [
+            "d2d3",
+            "d2d4"
+          ],
+          "check": "mosse-legali",
+          "src": "lichess-masters"
+        },
+        {
+          "type": "concetto",
+          "text": "Tutte e due le mosse sono giocabili, ma è d4 che attacca e5. Nelle partite tra maestri che passano di qui, d4 è la spinta contro un pedone avversario che si vede più spesso, subito o qualche mossa dopo. Se il Nero cattura in d4 con il pedone (e5xd4), riprendi con il cavallo: il tuo pedone in e4 resta al centro, quello nero in e5 è sparito."
+        }
+      ]
+    }
+  ]
+}

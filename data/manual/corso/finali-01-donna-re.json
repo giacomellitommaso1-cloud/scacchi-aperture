@@ -1,0 +1,52 @@
+{
+  "formatVersion": 1,
+  "lessons": [
+    {
+      "id": "finali-01-donna-re",
+      "module": "principi",
+      "order": 8,
+      "title": "Matto con donna e re",
+      "status": "bozza",
+      "steps": [
+        {
+          "type": "concetto",
+          "text": "Se restano il tuo re, la tua donna e il re avversario, puoi dare scacco matto. La donna da sola non basta: serve l'aiuto del re. E il matto arriva solo quando il re avversario è sul bordo della scacchiera, angoli compresi. Quindi servono due cose: il re avversario sul bordo e il tuo re vicino."
+        },
+        {
+          "type": "esempio",
+          "fen": "7k/8/5K2/8/8/8/6Q1/8 w - - 0 1",
+          "prompt": "Muove il Bianco. Il re nero è nell'angolo e il tuo re è vicino. Dai scacco matto.",
+          "expect": [
+            "g2g7"
+          ],
+          "check": "matto",
+          "src": "team-chessjs"
+        },
+        {
+          "type": "concetto",
+          "text": "In g7 la donna tocca il re nero, che non può catturarla perché il re bianco la difende. Attenzione allo stallo: se invece la donna va in g6, il Nero non è sotto scacco e non ha mosse. È patta, e la donna in più non serve a niente. Prima di muovere, controlla: se non do scacco, il re avversario ha ancora una mossa?"
+        },
+        {
+          "type": "esempio",
+          "fen": "6k1/8/6K1/8/8/8/8/Q7 w - - 0 1",
+          "prompt": "Muove il Bianco. I due re sono uno di fronte all'altro. Trova uno scacco matto: ce n'è più d'uno.",
+          "expect": [
+            "a1g7",
+            "a1a8"
+          ],
+          "check": "matto",
+          "src": "team-chessjs"
+        },
+        {
+          "type": "concetto",
+          "text": "Qui il re bianco toglie al re nero le case f7, g7 e h7. La donna ha due modi: da a8 dà scacco da lontano, lungo l'ultima traversa; in g7 lo dà da vicino, difesa dal re."
+        },
+        {
+          "type": "esercizi",
+          "theme": "mateIn1",
+          "count": 5
+        }
+      ]
+    }
+  ]
+}

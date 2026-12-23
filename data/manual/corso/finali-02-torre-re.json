@@ -1,0 +1,51 @@
+{
+  "formatVersion": 1,
+  "lessons": [
+    {
+      "id": "finali-02-torre-re",
+      "module": "principi",
+      "order": 9,
+      "title": "Matto con torre e re",
+      "status": "bozza",
+      "steps": [
+        {
+          "type": "concetto",
+          "text": "Anche con re e torre contro il re si può dare matto. La torre ha bisogno del re, e il matto arriva solo con il re avversario sul bordo. L'idea: il tuo re toglie le case in avanti, la torre dà scacco lungo il bordo."
+        },
+        {
+          "type": "esempio",
+          "fen": "4k3/8/4K3/8/8/8/8/7R w - - 0 1",
+          "prompt": "Muove il Bianco. I due re sono uno di fronte all'altro. Dai scacco matto con la torre.",
+          "expect": [
+            "h1h8"
+          ],
+          "check": "matto",
+          "src": "team-chessjs"
+        },
+        {
+          "type": "concetto",
+          "text": "La torre in h8 controlla tutta l'ultima traversa, e il re bianco controlla d7, e7 e f7. Al re nero non resta nessuna casa."
+        },
+        {
+          "type": "esempio",
+          "fen": "k7/8/1K6/8/8/8/8/7R w - - 0 1",
+          "prompt": "Muove il Bianco. Il re nero è nell'angolo. Dai scacco matto.",
+          "expect": [
+            "h1h8"
+          ],
+          "check": "matto",
+          "src": "team-chessjs"
+        },
+        {
+          "type": "concetto",
+          "text": "Nell'angolo il re ha meno case: qui il re bianco in b6 controlla a7 e b7, e la torre fa il resto. Attenzione anche allo stallo: con il re nero in a8, il re bianco in c6 e la torre in b7, se tocca al Nero è patta."
+        },
+        {
+          "type": "esercizi",
+          "theme": "mateIn2",
+          "count": 3
+        }
+      ]
+    }
+  ]
+}

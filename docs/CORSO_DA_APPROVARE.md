@@ -117,6 +117,42 @@ Bozza del coach-writer (fonte `team-text`, stato bozza), da approvare. Solo dove
 | Gambetto Allgaier | King's Gambit Accepted: Allgaier Gambit |
 | Gambetto Kieseritzky | King's Gambit Accepted: Kieseritzky Gambit |
 
+### Nomi aggiunti il 2026-12-23 (V1-077, bozza)
+
+Sono i nomi dei repertori d'uso comune. Come il resto del glossario non hanno una fonte italiana citabile da questo ambiente: se uno non va, si toglie. Le due "Apertura di pedone" sono etichette per dire che cosa sono 1.e4 e 1.d4.
+
+| Italiano | Inglese |
+|---|---|
+| Apertura di pedone di Re | King's Pawn Game |
+| Apertura di pedone di Donna | Queen's Pawn Game |
+| Apertura del Cavallo di Re | King's Knight Opening |
+| Apertura Zukertort | Zukertort Opening |
+| Partita dei Tre Cavalli | Three Knights Opening |
+| Difesa Indiana | Indian Defense |
+| Difesa Vecchia Indiana | Old Indian Defense |
+| Difesa Inglese | English Defense |
+| Difesa Owen | Owen Defense |
+| Difesa Polacca | Polish Defense |
+| Difesa San Giorgio | St. George Defense |
+| Difesa Ceca | Czech Defense |
+| Gambetto Englund | Englund Gambit |
+| Sistema Londra accelerato | Queen's Pawn Game: Accelerated London System |
+| Giuoco Pianissimo | Italian Game: Giuoco Pianissimo |
+| Italiana Classica | Italian Game: Classical Variation |
+| Gambetto Lettone accettato | Latvian Gambit Accepted |
+| Gambetto Lettone accettato, linea principale | Latvian Gambit Accepted: Main Line |
+| Gambetto Danese accettato | Danish Gambit Accepted |
+| Gambetto Blackmar-Diemer accettato | Blackmar-Diemer Gambit Accepted |
+| Gambetto Smith-Morra accettato | Sicilian Defense: Smith-Morra Gambit Accepted |
+| Gambetto Englund, linea principale | Englund Gambit: Main Line |
+| Francese Classica | French Defense: Classical Variation |
+| Caro-Kann Classica | Caro-Kann Defense: Classical Variation |
+| Caro-Kann Tartakower | Caro-Kann Defense: Tartakower Variation |
+| Caro-Kann Gurgenidze | Caro-Kann Defense: Gurgenidze System |
+| Scandinava, linea principale | Scandinavian Defense: Main Line |
+| Scandinava Moderna | Scandinavian Defense: Modern Variation |
+| Vecchia Benoni | Benoni Defense: Old Benoni |
+
 ## Principi dell'apertura
 
 Bozza del coach-writer (fonte `team-text`, stato bozza), da approvare. File: `data/manual/principi.json`. Sono principi generali, non giudizi su una posizione: l'app segnala ogni principio solo quando lo vede davvero nella posizione, e solo per il fatto indicato alla fine di ciascun testo.
@@ -421,3 +457,55 @@ Bozza del coach-writer (stato `bozza`), da approvare. File: `data/manual/corso/p
 
 - **sviluppo:** Cavalli e alfieri partono chiusi dietro i pedoni. Portarli presto fuori vuol dire avere più pezzi pronti a muoversi e a collaborare. Un cavallo o un alfiere conta come sviluppato quando non sta su b1, c1, f1 o g1 (per il Nero: b8, c8, f8 o g8), neanche se quella è la casa di partenza di un altro pezzo. Si contano solo quelli ancora in gioco, da 0 a 4 per lato: un pezzo catturato non conta.
 - **sicurezza-re:** Al centro il re di solito resta più esposto, e in più separa le due torri. Arroccare lo sposta di lato e avvicina una torre al centro. Si guarda se il re è ancora sulla casa di partenza e se si trova in una posizione tipica da dopo l'arrocco, sulla prima traversa del tuo lato: in g con la torre in f, oppure in c con la torre in d. Questo non dice se hai davvero arroccato, né se il re è al sicuro.
+
+## Finali e piani (V1-074, modulo Principi)
+
+Bozza del coach-writer (stato `bozza`), da approvare. File: `data/manual/corso/finali-*.json` e `piani-*.json`. Posizioni dei finali costruite dal team e controllate con Stockfish (valutazioni, con profondità, in `data/riferimento/corso-valutazioni.json`); piano della spinta in d4 dalla scheda «Obiettivo e piani» dei Quattro Cavalli (partite dei Maestri); pedone passato dal puzzle `omFn3`. Per la spinta in d4 la frase sulla frequenza si riferisce alle sole spinte che attaccano o catturano un pedone (così le conta la scheda). Le frasi generali (re sul bordo, regola del quadrato) sono ricontrollate su tutte le posizioni possibili da `scripts/lib/corso-finali.test.ts`. Le mosse sono scritte come coppia di case.
+
+### Lezione 8. Matto con donna e re
+
+1. **Concetto.** Se restano il tuo re, la tua donna e il re avversario, puoi dare scacco matto. La donna da sola non basta: serve l'aiuto del re. E il matto arriva solo quando il re avversario è sul bordo della scacchiera, angoli compresi. Quindi servono due cose: il re avversario sul bordo e il tuo re vicino.
+2. **Esempio** (verifica: `matto`; fonte `team-chessjs`). Posizione `7k/8/5K2/8/8/8/6Q1/8 w - - 0 1`. «Muove il Bianco. Il re nero è nell'angolo e il tuo re è vicino. Dai scacco matto.» Mosse attese: g2g7.
+3. **Concetto.** In g7 la donna tocca il re nero, che non può catturarla perché il re bianco la difende. Attenzione allo stallo: se invece la donna va in g6, il Nero non è sotto scacco e non ha mosse. È patta, e la donna in più non serve a niente. Prima di muovere, controlla: se non do scacco, il re avversario ha ancora una mossa?
+4. **Esempio** (verifica: `matto`; fonte `team-chessjs`). Posizione `6k1/8/6K1/8/8/8/8/Q7 w - - 0 1`. «Muove il Bianco. I due re sono uno di fronte all'altro. Trova uno scacco matto: ce n'è più d'uno.» Mosse attese: a1g7, a1a8.
+5. **Concetto.** Qui il re bianco toglie al re nero le case f7, g7 e h7. La donna ha due modi: da a8 dà scacco da lontano, lungo l'ultima traversa; in g7 lo dà da vicino, difesa dal re.
+6. **Esercizi.** 5 puzzle del tema `mateIn1` (matti in genere, non solo finali).
+
+### Lezione 9. Matto con torre e re
+
+1. **Concetto.** Anche con re e torre contro il re si può dare matto. La torre ha bisogno del re, e il matto arriva solo con il re avversario sul bordo. L'idea: il tuo re toglie le case in avanti, la torre dà scacco lungo il bordo.
+2. **Esempio** (verifica: `matto`; fonte `team-chessjs`). Posizione `4k3/8/4K3/8/8/8/8/7R w - - 0 1`. «Muove il Bianco. I due re sono uno di fronte all'altro. Dai scacco matto con la torre.» Mosse attese: h1h8.
+3. **Concetto.** La torre in h8 controlla tutta l'ultima traversa, e il re bianco controlla d7, e7 e f7. Al re nero non resta nessuna casa.
+4. **Esempio** (verifica: `matto`; fonte `team-chessjs`). Posizione `k7/8/1K6/8/8/8/8/7R w - - 0 1`. «Muove il Bianco. Il re nero è nell'angolo. Dai scacco matto.» Mosse attese: h1h8.
+5. **Concetto.** Nell'angolo il re ha meno case: qui il re bianco in b6 controlla a7 e b7, e la torre fa il resto. Attenzione anche allo stallo: con il re nero in a8, il re bianco in c6 e la torre in b7, se tocca al Nero è patta.
+6. **Esercizi.** 3 puzzle del tema `mateIn2` (matti in genere, non solo finali).
+
+### Lezione 10. La regola del quadrato
+
+1. **Concetto.** Un pedone corre verso la promozione, e l'unico che può fermarlo è il re avversario. Ce la fa? Non serve contare mossa per mossa: immagina un quadrato con un lato che va dal pedone alla casa di promozione, e disegnalo dalla parte dove sta il re avversario. Per un pedone in a4, con il re nero alla sua destra, gli angoli sono a4, a8, e8 ed e4. Quando tocca al re avversario: se è già dentro il quadrato, o ci può entrare con quella mossa, ferma il pedone.
+2. **Esempio** (verifica: `mosse-legali`; fonte `team-chessjs`). Posizione `8/8/8/5k2/P7/8/8/7K w - - 0 1`. «Muove il Bianco. Il re nero in f5 è fuori dal quadrato del pedone e il re bianco è lontano. Spingi il pedone.» Mosse attese: a4a5.
+3. **Concetto.** Dopo la spinta il quadrato si è ristretto: va da a5 a d8, e il re nero non può entrarci. Il pedone diventa donna. Se invece nella posizione di partenza toccasse al Nero, il re entrerebbe nel quadrato andando in e4, e5 o e6, e la partita sarebbe patta.
+4. **Concetto.** La regola vale quando il re di chi ha il pedone non interviene e non ci sono altri pezzi di mezzo. Un'eccezione da ricordare: se il pedone è ancora sulla casa di partenza, può avanzare di due case, quindi disegna il quadrato come se fosse già una casa più avanti.
+
+### Lezione 11. Opposizione e promozione
+
+1. **Concetto.** Il caso più semplice di opposizione: i due re stanno sulla stessa colonna con una sola casa in mezzo. La casa in mezzo e quelle accanto sono vietate a tutti e due: se tocca a te e muovi il re, puoi andare solo di lato o indietro. Nei finali di re e pedone questo può decidere tra vittoria e patta.
+2. **Esempio** (verifica: `mosse-legali`; fonte `team-chessjs`). Posizione `8/8/4k3/8/4K3/8/4P3/8 w - - 0 1`. «Muove il Bianco. I re sono in opposizione e tocca a te. Più mosse portano alla vittoria: trova quella con il pedone, che lascia i re uno di fronte all'altro e passa la mossa al Nero.» Mosse attese: e2e3.
+3. **Concetto.** Ora tocca al Nero, che deve spostare il re. Guarda la posizione che hai appena creato, con il re bianco in e4, il pedone in e3 e il re nero in e6. Se tocca al Nero, il Bianco ha la partita vinta; se toccasse al Bianco, sarebbe patta. Una mossa di pedone di riserva può servire proprio a questo: passare la mossa all'avversario.
+4. **Concetto.** C'è una trappola quando il pedone arriva in settima traversa. Guardala.
+5. **Esempio** (verifica: `stallo`; fonte `team-chessjs`). Posizione `4k3/4P3/3K4/8/8/8/8/8 w - - 0 1`. «Muove il Bianco. Questa posizione è patta. Trova la mossa di re che lascia il Nero in stallo, così impari a riconoscerlo.» Mosse attese: d6e6.
+6. **Concetto.** Il re in e6 difende il pedone, ma il re nero non ha più mosse e non è sotto scacco: stallo, quindi patta. Quando spingi un pedone verso la promozione e non dai scacco, controlla sempre che l'avversario abbia ancora una mossa.
+7. **Esempio** (verifica: `matto`; fonte `team-chessjs`). Posizione `6k1/4P3/6K1/8/8/8/8/8 w - - 0 1`. «Muove il Bianco. Il lieto fine: promuovi il pedone e dai subito scacco matto.» Mosse attese: e7e8q, e7e8r.
+8. **Concetto.** In e8 puoi scegliere donna o torre: tutte e due danno scacco lungo l'ultima traversa, e il re bianco in g6 toglie f7, g7 e h7. Con alfiere o cavallo non sarebbe matto.
+
+### Lezione 12. Un piano: la spinta al centro
+
+1. **Concetto.** Fatti uscire i primi pezzi, serve un'idea. Una delle più semplici è spingere un pedone al centro per sfidare quello avversario. La vediamo in una posizione con quattro cavalli in gioco, dove una spinta possibile è d4.
+2. **Esempio** (verifica: `mosse-legali`; fonte `lichess-masters`). Posizione `r1bqkb1r/pppp1ppp/2n2n2/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R w KQkq - 4 4`. «Muove il Bianco. Il pedone in d2 può avanzare di una casa o di due. Gioca una delle due mosse, vanno bene entrambe: poi vediamo che cosa cambia.» Mosse attese: d2d3, d2d4.
+3. **Concetto.** Tutte e due le mosse sono giocabili, ma è d4 che attacca e5. Nelle partite tra maestri che passano di qui, d4 è la spinta contro un pedone avversario che si vede più spesso, subito o qualche mossa dopo. Se il Nero cattura in d4 con il pedone (e5xd4), riprendi con il cavallo: il tuo pedone in e4 resta al centro, quello nero in e5 è sparito.
+
+### Lezione 13. Un piano: il pedone passato
+
+1. **Concetto.** Un pedone è passato quando davanti a lui non ci sono pedoni avversari, né sulla sua colonna né su quelle vicine. Nessun pedone può più fermarlo: toccherà ai pezzi. Un piano semplice è spingerlo quando è sostenuto.
+2. **Esempio** (verifica: `mosse-legali`; fonte `lichess-puzzles`; puzzle `omFn3`). Posizione `b7/4k2p/1P6/2N2p2/8/8/6P1/7K w - - 0 41`. «Muove il Bianco. Il pedone in b6 è passato e il cavallo in c5 sostiene la casa b7. Spingi il pedone.» Mosse attese: b6b7.
+3. **Concetto.** Il pedone in b7 attacca la casa a8, dove c'è l'alfiere, e minaccia di promuoversi. Se l'alfiere cattura in b7, il cavallo riprende: il Bianco ha dato un pedone, che vale 1, per un alfiere, che vale 3.
