@@ -395,7 +395,7 @@ export function creaSessione(o: OpzioniSessione): SessioneAllenamento {
         if (mio !== turno) return;
         inAnalisi = true;
         analisi = calcolaConfutazione({
-          fen: passo.fen, uci, level: bersaglio.albero.level, dati: o.dati, motore: o.motore, lessico, superata: () => mio !== turno,
+          fen: passo.fen, uci, giusta: attesaUci, level: bersaglio.albero.level, dati: o.dati, motore: o.motore, lessico, superata: () => mio !== turno,
         }).then((c) => {
           if (mio !== turno) return;
           inAnalisi = false;

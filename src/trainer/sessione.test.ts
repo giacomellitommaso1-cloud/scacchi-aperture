@@ -255,7 +255,7 @@ describe('errore', () => {
     expect(c.linea).toEqual(['b7a6', 'd2d3', 'd7d6']);
     const tipi = c.spiegazione!.facts.map((f) => f.type);
     expect(tipi).toContain('materiale');
-    for (const t of tipi) expect(['materiale', 'matto', 'valutazione', 'statico']).toContain(t);
+    for (const t of tipi) expect(['materiale', 'matto', 'valutazione', 'statico', 'effetto', 'migliore']).toContain(t);
   });
 
   /** Errore dopo e4 e5 con un motore che si ferma alla profondità indicata. */
@@ -274,7 +274,7 @@ describe('errore', () => {
     const tipi = c.spiegazione!.facts.map((f) => f.type);
     expect(tipi).toContain('materiale');
     expect(tipi).toContain('valutazione');
-    for (const t of tipi) expect(['materiale', 'matto', 'valutazione', 'statico']).toContain(t);
+    for (const t of tipi) expect(['materiale', 'matto', 'valutazione', 'statico', 'effetto', 'migliore']).toContain(t);
   });
 
   it('dal vivo a profondità 9: nulla', async () => {

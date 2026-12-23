@@ -18,6 +18,10 @@
 .cor-concetto, .cor-domanda, .cor-testo-semplice { margin: 0; font-size: 1rem; line-height: 1.55; }
 .cor-domanda { font-weight: 600; }
 .cor-messaggio { margin: 0; min-height: 1.5em; font-size: 1rem; line-height: 1.5; font-weight: 600; color: var(--colore-errore); }
+.cor-riserva { display: grid; }
+.cor-riserva > * { grid-area: 1 / 1; min-width: 0; }
+.cor-fantasma { visibility: hidden; pointer-events: none; }
+.cor-fantasma::before { content: attr(data-testo); }
 .cor-giusto { color: var(--colore-giusto); }
 .cor-scacchiera { min-width: 0; }
 .cor-azioni { display: flex; flex-wrap: wrap; gap: var(--spazio-3); position: sticky; bottom: 0; z-index: 5; padding-block: var(--spazio-2); background: var(--colore-sfondo); }

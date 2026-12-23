@@ -6,7 +6,7 @@ import { impostazioni, impostazioniPronte } from '../app/impostazioni';
 import { apriStorage, motoreAutomatico } from '../app/motore-completo';
 import { creaSuoni } from '../board/suoni';
 import { schermoIntero } from '../app/schermo-intero';
-import { applicaUci, arroccoUciStandard, uciToSan } from '../core/chess';
+import { applicaUci, arroccoUciStandard } from '../core/chess';
 import { findLine } from '../core/repertoire';
 import { dati, DatiError } from '../data';
 import {
@@ -17,6 +17,7 @@ import { BarraValutazione } from '../ui/BarraValutazione';
 import { Chip, Pulsante, StatoCaricamento, StatoErrore } from '../ui/Componenti';
 import { Comprimibile } from '../ui/Controlli';
 import { apriStrato } from '../ui/indietro';
+import { Mossa, sanDi as san } from '../ui/Mossa';
 import { MossaSan } from '../ui/MossaSan';
 import { descriviSan, etichettaMosse, type Notazione } from '../ui/notazione';
 import { PannelloSpiegazioni, type ModoSpiegazione } from '../ui/PannelloSpiegazioni';
@@ -68,7 +69,7 @@ function Corsa({ parametri }: { parametri: ReturnType<typeof leggiParametri> }) 
   const [esito, setEsito] = useState<Caricato | { stato: 'carico' } | { stato: 'errore'; testo: string }>({ stato: 'carico' });
   const [tentativo, setTentativo] = useState(0);
   const [modo, setModo] = useState(parametri.modo);
-  const uscita = parametri.repertorio ? '#/repertorio' : '#/oggi';
+  const uscita = parametri.scheda ? '#/statistiche' : parametri.repertorio ? '#/repertorio' : '#/oggi';
   const esci = useRef<() => void>(() => lascia(uscita));
 
   useEffect(() => {
@@ -105,6 +106,8 @@ function Corsa({ parametri }: { parametri: ReturnType<typeof leggiParametri> }) 
       ? 'Non hai ancora un repertorio. Scegline uno e le sue mosse compaiono qui.'
       : esito.stato === 'repertorio-assente'
         ? 'Questo repertorio non c’è più.'
+        : esito.stato === 'posizione-assente'
+          ? 'Questa posizione non è più nel tuo repertorio.'
         : 'Le linee di questo repertorio non ci sono più nei dati.';
     return (
       <>
@@ -151,22 +154,7 @@ type Vista = 'esito' | 'soluzione' | 'prova' | 'prova-ok';
 type ConPasso = Extract<StatoSessione, { passo: unknown }>;
 interface Precedente { fen: string; mossa: string; spiegazione: SpiegazioneMossa }
 
-const san = (fen: string, uci: string): string => {
-  try { return uciToSan(fen, uci); } catch { return uci; }
-};
-
 const freccia = (uci: string, tipo: 'giusta' | 'errore' | 'alternativa') => ({ da: uci.slice(0, 2), a: uci.slice(2, 4), tipo });
-
-/** Mossa nel testo: icone o lettere a schermo, nome italiano per il lettore di schermo. */
-function Mossa({ fen, uci, notazione }: { fen: string; uci: string; notazione: Notazione }) {
-  const s = san(fen, uci);
-  return (
-    <span class="all-mossa">
-      <span aria-hidden="true"><MossaSan san={s} notazione={notazione} /></span>
-      <span class="solo-lettori">{descriviSan(s)}</span>
-    </span>
-  );
-}
 
 /** La prima frase del perché, subito in vista: il resto si apre a richiesta (DESIGN 3.7). */
 function PrimaFrase({ x, notazione, children }: { x: SpiegazioneMossa; notazione: Notazione; children?: ComponentChildren }) {
@@ -434,6 +422,9 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
     });
     sessione.current = se;
     se.iscrivi(suStato);
+    // «Ancora 5 minuti» e «Impara nuove linee» da Oggi: a piano finito si aggiunge subito ciò che era rimasto fuori.
+    const primo = se.stato();
+    if (parametri.ancora && primo.fase === 'fine' && primo.motivo === 'vuota' && primo.puoAncora) se.ancora();
     suStato(se.stato());
     // Il motore si avvia in anticipo (serve solo se si sbaglia), a schermata già pronta.
     const avvio = window.setTimeout(() => motore?.avvia(), 1200);
@@ -829,13 +820,6 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
             <Chip class="chip-linea" etichetta={`Rivedi la risposta: ${etichettaMosse(sans, notazione)}`} onClick={() => mostraPunizioneDaCapo()}>
               {sans.map((x, i) => <span key={i}>{i > 0 && ' '}<MossaSan san={x} notazione={notazione} /></span>)}
             </Chip>
-            <Pulsante
-              variante="testuale"
-              data-testid="all-pausa"
-              onClick={() => (copione === 'scorre' ? regia.pausa() : copione === 'pausa' ? regia.riprendi() : mostraPunizioneDaCapo())}
-            >
-              {copione === 'scorre' ? 'Pausa' : copione === 'pausa' ? 'Riprendi' : 'Ripeti'}
-            </Pulsante>
           </div>
           <PannelloSpiegazioni
             titolo="Perché non funziona"
@@ -925,7 +909,20 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
           <div style={{ width: `${totale ? Math.round((fatte / totale) * 100) : 0}%` }} />
         </div>
       </div>
-      <p class={`all-messaggio all-messaggio-${fuori ? 'fuori' : tono}`} role="status" aria-atomic="true" data-testid="all-messaggio"><span>{messaggio}</span></p>
+      <div class="all-riga">
+        <p class={`all-messaggio all-messaggio-${fuori ? 'fuori' : tono}`} role="status" aria-atomic="true" data-testid="all-messaggio"><span>{messaggio}</span></p>
+        {/* Pausa e ripeti della risposta animata (DESIGN 5): accanto al messaggio, dove non tolgono righe alla spiegazione. */}
+        {!fuori && s.fase === 'errore' && vista === 'esito' && s.confutazione.stato === 'pronta' && (
+          <Pulsante
+            variante="testuale"
+            data-testid="all-pausa"
+            aria-label={copione === 'scorre' ? 'Pausa la risposta' : copione === 'pausa' ? 'Riprendi la risposta' : 'Ripeti la risposta'}
+            onClick={() => (copione === 'scorre' ? regia.pausa() : copione === 'pausa' ? regia.riprendi() : mostraPunizioneDaCapo())}
+          >
+            {copione === 'scorre' ? 'Pausa' : copione === 'pausa' ? 'Riprendi' : 'Ripeti'}
+          </Pulsante>
+        )}
+      </div>
       <div class="all-campo">
         <div class="all-valutazione" data-visibile={valutazione ? 'si' : 'no'}>
           {valutazione && <BarraValutazione valutazione={valutazione} direzione={orizzontale() ? 'verticale' : 'orizzontale'} girata={orientamento === 'nero'} />}

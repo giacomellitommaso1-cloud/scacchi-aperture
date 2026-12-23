@@ -290,7 +290,7 @@ Bozza del coach-writer (stato `bozza`), da approvare. File: `data/manual/corso/b
 ### Lezione 2. La donna e il re
 
 1. **Concetto.** La donna unisce le mosse della torre e dell'alfiere: si muove in linea retta o in diagonale, per quante case vuole, senza saltare i pezzi. Cattura nello stesso modo, occupando la casa del pezzo catturato.
-2. **Esempio** (verifica: `mosse-legali`). Posizione `k7/8/8/8/3Q4/8/8/7K w - - 0 1`. «Questa è una donna bianca in d4. Prova una mossa in linea retta e una in diagonale.» Mosse attese: d4c5, d4b6, d4a7, d4d5, d4d6, d4d7, d4d8, d4e5, d4f6, d4g7, d4h8, d4e4, d4f4, d4g4, d4h4, d4e3, d4f2, d4g1, d4d3, d4d2, d4d1, d4c3, d4b2, d4a1, d4c4, d4b4, d4a4.
+2. **Esempio** (verifica: `mosse-legali`). Posizione `k7/8/8/8/3Q4/8/8/7K w - - 0 1`. «Questa è una donna bianca in d4. Prova una mossa in linea retta oppure una in diagonale.» Mosse attese: d4c5, d4b6, d4a7, d4d5, d4d6, d4d7, d4d8, d4e5, d4f6, d4g7, d4h8, d4e4, d4f4, d4g4, d4h4, d4e3, d4f2, d4g1, d4d3, d4d2, d4d1, d4c3, d4b2, d4a1, d4c4, d4b4, d4a4.
 3. **Concetto.** Il re si muove di una sola casa alla volta, in qualsiasi direzione. Non può andare su una casa attaccata da un pezzo avversario: sarebbe come mettersi sotto scacco da solo. I due re non possono mai stare in case vicine.
 4. **Esempio** (verifica: `mosse-legali`). Posizione `k7/8/8/8/3K4/8/8/8 w - - 0 1`. «Questo è il re bianco in d4. Prova a muoverlo di una casa.» Mosse attese: d4c5, d4d5, d4e5, d4e4, d4e3, d4d3, d4c3, d4c4.
 

@@ -193,3 +193,80 @@ test('etichette della barra tablet con testo più grande restano dentro la barra
   expect(e.x - l.x).toBeGreaterThanOrEqual(4);
   expect(l.x + l.width - (e.x + e.width)).toBeGreaterThanOrEqual(4);
 });
+
+test.describe('tasto Indietro con un foglio o un dialogo aperto (V1-041)', () => {
+  const dialogo = (page: Page) => page.getByRole('alertdialog', { name: 'Cambiare livello?' });
+  async function apriDialogo(page: Page) {
+    await page.waitForTimeout(500); // oltre il blocco anti doppio tocco
+    await page.getByRole('radio', { name: /^Livello 3 · 1400-1799/ }).click();
+    await expect(dialogo(page)).toBeVisible();
+  }
+  /** Oggi, poi Impostazioni: un «Indietro» in più deve riportare a Oggi, con una sola pressione. */
+  async function parti(page: Page) {
+    await page.goto(`${BASE}#/oggi`);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.evaluate(() => { window.location.hash = '#/impostazioni'; });
+    await expect(page.getByRole('heading', { level: 1, name: 'Impostazioni' })).toBeVisible();
+  }
+
+  test('chiude solo il dialogo; chiuso col pulsante o confermato non lascia voci', async ({ page }) => {
+    const errori = ascolta(page);
+    await parti(page);
+    await apriDialogo(page);
+    await page.goBack();
+    await expect(dialogo(page)).toHaveCount(0);
+    await expect(page).toHaveURL(/#\/impostazioni$/);
+    await apriDialogo(page);
+    await dialogo(page).getByRole('button', { name: 'Annulla' }).click();
+    await apriDialogo(page);
+    await dialogo(page).getByRole('button', { name: 'Cambia livello' }).click();
+    await expect(page.getByRole('radio', { name: /^Livello 3/ })).toBeChecked();
+    await expect.poll(() => page.evaluate(() => (history.state as { strato?: number } | null)?.strato)).toBeUndefined();
+    await page.goBack();
+    await expect(page).toHaveURL(/#\/oggi$/);
+    expect(errori).toEqual([]);
+  });
+
+  test('ricarica con il dialogo aperto: un solo «Indietro» torna alla pagina di prima', async ({ page }) => {
+    await parti(page);
+    await apriDialogo(page);
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1, name: 'Impostazioni' })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => (history.state as { strato?: number } | null)?.strato)).toBeUndefined();
+    await page.goBack();
+    await expect(page).toHaveURL(/#\/oggi$/);
+  });
+
+  test('dialogo sopra un foglio: uno alla volta', async ({ page }) => {
+    await page.goto(`${BASE}?dev=componenti`);
+    await page.getByRole('button', { name: 'Apri foglio inferiore' }).click({ timeout: 20_000 });
+    const foglio = page.getByRole('dialog', { name: 'Esempio: foglio inferiore' });
+    await foglio.getByRole('button', { name: 'Apri dialogo sopra il foglio' }).click();
+    const dlg = page.getByRole('alertdialog', { name: 'Esempio: confermi?' });
+    await expect(dlg).toBeVisible();
+    await page.goBack();
+    await expect(dlg).toHaveCount(0);
+    await expect(foglio).toBeVisible();
+    await page.goBack();
+    await expect(foglio).toHaveCount(0);
+    await expect(page).toHaveURL(/dev=componenti/);
+  });
+
+  test('un collegamento dentro un foglio apre la pagina senza voci in più', async ({ page }) => {
+    await parti(page);
+    await apriDialogo(page);
+    await dialogo(page).evaluate((d) => {
+      const a = document.createElement('a');
+      a.href = '#/esplora';
+      a.textContent = 'Vai a Esplora';
+      d.append(a);
+    });
+    await dialogo(page).getByRole('link', { name: 'Vai a Esplora' }).click();
+    await expect(page).toHaveURL(/#\/esplora$/);
+    await expect(dialogo(page)).toHaveCount(0);
+    await page.goBack();
+    await expect(page).toHaveURL(/#\/impostazioni$/);
+    await page.goBack();
+    await expect(page).toHaveURL(/#\/oggi$/);
+  });
+});

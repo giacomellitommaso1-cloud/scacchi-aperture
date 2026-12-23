@@ -494,6 +494,11 @@ Formato di ogni compito:
   - `templates.ts`, metrica `popularity`: `frase` («giocate dal X% delle partite») e `significato` sono sbagliate: il valore è il prodotto delle frequenze delle sole mie mosse. Per il Nero `coverage5` conta su tutte le partite, prima mossa del Bianco compresa: dirlo o misurarla dopo quella mossa. Il testo del verificatore va corretto insieme.
   - Nomi: ogni repertorio mostrato (proposte e altri, tutti i livelli) ha un nome italiano nel glossario se ne esiste uno d'uso comune (es. Sistema Londra accelerato, Tre Cavalli, Pirc, Difesa Indiana), con l'inglese accanto; l'elenco di quelli lasciati in inglese va nel rapporto. Le chiavi generiche («King's Pawn Game» = 1.e4) hanno un'etichetta che dica cosa sono.
   - Dalla revisione: stessa frase sbagliata in `src/core/repertoire/proposals.ts:349`; togliere «punti» (`templates.ts:507`) e «Un numero da confrontare» (:562). Una proposta di ripiego (`scripts/lib/repertori.ts:238`) non deve essere etichettata «Classica e tattica» se non lo è: portare `fallback` nei dati e dirlo nella scheda (SPEC 3.6.4).
+  - Dal collaudo (V1-041/042):
+    - i riquadri del Nero e i loro pro e contro usano la stessa etichetta («Rispondere 1...e5 a 1.e4»);
+    - ogni proposta ha almeno un motivo vero per sceglierla (oggi Londra e Siciliana: «Pro: nessuno»), oppure la scheda dice onestamente per chi non è adatta;
+    - i pallini della Teoria distinguono 11 posizioni da 27 (oggi 5 pallini per entrambe): soglie su valori reali;
+    - nell'Albero i nomi inglesi delle varianti seguono la regola dei nomi non misti, con la famiglia in italiano quando il glossario ce l'ha.
 
 - [~] V1-042 Repertorio: albero delle linee — responsabile: frontend-dev — dipende da: V1-041
   Criteri di accettazione:
@@ -596,7 +601,7 @@ Formato di ogni compito:
 
 ### K. Rifinitura e pubblicazione
 
-- [ ] V1-058 Prestazioni e budget — responsabile: frontend-dev — dipende da: V1-044, V1-052, V1-057
+- [~] V1-058 Prestazioni e budget — responsabile: frontend-dev — dipende da: V1-044, V1-052, V1-057
   Criteri di accettazione:
   - `npm run lighthouse`: prestazioni e accessibilità ≥ 90 su mobile.
   - Avvio a caldo ≤ 1,5 s e apertura di una posizione ≤ 300 ms con CPU rallentata 4 volte (test e2e); test di dimensione della build verde.
@@ -612,7 +617,7 @@ Formato di ogni compito:
   Criteri di accettazione:
   - Confronto degli screenshot di tutte le schermate con i controlli di DESIGN 8; differenze importanti corrette dal frontend-dev e ricontrollate.
 
-- [ ] V1-060 Pubblicazione su GitHub Pages — responsabile: release-engineer — dipende da: V1-058
+- [~] V1-060 Pubblicazione su GitHub Pages — responsabile: release-engineer — dipende da: V1-058
   Criteri di accettazione:
   - Workflow GitHub Actions che pubblica solo dal ramo `main` (cioè dopo che l'utente unisce la pull request); percorso `/scacchi-aperture/` corretto; istruzioni per l'utente in `docs/DEPLOY.md` (compreso l'eventuale passo da fare una volta nelle impostazioni del repository).
   - Da V1-006: la fonte `team-text` (`fonteTeamText()` in `scripts/lib/bundle.ts`) ha come url il generico `https://github.com/`; sostituirlo con l'indirizzo del repository o della pagina "Crediti e licenze" pubblicata, poi rigenerare `data:bundle`.

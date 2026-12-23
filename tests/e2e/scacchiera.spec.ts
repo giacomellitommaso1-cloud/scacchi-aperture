@@ -992,3 +992,61 @@ test.describe('indietro e arrocco (collaudo di V1-040)', () => {
     });
   }
 });
+
+// La posizione della scacchiera nella pagina può cambiare senza che cambi la sua misura: un testo sopra che si allunga.
+test.describe('coordinate dopo uno spostamento della pagina (V1-041)', () => {
+  /** Sposta tutto in basso di `px`: nessun ridimensionamento e nessuno scorrimento. */
+  const sposta = (page: Page, px: number) => page.evaluate((v) => { document.body.style.paddingTop = `${v}px`; }, px);
+
+  /** Un primo tocco su una casa vuota: la posizione della scacchiera viene memorizzata. */
+  async function prepara(page: Page) {
+    await apri(page);
+    await tocca(page, 'e4');
+  }
+
+  test('tocco: dopo lo spostamento la casa sotto il dito è quella giusta', async ({ page }) => {
+    await prepara(page);
+    await sposta(page, 48);
+    await tocca(page, 'e2');
+    await tocca(page, 'e4');
+    await expect(page.getByTestId('san')).toHaveText('e4');
+  });
+
+  test('trascinamento dopo lo spostamento', async ({ page }) => {
+    await prepara(page);
+    await sposta(page, 48);
+    await trascina(page, 'e2', 'e4');
+    await expect(page.getByTestId('san')).toHaveText('e4');
+  });
+
+  for (const come of ['la pagina si sposta', 'la pagina scorre'] as const) {
+    test(`trascinamento: ${come} a dito giù`, async ({ page }) => {
+      await prepara(page);
+      // Spazio per scorrere.
+      await page.evaluate(() => { document.body.style.paddingBottom = '600px'; });
+      const p1 = await centro(page, 'e2');
+      const cdp = conTocco() ? await page.context().newCDPSession(page) : null;
+      const tocco = (type: 'touchStart' | 'touchMove' | 'touchEnd', p?: { x: number; y: number }) =>
+        cdp!.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ ...p, id: 1 }] : [] });
+      if (cdp) await tocco('touchStart', p1);
+      else {
+        await page.mouse.move(p1.x, p1.y);
+        await page.mouse.down();
+      }
+      if (come === 'la pagina si sposta') await sposta(page, 48);
+      else await page.evaluate(() => window.scrollBy(0, 48));
+      // Dove si trova adesso la casa di arrivo (senza far scorrere la pagina).
+      const box = (await page.locator('.scacchiera-tavola').boundingBox())!;
+      const p2 = { x: box.x + (4.5 * box.width) / 8, y: box.y + (4.5 * box.width) / 8 };
+      if (cdp) {
+        for (let i = 1; i <= 6; i++) await tocco('touchMove', { x: p1.x + ((p2.x - p1.x) * i) / 6, y: p1.y + ((p2.y - p1.y) * i) / 6 });
+        await tocco('touchEnd');
+        await cdp.detach();
+      } else {
+        await page.mouse.move(p2.x, p2.y, { steps: 6 });
+        await page.mouse.up();
+      }
+      await expect(page.getByTestId('san')).toHaveText('e4');
+    });
+  }
+});

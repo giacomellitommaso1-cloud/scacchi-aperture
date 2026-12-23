@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { primaFrase, type Paragrafo } from './spiegazioni';
 
 const testo = (t: string) => ({ tipo: 'testo', testo: t }) as const;
-const linea = { tipo: 'linea', fen: '', mosse: [] } as const;
+const linea: Paragrafo['segmenti'][number] = { tipo: 'linea', fen: '', mosse: [] };
 const p = (...segmenti: Paragrafo['segmenti']): Paragrafo[] => [{ segmenti }];
 
 describe('primaFrase', () => {

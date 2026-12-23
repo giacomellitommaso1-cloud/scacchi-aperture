@@ -1,5 +1,3 @@
-import type { NomeIllustrazione } from '../ui/Illustrazione';
-import { StatoVuoto } from '../ui/StatoVuoto';
 import { TITOLI } from '../app/navigazione';
 import type { Rotta } from '../app/router';
 import { VOCI_ALTRO } from '../app/navigazione';
@@ -8,17 +6,7 @@ import { StatoCaricamento, StatoErrore } from '../ui/Componenti';
 import { useEffect, useState } from 'preact/hooks';
 import type { ComponentType } from 'preact';
 
-interface Testo {
-  illustrazione: NomeIllustrazione;
-  frase: string;
-}
-
-const TESTI: Record<Exclude<Rotta, 'altro' | 'esplora' | 'impostazioni' | 'puzzle' | 'repertorio' | 'corso' | 'allenamento'>, Testo> = {
-  oggi: { illustrazione: 'scacchiera', frase: 'Qui troverai il piano di oggi. Per ora questa parte è in preparazione.' },
-  statistiche: { illustrazione: 'grafico', frase: 'Qui vedrai i tuoi progressi. Per ora questa parte è in preparazione.' },
-};
-
-/** Sezione con solo intestazione e stato vuoto (le schermate vere arrivano nei compiti successivi). */
+/** Sceglie la schermata della rotta; ognuna arriva in un pezzo a parte. */
 export function Sezione({ rotta }: { rotta: Rotta }) {
   if (rotta === 'altro') return <Altro />;
   if (rotta === 'impostazioni') return <Pigra key={rotta} titolo="Impostazioni" carica={() => import('./Impostazioni').then((m) => m.Impostazioni)} />;
@@ -27,20 +15,13 @@ export function Sezione({ rotta }: { rotta: Rotta }) {
   if (rotta === 'corso') return <Pigra key={rotta} titolo="Corso" carica={() => import('./Corso').then((m) => m.Corso)} />;
   if (rotta === 'repertorio') return <Pigra key={rotta} titolo="Repertorio" carica={() => import('./Repertorio').then((m) => m.Repertorio)} />;
   if (rotta === 'allenamento') return <Pigra key={rotta} titolo="Allenamento" carica={() => import('./Allenamento').then((m) => m.Allenamento)} />;
-  const t = TESTI[rotta];
-  const altrove = rotta === 'oggi' ? 'esplora' : 'oggi';
+  // In Oggi e Statistiche il titolo resta fuori dal pezzo caricato dopo: il fuoco messo sul titolo non va perso.
   return (
     <>
-      <h1 id="titolo-pagina" tabIndex={-1}>{TITOLI[rotta]}</h1>
-      <StatoVuoto
-        illustrazione={t.illustrazione}
-        frase={t.frase}
-        azione={
-          <a class="pulsante pulsante-primario" href={`#/${altrove}`}>
-            {rotta === 'oggi' ? 'Vai a Esplora' : 'Torna a Oggi'}
-          </a>
-        }
-      />
+      <h1 id="titolo-pagina" tabIndex={-1} key={`t-${rotta}`}>{TITOLI[rotta]}</h1>
+      {rotta === 'oggi'
+        ? <Pigra key="oggi" carica={() => import('./Oggi').then((m) => m.Oggi)} />
+        : <Pigra key="statistiche" carica={() => import('./Statistiche').then((m) => m.Statistiche)} />}
     </>
   );
 }
@@ -65,7 +46,7 @@ function Altro() {
 }
 
 /** Schermata in un pezzo caricato solo quando serve (budget SPEC 5). */
-function Pigra({ titolo, carica }: { titolo: string; carica: () => Promise<ComponentType> }) {
+function Pigra({ titolo, carica }: { titolo?: string; carica: () => Promise<ComponentType> }) {
   const [Schermata, setSchermata] = useState<ComponentType | null>(null);
   const [errore, setErrore] = useState(false);
   useEffect(() => {
@@ -73,7 +54,8 @@ function Pigra({ titolo, carica }: { titolo: string; carica: () => Promise<Compo
     carica().then((c) => { if (vivo) setSchermata(() => c); }, () => { if (vivo) setErrore(true); });
     return () => { vivo = false; };
   }, []);
-  if (errore) return <><h1 id="titolo-pagina" tabIndex={-1}>{titolo}</h1><StatoErrore onRiprova={() => window.location.reload()} /></>;
-  if (!Schermata) return <><h1 id="titolo-pagina" tabIndex={-1}>{titolo}</h1><StatoCaricamento /></>;
+  const h = titolo ? <h1 id="titolo-pagina" tabIndex={-1}>{titolo}</h1> : null;
+  if (errore) return <>{h}<StatoErrore onRiprova={() => window.location.reload()} /></>;
+  if (!Schermata) return <>{h}<StatoCaricamento /></>;
   return <Schermata />;
 }

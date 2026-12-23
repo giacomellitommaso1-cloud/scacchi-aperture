@@ -12,6 +12,10 @@ export interface Parametri {
   repertorio?: string;
   /** Assente = prima si sceglie nel riquadro iniziale. */
   modo?: Modo;
+  /** Una sola posizione (id della scheda): «Allena questa» delle Statistiche. */
+  scheda?: string;
+  /** A piano finito si continua con altri 5 minuti (da Oggi). */
+  ancora?: boolean;
 }
 
 const MODI: readonly string[] = ['impara', 'ripassa', 'piano'];
@@ -21,7 +25,10 @@ export function leggiParametri(hash: string): Parametri & { seme?: number; fuori
   const repertorio = q.get('repertorio') ?? undefined;
   const modo = q.get('modo');
   const seme = Number(q.get('seme') ?? NaN);
+  const scheda = q.get('scheda');
   return {
+    ...(scheda ? { scheda } : {}),
+    ...(q.get('ancora') === '1' ? { ancora: true } : {}),
     ...(repertorio ? { repertorio } : {}),
     ...(modo && MODI.includes(modo) ? { modo: modo as Modo } : {}),
     // Solo per le prove: seme delle mosse dell'avversario e uscita forzata dal repertorio.
@@ -34,6 +41,8 @@ export const hashAllenamento = (p: Parametri): string => {
   const q = new URLSearchParams();
   if (p.repertorio) q.set('repertorio', p.repertorio);
   if (p.modo) q.set('modo', p.modo);
+  if (p.scheda) q.set('scheda', p.scheda);
+  if (p.ancora) q.set('ancora', '1');
   const s = q.toString();
   return s ? `#/allenamento?${s}` : '#/allenamento';
 };
@@ -49,7 +58,7 @@ export interface Pronto {
   /** Mosse scelte non applicabili: si studiano quelle consigliate e lo si dice. */
   avviso?: string;
 }
-export type Caricato = Pronto | { stato: 'senza-repertorio' | 'repertorio-assente' | 'senza-linee' };
+export type Caricato = Pronto | { stato: 'senza-repertorio' | 'repertorio-assente' | 'senza-linee' | 'posizione-assente' };
 
 export const fusoOrario = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 
@@ -65,12 +74,18 @@ export async function carica(
   const alberi = miei.flatMap((s) => (s.albero ? [s.albero] : []));
   if (alberi.length === 0) return { stato: 'senza-linee' };
   const aperture = await dati.aperture().catch(() => []);
-  const oggi = await preparaPiano({
+  const indice = indicizza(alberi);
+  if (p.scheda && !indice.has(p.scheda)) return { stato: 'posizione-assente' };
+  const preparato = await preparaPiano({
     storage, alberi, now: new Date(), timeZone: fusoOrario(), dailyNew: limiti.nuoveAlGiorno, dailyReviews: limiti.ripassiAlGiorno,
   });
+  // Una posizione sola: stessa sessione, con la coda fatta solo di lei.
+  const oggi: OggiPreparato = p.scheda
+    ? { ...preparato, piano: { reviews: [p.scheda], news: [], overflowReviews: [], overflowNews: [] }, daRiproporre: { ripassi: [], nuove: [] } }
+    : preparato;
   const motivo = miei.find((s) => s.motivo)?.motivo;
   return {
-    stato: 'pronto', storage, alberi, indice: indicizza(alberi), oggi,
+    stato: 'pronto', storage, alberi, indice, oggi,
     nomi: new Map(alberi.map((a) => [a.id, nomeAlbero(a, aperture)])),
     ...(motivo ? { avviso: AVVISI[motivo] } : {}),
   };

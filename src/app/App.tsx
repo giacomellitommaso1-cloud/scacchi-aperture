@@ -3,6 +3,7 @@ import { PrimoAvvio } from '../screens/PrimoAvvio';
 import { Sezione } from '../screens/Sezione';
 import { Icona } from '../ui/Icona';
 import { Marchio } from '../ui/Marchio';
+import { avviaIndietro } from '../ui/indietro';
 import { AreaToast } from '../ui/Sovrapposti';
 import { AvvisoAggiornamento } from './AvvisoAggiornamento';
 import { avviaImpostazioni, impostazioni } from './impostazioni';
@@ -61,6 +62,7 @@ export function App() {
 
   useEffect(() => {
     const stopRouter = avviaRouter();
+    avviaIndietro();
     const stopTema = avviaTema(impostazioni.value.tema);
     avviaImpostazioni(); // legge il profilo e applica tema e movimento
     return () => {

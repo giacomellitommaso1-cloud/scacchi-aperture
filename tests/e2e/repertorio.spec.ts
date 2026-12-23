@@ -38,7 +38,7 @@ function ascolta(page: Page): string[] {
   return errori;
 }
 const senzaScorrimento = async (page: Page) =>
-  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+  expect(await page.evaluate(() => Math.max(document.documentElement.scrollWidth, window.innerWidth))).toBeLessThanOrEqual(page.viewportSize()!.width);
 const carta = (page: Page, t: Albero) => page.locator(`.rep-carta:not(.rep-mio)[data-albero="${t.id}"]`);
 const mio = (page: Page) => page.getByTestId('rep-mio');
 const dialogo = (page: Page) => page.getByRole('alertdialog');

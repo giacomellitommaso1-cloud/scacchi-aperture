@@ -111,7 +111,7 @@ async function allaDomanda(page: Page) {
 }
 
 const senzaScorrimento = async (page: Page, verticale = true) => {
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  expect(await page.evaluate(() => Math.max(document.documentElement.scrollWidth, window.innerWidth))).toBeLessThanOrEqual(page.viewportSize()!.width);
   if (verticale) expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
 };
 
@@ -187,9 +187,10 @@ test('giro completo: presentazione, risposta giusta, errore con confutazione, ri
   } else await expect(page.getByTestId('all-senza-analisi')).toContainText('Analisi non disponibile');
   await senzaScorrimento(page, info.project.name.startsWith('telefono'));
   await foto(page, info, 'errore');
-  if (info.project.name.startsWith('telefono') && (await page.locator('.all .pannello-paragrafo').count())) {
+  if (info.project.name.startsWith('telefono') && (await page.locator('.all-linea').count())) {
+    await expect(page.locator('.all .pannello-paragrafo, .all .pannello .non-disponibile').first()).toBeVisible();
     // La prima frase del «perché non va» si legge senza scorrere il riquadro.
-    const sotto = await page.locator('.all .pannello-paragrafo').first().evaluate((p) => {
+    const sotto = await page.locator('.all .pannello-paragrafo, .all .pannello .non-disponibile p').first().evaluate((p) => {
       const nodi = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
       const r = document.createRange();
       for (let n = nodi.nextNode(); n; n = nodi.nextNode()) {
@@ -378,11 +379,29 @@ test('motore fermo: «analisi non disponibile» e si va avanti', async ({ page }
   await page.addInitScript(() => {
     window.Worker = class { onmessage = null; onerror = null; postMessage() {} terminate() {} } as unknown as typeof Worker;
   });
+  // Senza le confutazioni preparate (se ci sono): resta solo il motore, che è fermo.
+  await page.route('**/data/manifest.json', async (r) => {
+    const m = await (await r.fetch()).json() as { files: { path: string }[] };
+    await r.fulfill({ json: { ...m, files: m.files.filter((f) => !f.path.startsWith('conf/')) } });
+  });
   const { albero, id } = await scegliRepertorio(page);
   await inizia(page, id);
-  await allaDomanda(page);
-  const fen = await posizione(page);
-  await muovi(page, await sbagliata(page, albero));
+  // Si va avanti finché c'è una mossa dopo la quale nemmeno i dati hanno un'analisi (così si deve chiedere al motore).
+  let fen = '';
+  let senza: string | undefined;
+  for (let i = 0; i < 10 && !senza; i++) {
+    await allaDomanda(page);
+    fen = await posizione(page);
+    const attesa = nodoDi(albero, fen).my!.uci;
+    senza = mosseLegali(fen).find((u) => u !== attesa && u.length === 4 && !u.startsWith('e1')
+      && !usableEval(RECORD.get(positionKey(applicaUci(fen, u)))?.eval));
+    if (!senza) {
+      await muovi(page, attesa);
+      await page.getByTestId('all-avanti').click();
+    }
+  }
+  expect(senza, 'ogni mossa ha già un’analisi nei dati').toBeDefined();
+  await muovi(page, senza!);
   await expect(all(page)).toHaveAttribute('data-fase', 'errore');
   await expect(page.getByTestId('all-avanti')).toBeVisible(); // mai bloccato, anche mentre analizza
   await expect(page.getByTestId('all-senza-analisi')).toContainText('Analisi non disponibile', { timeout: 12_000 });
@@ -495,6 +514,8 @@ test('salvataggio fallito: si ripete la mossa e uscendo si chiede conferma', asy
   await expect(page.getByRole('alertdialog')).toContainText('non è stata salvata');
   await page.getByRole('button', { name: 'Resta' }).click();
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  // Chiudendo il dialogo la cronologia torna indietro in modo asincrono: si aspetta prima di premere «Indietro».
+  await page.waitForTimeout(300);
   await page.goBack(); // il tasto Indietro chiede la stessa conferma
   await expect(page.getByRole('alertdialog')).toBeVisible();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Esci' }).click();

@@ -1,8 +1,9 @@
 // Elementi sovrapposti (DESIGN 4.12): dialogo di conferma, foglio inferiore e toast.
-// Dialogo e foglio intrappolano il fuoco (Tab non esce), si chiudono con Esc, rimettono il fuoco dov'era e fermano lo scorrimento dello sfondo.
+// Dialogo e foglio intrappolano il fuoco (Tab non esce), si chiudono con Esc o con il tasto Indietro, rimettono il fuoco dov'era e fermano lo scorrimento dello sfondo.
 import type { ComponentChildren } from 'preact';
 import { useEffect, useId, useRef } from 'preact/hooks';
 import { Pulsante, PulsanteIcona } from './Componenti';
+import { apriStrato } from './indietro';
 import { inCima, mettiInPila, togliDallaPila } from './pila';
 import { annuncioLettori, fermaToast, messaggiToast, riprendiToast, svuotaToast } from './toast';
 
@@ -22,6 +23,48 @@ const FOCALIZZABILI = 'a[href], button:not([disabled]), input:not([disabled]), s
 
 function elementiFocalizzabili(radice: HTMLElement): HTMLElement[] {
   return [...radice.querySelectorAll<HTMLElement>(FOCALIZZABILI)].filter((e) => !e.hidden && !e.closest('[hidden]'));
+}
+
+/**
+ * Mentre il pannello è aperto il tasto Indietro lo chiude (come Esc), senza lasciare la pagina.
+ * Restituisce `poi(azione)`: toglie prima la voce di cronologia del pannello e solo dopo esegue l'azione, che così può
+ * navigare (o sostituire la pagina) senza lasciare voci in più. Se il pannello resta aperto, la voce si rimette.
+ */
+function useIndietro(chiudi: () => void): (azione: () => void) => void {
+  const ultimo = useRef(chiudi);
+  ultimo.current = chiudi;
+  const strato = useRef<((poi?: () => void) => void) | null>(null);
+  const montato = useRef(false);
+  const inCorso = useRef(false);
+  const apri = () => {
+    strato.current = apriStrato(() => {
+      strato.current = null;
+      ultimo.current();
+      riarma();
+    });
+  };
+  const riarma = () => setTimeout(() => { if (montato.current && !strato.current) apri(); }, 0);
+  useEffect(() => {
+    montato.current = true;
+    apri();
+    return () => {
+      montato.current = false;
+      strato.current?.();
+      strato.current = null;
+    };
+  }, []);
+  return (azione) => {
+    if (inCorso.current) return; // doppio tocco
+    const lascia = strato.current;
+    if (!lascia) return azione();
+    inCorso.current = true;
+    strato.current = null;
+    lascia(() => {
+      inCorso.current = false;
+      azione();
+      riarma();
+    });
+  };
 }
 
 /** Mentre il pannello è aperto: fuoco dentro, Tab circolare, Esc, scorrimento dello sfondo fermo, fuoco restituito alla chiusura. */
@@ -119,6 +162,8 @@ function DialogoAperto({ titolo, frase, etichettaConferma, etichettaAnnulla = 'A
   const idTitolo = useId();
   const idFrase = useId();
   useTrappola(radice, onAnnulla, '.dialogo-annulla');
+  const poi = useIndietro(onAnnulla);
+  const conferma = () => poi(onConferma);
   const velo = useVelo(onAnnulla);
   return (
     <div class="velo" {...velo}>
@@ -129,13 +174,13 @@ function DialogoAperto({ titolo, frase, etichettaConferma, etichettaAnnulla = 'A
         <div class="dialogo-azioni">
           {primarioAnnulla ? (
             <>
-              <Pulsante variante="secondario" onClick={onConferma}>{etichettaConferma}</Pulsante>
+              <Pulsante variante="secondario" onClick={conferma}>{etichettaConferma}</Pulsante>
               <Pulsante variante="primario" class="dialogo-annulla" onClick={onAnnulla}>{etichettaAnnulla}</Pulsante>
             </>
           ) : (
             <>
               <Pulsante variante="secondario" class="dialogo-annulla" onClick={onAnnulla}>{etichettaAnnulla}</Pulsante>
-              <Pulsante variante={pericolo ? 'pericolo' : 'primario'} onClick={onConferma}>{etichettaConferma}</Pulsante>
+              <Pulsante variante={pericolo ? 'pericolo' : 'primario'} onClick={conferma}>{etichettaConferma}</Pulsante>
             </>
           )}
         </div>
@@ -168,6 +213,7 @@ function FoglioAperto({ titolo, onChiudi, children }: Omit<PropsFoglio, 'aperto'
   const idTitolo = useId();
   const partenza = useRef<number | null>(null);
   useTrappola(radice, onChiudi, '.foglio-chiudi');
+  useIndietro(onChiudi);
   const velo = useVelo(onChiudi);
 
   const sposta = (dy: number) => { if (radice.current) radice.current.style.transform = dy > 0 ? `translateY(${dy}px)` : ''; };

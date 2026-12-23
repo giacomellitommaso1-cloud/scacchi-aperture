@@ -1,14 +1,14 @@
 /* Allenamento (DESIGN 3.7). Solo token di app/stili.css. */
 .all-scelta, .all-fine { display: flex; flex-direction: column; gap: var(--spazio-3); }
-.all-scelta-nome { font-weight: 600; font-size: 18px; line-height: 24px; }
+.all-scelta-nome { font-weight: 600; font-size: 1.125rem; line-height: 1.5rem; }
 .all-scelta-azioni { display: flex; flex-wrap: wrap; gap: var(--spazio-3); }
 .all-scelta-azioni .pulsante { flex: 1 1 160px; width: auto; }
 @media (min-width: 600px) { .all-scelta-azioni .pulsante { flex: 0 1 240px; } }
-.all-nota { font-size: 14px; line-height: 20px; color: var(--colore-testo-secondario); }
+.all-nota { font-size: 0.875rem; line-height: 1.25rem; color: var(--colore-testo-secondario); }
 .all-numeri { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: var(--spazio-3); margin: 0; }
 .all-numeri div { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: var(--spazio-3); border: 1px solid var(--colore-bordo); border-radius: var(--raggio-scheda); background: var(--colore-superficie); }
-.all-numeri dt { font-size: 14px; line-height: 20px; color: var(--colore-testo-secondario); }
-.all-numeri dd { margin: 0; font-size: 28px; line-height: 32px; font-weight: 700; }
+.all-numeri dt { font-size: 0.875rem; line-height: 1.25rem; color: var(--colore-testo-secondario); }
+.all-numeri dd { margin: 0; font-size: 1.75rem; line-height: 2rem; font-weight: 700; }
 .all-errori { display: flex; flex-direction: column; gap: var(--spazio-2); }
 .all-mossa { display: inline-block; white-space: nowrap; font-weight: 700; }
 .all-fine h2:focus { outline: none; }
@@ -18,30 +18,32 @@
 .all > :not(.all-pannello) { flex: none; }
 .contenuto > .all, .contenuto > .all-fine { max-width: 720px; }
 .all-testa-riga { display: flex; align-items: center; justify-content: space-between; gap: var(--spazio-2); min-height: 40px; }
-.all-nome { display: flex; gap: var(--spazio-2); min-width: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--colore-testo-secondario); }
+.all-nome { display: flex; gap: var(--spazio-2); min-width: 0; font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; color: var(--colore-testo-secondario); }
 .all-apertura { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .all-ferma { margin: 0; min-height: 44px; white-space: nowrap; }
 .all-barra { height: 4px; border-radius: var(--raggio-pillola); background: var(--colore-bordo); overflow: hidden; }
 .all-barra div { height: 100%; background: var(--colore-primario); transition: width var(--durata-lenta) var(--curva-esce); }
-.all-messaggio { display: flex; align-items: center; min-height: 46px; font-size: 16px; line-height: 22px; font-weight: 600; }
+.all-riga { display: flex; align-items: center; justify-content: space-between; gap: var(--spazio-2); }
+.all-riga .pulsante { flex: none; width: auto; margin: 0; min-height: 44px; }
+.all-riga .all-messaggio { flex: 1; min-width: 0; }
+.all-messaggio { display: flex; align-items: center; min-height: 46px; font-size: 1rem; line-height: 1.375rem; font-weight: 600; }
 .all-messaggio-giusto { color: var(--colore-giusto); }
 .all-messaggio-errore { color: var(--colore-errore); }
 /* Avversario fuori repertorio: banner calmo, informativo (DESIGN 3.7). */
 .all-messaggio-fuori { padding: 0 var(--spazio-3); border: 1px solid var(--colore-info); border-left-width: 4px; border-radius: var(--raggio-pulsante); color: var(--colore-testo); }
-.all-etichetta { margin-left: var(--spazio-2); padding: 0 var(--spazio-2); border: 1px solid var(--colore-bordo-controlli); border-radius: var(--raggio-pillola); font-size: 12px; color: var(--colore-testo-secondario); }
+.all-etichetta { margin-left: var(--spazio-2); padding: 0 var(--spazio-2); border: 1px solid var(--colore-bordo-controlli); border-radius: var(--raggio-pillola); font-size: 0.75rem; color: var(--colore-testo-secondario); }
 .all-campo { display: flex; flex-direction: column; gap: var(--spazio-1); min-width: 0; }
 .all-valutazione { min-height: 20px; }
 .all-azioni { display: flex; flex-wrap: wrap; gap: var(--spazio-2); }
 .all-azioni .pulsante { flex: 1 1 auto; width: auto; min-width: 0; min-height: 48px; margin: 0; padding-inline: var(--spazio-3); }
 .all-azioni .pulsante-primario { flex-grow: 2; }
-.all-pannello { flex: 1 1 0; min-height: 96px; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: var(--spazio-2); }
+.all-pannello { position: relative; flex: 1 1 0; min-height: 96px; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: var(--spazio-2); }
 .all-pannello > * { flex: none; }
 .all-pannello .pannello-colonna { max-height: none; position: static; }
 .all-pannello .pannello-testata { padding: var(--spazio-2) var(--spazio-3) 0; }
-.all-pannello .pannello-titolo { font-size: 16px; }
+.all-pannello .pannello-titolo { font-size: 1rem; }
 .all-pannello .pannello-corpo { padding: var(--spazio-2) var(--spazio-3) var(--spazio-3); overflow: visible; }
-.all-frase { font-size: 14px; line-height: 20px; }
-.all-linea .pulsante { width: auto; margin: 0; }
+.all-frase { font-size: 0.875rem; line-height: 1.25rem; }
 /* Mossa che non funziona: una scossa breve (DESIGN 5), mai con le animazioni ridotte. */
 .contenuto:has(.all) { overflow-x: clip; }
 .all[data-fase='errore'][data-vista='esito'] .all-campo .scacchiera { animation: all-scossa 150ms linear; }
@@ -49,7 +51,7 @@
 :root[data-movimento='ridotto'] .all .all-campo .scacchiera { animation: none; }
 @media (prefers-reduced-motion: reduce) { .all .all-campo .scacchiera { animation: none !important; } }
 .all-linea { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spazio-2); font-weight: 600; }
-.all-sempre { display: flex; align-items: center; gap: var(--spazio-2); min-height: 44px; font-size: 14px; }
+.all-sempre { display: flex; align-items: center; gap: var(--spazio-2); min-height: 44px; font-size: 0.875rem; }
 .all-sempre input { width: 20px; height: 20px; accent-color: var(--colore-primario); }
 .all-fuori { display: flex; flex-direction: column; gap: var(--spazio-2); }
 .all-principi { display: flex; flex-direction: column; gap: var(--spazio-3); }
@@ -65,6 +67,12 @@
 @media (max-width: 599px) and (orientation: portrait) {
   .all { gap: var(--spazio-1); margin-block: calc(var(--spazio-2) * -1); height: calc(100dvh - 48px - var(--spazio-4)); }
   .all-pannello .pannello-titolo { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* Prima il testo, poi «Base / Approfondita»: a 360x740 la prima frase si legge senza scorrere. */
+  .all-pannello .pannello-colonna { display: flex; flex-direction: column; }
+  /* La risposta sta già sulla scacchiera: la sua linea scritta viene dopo il perché. */
+  .all-pannello .all-linea { order: 1; }
+  .all-pannello .pannello-paragrafo { line-height: 1.5rem; }
+  .all-pannello .pannello-testata { order: 1; padding-bottom: var(--spazio-2); }
 }
 
 /* Tablet e PC: scacchiera a sinistra, colonna a destra. */
@@ -80,7 +88,7 @@
     align-items: start;
   }
   .all-testa { grid-area: testa; }
-  .all-messaggio { grid-area: messaggio; }
+  .all-riga { grid-area: messaggio; }
   .all-campo { grid-area: campo; }
   .all-azioni { grid-area: azioni; }
   .all-pannello { grid-area: pannello; min-height: 0; overflow: visible; }
@@ -100,7 +108,8 @@
     align-items: start;
   }
   .all-testa { grid-area: testa; }
-  .all-messaggio { grid-area: messaggio; min-height: 44px; }
+  .all-riga { grid-area: messaggio; }
+  .all-messaggio { min-height: 44px; }
   /* Barra di valutazione verticale (12 px) a sinistra della scacchiera; il valore resta nell'etichetta accessibile. */
   .all-campo { grid-area: campo; flex-direction: row; gap: 4px; align-self: stretch; align-items: flex-start; }
   .all-campo .scacchiera-radice { margin-inline: 0; width: var(--lato-orizzontale) !important; }

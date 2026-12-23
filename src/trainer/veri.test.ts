@@ -1,4 +1,6 @@
 // Allenamento sui file veri di `public/data` (livello 2). Solo proprietà sempre vere: i dati si rigenerano.
+import { calcolaConfutazione } from './confutazione';
+import { lessicoGiudizi } from './lessico';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import 'fake-indexeddb/auto';
@@ -75,7 +77,10 @@ describe('allenamento sui dati veri del livello 2', () => {
       await sessione.attendiConfutazione();
       const e = sessione.stato();
       if (e.fase !== 'errore') throw new Error(e.fase);
-      expect(e.confutazione.stato).toBe((await dati.confutazioni(s.passo.key))?.byMove[sbagliata] ? 'pronta' : 'non-disponibile');
+      // Senza motore serve un'analisi salvata: quella di `conf/` o quella della posizione dopo l'errore in `pos/`.
+      const salvata = (await dati.confutazioni(s.passo.key))?.byMove[sbagliata]
+        ?? (await dati.posizione(positionKey(applicaUci(s.passo.fen, sbagliata))))?.eval;
+      expect(e.confutazione.stato).toBe(usableEval(salvata) ? 'pronta' : 'non-disponibile');
       storage.close();
 
       const altra = buone.find((u) => u !== attesa);
@@ -86,5 +91,28 @@ describe('allenamento sui dati veri del livello 2', () => {
       expect(b.sessione.stato().fase).toBe('alternativa');
       b.storage.close();
     }
+  });
+});
+
+describe('confutazione da un file vero di conf/ (V1-076)', () => {
+  it('l’allenamento usa l’analisi salvata, senza motore, e spiega l’errore', async () => {
+    const rep = (await dati.repertorio(2))!;
+    let provate = 0;
+    for (const albero of rep.trees) {
+      for (const nodo of albero.nodes) {
+        if (!nodo.my || provate >= 5) continue;
+        const insieme = await dati.confutazioni(nodo.key);
+        const w = Object.keys(insieme?.byMove ?? {}).sort()[0];
+        if (w === undefined) continue;
+        const motore = { analizza: () => Promise.reject(new Error('non serve')) };
+        const c = await calcolaConfutazione({ fen: `${nodo.key} 0 1`, uci: w, giusta: nodo.my.uci, level: 2, dati, motore, lessico: lessicoGiudizi });
+        expect(c.stato).toBe('pronta');
+        if (c.stato !== 'pronta') continue;
+        expect(c.linea).toEqual(insieme!.byMove[w]!.pvs[0]!.moves);
+        expect(c.spiegazione, `${nodo.key} ${w}`).not.toBeNull();
+        provate++;
+      }
+    }
+    expect(provate).toBe(5);
   });
 });

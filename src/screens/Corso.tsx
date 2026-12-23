@@ -288,6 +288,8 @@ function PassoLezione({ lezione, indice, progresso, segna, apri }: PropsPasso) {
   );
 }
 
+const MOSTRATA = 'Ecco una mossa giusta.';
+
 /** Detto quando la scacchiera di un concetto non mostra la mossa giocata dall'utente. */
 const CAMBIO = {
   'altra-mossa': "Sulla scacchiera ora c'è un'altra delle mosse giuste, non la tua.",
@@ -339,13 +341,13 @@ function PassoEsempio({ lezione, indice, esempio, testa, indietro, etichetta, on
   const lato = esempio.fen.split(' ')[1] === 'b' ? 'nero' : 'bianco';
   const fen = mossa ? (dopoMossa(esempio.fen, mossa) ?? esempio.fen) : esempio.fen;
 
-  const gioca = (uci: string): boolean => {
+  const gioca = (uci: string, mostrata = false): boolean => {
     const g = giudicaMossa(esempio, uci);
     if (g.tipo === 'giusta') {
       scriviMossa(lezione, indice, g.uci);
       cambiata.current = Date.now();
       setMossa(g.uci);
-      setMessaggio('Giusto!');
+      setMessaggio(mostrata ? MOSTRATA : 'Giusto!');
       return true;
     }
     if (g.tipo !== 'illegale') {
@@ -370,7 +372,13 @@ function PassoEsempio({ lezione, indice, esempio, testa, indietro, etichetta, on
       {testa}
       <div class="cor-testo">
         <p class="cor-domanda">{esempio.prompt}</p>
-        <p class={`cor-messaggio${mossa ? ' cor-giusto' : ''}`} role="status" data-testid="cor-messaggio">{messaggio}</p>
+        {/* Lo spazio del messaggio più lungo è riservato da subito: la scacchiera sotto non salta quando compare. */}
+        <div class="cor-riserva">
+          <p class={`cor-messaggio${mossa ? ' cor-giusto' : ''}`} role="status" data-testid="cor-messaggio">{messaggio}</p>
+          {[messaggioRiprova(esempio), ...(esempio.avoid?.length ? [MESSAGGIO_EVITA] : [])].map((t) => (
+            <p key={t} class="cor-messaggio cor-fantasma" aria-hidden="true" data-testo={t} />
+          ))}
+        </div>
       </div>
       <div class="cor-scacchiera">
         <Scacchiera
@@ -394,7 +402,7 @@ function PassoEsempio({ lezione, indice, esempio, testa, indietro, etichetta, on
             <Pulsante variante="primario" onClick={(e: MouseEvent) => { if (!troppoPresto(e, cambiata.current)) onAvanti(e); }} data-testid="cor-principale">{etichetta}</Pulsante>
           </>
         ) : (
-          errori >= 2 && <Pulsante variante="secondario" onClick={() => { gioca(esempio.expect[0]!); }} data-testid="cor-mostra">Mostrami una mossa</Pulsante>
+          errori >= 2 && <Pulsante variante="secondario" onClick={() => { gioca(esempio.expect[0]!, true); }} data-testid="cor-mostra">Mostrami una mossa</Pulsante>
         )}
       </div>
     </div>

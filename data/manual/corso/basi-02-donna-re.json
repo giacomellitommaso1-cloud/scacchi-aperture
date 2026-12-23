@@ -15,7 +15,7 @@
         {
           "type": "esempio",
           "fen": "k7/8/8/8/3Q4/8/8/7K w - - 0 1",
-          "prompt": "Questa è una donna bianca in d4. Prova una mossa in linea retta e una in diagonale.",
+          "prompt": "Questa è una donna bianca in d4. Prova una mossa in linea retta oppure una in diagonale.",
           "expect": [
             "d4c5",
             "d4b6",

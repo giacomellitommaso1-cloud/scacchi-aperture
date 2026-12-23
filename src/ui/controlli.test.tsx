@@ -166,7 +166,8 @@ describe('dialogo di conferma', () => {
     const b = c.querySelectorAll<HTMLButtonElement>('button')[1]!;
     expect(b.classList.contains('pulsante-pericolo')).toBe(true);
     b.click();
-    expect(onConferma).toHaveBeenCalledTimes(1);
+    // Prima si lascia la voce di cronologia del dialogo, poi parte l'azione (V1-041).
+    await vi.waitFor(() => expect(onConferma).toHaveBeenCalledTimes(1));
   });
 });
 

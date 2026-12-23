@@ -142,16 +142,16 @@ test.describe('corso', () => {
     await apri(page, 'finali-04-opposizione', 2);
     await scrivi(page, 'e4d4');
     await scrivi(page, 'e4f4');
-    await dueTocchi(page, '[data-testid="cor-mostra"]', '[data-testid="cor-messaggio"]', 'Giusto!', '[data-testid="cor-principale"]');
+    await dueTocchi(page, '[data-testid="cor-mostra"]', '[data-testid="cor-messaggio"]', 'Ecco una mossa giusta.', '[data-testid="cor-principale"]');
     await page.waitForTimeout(200);
     await passo(page, 2, 8);
     await page.waitForTimeout(300);
     await page.getByRole('button', { name: 'Rifai' }).click();
     await scrivi(page, 'e4d4');
     await scrivi(page, 'e4f4');
-    await dueTocchi(page, '[data-testid="cor-mostra"]', '[data-testid="cor-messaggio"]', 'Giusto!', '.cor-azioni button:nth-last-child(2)');
+    await dueTocchi(page, '[data-testid="cor-mostra"]', '[data-testid="cor-messaggio"]', 'Ecco una mossa giusta.', '.cor-azioni button:nth-last-child(2)');
     await page.waitForTimeout(200);
-    await expect(page.getByTestId('cor-messaggio')).toHaveText('Giusto!');
+    await expect(page.getByTestId('cor-messaggio')).toHaveText('Ecco una mossa giusta.');
   });
 
   test('il concetto mostra la posizione di cui parla il testo, e dice se non è la tua mossa', async ({ page }) => {
@@ -270,4 +270,38 @@ test('screenshot del corso', async ({ page }, info) => {
     await page.reload();
     await scatta('vuoto');
   }
+});
+
+// V1-041: il messaggio non sposta la scacchiera; dopo un errore il tocco continua a funzionare.
+test.describe('corso: scacchiera ferma e mossa mostrata', () => {
+  const tavola = (page: Page) => page.locator('.scacchiera-tavola').boundingBox();
+  async function tocca(page: Page, casa: string) {
+    const box = (await tavola(page))!;
+    const lato = box.width / 8;
+    const x = box.x + ('abcdefgh'.indexOf(casa[0]!) + 0.5) * lato;
+    const y = box.y + (8 - Number(casa[1]) + 0.5) * lato;
+    if (test.info().project.use.hasTouch) await page.touchscreen.tap(x, y);
+    else await page.mouse.click(x, y);
+  }
+
+  test('mossa sbagliata, poi un altro tocco; «Mostrami» annuncia la mossa vera', async ({ page }) => {
+    const errori = ascolta(page);
+    await apri(page, 'basi-matto', 2);
+    await page.locator('.scacchiera-tavola').scrollIntoViewIfNeeded();
+    const prima = (await tavola(page))!;
+    for (let errore = 1; errore <= 2; errore++) {
+      await tocca(page, 'a1');
+      await expect(page.locator('[aria-selected="true"]')).toHaveAttribute('data-casa', 'a1');
+      await tocca(page, 'a7');
+      await expect(page.getByTestId('cor-messaggio')).not.toBeEmpty();
+      await expect(page.locator('cg-board piece')).toHaveCount(6);
+      const dopo = (await tavola(page))!;
+      expect(dopo.y).toBe(prima.y);
+    }
+    await page.getByTestId('cor-mostra').click();
+    await expect(page.getByTestId('cor-messaggio')).toHaveText('Ecco una mossa giusta.');
+    await expect(page.getByTestId('scacchiera').getByRole('status').first()).toContainText('a8');
+    expect((await tavola(page))!.y).toBe(prima.y);
+    expect(errori).toEqual([]);
+  });
 });

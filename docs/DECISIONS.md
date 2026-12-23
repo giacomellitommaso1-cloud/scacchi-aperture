@@ -905,3 +905,44 @@ L'utente chiede di finire, se possibile, entro due limiti d'uso, **senza saltare
 - **Non fatti:** scuotimento e vibrazione sull'errore; barra di valutazione con il telefono in orizzontale (non c'è posto accanto alla scacchiera).
 - **Disposizione sul telefono:** titolo del pannello ed etichetta «La risposta:» solo per i lettori di schermo, per far vedere la spiegazione a 360x740. L'avviso breve (per esempio «Repertorio salvato») compare in testata, per non coprire il pulsante principale.
 - **`trainer/confutazione.ts`:** modifica tenuta perché necessaria. Con V1-077 il verificatore accetta «indifeso» solo senza difensori: un pezzo difeso ma non riprendibile perdeva il fatto. Ora diventa «non-ripreso» con il motivo (prova in `trainer/confutazione.test.ts`).
+
+## V1-041 Difetti dal collaudo: scacchiera sfasata, tasto Indietro, Corso (frontend-dev, 2026-12-23) — DA RIVEDERE
+- **Coordinate della scacchiera:** Chessground ricorda dove sta la scacchiera e la rilegge solo se cambia misura o si scorre. Ora `board/scacchiera.ts` scarta il dato all'inizio di ogni tocco o trascinamento e a ogni movimento e rilascio (una lettura del riquadro per evento, solo durante il gesto). Vale per tutte le schermate. Test: `board/coordinate.test.ts` e `scacchiera.spec.ts`.
+- **Corso:** lo spazio del messaggio più lungo è riservato da subito, così la scacchiera non salta. «Mostrami una mossa» dice «Ecco una mossa giusta.»; la scacchiera annuncia la mossa quando la nuova posizione arriva da fuori con `ultimaMossa` (vale per tutte le schermate).
+- **Tasto Indietro:** fogli e dialoghi aprono da soli uno strato (`ui/indietro.ts`), chiuso uno alla volta. L'azione di conferma di un dialogo parte un istante dopo, quando la sua voce di cronologia è stata lasciata (così può navigare senza voci in più). Un collegamento interno dentro uno strato sostituisce la sua voce. Dopo una ricarica con un foglio aperto la voce rimasta si lascia da sola.
+- **Limiti noti:** chi naviga da codice con un foglio aperto senza passare dal pulsante di conferma lascia una voce, saltata da sola tornando indietro. Allenamento registra ancora un suo strato per il foglio (doppione innocuo: si può togliere). Il gesto Indietro vero di Android va provato su un telefono: nei test si usa il «torna indietro» del browser.
+
+## V1-076 Confutazioni precalcolate (data-engineer, 2026-12-23) — DA RIVEDERE
+- Effetto «doppio-attacco» (visto dal director con Da4+): il pezzo mosso, al sicuro, crea due minacce nuove, cioè scacco più un pezzo indifeso o di valore maggiore, oppure due di questi pezzi. La spiegazione base lo dice per primo; lo ricontrolla il verificatore indipendente. TEMPLATE_VERSION 12.
+- `conf/`: per ogni mia posizione degli alberi pubblicati, le mosse diverse da quella del repertorio giocate dalla fascia (almeno 1% e 10 partite). Non si salva chi perde al massimo 10 centipedoni: l'allenamento l'accetta.
+- Analisi: checkpoint delle valutazioni, figli dell'archivio, poi Stockfish (1 linea, `refutationNodes`). Quelle proprie delle confutazioni stanno in `data/checkpoint/valutazioni-conf.json.gz`, così un clone pulito ridà gli stessi file.
+- La confutazione dice anche quanto si resta indietro (a parole, senza numeri), la risposta migliore con ciò che fa, la punizione se c'è e che cosa fa la mossa del repertorio: una mossa imprecisa ma non punita con materiale ha un perché preso dai dati.
+- Il materiale «vinto» nella linea si dichiara solo se la mia mossa non ha preso niente: dopo una mia presa parla la punizione, che nomina anche la presa di prima.
+- Dal vivo, solo nelle confutazioni, sono ammessi anche «migliore», «confronto» e «perdita» se vengono dalle linee della stessa analisi della posizione di partenza (deroga a SPEC 3.10.3).
+- Nel validatore il controllo è V14 (V12 è già dei crediti).
+
+## V1-025 Pipeline completa (data-engineer, 2026-12-23) — DA RIVEDERE
+- `npm run data:tutto` esegue i passi in ordine (`--livelli`, `--solo-cache`, `--con-puzzle`, `--elenco`).
+- `pos/` contiene gli alberi, le linee con nome (C1) e un passo fuori (C3) con le statistiche di tutti i livelli, più la posizione dopo ogni mossa giocata almeno nel 5% dei casi, con la sua analisi accorciata (1 linea, 8 semimosse). Le posizioni senza statistiche né analisi non si pubblicano.
+- Le analisi che mancano per le mosse mostrate si calcolano a partire dalle più giocate (`data:spiegazioni --calcola=N`, predefinito in `data:tutto`: 1000 partite) e restano in `data/checkpoint/valutazioni-mosse.json.gz`. Le restanti sono contate ed elencate nel riepilogo (`esplora.mosseSenzaValore`).
+- `openings.json.gz`: `pop` = partite di ogni livello che arrivano alla posizione dell'apertura, ogni 10.000 (dai checkpoint delle frequenze). L'ordinamento in Esplora resta da fare nella schermata. V4 ricontrolla il numero contro `pos/`.
+- Rimandati a coda di scaricamento finita i ritocchi sui file che la coda usa, e i conteggi dei Maestri per le schede dei piani.
+
+## V1-077 schermata, V1-043 ritocchi (frontend-dev, 2026-12-23) — DA RIVEDERE
+- **Ripiego:** la scheda dice in parole semplici che cosa non si è trovato; l'etichetta del tipo resta solo se è «Sistema» ed è vera, mai «Classica e tattica».
+- **Orizzontale:** barra di valutazione verticale di 12 px a sinistra della scacchiera, senza numero a schermo (resta nell'etichetta accessibile).
+- **Avviso breve:** in verticale in basso (non copre «Fermati qui» né il pulsante principale), in orizzontale sopra la riga del messaggio.
+- **Errore sul telefono:** prima il testo, poi «Base / Approfondita» e la linea scritta della risposta; così la prima frase si legge a 360x740.
+- **«Pausa», scossa, vibrazione (DESIGN 5):** fatti. «Pausa / Riprendi / Ripeti» accanto al messaggio; scossa di 150 ms, mai con animazioni ridotte; vibrazione su errore e fine sessione (non di ogni linea), solo con i suoni attivi e senza «Riduci animazioni»: non esiste un interruttore suo.
+- **Perché della mossa giusta:** la prima frase compare subito e resta, con la mossa, sotto la domanda dopo; il resto a richiesta («Perché?», «Perché la mossa di prima?»). Il ritmo (0,9 s) non cambia.
+
+## V1-044 Oggi e Statistiche (frontend-dev, 2026-12-23) — DA RIVEDERE
+- **File:** `screens/Oggi.tsx`, `Statistiche.tsx`, `progressi-dati.ts`, `usa-dati.ts`, `progressi.css`, `ui/Mossa.tsx`; e2e `oggi.spec.ts`, `statistiche.spec.ts`, passi comuni in `tests/e2e/allenare.ts`.
+- **Parti del piano:** le due spunte scelgono il modo dell'allenamento (tutto, solo ripassi, solo nuove). La scelta non si salva.
+- **Stima:** sempre dichiarata come stima; «sui tuoi tempi» solo quando `core/srs` usa i tempi dell'utente.
+- **«Ancora 5 minuti» e «Impara nuove linee»:** `#/allenamento?modo=…&ancora=1`; a piano finito la sessione aggiunge subito le posizioni rimaste fuori. Compaiono solo se ce ne sono.
+- **«Allena questa»:** `#/allenamento?modo=ripassa&scheda=<id>`: la sessione normale con quella sola posizione; la risposta si salva come ripasso vero. `trainer` non è cambiato.
+- **Statistiche:** solo conteggi, nessuna percentuale. Filtro «Tutti / Bianco / Nero». Lo stato vuoto compare solo senza alcuna risposta.
+- **Promemoria del backup:** «Più tardi» lo nasconde fino al giorno dopo (`localStorage`).
+- **Aggiornamento:** Oggi e Statistiche si rileggono tornando all'app e a mezzanotte.
+- **Prove di scorrimento orizzontale:** si confronta con la larghezza della finestra chiesta, perché sul telefono un contenuto largo allarga anche `innerWidth` (così è emersa la tabella per i lettori di schermo che allargava la pagina).

@@ -122,6 +122,18 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
     events: { select: () => aggiornaSelezione() },
   });
   tavola.appendChild(sopra);
+  // Coordinate sempre fresche (V1-041). Chessground memorizza la posizione della scacchiera sullo schermo e la rilegge solo
+  // se cambia la sua misura o se la pagina scorre: non se qualcosa sopra si allunga e la sposta. La si scarta all'inizio di
+  // ogni gesto e, durante un trascinamento, a ogni movimento e al rilascio. In cattura: prima dei gestori di Chessground.
+  // Il costo è una `getBoundingClientRect` per evento, solo mentre il dito è sulla scacchiera.
+  const rinfresca = () => cg.state.dom.bounds.clear();
+  const rinfrescaSeTrascina = () => {
+    if (cg.state.draggable.current) rinfresca();
+  };
+  const INIZIO_GESTO = ['pointerdown', 'touchstart', 'mousedown'] as const;
+  const DURANTE_GESTO = ['pointermove', 'touchmove', 'mousemove', 'pointerup', 'touchend', 'mouseup'] as const;
+  for (const tipo of INIZIO_GESTO) tavola.addEventListener(tipo, rinfresca, { capture: true, passive: true });
+  for (const tipo of DURANTE_GESTO) document.addEventListener(tipo, rinfrescaSeTrascina, { capture: true, passive: true });
   const idIstanza = ++contatoreIstanze;
 
   // Movimento ridotto: segue i cambi dopo la creazione (impostazione del sistema e impostazione dell'app).
@@ -207,6 +219,16 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
     });
     aggiornaCelle();
     aggiornaSegni();
+  }
+
+  /** La mossa `uci` scritta in SAN, se giocata da `prima` porta a `dopo` (pezzi e tratto). */
+  function sanSeArrivaA(prima: string, uci: string, dopo: string): string | null {
+    const pezziETratto = (fen: string) => fen.split(' ').slice(0, 2).join(' ');
+    try {
+      return pezziETratto(applicaMossaUci(prima, uci).fen) === pezziETratto(dopo) ? sanDaUci(prima, uci) : null;
+    } catch {
+      return null;
+    }
   }
 
   const daUci = (uci: string | undefined) => caseDaUci(uci) as [Key, Key] | undefined;
@@ -690,6 +712,9 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
       if (p.fen !== fenMostrata) cg.cancelMove();
       // Dopo una mossa dell'utente `fen` raggiunge la posizione già mostrata: l'evidenziazione resta.
       const mossa = p.ultimaMossa ? daUci(p.ultimaMossa) : p.fen === fenMostrata ? evidenziata : undefined;
+      // La nuova posizione è una mossa giocata da fuori (es. «Mostrami una mossa»): si annuncia quella, non resta la precedente.
+      const san = p.ultimaMossa && p.fen !== fenMostrata ? sanSeArrivaA(fenMostrata, p.ultimaMossa, p.fen) : null;
+      if (san) annuncio.textContent = annuncioMossa(san);
       mostra(p.fen, mossa);
     }
 
@@ -744,6 +769,8 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
       queryMovimento.removeEventListener('change', aggiornaMovimento);
       clearTimeout(timerRifiuto);
       tavola.removeEventListener('pointerdown', giu);
+      for (const tipo of INIZIO_GESTO) tavola.removeEventListener(tipo, rinfresca, { capture: true });
+      for (const tipo of DURANTE_GESTO) document.removeEventListener(tipo, rinfrescaSeTrascina, { capture: true });
       document.removeEventListener('pointermove', muovi);
       document.removeEventListener('pointerup', su);
       document.removeEventListener('pointercancel', annullaGesto);
