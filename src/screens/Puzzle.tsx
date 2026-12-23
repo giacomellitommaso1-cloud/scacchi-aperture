@@ -13,6 +13,7 @@ import {
 import type { Difficolta, IndicePuzzle, Puzzle as DatiPuzzle, StatoPuzzle } from '../puzzles';
 import { Pulsante, SchedaScelta, Segmentato, StatoCaricamento, StatoErrore } from '../ui/Componenti';
 import { CampoRicerca } from '../ui/Controlli';
+import { inOrizzontale, latoEntro } from '../ui/orizzontale';
 import { PannelloSpiegazioni } from '../ui/PannelloSpiegazioni';
 import { Scacchiera } from '../ui/Scacchiera';
 import { StatoVuoto } from '../ui/StatoVuoto';
@@ -340,9 +341,7 @@ export function useLatoMassimo(): number {
   const calcola = (): number => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return 640;
     // Telefono orizzontale (DESIGN, layout generale): scacchiera a sinistra, alta quanto lo spazio libero, mai sotto 240 px.
-    if (window.matchMedia('(orientation: landscape) and (max-height: 500px)').matches) {
-      return Math.max(LATO_MINIMO_ORIZZONTALE, Math.min(640, window.innerHeight - RISERVATO_TELEFONO_ORIZZONTALE));
-    }
+    if (inOrizzontale()) return latoEntro(window.innerHeight - RISERVATO_TELEFONO_ORIZZONTALE);
     if (!window.matchMedia('(orientation: landscape) and (max-height: 600px)').matches) return 640;
     return Math.max(160, Math.min(640, window.innerHeight - RISERVATO_ORIZZONTALE));
   };
@@ -355,9 +354,8 @@ export function useLatoMassimo(): number {
   return lato;
 }
 const RISERVATO_ORIZZONTALE = 240;
-// Testata compatta (40 px) più i margini del contenuto (2 x 8 px): deve valere come in `--lato-orizzontale` di app/stili.css.
-const RISERVATO_TELEFONO_ORIZZONTALE = 56;
-const LATO_MINIMO_ORIZZONTALE = 240;
+// Testata compatta (44 px) più i margini del contenuto (2 x 8 px): come `--lato-orizzontale` di app/stili.css.
+const RISERVATO_TELEFONO_ORIZZONTALE = 60;
 
 export function GiocoPuzzle({ puzzle, numero, totale, onRegistra, onProssimo, nome = 'Puzzle', titolo = 'Puzzle', etichettaFine = 'Vedi il riepilogo' }: PropsGioco) {
   const iniziale = useMemo(() => iniziaPuzzle(puzzle)!, [puzzle]);
@@ -468,8 +466,9 @@ export function GiocoPuzzle({ puzzle, numero, totale, onRegistra, onProssimo, no
   // «Vedi la soluzione» e «Prossimo» compaiono nello stesso punto: un doppio tocco non deve saltare la soluzione.
   const comparsa = useRef(0);
   const lato = useLatoMassimo();
-  const prossimo = (): void => {
-    if (Date.now() - comparsa.current < 400) return;
+  // Il blocco vale per il tocco e il clic; da tastiera (`detail` 0) l'Invio non si ignora in silenzio.
+  const prossimo = (e: MouseEvent): void => {
+    if (e.detail !== 0 && Date.now() - comparsa.current < 400) return;
     const s = statoRef.current;
     onProssimo({ id: puzzle.id, risolto: s.esito === 'risolto', alPrimo: s.esito === 'risolto' && s.errori === 0 });
   };
@@ -505,7 +504,7 @@ export function GiocoPuzzle({ puzzle, numero, totale, onRegistra, onProssimo, no
         <div class="puz-azioni puz-azioni-gioco">
           {fase === 'fallito' && <Pulsante variante="primario" onClick={vediSoluzione} data-testid="puz-principale">Vedi la soluzione</Pulsante>}
           {(fase === 'risolto' || fase === 'soluzione') && (
-            <Pulsante variante="primario" onClick={prossimo} data-testid="puz-principale">{finale ? etichettaFine : 'Prossimo'}</Pulsante>
+            <span style={{ display: 'contents' }} onKeyDown={(e) => { if (e.repeat) e.preventDefault(); }}><Pulsante variante="primario" onClick={prossimo} data-testid="puz-principale">{finale ? etichettaFine : 'Prossimo'}</Pulsante></span>
           )}
         </div>
       </div>

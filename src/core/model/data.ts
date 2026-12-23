@@ -178,7 +178,9 @@ export function validateOpening(v: unknown, ctx: SourceCtx, p = 'opening'): Erro
   const e: Errors = [];
   const o = obj(v, p, e);
   if (!o) return e;
-  only(o, p, e, ['id', 'eco', 'name', 'nameIt', 'family', 'uci', 'key', 'firstMove', 'src']);
+  only(o, p, e, ['id', 'eco', 'name', 'nameIt', 'family', 'uci', 'key', 'firstMove', 'src', 'pop']);
+  const pop = o['pop'];
+  if (pop !== undefined && !(Array.isArray(pop) && pop.length === 5 && pop.every((x) => Number.isInteger(x) && (x as number) >= 0))) add(e, at(p, 'pop'), 'cinque interi non negativi, uno per livello');
   fMatch(o, p, 'id', e, (s) => OPENING_ID_RE.test(s), `${OPENING_ID_LENGTH} caratteri esadecimali`);
   fMatch(o, p, 'eco', e, (s) => /^[A-E]\d{2}$/.test(s), 'codice ECO (es. B10)');
   const name = fStr(o, p, 'name', e);
@@ -196,7 +198,17 @@ export function validateOpeningsFile(v: unknown, ctx: SourceCtx, p = 'aperture')
   const e: Errors = [];
   const o = obj(v, p, e);
   if (!o) return e;
-  only(o, p, e, ['formatVersion', 'openings']);
+  only(o, p, e, ['formatVersion', 'openings', 'popularity']);
+  if (o['popularity'] !== undefined) {
+    const pp = at(p, 'popularity');
+    const x = obj(o['popularity'], pp, e);
+    if (x) {
+      only(x, pp, e, ['src', 'per']);
+      fNum(x, pp, 'per', e, 1, 1_000_000);
+      const s = fStrList(x, pp, 'src', e, false, 5);
+      s?.forEach((id, i) => checkSrc({ s: id }, idx(at(pp, 'src'), i), 's', ctx, e, ['lichess-explorer']));
+    }
+  }
   checkFormatVersion(o, p, e, FORMAT_VERSION);
   const a = fArr(o, p, 'openings', e);
   if (!a) return e;

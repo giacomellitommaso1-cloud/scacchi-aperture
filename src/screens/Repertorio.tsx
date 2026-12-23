@@ -357,12 +357,11 @@ function ProContro({ proposta }: { proposta: Proposal }) {
   const notazione = impostazioni.value.notazione;
   return (
     <div class="rep-procontro">
-      {([['Pro', proposta.pros], ['Contro', proposta.cons]] as const).map(([titolo, voci]) => (
+      {/* Senza voci niente intestazione: mosse di partenza e numeri sono già nella scheda. */}
+      {([['Pro', proposta.pros], ['Contro', proposta.cons]] as const).map(([titolo, voci]) => voci.length > 0 && (
         <div key={titolo}>
           <h4>{titolo}</h4>
-          {voci.length > 0
-            ? <ul>{voci.map((x, i) => <Frase key={i} x={x} notazione={notazione} />)}</ul>
-            : <p class="rep-nota">Nessuno nel confronto con le altre proposte.</p>}
+          <ul>{voci.map((x, i) => <Frase key={i} x={x} notazione={notazione} />)}</ul>
         </div>
       ))}
     </div>

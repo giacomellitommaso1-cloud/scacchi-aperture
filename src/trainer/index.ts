@@ -6,7 +6,7 @@ export { creaFuoriRepertorio, principiDellaPosizione, scegliUscita } from './fuo
 export type { FuoriRepertorio, OpzioniFuori, PrincipioCalcolato, StatoFuori, Suggerimento } from './fuori';
 export { calcolaStatistiche } from './statistiche';
 export type { ErroreFrequente, GiornoGrafico, OpzioniStatistiche, Statistiche } from './statistiche';
-export { idScheda, indicizza } from './indice';
+export { fenDopo, idScheda, indicizza } from './indice';
 export type { Indice, PosizioneRepertorio } from './indice';
 export { allineaSchede, preparaPiano } from './piano';
 export type { Modo, OggiPreparato, OpzioniPiano } from './piano';

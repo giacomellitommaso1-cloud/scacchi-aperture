@@ -85,6 +85,11 @@ test('a fine giornata: «Hai finito», «Impara nuove linee» e «Ancora 5 minut
   await page.getByRole('link', { name: 'Impara nuove linee' }).click();
   await expect(all(page)).toBeVisible();
   await expect(all(page)).toHaveAttribute('data-fase', /presentazione|domanda/);
+  // «Ancora 5 minuti» supera il limite del giorno: la sessione parte con altre posizioni.
+  await apri(page);
+  await page.getByRole('link', { name: 'Ancora 5 minuti' }).click();
+  await expect(page).toHaveURL(/ancora=1/);
+  await expect(all(page)).toHaveAttribute('data-fase', /presentazione|domanda/);
   expect(errori).toEqual([]);
 });
 

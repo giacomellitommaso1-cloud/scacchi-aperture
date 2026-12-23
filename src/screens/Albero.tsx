@@ -70,13 +70,20 @@ interface Info {
   mia: boolean;
   freq?: number;
   errore: boolean;
-  variante?: { nome: string; inglese: boolean };
+  /** Mai nomi misti: il nome intero italiano, oppure la famiglia in italiano con l'intero originale accanto. */
+  variante?: { nome: string; inglese: boolean; originale?: string };
 }
 
 /** Ciò che serve di ogni nodo (tranne la radice): posizione, mossa, frequenza e nome della variante. */
 function informazioni(albero: RepertoireTree, aperture: readonly Opening[], nomeRadice: string): Info[] {
   const nomi = new Map<string, Opening>();
   for (const o of aperture) if (!nomi.has(o.key) || (o.nameIt && !nomi.get(o.key)!.nameIt)) nomi.set(o.key, o);
+  const famiglie = new Map(aperture.filter((o) => o.nameIt && o.name === o.family).map((o) => [o.family, o.nameIt!]));
+  const variante = (o: Opening): NonNullable<Info['variante']> => {
+    if (o.nameIt) return { nome: o.nameIt, inglese: false };
+    const famiglia = famiglie.get(o.family);
+    return famiglia ? { nome: famiglia, inglese: false, originale: o.name } : { nome: o.name, inglese: true };
+  };
   const fen: string[] = [INITIAL_FEN];
   const ultimoNome: string[] = [nomeRadice];
   const out: Info[] = [];
@@ -95,7 +102,7 @@ function informazioni(albero: RepertoireTree, aperture: readonly Opening[], nome
       numero: n.ply % 2 === 1 ? `${(n.ply + 1) / 2}.` : `${n.ply / 2}…`,
       mia, errore: opp?.cls === 'errore-utile',
       ...(opp ? { freq: opp.freq } : {}),
-      ...(nuovo ? { variante: { nome: nome!, inglese: !apertura!.nameIt } } : {}),
+      ...(nuovo ? { variante: variante(apertura!) } : {}),
     };
   });
   return out;
@@ -307,6 +314,7 @@ export function Albero({ albero, scelto, aperture, onCambia }: PropsAlbero) {
       cambiataIn(x.i) && 'scelta da te',
       st && STATI[st],
       m.variante?.nome,
+      m.variante?.originale,
       n.leaf && `Linea terminata: ${FOGLIE[n.leaf]}`,
     ].filter(Boolean).join(', ');
     return (
@@ -344,7 +352,12 @@ export function Albero({ albero, scelto, aperture, onCambia }: PropsAlbero) {
             {m.errore && <span class="alb-segno">errore</span>}
             {cambiataIn(x.i) && <span class="alb-segno">scelta da te</span>}
             {st && <span class={`alb-stato alb-${st}`}><span class="alb-pallino" />{st === 'imparata' && <Icona nome="spunta" dimensione={16} />}{STATI[st]}</span>}
-            {m.variante && <span class="alb-variante" lang={m.variante.inglese ? 'en' : undefined}>{m.variante.nome}</span>}
+            {m.variante && (
+              <span class="alb-variante" lang={m.variante.inglese ? 'en' : undefined}>
+                {m.variante.nome}
+                {m.variante.originale && <> <span class="alb-originale" lang="en">{m.variante.originale}</span></>}
+              </span>
+            )}
             {n.leaf && <span class="alb-foglia">Linea terminata: {FOGLIE[n.leaf]}</span>}
           </span>
         </div>

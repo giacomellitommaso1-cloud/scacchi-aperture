@@ -10,8 +10,8 @@ import type { IndicePuzzle, VocePuzzle } from './tipi';
 
 /**
  * File da leggere, in ordine (prima quelli con più puzzle della difficoltà scelta; zero puzzle = file escluso).
- * - `apertura === null` e senza `mie` («Qualsiasi apertura»): i file dei temi (rating 400-2000); se non bastano a fare una serie per la fascia
- *   richiesta (livelli alti), si usano i file delle famiglie.
+ * - `apertura === null` e senza `mie` («Qualsiasi apertura»): prima i file dei temi (rating 400-2000), poi quelli delle famiglie come
+ *   secondo giro, se quelli dei temi finiscono senza fare una serie; se già dai conteggi i temi non bastano, solo le famiglie.
  * - `apertura` = una famiglia: il suo file. `mie` (con `apertura` nulla): le famiglie del repertorio.
  */
 export function fileDaLeggere(
@@ -29,8 +29,9 @@ export function fileDaLeggere(
   if (scelta.apertura !== null) return conPuzzle(famiglie([scelta.apertura])).map((f) => f.file);
   if (scelta.mie) return conPuzzle(famiglie(scelta.mie)).map((f) => f.file);
   const temi = conPuzzle(indice.themes);
-  if (temi.reduce((somma, t) => somma + t.n, 0) >= DIMENSIONE_SERIE) return temi.map((t) => t.file);
-  return conPuzzle(indice.families).map((f) => f.file);
+  const tutte = conPuzzle(indice.families).map((f) => f.file);
+  if (temi.reduce((somma, t) => somma + t.n, 0) >= DIMENSIONE_SERIE) return [...temi.map((t) => t.file), ...tutte];
+  return tutte;
 }
 
 export interface Lettura {
@@ -58,7 +59,9 @@ export async function leggiFinoAUnaSerie(
   const bastano = (): boolean => prossimaSerie(ordinaPuzzle(grezzi, livello, stato), visti).length >= DIMENSIONE_SERIE;
   while (rimasti.length > 0 && !bastano()) {
     const f = await lettore.file(rimasti.shift()!);
-    grezzi = grezzi.concat(filtraPerDifficolta(f.puzzles, livello, d).filter((p) => iniziaPuzzle(p) !== null));
+    // Lo stesso puzzle può stare nel file di un tema e in quello di una famiglia: entra una volta sola.
+    const letti = new Set(grezzi.map((p) => p.id));
+    grezzi = grezzi.concat(filtraPerDifficolta(f.puzzles, livello, d).filter((p) => !letti.has(p.id) && iniziaPuzzle(p) !== null));
   }
   return { grezzi, rimasti };
 }

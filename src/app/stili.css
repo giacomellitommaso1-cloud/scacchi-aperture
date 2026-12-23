@@ -39,7 +39,7 @@
   --curva-entra: cubic-bezier(0.3, 0, 1, 1);
 
   --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --altezza-barra: 64px;
+  --altezza-barra: 4rem;
   --larghezza-laterale: 88px;
   --area-sicura-sotto: env(safe-area-inset-bottom, 0px);
 
@@ -101,10 +101,11 @@ body {
   margin: 0;
   background: var(--colore-sfondo);
   color: var(--colore-testo);
-  font: 400 16px/24px var(--font);
+  font: 400 1rem/1.5rem var(--font);
   font-variant-numeric: tabular-nums;
 }
-h1 { margin: 0 0 var(--spazio-4); font-size: 28px; line-height: 32px; font-weight: 700; }
+/* Con il testo ingrandito il titolo si ferma quando una parola lunga («Impostazioni») non ci starebbe più. */
+h1 { margin: 0 0 var(--spazio-4); font-size: min(1.75rem, 12vw); line-height: 1.15; font-weight: 700; overflow-wrap: break-word; }
 h1:focus { outline: none; }
 p { margin: 0; }
 ul { margin: 0; padding: 0; list-style: none; }
@@ -142,7 +143,7 @@ kbd { font: inherit; }
   z-index: 10;
   display: flex;
   align-items: center;
-  height: 48px;
+  min-height: 3rem;
   padding: 0 var(--spazio-4);
   background: var(--colore-sfondo);
   border-bottom: 1px solid var(--colore-bordo);
@@ -179,8 +180,8 @@ kbd { font: inherit; }
   min-height: 44px;
   text-decoration: none;
   color: var(--colore-testo-secondario);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 0.75rem;
+  line-height: 1rem;
   font-weight: 500;
   -webkit-tap-highlight-color: transparent;
 }
@@ -213,13 +214,15 @@ kbd { font: inherit; }
 .nav-inferiore .nav-attiva::before { background: var(--colore-primario-tenue); border: 1px solid var(--colore-bordo-attiva); }
 .nav-inferiore .icona, .nav-inferiore .nav-etichetta { position: relative; }
 .nav-inferiore .nav-voce { justify-content: flex-start; padding-top: 10px; gap: 6px; }
+/* Cinque voci in 360 px: l'etichetta cresce con il testo del browser solo finché la parola ci sta intera. */
+.nav-inferiore .nav-voce { font-size: min(0.75rem, 3.55vw); line-height: 1.35; }
 
 .nav-laterale { display: none; }
 
 /* Tablet: barra laterale stretta */
 @media (min-width: 600px) {
   .nav-inferiore, .testata:not(:has(a, button)) { display: none; }
-  .testata { position: static; margin-left: var(--larghezza-laterale); border: 0; padding: var(--spazio-4) var(--spazio-5) 0; height: auto; }
+  .testata { position: static; margin-left: var(--larghezza-laterale); border: 0; padding: var(--spazio-4) var(--spazio-5) 0; min-height: 0; }
   .senza-nav .testata { margin-left: 0; }
   .nav-laterale {
     position: fixed;
@@ -243,7 +246,8 @@ kbd { font: inherit; }
     text-decoration: none;
   }
   .marchio-nome { display: none; }
-  .nav-laterale .nav-voce { padding: var(--spazio-2) 2px; border: 1px solid transparent; border-radius: var(--raggio-pulsante); font-size: 12px; }
+  /* 88 px: l'etichetta cresce finché «Impostazioni» ci sta intera, senza spezzare le parole. */
+  .nav-laterale .nav-voce { padding: var(--spazio-2) 2px; border: 1px solid transparent; border-radius: var(--raggio-pulsante); font-size: min(0.75rem, 13px); line-height: 1.35; }
   .nav-laterale .nav-voce:focus-visible { outline-offset: -3px; }
   .nav-laterale .nav-etichetta { letter-spacing: -0.01em; white-space: normal; overflow-wrap: anywhere; hyphens: auto; text-align: center; }
   .nav-laterale .nav-tasto { display: none; }
@@ -253,7 +257,7 @@ kbd { font: inherit; }
     padding: var(--spazio-5);
   }
   .senza-nav .contenuto { margin-left: 0; }
-  h1 { font-size: 32px; line-height: 36px; }
+  h1 { font-size: 2rem; line-height: 2.25rem; }
 }
 @media (min-width: 600px) and (hover: hover) {
   .nav-laterale .nav-voce:hover:not(.nav-attiva) { background: var(--colore-velo-hover); }
@@ -262,22 +266,22 @@ kbd { font: inherit; }
 /* PC: barra laterale larga con scorciatoie */
 @media (min-width: 1024px) {
   :root { --larghezza-laterale: 232px; }
-  body { font-size: 17px; line-height: 26px; }
+  body { font-size: 1.0625rem; line-height: 1.625rem; }
   .nav-laterale { padding: var(--spazio-5) var(--spazio-3); }
   .nav-laterale ul { padding: 0; gap: var(--spazio-1); }
   .marchio-riga { justify-content: flex-start; padding: 0 var(--spazio-2); font-weight: 700; color: var(--colore-testo); }
-  .marchio-nome { display: inline; font-size: 16px; line-height: 24px; white-space: nowrap; }
+  .marchio-nome { display: inline; font-size: 1rem; line-height: 1.5rem; white-space: nowrap; }
   .nav-laterale .nav-voce {
     flex-direction: row;
     justify-content: flex-start;
     gap: var(--spazio-3);
     min-height: 44px;
     padding: var(--spazio-2) var(--spazio-3);
-    font-size: 16px;
-    line-height: 24px;
+    font-size: 1rem;
+    line-height: 1.5rem;
   }
   .nav-laterale .nav-etichetta { flex: 1; text-align: left; letter-spacing: 0; }
-  .nav-laterale .nav-tasto { display: inline-flex; gap: var(--spazio-1); color: var(--colore-testo-secondario); font-size: 12px; }
+  .nav-laterale .nav-tasto { display: inline-flex; gap: var(--spazio-1); color: var(--colore-testo-secondario); font-size: 0.75rem; }
   .nav-laterale kbd {
     min-width: 20px;
     padding: 0 4px;
@@ -293,15 +297,15 @@ kbd { font: inherit; }
    Testata compatta; la scacchiera sta a sinistra, quadrata, alta quanto lo spazio libero (mai sotto 240 px).
    Le schermate con la scacchiera usano `--lato-orizzontale` per la colonna della scacchiera. */
 :root {
-  --testata-orizzontale: 40px;
+  --testata-orizzontale: max(44px, 2.5rem);
   --margine-orizzontale: 8px;
   --lato-orizzontale: clamp(240px, calc(100dvh - var(--testata-orizzontale) - 2 * var(--margine-orizzontale)), 640px);
 }
 @media (orientation: landscape) and (max-height: 500px) {
-  .testata { height: var(--testata-orizzontale); padding: 0 var(--spazio-4); }
-  .testata .pulsante { min-height: 40px; }
+  .testata { min-height: var(--testata-orizzontale); padding: 0 var(--spazio-4); }
+  .testata .pulsante { min-height: 44px; }
   .senza-nav .contenuto { padding: var(--margine-orizzontale) var(--spazio-4); }
-  .senza-nav .contenuto > h1 { margin-bottom: var(--spazio-2); font-size: 24px; line-height: 28px; }
+  .senza-nav .contenuto > h1 { margin-bottom: var(--spazio-2); font-size: 1.5rem; line-height: 1.75rem; }
 }
 
 /* Pulsanti (DESIGN 4.5) */
@@ -313,7 +317,7 @@ kbd { font: inherit; }
   min-height: 44px;
   padding: 0 var(--spazio-5);
   border-radius: var(--raggio-pulsante);
-  font: 600 16px/24px var(--font);
+  font: 600 1rem/1.5rem var(--font);
   text-decoration: none;
   cursor: pointer;
   transition: transform var(--durata-rapida) var(--curva-esce);

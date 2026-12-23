@@ -67,7 +67,7 @@ export function controllaFraseMetrica(testo: string, metriche: readonly Metrica[
 function pezziDelFatto(f: Fact): string[] {
   switch (f.type) {
     // Anche il pezzo che muove: non tutti i fatti lo ripetono nei parametri («controlla-casa»).
-    case 'effetto': return [f.params['pezzo'], f.params['preso'], f.params['con'], f.params['chi'], f.params['contro'], ...(f.params['pezzi'] ?? '').split(' ').map((x) => x[0]), ...pezzoIn(f.pos, f.uci.slice(0, 2))].filter((x): x is string => !!x);
+    case 'effetto': return [f.params['pezzo'], f.params['preso'], f.params['con'], f.params['chi'], f.params['contro'], f.params['pezzo1'], f.params['pezzo2'], f.params['chiPezzo'], ...(f.params['pezzi'] ?? '').split(' ').map((x) => x[0]), ...pezzoIn(f.pos, f.uci.slice(0, 2))].filter((x): x is string => !!x);
     case 'materiale': {
       const c = composizioneMateriale(f.base, f.line);
       return c ? (['w', 'b'] as const).flatMap((l) => Object.entries(c.persi[l]).filter(([, n]) => n > 0).map(([t]) => t)) : [];

@@ -284,7 +284,7 @@ La linea finisce (foglia, con motivo mostrato da DESIGN 3.6) quando nessuna moss
 | 4 | 158 → 166 | 10,4 → 11,1 |
 | 5 | 354 → 360 | 12,8 → 12,6 |
 
-Lettura: l'estensione della linea principale aggiunge **al massimo 10 posizioni da imparare per albero** (limite per costruzione) e conta soprattutto ai livelli 1-2; la profondità massima più alta cambia poco perché la copertura ferma prima le diramazioni; la soglia di 50 cp aggiunge circa il 5% di posizioni ai livelli 2-4. Le scale del carico di teoria (3.6.4) restano invariate.
+Lettura: l'estensione della linea principale aggiunge **al massimo 10 posizioni da imparare per albero** (limite per costruzione) e conta soprattutto ai livelli 1-2; la profondità massima più alta cambia poco perché la copertura ferma prima le diramazioni; la soglia di 50 cp aggiunge circa il 5% di posizioni ai livelli 2-4. Le scale del carico di teoria sono quelle di 3.6.4.
 
 #### 3.6.3 La mia mossa: una sola per posizione
 In una posizione `P` in cui muovo io, i **candidati** sono le linee dell'analisi MultiPV di `P` con perdita <= `toleranceCp` rispetto alla migliore. Regola deterministica, nell'ordine:
@@ -307,7 +307,7 @@ La tolleranza dell'utente cambia quali mosse può scegliere con "Cambia mossa"; 
 |---|---|---|
 | Solidità | valutazione per me nella posizione della chiave − valutazione per me della posizione iniziale (cp) | >= −10: 5 · −25: 4 · −50: 3 · −80: 2 · peggio: 1 |
 | Popolarità alla fascia | prodotto delle frequenze delle **mie** mosse lungo la linea della chiave | >= 20%: 5 · 10%: 4 · 5%: 3 · 2%: 2 · meno: 1 |
-| Carico di teoria | numero di posizioni in cui muovo io nell'albero (= schede da imparare); si mostra anche la copertura alla mossa 5 | <= 30: 5 · 60: 4 · 100: 3 · 200: 2 · oltre: 1 |
+| Carico di teoria | numero di posizioni in cui muovo io nell'albero (= schede da imparare); si mostra anche la copertura alla mossa 5 | <= 15: 5 · 20: 4 · 25: 3 · 40: 2 · oltre: 1 (tarate sugli alberi veri, circa 10-60 posizioni: V1-077) |
 | Indice di sistema S | quota (pesata con `reach`) delle foglie in cui le mie prime 5 mosse, come insieme di (pezzo, casa d'arrivo), coincidono con l'insieme più frequente | — |
 | Indice tattico T | somma dei `reach` delle mosse dell'avversario incluse come errore con vantaggio o tattica = probabilità di incontrare un errore punibile | — |
 
@@ -454,7 +454,7 @@ Motivo dei pezzi: ripresa dopo un'interruzione senza ricominciare da capo, avanz
 4. Con tutti i pezzi: un `Blob` dei 5 pezzi in ordine viene salvato con `cache.put` all'URL di `engine/full/stockfish-19-single.wasm` con `Content-Type: application/wasm`; poi i pezzi si cancellano. Spazio finale circa 99 MB. "Rimuovi dal dispositivo" cancella la cache.
 5. Lo stato (`assente`, `in-corso` con i pezzi già presenti, `pronto`, `non-disponibile`) e l'interruttore "Analisi più forte attiva" stanno in `meta`: sono dati del dispositivo e non vanno nel backup.
 
-**Uso:** il service worker risponde a `engine/full/*` solo dalla cache `motore-completo-*`, quindi funziona offline. Con l'analisi più forte attiva, il worker del motore completo si avvia all'apertura di Allenamento o Posizione (l'avvio è lento) e la lite non si carica (un solo motore in memoria). Stessi limiti della lite (punto 2). Se l'avvio fallisce 2 volte di seguito (per esempio memoria insufficiente), lo stato diventa `non-disponibile` e si torna alla lite. Quale motore ha prodotto un'analisi dal vivo resta solo nei dati interni, mai nell'interfaccia.
+**Uso:** il service worker risponde a `engine/full/*` solo dalla cache `motore-completo-*`, quindi funziona offline. Con l'analisi più forte attiva, il worker del motore completo si avvia all'apertura di Allenamento, l'unica schermata che analizza dal vivo (l'avvio è lento; «Posizione» mostra solo i dati salvati e non avvia il motore), e la lite non si carica (un solo motore in memoria). Stessi limiti della lite (punto 2). Se l'avvio fallisce 2 volte di seguito (per esempio memoria insufficiente), lo stato diventa `non-disponibile` e si torna alla lite. Quale motore ha prodotto un'analisi dal vivo resta solo nei dati interni, mai nell'interfaccia.
 
 ### 3.11 Puzzle (`public/data/puzzles/`)
 Fonte: `lichess_db_puzzle.csv.zst` (CC0). La FEN è **prima** della mossa dell'avversario: la posizione mostrata è quella dopo `Moves[0]`; la soluzione parte da `Moves[1]` [FATTO, RESEARCH 2.C].

@@ -185,10 +185,13 @@ export async function togli(storage: Storage, dati: Dati, id: string): Promise<S
   return scelti;
 }
 
-/** Nome dell'albero: quello italiano dell'apertura con lo stesso nome, con l'originale accanto se diverso. */
+/**
+ * Nome dell'albero: l'etichetta dei dati se c'è (le chiavi generiche del Nero: la stessa che citano pro e contro), altrimenti
+ * quello italiano dell'apertura con lo stesso nome; l'originale accanto se diverso.
+ */
 export function nomeAlbero(albero: RepertoireTree, aperture: readonly Opening[]): { nome: string; originale?: string } {
   const chiave = albero.key ?? '';
-  const it = aperture.find((a) => a.name === chiave && a.nameIt)?.nameIt;
+  const it = albero.label ?? aperture.find((a) => a.name === chiave && a.nameIt)?.nameIt;
   return it && it !== chiave ? { nome: it, originale: chiave } : { nome: chiave };
 }
 

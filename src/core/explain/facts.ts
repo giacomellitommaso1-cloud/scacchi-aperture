@@ -32,10 +32,27 @@ export interface ExplainData {
    * `FATTI_DAL_VIVO`. Solo per la confutazione dal vivo: mai nella pipeline, nel validatore o per i dati salvati.
    */
   dalVivo?: boolean;
+  /** Con `dalVivo`: è la confutazione di un mio errore, che ammette anche `FATTI_CONFUTAZIONE_DAL_VIVO`. */
+  confutazione?: boolean;
 }
 
 /** I soli fatti ammessi nella spiegazione dal vivo (SPEC 3.10.3). */
 export const FATTI_DAL_VIVO: ReadonlySet<Fact['type']> = new Set(['materiale', 'matto', 'valutazione', 'statico', 'effetto']);
+/**
+ * In più, solo per la confutazione dal vivo (V1-076, `ExplainData.confutazione`): la risposta migliore e, dentro la sola analisi
+ * salvata della posizione, il confronto con la mia mossa.
+ */
+export const FATTI_CONFUTAZIONE_DAL_VIVO: ReadonlySet<Fact['type']> = new Set(['migliore', 'confronto', 'perdita']);
+
+/**
+ * Dal vivo un confronto tra mosse (`confronto`, `perdita`) vale solo dentro UNA analisi (SPEC 3.10.3): la mossa deve avere la sua
+ * linea nella stessa valutazione della posizione, mai in quella di un'altra posizione (V1-076).
+ */
+function fuoriDallaStessaAnalisi(f: Fact, data: ExplainData): boolean {
+  if (f.type !== 'confronto' && f.type !== 'perdita') return false;
+  const uci = f.type === 'confronto' ? f.b : f.uci;
+  return !evalOf(data, f.pos)?.pvs.some((x) => x.moves[0] === uci);
+}
 
 export type FactCheck = { ok: true } | { ok: false; reason: string };
 const yes: FactCheck = { ok: true };
@@ -381,7 +398,8 @@ export function distaccoDi(data: ExplainData, pos: string, e: Evaluation, uci: s
 /** Verifica un fatto contro i dati collegati. Mai eccezioni: un problema è un fatto rifiutato con il motivo. */
 export function verifyFact(f: Fact, data: ExplainData): FactCheck {
   try {
-    if (data.dalVivo === true && !FATTI_DAL_VIVO.has(f.type)) return no(`il fatto "${f.type}" non è ammesso nell'analisi dal vivo`);
+    if (data.dalVivo === true && !FATTI_DAL_VIVO.has(f.type) && !(data.confutazione === true && FATTI_CONFUTAZIONE_DAL_VIVO.has(f.type))) return no(`il fatto "${f.type}" non è ammesso nell'analisi dal vivo`);
+    if (data.dalVivo === true && fuoriDallaStessaAnalisi(f, data)) return no(`il fatto "${f.type}" confronta analisi diverse: non ammesso dal vivo`);
     return verifyFactUnsafe(f, data);
   } catch (err) {
     return no(`verifica impossibile: ${(err as Error).message}`);

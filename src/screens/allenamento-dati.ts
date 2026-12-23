@@ -98,7 +98,8 @@ export function quante(o: OggiPreparato): { ripassi: number; nuove: number } {
 
 /** «oggi», «domani» o la data del primo ripasso in calendario; `null` = nessuna scheda studiata. */
 export async function prossimoRipasso(storage: Storage, indice: Indice, adesso = new Date()): Promise<string | null> {
-  const schede = (await storage.cards.list()).filter((c) => !c.suspended && indice.has(c.id));
+  // Una scheda con la mossa attesa cambiata riparte da nuova (come in `preparaPiano`): la sua data non vale più.
+  const schede = (await storage.cards.list()).filter((c) => !c.suspended && indice.get(c.id)?.uci === c.uci);
   const quando = Math.min(...schede.map((c) => Date.parse(c.due)).filter(Number.isFinite));
   if (!Number.isFinite(quando)) return null;
   const fuso = fusoOrario();

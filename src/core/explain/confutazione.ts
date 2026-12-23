@@ -1,0 +1,143 @@
+// La confutazione di un mio errore (SPEC 3.10, V1-076): i fatti e la spiegazione. Un solo codice per l'allenamento (dati
+// precalcolati o motore nel browser), per la pipeline (copertura) e per `validate`, che rigenera e riverifica ogni spiegazione.
+// Regola n.1: qui non c'è testo; i fatti vengono dalle analisi e da chess.js, le frasi da `templates.ts`, che li ricontrolla.
+import { applicaUci, attacchiDifese, materiale, positionKey, uciToSan } from '../chess';
+import type { Color, Evaluation, Level, PositionRecord } from '../model';
+import { LIVE_ENGINE, MATERIAL_VALUES, MIN_EVAL_DEPTH, MIN_TOLERANCE_CP } from '../params';
+import { findLine, lineScore, otherColor, povScore, sideToMove, usableEval } from '../repertoire/score';
+import { difesaDi } from './difesa';
+import { effettiDellaMossa } from './effetti';
+import { casaRicatturabile, distaccoDi, wordScaleOf } from './facts';
+import type { ExplainData } from './facts';
+import type { Lexicon } from './lexicon';
+import { punizioneDi } from './punizione';
+import { generaSpiegazione } from './templates';
+import type { FattiSpiegazione, RisultatoSpiegazione } from './templates';
+
+export interface IngressoConfutazione {
+  /** P: la posizione (chiave) in cui ho sbagliato. */
+  p: string;
+  /** La mia mossa sbagliata (UCI). */
+  uci: string;
+  level: Level;
+  /** La mossa del repertorio in P, se si conosce. */
+  giusta?: string;
+  /** Il record salvato di P (analisi e statistiche), se c'è. */
+  recordP?: PositionRecord;
+  /** L'analisi della posizione dopo la mia mossa. */
+  valutazioneQ: Evaluation;
+  /** Vero se `valutazioneQ` è calcolata ora nel browser: niente confronti tra analisi diverse. */
+  dalVivo?: boolean;
+}
+
+/** La più lunga apertura della linea che non si ferma prima di una cattura o promozione (stessa regola del verificatore). */
+function prefissoTranquillo(fen: string, pv: readonly string[], massimo: number): string[] {
+  const fens = [fen];
+  for (const m of pv.slice(0, massimo)) fens.push(applicaUci(fens[fens.length - 1]!, m));
+  for (let k = fens.length - 1; k > 0; k--) {
+    if (k === pv.length) {
+      if (casaRicatturabile(fen, pv.slice(0, k)) === undefined) return pv.slice(0, k);
+    } else if (!/[x=]/.test(uciToSan(fens[k]!, pv[k]!))) return pv.slice(0, k);
+  }
+  return [];
+}
+
+export function fattiConfutazione(x: IngressoConfutazione): { fatti: FattiSpiegazione; data: ExplainData; src: string[] } {
+  const { p, uci, valutazioneQ } = x;
+  const dalVivo = x.dalVivo === true;
+  const q = positionKey(applicaUci(`${p} 0 1`, uci));
+  const fenQ = `${q} 0 1`;
+  const mio = sideToMove(p);
+  const lui = otherColor(mio);
+  const recordQ: PositionRecord = { key: q, eval: valutazioneQ };
+  const data: ExplainData = {
+    position: (k) => (k === q ? recordQ : k === p ? x.recordP : undefined),
+    ...(dalVivo ? { dalVivo: true, confutazione: true } : {}),
+  };
+  const src = new Set([valutazioneQ.src]);
+  const pv = valutazioneQ.pvs[0]!;
+  const bianco = lineScore(pv)!;
+  const fatti: FattiSpiegazione = {};
+
+  const lato: Color = povScore(bianco, 'w') >= 0 ? 'w' : 'b';
+  const scala = wordScaleOf(povScore(bianco, lato));
+  if (scala) fatti.valutazione = { type: 'valutazione', pos: q, side: lato, scale: scala };
+  if (typeof pv.mate === 'number' && pv.mate !== 0 && (pv.mate > 0 ? 'w' : 'b') === lui) {
+    fatti.matto = { type: 'matto', base: q, side: lui, inN: Math.abs(pv.mate) };
+  }
+  const linea = prefissoTranquillo(fenQ, pv.moves, LIVE_ENGINE.liveMaxPlies);
+  if (linea.length > 0) {
+    const netto = (f: string): number => {
+      const m = materiale(f);
+      return lui === 'w' ? m.bianco - m.nero : m.nero - m.bianco;
+    };
+    const punti = netto(linea.reduce((f, m) => applicaUci(f, m), fenQ)) - netto(fenQ);
+    // Se la mia mossa ha già preso qualcosa (o promosso), contare solo da qui direbbe «vince un pezzo» di una semplice
+    // ripresa: di quel caso parla la punizione, che dice anche che cosa è stato preso prima.
+    if (punti > 0 && netto(fenQ) === netto(`${p} 0 1`)) fatti.materiale = { type: 'materiale', base: q, line: linea, side: lui, points: punti };
+  }
+  // Un mio pezzo senza difesa che la linea del motore prende subito.
+  const presa = pv.moves[0]?.slice(2, 4);
+  const appeso = attacchiDifese(fenQ).find((a) => a.casa === presa && a.lato === (mio === 'w' ? 'bianco' : 'nero')
+    && a.pezzo !== 'k' && a.indifeso === true && a.determinabile && a.attaccanti.includes(pv.moves[0]!.slice(0, 2)));
+  const difesa = appeso ? difesaDi(fenQ, appeso.casa) : undefined;
+  const ripresa = difesa?.senzaRicattura.find((y) => y.da === pv.moves[0]?.slice(0, 2));
+  if (appeso && difesa && ripresa && MATERIAL_VALUES[appeso.pezzo as keyof typeof MATERIAL_VALUES] > 0) {
+    fatti.statici = [
+      difesa.difensori.length === 0
+        ? { type: 'statico', pos: q, kind: 'indifeso', params: { casa: appeso.casa } }
+        : { type: 'statico', pos: q, kind: 'non-ripreso', params: { casa: appeso.casa, da: pv.moves[0]!.slice(0, 2), motivo: ripresa.motivo } },
+      { type: 'statico', pos: q, kind: 'attacca', params: { da: pv.moves[0]!.slice(0, 2), a: appeso.casa } },
+    ];
+  }
+
+  // Che cosa concede: la risposta migliore, con ciò che fa, ed eventualmente la punizione.
+  const risposta = pv.moves[0]!;
+  fatti.migliore = { type: 'migliore', pos: q, uci: risposta };
+  const effettiRisposta = effettiDellaMossa(q, risposta);
+  if (effettiRisposta.length > 0) fatti.effettiRisposta = effettiRisposta;
+  const effetti = effettiDellaMossa(p, uci);
+  if (effetti.length > 0) fatti.effetti = effetti;
+  const punizione = punizioneDi(q, valutazioneQ, effettiRisposta, effetti.find((f) => f.kind === 'cattura'));
+  if (punizione) fatti.punizione = punizione;
+
+  // Quanto perde e che cosa fa invece la mossa giusta: servono l'analisi salvata di P.
+  const e = x.recordP?.eval;
+  const salvata = usableEval(e, MIN_EVAL_DEPTH) && lineScore(e.pvs[0]) !== undefined ? e : undefined;
+  const prima = salvata?.pvs[0]?.moves[0];
+  if (salvata && prima !== undefined && prima !== uci) {
+    src.add(salvata.src);
+    const stessa = salvata.pvs.some((l) => l.moves[0] === uci);
+    // Dal vivo si confronta solo dentro l'analisi di P (SPEC 3.10.3).
+    if (!dalVivo || stessa) {
+      const dopo = findLine(salvata, uci) ?? (dalVivo ? undefined : pv);
+      const punti = dopo ? lineScore(dopo) : undefined;
+      if (punti !== undefined) {
+        const perdita = Math.floor(povScore(lineScore(salvata.pvs[0])!, mio) - povScore(punti, mio));
+        if (perdita >= MIN_TOLERANCE_CP) fatti.perdita = { type: 'perdita', pos: p, uci, minCp: perdita };
+      }
+      const distacco = distaccoDi(data, p, salvata, uci);
+      if (distacco) fatti.confronto = { type: 'confronto', pos: p, a: prima, b: uci, distacco, secondo: salvata.pvs[1]?.moves[0] === uci };
+    }
+    fatti.miglioreQui = { type: 'migliore', pos: p, uci: prima };
+  }
+  if (x.giusta !== undefined && x.giusta !== uci) fatti.mossaRepertorio = x.giusta;
+  const giusta = fatti.mossaRepertorio ?? (prima !== uci ? prima : undefined);
+  if (giusta !== undefined) {
+    const cose = effettiDellaMossa(p, giusta);
+    if (cose.length > 0) fatti.effettiGiusta = cose;
+  }
+  const s = x.recordP?.stats?.[x.level];
+  const m = s?.moves.find((y) => y.uci === uci);
+  if (!dalVivo && s && m && s.games > 0) {
+    fatti.frequenza = { type: 'frequenza', pos: p, level: x.level, uci, percent: (m.games / s.games) * 100 };
+    src.add(s.src);
+  }
+  return { fatti, data, src: [...src].sort() };
+}
+
+/** La spiegazione, solo se i fatti la sostengono. */
+export function spiegaConfutazione(x: IngressoConfutazione, lexicon: Lexicon): RisultatoSpiegazione {
+  const { fatti, data, src } = fattiConfutazione(x);
+  return generaSpiegazione('confutazione', fatti, { pos: x.p, move: x.uci, data, lexicon, src, modo: x.dalVivo === true ? 'dal-vivo' : 'salvata' });
+}

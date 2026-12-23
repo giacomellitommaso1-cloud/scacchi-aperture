@@ -14,6 +14,7 @@ const di = (mosse: string, uci: string, kind: EffettoKind) => effetti(mosse, uci
 
 /** Un caso vero per ogni tipo: mosse giocate, mossa spiegata, tipo atteso, parametri da ritrovare. */
 export const CASI: [EffettoKind, string, string, Record<string, string>][] = [
+  ['doppio-attacco', 'd2d4 d7d5 c2c4 d5c4 g1f3 b8c6 d4d5 c6a5', 'd1a4', { scacco: 'si', da: 'a4', casa1: 'a5', pezzo1: 'n', perche1: 'senza-difesa' }],
   ['sviluppa', '', 'g1f3', { pezzo: 'n', da: 'g1', a: 'f3' }],
   ['occupa-centro', '', 'e2e4', { casa: 'e4', pezzo: 'p' }],
   ['apre', '', 'e2e4', { pezzi: 'bf1 qd1' }],

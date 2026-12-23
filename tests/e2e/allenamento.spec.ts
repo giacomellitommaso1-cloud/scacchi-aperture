@@ -467,6 +467,14 @@ test('buona mossa fuori repertorio: non è mai mostrata come errore', async ({ p
     await expect(messaggio(page)).toContainText('Buona mossa');
     expect(await page.evaluate(() => (window as unknown as { testi: string[] }).testi.join('|'))).not.toContain('Non è questa');
     await foto(page, info, 'alternativa');
+    // In «Riprova» la stessa mossa appena lodata non diventa un errore.
+    await inPiedi(page);
+    await page.getByTestId('all-riprova').click();
+    await giocabile(page);
+    await muovi(page, altra);
+    await expect(messaggio(page)).toContainText('Buona, ma nel tuo repertorio c’è un’altra mossa');
+    await expect(messaggio(page)).not.toHaveClass(/errore/);
+    expect(await page.evaluate(() => (window as unknown as { testi: string[] }).testi.join('|'))).not.toContain('Non è questa');
   }
   test.skip(!trovata, 'nei dati non c’è una seconda mossa buona nelle prime posizioni');
   expect(errori).toEqual([]);
@@ -517,6 +525,11 @@ test('salvataggio fallito: si ripete la mossa e uscendo si chiede conferma', asy
   // Chiudendo il dialogo la cronologia torna indietro in modo asincrono: si aspetta prima di premere «Indietro».
   await page.waitForTimeout(300);
   await page.goBack(); // il tasto Indietro chiede la stessa conferma
+  await expect(page.getByRole('alertdialog')).toBeVisible();
+  await page.getByRole('button', { name: 'Resta' }).click();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await page.waitForTimeout(300);
+  await page.goBack(); // anche la seconda volta: non si esce senza conferma
   await expect(page.getByRole('alertdialog')).toBeVisible();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Esci' }).click();
   await expect(page).toHaveURL(/#\/repertorio/);

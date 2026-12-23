@@ -79,13 +79,14 @@ export type StatoSessione =
   | { fase: 'presentazione'; passo: Passo; progresso: Progresso; mossaGiusta: string; spiegazione: SpiegazioneMossa | { tipo: 'in-arrivo' } }
   | { fase: 'giusta'; passo: Passo; progresso: Progresso; mossa: string; voto: Grade; spiegazione: SpiegazioneMossa }
   /** Buona mossa ma non quella del repertorio (SPEC 3.10.4): nessuna confutazione. `testo` usa il markup `[[l:P:uci]]`. */
-  | { fase: 'alternativa'; passo: Passo; progresso: Progresso; mossaGiocata: string; mossaGiusta: string; testo: string; spiegazioneGiusta: SpiegazioneMossa }
+  | { fase: 'alternativa'; passo: Passo; progresso: Progresso; mossaGiocata: string; mossaGiusta: string; testo: string; spiegazioneGiusta: SpiegazioneMossa; buone: string[] }
   /**
    * Mossa diversa da quella del repertorio, ma i dati della posizione non si sono letti: non si sa se è un errore. Nessuna
    * confutazione e non conta tra gli errori; `testo` è il messaggio per l'utente.
    */
   | { fase: 'non-giudicata'; passo: Passo; progresso: Progresso; mossaGiocata: string; mossaGiusta: string; testo: string; spiegazioneGiusta: SpiegazioneMossa }
-  | { fase: 'errore'; passo: Passo; progresso: Progresso; mossaGiocata: string; mossaGiusta: string; confutazione: Confutazione; spiegazioneGiusta: SpiegazioneMossa }
+  /** `buone` (qui e in `alternativa`) = le altre mosse entro la tolleranza, per non chiamare errore un tentativo buono di «Riprova». */
+  | { fase: 'errore'; passo: Passo; progresso: Progresso; mossaGiocata: string; mossaGiusta: string; confutazione: Confutazione; spiegazioneGiusta: SpiegazioneMossa; buone: string[] }
   | {
     fase: 'fine'; motivo: 'completata' | 'fermata' | 'vuota'; riepilogo: Riepilogo; puoAncora: boolean;
     /** L'ultima risposta non è stata salvata (salvataggio fallito dopo «Fermati qui»). */
@@ -378,10 +379,11 @@ export function creaSessione(o: OpzioniSessione): SessioneAllenamento {
       if (mio !== turno) return;
       linea = { ...bersaglio, fenDopoMia: applicaUci(passo.fen, attesaUci), pulita: giusta };
       const comune = { passo, progresso: progresso() };
+      const buone = info.candidati(passo.color).filter((u) => u !== attesaUci);
       if (giusta) emetti({ fase: 'giusta', ...comune, mossa: uci, voto, spiegazione: info.spiegazione });
       else if (buona) {
         emetti({
-          fase: 'alternativa', ...comune, mossaGiocata: uci, mossaGiusta: attesaUci, spiegazioneGiusta: info.spiegazione,
+          fase: 'alternativa', ...comune, mossaGiocata: uci, mossaGiusta: attesaUci, spiegazioneGiusta: info.spiegazione, buone,
           testo: `Buona mossa, ma nel tuo repertorio giochi [[l:P:${attesaUci}]]`,
         });
       } else if (info.spiegazione.tipo === 'non-disponibile' && incerta) {
@@ -390,7 +392,7 @@ export function creaSessione(o: OpzioniSessione): SessioneAllenamento {
           testo: info.spiegazione.testo,
         });
       } else {
-        const errore = { fase: 'errore' as const, ...comune, mossaGiocata: uci, mossaGiusta: attesaUci, spiegazioneGiusta: info.spiegazione };
+        const errore = { fase: 'errore' as const, ...comune, mossaGiocata: uci, mossaGiusta: attesaUci, spiegazioneGiusta: info.spiegazione, buone };
         emetti({ ...errore, confutazione: { stato: 'in-arrivo' } });
         if (mio !== turno) return;
         inAnalisi = true;

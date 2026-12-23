@@ -1,6 +1,6 @@
 // Frasi degli effetti di una mossa (V1-075). Il testo usa SOLO i parametri del fatto `effetto` (già ricalcolato da `verifyFact`).
 // Ordine di priorità del «perché» (1 = il più importante; la versione base ne prende al massimo due, poi la valutazione):
-//   scacco, presa, arrocco, parata dello scacco, pezzo attaccato messo al sicuro, difesa di un pezzo attaccato, nuovo attacco,
+//   due minacce insieme, scacco, presa, arrocco, parata dello scacco, pezzo attaccato messo al sicuro, difesa di un pezzo attaccato, nuovo attacco,
 //   inchiodatura, sfida al centro, pedone o pezzo al centro, sviluppo, controllo del centro, linea aperta, arrocco reso libero,
 //   difesa di un pezzo che nessuno difendeva, casa tolta a un pezzo, torre su colonna senza pedoni, torri collegate,
 //   pezzo lasciato senza difesa, rinuncia all'arrocco.
@@ -48,6 +48,7 @@ export function percheAttacco(p: Record<string, string>): string {
 /** Priorità del «perché»: più basso = più importante. */
 export function prioritaEffetto(f: FattoEffetto): number {
   switch (f.kind) {
+    case 'doppio-attacco': return 0.5;
     case 'scacco': return 1;
     case 'cattura': return 2;
     case 'arrocco': return 3;
@@ -82,6 +83,17 @@ export interface FraseEffetto {
   varianti: string[];
 }
 
+/** Un bersaglio di una doppia minaccia: «il cavallo in a5, che nessun pezzo protegge». */
+function bersaglio(p: Record<string, string>, n: '1' | '2'): string {
+  const pezzo = p[`pezzo${n}`] ?? '';
+  return `${il(pezzo)} in ${p[`casa${n}`] ?? ''}, ${p[`perche${n}`] === 'senza-difesa' ? 'che nessun pezzo protegge' : `che vale più ${del(p['con'] ?? '')}`}`;
+}
+/** Il predicato della doppia minaccia, con soggetto il pezzo mosso; `undefined` se lo scacco lo dà un altro pezzo. */
+function doppioPredicato(p: Record<string, string>): string | undefined {
+  if (p['scacco'] !== 'si') return `attacca insieme ${bersaglio(p, '1')}, e ${bersaglio(p, '2')}`;
+  return p['chi'] === p['da'] ? `dà scacco al re e insieme attacca ${bersaglio(p, '1')}` : undefined;
+}
+
 /** Frasi di un effetto da solo. `[]` se i parametri non bastano. */
 function frasi(f: FattoEffetto): string[] {
   const p = f.params;
@@ -91,6 +103,12 @@ function frasi(f: FattoEffetto): string[] {
   const a = f.uci.slice(0, 2);
   const b = f.uci.slice(2, 4);
   switch (f.kind) {
+    case 'doppio-attacco': {
+      const chi = `${il(v('con'))} in ${v('da')}`;
+      const pred = doppioPredicato(p);
+      if (pred !== undefined) return [`${cap(chi)} ${pred} {F0}.`, `Con questa mossa ${chi} ${pred} {F0}.`];
+      return [`La mossa scopre lo scacco al re (lo dà ${il(v('chiPezzo'))} in ${v('chi')}) e intanto ${chi} attacca ${bersaglio(p, '1')} {F0}.`];
+    }
     case 'scacco': {
       const chi = `${il(v('pezzo'))} in ${v('da')}`;
       return v('da') === b
@@ -182,6 +200,11 @@ export function frasiEffetti(effetti: readonly FattoEffetto[]): FraseEffetto[] {
   const attacca = per.get('attacca');
   const inchioda = per.get('inchioda');
   const centro = per.get('controlla-centro');
+  // Le due minacce dicono già lo scacco e l'attacco.
+  if (per.has('doppio-attacco')) {
+    togli('scacco');
+    togli('attacca');
+  }
   if (attacca && sfida && attacca.params['casa'] === sfida.params['casa']) togli('attacca');
   if (attacca && inchioda && attacca.params['casa'] === inchioda.params['su']) togli('attacca');
   if (centro && sfida && centro.params['case'] === sfida.params['casa']) togli('controlla-centro');
@@ -241,6 +264,7 @@ function predicato(f: FattoEffetto, controllate: (s: string) => string): string 
   const v = (k: string): string => p[k] ?? '';
   const delPezzo = v('da') === f.uci.slice(2, 4);
   switch (f.kind) {
+    case 'doppio-attacco': return doppioPredicato(p);
     case 'scacco': return delPezzo ? 'dà scacco al re' : undefined;
     // La spiegazione lunga del «non si può riprendere» resta una frase sua: unita ad altro diventa illeggibile.
     case 'attacca': return delPezzo && v('difensori') !== 'non-ripresa' ? `attacca ${il(v('pezzo'))} in ${v('casa')}, ${percheAttacco(p)}` : undefined;
@@ -288,7 +312,7 @@ function unisciSoggetto(frasiOrdinate: FraseEffetto[], controllate: (s: string) 
   const b = primo.uci.slice(2, 4);
   const mosso = fatti.find((f) => f.kind === 'sviluppa' || f.kind === 'occupa-centro' || f.kind === 'mette-in-salvo' || f.kind === 'cattura')?.params['pezzo']
     ?? fatti.find((f) => f.params['da'] === b && f.params['con'] !== undefined)?.params['con']
-    ?? fatti.find((f) => (f.kind === 'scacco' && f.params['da'] === b) || f.kind === 'para-scacco')?.params['pezzo']
+    ?? fatti.find((f) => ((f.kind === 'scacco' || f.kind === 'doppio-attacco') && f.params['da'] === b) || f.kind === 'para-scacco')?.params['pezzo']
     ?? 'p';
   const chi = il(mosso);
   const noi = `il ${COLORE[sideToMove(primo.pos)]}`;
@@ -322,6 +346,9 @@ export function clausoleRisposta(effetti: readonly FattoEffetto[]): { fatto: Fat
     const v = (k: string): string => p[k] ?? '';
     let t: string | undefined;
     switch (f.kind) {
+      case 'doppio-attacco':
+        t = doppioPredicato(p) ?? `scopre lo scacco al re e attacca ${bersaglio(p, '1')}`;
+        break;
       case 'scacco': t = 'dà scacco al re'; break;
       case 'cattura': t = `prende ${il(v('preso'))} in ${v('casa')}${v('riprende') === 'no' ? ' senza che si possa riprendere' : ''}`; break;
       case 'arrocco': t = 'arrocca'; break;
@@ -337,6 +364,8 @@ export function clausoleRisposta(effetti: readonly FattoEffetto[]): { fatto: Fat
       default: t = undefined;
     }
     if (t === undefined) continue;
+    // La doppia minaccia dice già tutto: da sola, altrimenti le due «che» di seguito non si capiscono.
+    if (out.some((x) => x.fatto.kind === 'doppio-attacco')) continue;
     // Doppioni: una sfida o un attacco dicono già quale casa; un'inchiodatura dice già quale pezzo.
     if (out.some((x) => (x.fatto.kind === 'sfida-centro' && (f.kind === 'controlla-centro' || f.kind === 'attacca'))
       || (x.fatto.kind === 'cattura' && f.kind === 'occupa-centro'))) continue;

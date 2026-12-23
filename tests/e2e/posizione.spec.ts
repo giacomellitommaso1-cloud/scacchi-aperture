@@ -10,6 +10,7 @@ interface Record_ { key: string; stats?: Record<string, { games: number; moves: 
 // I dati si rigenerano: tutto ciò che il test si aspetta si ricava dagli stessi file che l'app legge.
 const leggi = <T>(file: string): T => JSON.parse(gunzipSync(readFileSync(`public/data/${file}`)).toString()) as T;
 const APERTURE = leggi<{ openings: Apertura[] }>('openings.json.gz').openings;
+const PUBBLICATI = new Set((JSON.parse(readFileSync('public/data/manifest.json', 'utf8')) as { files: { path: string }[] }).files.map((f) => f.path));
 const RECORD = new Map<string, Record_>();
 const FILE = new Map<string, string>(); // chiave -> file di `pos/` che la contiene
 for (const f of readdirSync('public/data/pos')) {
@@ -28,8 +29,18 @@ const qui = (a: Apertura) => RECORD.get(a.key);
 const prima = (a: Apertura) => RECORD.get(chiave(a.uci.slice(0, -1)));
 /** Apertura con tutto: mosse della fascia, valutazione, spiegazione dell'ultima mossa e più linee prima di lei. */
 const PIENA = APERTURE.find((a) => (qui(a)?.stats?.['2']?.moves.length ?? 0) >= 2 && qui(a)!.eval && (prima(a)?.explanations?.[a.uci.at(-1)!] as { type?: string } | undefined)?.type === 'mossa' && prima(a)!.eval!.pvs.length >= 2)!;
-/** Apertura la cui posizione finale non ha alcun dato, e nemmeno quella prima. */
-const VUOTA = APERTURE.find((a) => !qui(a) && !prima(a) && a.uci.length >= 4)!;
+// I dati si stanno completando: «nessun dato» non si cerca nei file, si simula togliendo due posizioni mentre l'app li legge.
+const PIANI = new Set(leggi<{ plans: { key: string }[] }>('piani.json.gz').plans.map((p) => p.key));
+const estranee = new Set([PIENA.key, chiave(PIENA.uci.slice(0, -1))]);
+const VUOTA = APERTURE.find((a) => a.uci.length >= 4 && !PIANI.has(a.key)
+  && !estranee.has(a.key) && !estranee.has(chiave(a.uci.slice(0, -1))))!;
+const TOLTE = new Set([VUOTA.key, chiave(VUOTA.uci.slice(0, -1))]);
+async function togliDati(page: Page) {
+  await page.route('**/data/pos/*.json.gz', async (route) => {
+    const file = leggi<{ records: Record_[] }>(`pos/${route.request().url().split('/pos/')[1]!.split('?')[0]}`);
+    await route.fulfill({ json: { ...file, records: file.records.filter((r) => !TOLTE.has(r.key)) } });
+  });
+}
 const nome = (a: Apertura) => a.nameIt ?? a.name;
 const indirizzo = (a: Apertura) => `${BASE}#/esplora/${a.id}/posizione`;
 
@@ -193,6 +204,7 @@ test('anteprima: avviso e «Ripristina» accanto alla scacchiera, «Indietro» e
 
 test('posizione senza dati: «Analisi non disponibile», niente riempitivi, si può continuare', async ({ page }) => {
   const errori = ascolta(page);
+  await togliDati(page);
   await apriPosizione(page, VUOTA);
   await expect(page.getByText(/^Analisi non disponibile per questa posizione\./)).toBeVisible();
   await expect(mosse(page)).toHaveCount(0);
@@ -239,11 +251,12 @@ test('valutazioni delle mosse non lette: avviso e «Riprova», non «n/d»', asy
     const stats = qui(a)?.stats?.['2'];
     if (!stats || a.uci.length < 2) continue;
     const suoi = [FILE.get(a.key)!, FILE.get(chiave(a.uci.slice(0, -1)))!];
-    if (!suoi[1]) continue;
+    if (!suoi.every((f) => PUBBLICATI.has(`pos/${f}`))) continue;
     const linee = qui(a)!.eval?.pvs.map((p) => p.moves[0]) ?? [];
     const m = [...stats.moves].sort((x, y) => y.games - x.games).slice(0, 6).find((x) => {
       const f = FILE.get(chiave([...a.uci, x.uci]));
-      return f && !suoi.includes(f);
+      // Solo file elencati nel manifest: gli altri l'app non li chiede, e non ci sarebbe nulla da far fallire.
+      return f && !suoi.includes(f) && PUBBLICATI.has(`pos/${f}`);
     });
     // Meglio una mossa che ha anche una linea del motore: la riserva non si deve vedere.
     if (m && (!scelta || linee.includes(m.uci))) scelta = { a, uci: m.uci, suoi };
@@ -253,6 +266,7 @@ test('valutazioni delle mosse non lette: avviso e «Riprova», non «n/d»', asy
   const { a, uci, suoi } = scelta!;
   await page.route('**/data/pos/**', (r) => (suoi.some((f) => r.request().url().includes(`/pos/${f}`)) ? r.continue() : r.abort()));
   await apriPosizione(page, a);
+  await page.waitForTimeout(1500);
   const avviso = page.getByTestId('pos-avviso');
   await expect(avviso).toBeVisible();
   const val = page.locator(`.pos-mossa[data-uci="${uci}"] .pos-val`);
@@ -407,6 +421,7 @@ test.describe('telefono in orizzontale', () => {
       test.skip(info.project.name !== 'telefono', 'una sola volta');
       const errori = ascolta(page);
       await page.setViewportSize({ width, height });
+      await togliDati(page); // prima di leggere qualsiasi file: `PIENA` lo terrebbe in memoria intero
       for (const [a, quale] of [[PIENA, 'piena'], [VUOTA, 'vuota']] as const) {
         await apriPosizione(page, a);
         const b = (await scacchiera(page).locator('cg-board').boundingBox())!;
@@ -440,6 +455,7 @@ test.describe('telefono in orizzontale', () => {
 
 test('screenshot per la revisione', async ({ page }, info) => {
   test.skip(!process.env.SCREENSHOT, 'solo su richiesta (SCREENSHOT=1)');
+  await togliDati(page);
   const foto = (n: string, fullPage = false) => page.screenshot({ path: `qa/screenshots/v1-040/${info.project.name}-${n}.png`, fullPage });
   for (const tema of ['chiaro', 'scuro'] as const) {
     await page.emulateMedia({ colorScheme: tema === 'scuro' ? 'dark' : 'light' });

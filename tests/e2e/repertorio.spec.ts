@@ -87,8 +87,10 @@ test('proposte con indicatori, pro e contro; scegli, sostituisci, togli; resta d
       `${scalePoints(k, k === 'solidity' ? t.metrics.solidityCp : t.metrics[k])} punti su 5`);
     for (const [i, el] of (await c.locator('.rep-punti').all()).entries()) await expect(el).toHaveAttribute('aria-label', punti[i]!);
     await expect(c.locator('.rep-punti')).toHaveCount(3);
-    await expect(c.locator('.rep-procontro h4')).toHaveText(['Pro', 'Contro']);
-    for (const [i, voci] of [p.pros, p.cons].entries()) {
+    // Senza voci niente intestazione (mai «Pro: nessuno»).
+    const colonne = ([['Pro', p.pros], ['Contro', p.cons]] as const).filter(([, v]) => v.length > 0);
+    await expect(c.locator('.rep-procontro h4')).toHaveText(colonne.map(([titolo]) => titolo));
+    for (const [i, [, voci]] of colonne.entries()) {
       const colonna = c.locator('.rep-procontro > div').nth(i);
       await expect(colonna.locator('li')).toHaveCount(voci.length);
       for (const [j, x] of voci.entries()) for (const f of frammenti(x)) await expect(colonna.locator('li').nth(j)).toContainText(f);

@@ -528,6 +528,9 @@ describe('buona mossa fuori repertorio', () => {
     await finoA(s, E5);
     await s.rispondi('b1c3');
     expect(in_(s, 'alternativa')).toMatchObject({ mossaGiocata: 'b1c3', mossaGiusta: 'g1f3', testo: 'Buona mossa, ma nel tuo repertorio giochi [[l:P:g1f3]]' });
+    // La schermata («Riprova») non deve chiamare errore una mossa buona: l'elenco non comprende quella attesa.
+    expect(in_(s, 'alternativa').buone).toContain('b1c3');
+    expect(in_(s, 'alternativa').buone).not.toContain('g1f3');
     expect(motore.analizza).not.toHaveBeenCalled();
     expect((await storage.reviews.list({ cardId: E5 }))[0]).toMatchObject({ rating: 1, correct: false, log: { alternativa: 1 } });
     s.avanti();

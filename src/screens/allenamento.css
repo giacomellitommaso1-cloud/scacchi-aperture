@@ -14,12 +14,14 @@
 .all-fine h2:focus { outline: none; }
 
 /* Telefono in verticale: la pagina è alta quanto la finestra, scorre solo la spiegazione. */
-.all { display: flex; flex-direction: column; gap: var(--spazio-2); height: calc(100dvh - 48px - 2 * var(--spazio-4)); }
+/* `min-height` in rem: con il testo ingrandito la schermata si allunga e scorre la pagina, invece di schiacciare la spiegazione. */
+.all { display: flex; flex-direction: column; gap: var(--spazio-2); height: calc(100dvh - 3rem - 2 * var(--spazio-4)); min-height: 34rem; }
 .all > :not(.all-pannello) { flex: none; }
 .contenuto > .all, .contenuto > .all-fine { max-width: 720px; }
-.all-testa-riga { display: flex; align-items: center; justify-content: space-between; gap: var(--spazio-2); min-height: 40px; }
-.all-nome { display: flex; gap: var(--spazio-2); min-width: 0; font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; color: var(--colore-testo-secondario); }
-.all-apertura { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.all-testa-riga { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spazio-2); min-height: 40px; }
+.all-nome { display: flex; flex: 1 1 12rem; gap: var(--spazio-2); min-width: 0; font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; color: var(--colore-testo-secondario); }
+/* Il nome va a capo intero (mai tagliato): un corpo più piccolo lo tiene in due righe, dentro l’altezza della testata. */
+.all-apertura { min-width: 0; overflow-wrap: anywhere; font-size: 0.75rem; line-height: 1rem; align-self: center; }
 .all-ferma { margin: 0; min-height: 44px; white-space: nowrap; }
 .all-barra { height: 4px; border-radius: var(--raggio-pillola); background: var(--colore-bordo); overflow: hidden; }
 .all-barra div { height: 100%; background: var(--colore-primario); transition: width var(--durata-lenta) var(--curva-esce); }
@@ -65,7 +67,7 @@
 
 /* Telefono in verticale: ogni riga risparmiata è una riga di spiegazione in più (a 360x740 ne servono almeno due). */
 @media (max-width: 599px) and (orientation: portrait) {
-  .all { gap: var(--spazio-1); margin-block: calc(var(--spazio-2) * -1); height: calc(100dvh - 48px - var(--spazio-4)); }
+  .all { gap: var(--spazio-1); margin-block: calc(var(--spazio-2) * -1); height: calc(100dvh - 3rem - var(--spazio-4)); }
   .all-pannello .pannello-titolo { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* Prima il testo, poi «Base / Approfondita»: a 360x740 la prima frase si legge senza scorrere. */
   .all-pannello .pannello-colonna { display: flex; flex-direction: column; }
@@ -81,6 +83,7 @@
   .all {
     display: grid;
     height: auto;
+    min-height: 0;
     grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr);
     grid-template-rows: auto auto auto minmax(0, 1fr);
     grid-template-areas: 'campo testa' 'campo messaggio' 'campo azioni' 'campo pannello';
@@ -100,8 +103,9 @@
   .all {
     display: grid;
     height: calc(100dvh - var(--testata-orizzontale) - 2 * var(--margine-orizzontale));
+    min-height: 18rem;
     grid-template-columns: calc(var(--lato-orizzontale) + 16px) minmax(0, 1fr);
-    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto minmax(6rem, 1fr) auto;
     grid-template-areas: 'campo testa' 'campo messaggio' 'campo pannello' 'campo azioni';
     column-gap: var(--spazio-4);
     row-gap: var(--spazio-1);

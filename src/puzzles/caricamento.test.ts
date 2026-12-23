@@ -29,9 +29,9 @@ const lettoreFinto = (per: Record<string, number>) => {
 };
 
 describe('fileDaLeggere', () => {
-  it('«Qualsiasi apertura»: solo i temi con puzzle della difficoltà, i più ricchi per primi', () => {
+  it('«Qualsiasi apertura»: solo i temi con puzzle della difficoltà, i più ricchi per primi; le famiglie vengono dopo', () => {
     const i = indice([voce('t-fork', 2), voce('t-pin', 0), voce('t-skewer', 9)], [voce('f-sicilian', 50)]);
-    expect(fileDaLeggere(i, { apertura: null }, 3, 'medio')).toEqual(['t-skewer', 't-fork']);
+    expect(fileDaLeggere(i, { apertura: null }, 3, 'medio')).toEqual(['t-skewer', 't-fork', 'f-sicilian']);
   });
   it('i temi non coprono la fascia (livelli alti): si passa alle famiglie, senza quelle vuote', () => {
     const i = indice([voce('t-fork', 1)], [voce('f-a', 4), voce('f-b', 0), voce('f-c', 7)]);

@@ -7,7 +7,14 @@ module.exports = {
       startServerCommand: 'npm run preview',
       startServerReadyPattern: 'Local',
       startServerReadyTimeout: 60000,
-      url: ['http://localhost:4173/scacchi-aperture/'],
+      // Le cinque voci della barra del telefono (navigazione.ts, VOCI_TELEFONO). Ogni pagina è una misura a sé.
+      url: [
+        'http://localhost:4173/scacchi-aperture/#/oggi',
+        'http://localhost:4173/scacchi-aperture/#/esplora',
+        'http://localhost:4173/scacchi-aperture/#/repertorio',
+        'http://localhost:4173/scacchi-aperture/#/puzzle',
+        'http://localhost:4173/scacchi-aperture/#/altro',
+      ],
       numberOfRuns: 3,
       chromePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium',
       settings: {

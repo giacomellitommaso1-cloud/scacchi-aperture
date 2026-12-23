@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { Chip } from './Componenti';
 import { MossaSan } from './MossaSan';
 import { etichettaMosse, type Notazione } from './notazione';
+import { TELEFONO_ORIZZONTALE } from './orizzontale';
 
 interface Props {
   /** Mosse in SAN, a partire dalla prima del Bianco. */
@@ -17,7 +18,7 @@ interface Props {
 }
 
 // Telefono, anche in orizzontale.
-const QUERY = '(max-width: 599px), (orientation: landscape) and (max-height: 500px)';
+const QUERY = `(max-width: 599px), ${TELEFONO_ORIZZONTALE}`;
 
 export function ElencoMosse({ mosse, notazione, corrente, onScegli, forma = 'auto' }: Props) {
   const [stretto, setStretto] = useState(() => typeof window.matchMedia === 'function' && window.matchMedia(QUERY).matches);

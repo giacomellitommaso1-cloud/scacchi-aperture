@@ -228,7 +228,9 @@ describe('scale a 5 punti (soglie inclusive)', () => {
   });
   it('carico di teoria: meno è meglio', () => {
     const p = (v: number) => scalePoints('theoryLoad', v);
-    expect([p(0), p(30), p(31), p(60), p(61), p(100), p(101), p(200), p(201)]).toEqual([5, 5, 4, 4, 3, 3, 2, 2, 1]);
+    expect([p(0), p(15), p(16), p(20), p(21), p(25), p(26), p(40), p(41)]).toEqual([5, 5, 4, 4, 3, 3, 2, 2, 1]);
+    // Due alberi veri molto diversi non hanno gli stessi pallini.
+    expect(p(11)).not.toBe(p(27));
   });
   it('valore mancante: nessun punteggio', () => {
     expect(scalePoints('solidity', undefined)).toBeUndefined();

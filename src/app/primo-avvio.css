@@ -11,12 +11,12 @@
 .pa-marchio { color: var(--colore-primario); }
 .pa-testo { color: var(--colore-testo); }
 .pa-dettaglio { font-weight: 600; }
-.pa-nota { color: var(--colore-testo-secondario); font-size: 14px; line-height: 20px; }
-.pa-motivo { color: var(--colore-testo-secondario); font-size: 14px; line-height: 20px; text-align: center; }
+.pa-nota { color: var(--colore-testo-secondario); font-size: 0.875rem; line-height: 1.25rem; }
+.pa-motivo { color: var(--colore-testo-secondario); font-size: 0.875rem; line-height: 1.25rem; text-align: center; }
 .pa-passo .scheda-link { width: 100%; min-height: 72px; text-align: left; font: inherit; font-weight: 600; cursor: pointer; }
 .scheda-link { position: relative; }
 .pa-passo .scheda-nome { display: block; }
-.pa-passo .scheda-desc { display: block; font-weight: 400; font-size: 14px; line-height: 20px; color: var(--colore-testo-secondario); }
+.pa-passo .scheda-desc { display: block; font-weight: 400; font-size: 0.875rem; line-height: 1.25rem; color: var(--colore-testo-secondario); }
 .pa-passo .scheda-selezionata { border: 2px solid var(--colore-primario); background: var(--colore-primario-tenue); }
 .pa-azioni { display: flex; flex-direction: column; align-items: stretch; gap: var(--spazio-2); }
 .pa-azioni .pulsante-testuale { align-self: center; margin-left: 0; }
@@ -57,7 +57,7 @@
 .motore-barra-blocco { display: flex; flex-direction: column; gap: var(--spazio-2); margin-bottom: var(--spazio-4); }
 .motore-barra { height: 8px; border-radius: var(--raggio-pillola); background: var(--colore-primario-tenue); border: 1px solid var(--colore-bordo-controlli); overflow: hidden; }
 .motore-barra-piena { height: 100%; background: var(--colore-primario); transition: width var(--durata-media) var(--curva-esce); }
-.motore-barra-testo { font-size: 14px; line-height: 20px; color: var(--colore-testo-secondario); }
+.motore-barra-testo { font-size: 0.875rem; line-height: 1.25rem; color: var(--colore-testo-secondario); }
 .motore-frase { color: var(--colore-testo-secondario); }
 
 /* Toast: sopra l'avviso di aggiornamento solo dove l'avviso sta in basso a tutta larghezza (telefono), e sopra la barra solo se la barra c'è.

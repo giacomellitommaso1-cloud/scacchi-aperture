@@ -15,7 +15,8 @@ describe('scelta del piano', () => {
   });
   it('dice se la stima usa i tempi dell’utente', () => {
     expect(stimaPersonale(tempi)).toBe(false);
-    expect(stimaPersonale({ ...tempi, review: tempi.review - 1 })).toBe(true);
+    expect(stimaPersonale({ ...tempi, review: tempi.review - 1 })).toBe(false);
+    expect(stimaPersonale({ review: tempi.review - 1, new: tempi.new - 1 })).toBe(true);
   });
 });
 

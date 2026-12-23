@@ -8,3 +8,5 @@ export * from './composizione';
 export * from './puzzle-spiegazione';
 export * from './difesa';
 export * from './quiete';
+export * from './punizione';
+export * from './confutazione';

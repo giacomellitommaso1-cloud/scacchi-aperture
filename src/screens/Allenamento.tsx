@@ -8,16 +8,17 @@ import { creaSuoni } from '../board/suoni';
 import { schermoIntero } from '../app/schermo-intero';
 import { applicaUci, arroccoUciStandard } from '../core/chess';
 import { findLine } from '../core/repertoire';
+import { estimateMinutes } from '../core/srs';
 import { dati, DatiError } from '../data';
 import {
-  creaSessione, type FuoriRepertorio, type SessioneAllenamento, type SpiegazioneMossa, type StatoFuori, type StatoSessione,
+  creaSessione, fenDopo, type FuoriRepertorio, type SessioneAllenamento, type SpiegazioneMossa, type StatoFuori, type StatoSessione,
 } from '../trainer';
-import { fenDopo } from '../trainer/indice';
 import { BarraValutazione } from '../ui/BarraValutazione';
 import { Chip, Pulsante, StatoCaricamento, StatoErrore } from '../ui/Componenti';
 import { Comprimibile } from '../ui/Controlli';
 import { apriStrato } from '../ui/indietro';
 import { Mossa, sanDi as san } from '../ui/Mossa';
+import { inOrizzontale, latoEntro } from '../ui/orizzontale';
 import { MossaSan } from '../ui/MossaSan';
 import { descriviSan, etichettaMosse, type Notazione } from '../ui/notazione';
 import { PannelloSpiegazioni, type ModoSpiegazione } from '../ui/PannelloSpiegazioni';
@@ -134,7 +135,7 @@ function Corsa({ parametri }: { parametri: ReturnType<typeof leggiParametri> }) 
         <Titolo />
         <section class="all-scelta" aria-label="Cosa vuoi fare" data-testid="all-scelta">
           <p class="all-scelta-nome">{parametri.repertorio ? nomi.join(', ') : `${nomi.length === 1 ? nomi[0] : 'Tutto il repertorio'}`}</p>
-          <p data-testid="all-conteggio">Posizioni da ripassare: {n.ripassi}. Posizioni nuove: {n.nuove}. Circa {Math.max(1, esito.oggi.minuti)} min.</p>
+          <p data-testid="all-conteggio">Posizioni da ripassare: {n.ripassi}. Posizioni nuove: {n.nuove}. Circa {Math.max(1, estimateMinutes(n.ripassi, n.nuove, esito.oggi.tempi))} min.</p>
           {esito.avviso && <p class="all-nota" role="status">{esito.avviso}</p>}
           <div class="all-scelta-azioni">
             <Pulsante variante="primario" onClick={() => inizia('piano')} data-testid="all-inizia">Inizia</Pulsante>
@@ -175,8 +176,6 @@ function PrimaFrase({ x, notazione, children }: { x: SpiegazioneMossa; notazione
   );
 }
 
-const orizzontale = (): boolean => typeof window.matchMedia === 'function' && window.matchMedia('(orientation: landscape) and (max-height: 500px)').matches;
-
 /** Vibrazione leggera su errore e fine sessione (DESIGN 5): tace con «Riduci animazioni» o con i suoni spenti. */
 function vibra(): void {
   if (movimentoRidotto() || !impostazioni.value.suoni || navigator.userActivation?.hasBeenActive === false) return;
@@ -185,10 +184,10 @@ function vibra(): void {
 
 function ancheTelefono(): number {
   if (typeof window.matchMedia !== 'function') return 640;
-  if (window.matchMedia('(orientation: landscape) and (max-height: 500px)').matches) return Math.max(240, Math.min(640, window.innerHeight - 56));
-  if (window.matchMedia('(min-width: 700px)').matches) return Math.max(240, Math.min(640, window.innerHeight - 160));
+  if (inOrizzontale()) return latoEntro(window.innerHeight - 60);
+  if (window.matchMedia('(min-width: 700px)').matches) return latoEntro(window.innerHeight - 160);
   // Telefono in verticale: tutta la larghezza, lasciando posto a testata, messaggio, comandi e spiegazione.
-  return Math.max(240, Math.min(640, window.innerHeight - 340));
+  return latoEntro(window.innerHeight - 340);
 }
 
 function useLato(): number {
@@ -223,7 +222,8 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
   const [s, setS] = useState<StatoSessione | null>(null);
   const [vista, setVista] = useState<Vista>('esito');
   const [risposta, setRisposta] = useState<'giusta' | 'no' | null>(null);
-  const [nota, setNota] = useState<string | null>(null);
+  /** Che cosa dire di un tentativo di «Riprova» diverso dalla mossa del repertorio: rosso solo se la mossa non è tra le buone. */
+  const [nota, setNota] = useState<{ testo: string; errore: boolean } | null>(null);
   const [spiega, setSpiega] = useState(false);
   const [sempre, setSempre] = useState(() => { try { return localStorage.getItem(CHIAVE_SPIEGA) === '1'; } catch { return false; } });
   const [modoSpiegazione, setModoSpiegazione] = useState<ModoSpiegazione>(imp.spiegazione);
@@ -473,7 +473,10 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
     if (vistaRef.current === 'prova') {
       posa();
       if (giusta) { cambiaVista('prova-ok'); setNota(null); riarma(); } else {
-        setNota('Non è questa. Prova ancora.');
+        setNota(n.fase === 'non-giudicata' ? { testo: 'Non è la mossa del repertorio. Prova ancora.', errore: false }
+          : (n.fase === 'alternativa' || n.fase === 'errore') && n.buone.includes(uci)
+            ? { testo: 'Buona, ma nel tuo repertorio c’è un’altra mossa.', errore: false }
+            : { testo: 'Non è questa. Prova ancora.', errore: true });
         regia.avvia([{ dopo: 500, fai: () => regia.cambia({ fen: n.passo.fen, ultima: n.passo.mosse.at(-1), bloccata: false }) }]);
       }
       return true;
@@ -562,8 +565,8 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
 
   const avviso = s?.fase === 'domanda' || s?.fase === 'fine' ? s.avviso : undefined;
   esci.current = () => { if (nonSalvata.current || avviso) setConferma(true); else lascia(uscita); };
-  useEffect(() => (avviso ? apriStrato(() => setConferma(true)) : undefined), [avviso !== undefined]);
-  useEffect(() => (foglio ? apriStrato(() => setFoglio(false)) : undefined), [foglio]);
+  // «Indietro» consuma lo strato dell'avviso: si riapre quando il dialogo si chiude, altrimenti la volta dopo si uscirebbe senza conferma.
+  useEffect(() => (avviso && !conferma ? apriStrato(() => setConferma(true)) : undefined), [avviso !== undefined, conferma]);
 
   const tasti = useRef<(e: KeyboardEvent) => void>(() => {});
   tasti.current = (e) => {
@@ -719,8 +722,8 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
     tono = 'giusto';
     messaggio = <><span>Giusto!</span><span class="solo-lettori"> Hai giocato {descriviSan(san(p.fen, s.mossa))}.</span></>;
   } else if (vista === 'prova') {
-    messaggio = nota ?? 'Riprova: gioca la mossa del repertorio.';
-    if (nota) tono = 'errore';
+    messaggio = nota?.testo ?? 'Riprova: gioca la mossa del repertorio.';
+    if (nota?.errore) tono = 'errore';
   } else if (vista === 'prova-ok') {
     tono = 'giusto';
     messaggio = 'Giusto! È la mossa del repertorio.';
@@ -925,7 +928,7 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
       </div>
       <div class="all-campo">
         <div class="all-valutazione" data-visibile={valutazione ? 'si' : 'no'}>
-          {valutazione && <BarraValutazione valutazione={valutazione} direzione={orizzontale() ? 'verticale' : 'orizzontale'} girata={orientamento === 'nero'} />}
+          {valutazione && <BarraValutazione valutazione={valutazione} direzione={inOrizzontale() ? 'verticale' : 'orizzontale'} girata={orientamento === 'nero'} />}
         </div>
         <Scacchiera
           fen={tavola.fen}

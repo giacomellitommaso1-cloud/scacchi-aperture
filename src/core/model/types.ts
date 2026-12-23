@@ -41,9 +41,13 @@ export interface Opening {
   key: string;
   firstMove: string;
   src: string;
+  /** Partite di ogni livello (1-5) che passano dalla posizione dell'apertura, ogni `popularity.per` partite; assente = nessuna. */
+  pop?: number[];
 }
 export interface OpeningsFile {
   formatVersion: number;
+  /** Fonti di `Opening.pop` (una per livello) e scala. */
+  popularity?: { src: string[]; per: number };
   openings: Opening[];
 }
 

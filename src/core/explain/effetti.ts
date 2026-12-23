@@ -4,6 +4,8 @@
 //
 // Definizioni (a = casa di partenza, b = casa d'arrivo, Q = posizione dopo la mossa; «sicuro» = nessuna cattura legale su b,
 // oppure c'è sempre la ricattura e nessun attaccante vale meno; «minacciato» = un attaccante vale meno, o manca la ricattura):
+//  doppio-attacco  due minacce insieme: lo scacco più un pezzo (o pedone) attaccato dal pezzo mosso, oppure due attacchi nuovi
+//                  del pezzo mosso (sicuro), ciascuno su un pezzo senza difensori o che vale più di lui.
 //  scacco          Q è sotto scacco.
 //  para-scacco     P è sotto scacco (il modo: il re si sposta, un pezzo si mette in mezzo, si prende il pezzo che dà scacco).
 //  arrocco         la mossa è un arrocco.
@@ -32,7 +34,7 @@ import type { Color, Fact } from '../model';
 import { difesaDi } from './difesa';
 
 export const EFFETTI = [
-  'scacco', 'para-scacco', 'arrocco', 'cattura', 'mette-in-salvo', 'difende', 'attacca', 'inchioda', 'sfida-centro',
+  'doppio-attacco', 'scacco', 'para-scacco', 'arrocco', 'cattura', 'mette-in-salvo', 'difende', 'attacca', 'inchioda', 'sfida-centro',
   'occupa-centro', 'sviluppa', 'controlla-centro', 'apre', 'libera-arrocco', 'perde-arrocco', 'controlla-casa', 'colonna', 'collega-torri',
 ] as const;
 export type EffettoKind = (typeof EFFETTI)[number];
@@ -288,6 +290,24 @@ function calcola(posizione: string, uci: string): FattoEffetto[] {
   if (t === 'p') {
     const bersaglio = CENTRO.find((s) => pezzoIn(g1, s)?.type === 'p' && pezzoIn(g1, s)!.color !== io && g1.attackers(s as Square, io).map(String).includes(b));
     if (bersaglio) metti('sfida-centro', { da: b, casa: bersaglio });
+  }
+  if (!arrocco && t !== 'k' && salvo && !g1.isCheckmate()) {
+    const prese = (fen: string, da: string): string[] => conTratto(fen, io).moves({ square: da as Square, verbose: true })
+      .filter((m) => m.captured !== undefined && m.captured !== 'k' && !m.isEnPassant()).map((m) => m.to as string);
+    const prima = new Set(prese(fenP, a));
+    const bersagli = [...new Set(prese(fenQ, b))].filter((s) => !prima.has(s)).map((s) => {
+      const pezzo = pezzoIn(g1, s)!.type;
+      const nessuno = g1.attackers(s as Square, altro(io)).length === 0;
+      return { casa: s, pezzo, perche: nessuno ? 'senza-difesa' : VALORE[pezzo]! > VALORE[t]! ? 'vale-di-piu' : '' };
+    }).filter((x) => x.perche !== '').sort((x, y) => VALORE[y.pezzo]! - VALORE[x.pezzo]! || (x.casa < y.casa ? -1 : 1));
+    const scacco = trovati.get('scacco');
+    const [uno, due] = scacco ? [bersagli[0], undefined] : [bersagli[0], bersagli[1]];
+    if (uno && (scacco || due)) {
+      metti('doppio-attacco', {
+        da: b, con: t, scacco: scacco ? 'si' : 'no', chi: scacco?.['da'] ?? '', chiPezzo: scacco?.['pezzo'] ?? '',
+        casa1: uno.casa, pezzo1: uno.pezzo, perche1: uno.perche, casa2: due?.casa ?? '', pezzo2: due?.pezzo ?? '', perche2: due?.perche ?? '',
+      });
+    }
   }
   if (CENTRO.includes(b) && !CENTRO.includes(a)) metti('occupa-centro', { casa: b, pezzo: t });
   if (INIZIALI[`${io}${mossa.piece}`]?.includes(a) && !LEGGERI[io].includes(b)) metti('sviluppa', { pezzo: mossa.piece, da: a, a: b });

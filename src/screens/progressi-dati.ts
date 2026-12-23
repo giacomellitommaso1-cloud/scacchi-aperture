@@ -70,8 +70,8 @@ export function minutiScelti(d: Pick<DatiOggi, 'ripassi' | 'nuove' | 'tempi'>, s
   return estimateMinutes(s.ripassi ? d.ripassi : 0, s.nuove ? d.nuove : 0, d.tempi);
 }
 
-/** Vero se la stima viene dai tempi dell'utente (`core/srs` li usa solo con abbastanza risposte), non dai valori di partenza. */
-export const stimaPersonale = (t: TimePerCard): boolean => t.review !== TIME_PER_CARD.reviewSeconds || t.new !== TIME_PER_CARD.newSeconds;
+/** Vero se la stima viene tutta dai tempi dell'utente (`core/srs` li usa solo con abbastanza risposte), non dai valori di partenza. */
+export const stimaPersonale = (t: TimePerCard): boolean => t.review !== TIME_PER_CARD.reviewSeconds && t.new !== TIME_PER_CARD.newSeconds;
 
 /** Millisecondi alla prossima mezzanotte locale. */
 export const msAlCambioGiorno = (adesso = new Date(), fuso = fusoOrario()): number => endOfLocalDay(adesso, fuso).getTime() - adesso.getTime();

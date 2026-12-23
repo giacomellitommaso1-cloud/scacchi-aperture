@@ -106,7 +106,7 @@
   position: absolute;
   top: 2%;
   right: 6%;
-  font: 700 11px / 1 var(--font);
+  font: 700 0.6875rem / 1 var(--font);
   color: #fff;
   background: #b3261e;
   box-shadow: 0 0 0 1.5px #fff; /* bordo bianco: stacca il segno anche dalle caselle scure */
@@ -146,7 +146,7 @@
 /* Coordinate dentro le caselle d'angolo (lettere in basso, numeri a sinistra). */
 .scacchiera .cg-wrap coords,
 .scacchiera .scacchiera-tavola coords {
-  font: 700 10px / 1 var(--font); /* piccole, nell'angolo: non coprono il pezzo (V1-069) */
+  font: 700 0.625rem / 1 var(--font); /* piccole, nell'angolo: non coprono il pezzo (V1-069) */
   opacity: 1;
   text-transform: none;
   z-index: 4; /* sopra i pezzi (z 2) e sotto il velo di promozione (z 20) */
@@ -255,14 +255,14 @@
 /* Campo per scrivere una mossa (tasto "/"). */
 .scacchiera-digita { display: grid; gap: 4px; padding: 8px 0 0; }
 .scacchiera-digita[hidden] { display: none; }
-.scacchiera-digita-etichetta { font: 600 14px / 20px var(--font); color: var(--colore-testo, #1b2430); }
+.scacchiera-digita-etichetta { font: 600 0.875rem / 1.25rem var(--font); color: var(--colore-testo, #1b2430); }
 .scacchiera-digita-riga { display: flex; gap: 8px; }
 .scacchiera-digita input {
   flex: 1;
   min-width: 0;
   min-height: 44px;
   padding: 0 12px;
-  font: 400 16px / 24px var(--font);
+  font: 400 1rem / 1.5rem var(--font);
   color: var(--colore-testo, #1b2430);
   background: var(--colore-superficie, #fff);
   border: 1.5px solid var(--colore-bordo-controlli, #6f7888);
@@ -275,11 +275,11 @@
   min-width: 64px;
   min-height: 44px;
   padding: 0 16px;
-  font: 600 16px / 24px var(--font);
+  font: 600 1rem / 1.5rem var(--font);
   color: var(--colore-su-primario, #fff);
   background: var(--colore-primario, #2f6b4f);
   border: 0;
   border-radius: 10px;
   cursor: pointer;
 }
-.scacchiera-digita-esito { margin: 0; min-height: 20px; font: 400 14px / 20px var(--font); color: var(--colore-errore, #b3261e); }
+.scacchiera-digita-esito { margin: 0; min-height: 20px; font: 400 0.875rem / 1.25rem var(--font); color: var(--colore-errore, #b3261e); }

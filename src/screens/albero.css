@@ -2,15 +2,15 @@
 .alb { display: flex; flex-direction: column; gap: var(--spazio-3); min-width: 0; overflow-wrap: anywhere; }
 .alb h1, .alb h2, .alb p { margin: 0; }
 .alb-cima { display: flex; flex-direction: column; align-items: flex-start; gap: var(--spazio-2); }
-.alb-nota { font-size: 14px; line-height: 20px; color: var(--colore-testo-secondario); }
-.alb-avviso { font-size: 14px; line-height: 20px; font-weight: 600; }
+.alb-nota { font-size: 0.875rem; line-height: 1.25rem; color: var(--colore-testo-secondario); }
+.alb-avviso { font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; }
 .alb-azioni { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spazio-2); }
 
 .alb-lato { position: sticky; top: 0; z-index: 3; background: var(--colore-sfondo); border-bottom: 1px solid var(--colore-bordo); }
 .alb-compatta { display: flex; align-items: flex-start; gap: var(--spazio-2); padding-block: var(--spazio-2); max-height: 45vh; overflow-y: auto; flex-wrap: wrap; }
 .alb-compatta .miniatura-posizione { flex: none; width: 160px; max-width: 45%; }
 .alb-scelta-fianco { display: flex; flex: 1 1 9em; flex-direction: column; gap: var(--spazio-2); min-width: 0; }
-.alb-scelta-mossa { font-size: 18px; line-height: 24px; }
+.alb-scelta-mossa { font-size: 1.125rem; line-height: 1.5rem; }
 .alb-spiegata { display: flex; flex-direction: column; gap: var(--spazio-3); min-width: 0; }
 .alb-spiegata .pannello-colonna { max-height: none; position: static; }
 .alb-tavola { display: flex; flex-direction: column; gap: var(--spazio-2); width: 100%; max-width: 360px; margin-inline: auto; }
@@ -24,11 +24,11 @@
 .alb-riga { display: flex; align-items: flex-start; min-height: 44px; border-radius: 8px; cursor: pointer; scroll-margin-top: min(45vh, 260px); scroll-margin-bottom: calc(var(--altezza-barra) + var(--spazio-4)); }
 .alb-voce[aria-selected='true'] > .alb-riga { box-shadow: inset 0 0 0 2px var(--colore-primario); }
 .alb-voce:focus-visible > .alb-riga { outline: 3px solid var(--colore-primario); outline-offset: 1px; }
-.alb-apri, .alb-vuoto { flex: none; width: 36px; height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.alb-apri, .alb-vuoto { flex: none; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; }
 .alb-voce[aria-expanded='true'] > .alb-riga .alb-apri .icona { transform: rotate(90deg); }
 .alb-vuoto { width: 8px; }
-.alb-testo { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--spazio-2); padding: 10px var(--spazio-1); min-width: 0; font-size: 14px; line-height: 22px; }
-.alb-mossa { font-size: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.alb-testo { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--spazio-2); padding: 10px var(--spazio-1); min-width: 0; font-size: 0.875rem; line-height: 1.375rem; }
+.alb-mossa { font-size: 1rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .alb-mia .alb-mossa { font-weight: 700; color: var(--colore-primario); }
 .alb-numero, .alb-freq, .alb-foglia { color: var(--colore-testo-secondario); }
 .alb-numero { font-weight: 400; }
@@ -39,12 +39,13 @@
 .alb-studio .alb-pallino { background: linear-gradient(90deg, var(--colore-primario) 50%, transparent 50%); }
 .alb-imparata .alb-pallino { display: none; }
 .alb-variante { flex-basis: 100%; font-weight: 600; }
+.alb-originale { font-weight: 400; color: var(--colore-testo-secondario); }
 .alb-foglia { flex-basis: 100%; }
 
 .alb-cambia { display: flex; flex-direction: column; gap: var(--spazio-3); }
 .alb-cambia p { margin: 0; }
 .alb-cambia ul { display: flex; flex-direction: column; gap: var(--spazio-2); margin: 0; padding: 0; list-style: none; }
-.alb-opzione { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--spazio-1) var(--spazio-3); width: 100%; min-height: 48px; padding: var(--spazio-2) var(--spazio-3); border: 1px solid var(--colore-bordo); border-radius: 8px; background: var(--colore-superficie); color: var(--colore-testo); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.alb-opzione { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--spazio-1) var(--spazio-3); width: 100%; min-height: 48px; padding: var(--spazio-2) var(--spazio-3); border: 1px solid var(--colore-bordo); border-radius: 8px; background: var(--colore-superficie); color: var(--colore-testo); font: inherit; font-size: 0.875rem; text-align: left; cursor: pointer; }
 
 @media (max-height: 500px) and (orientation: portrait), (max-width: 420px) and (max-height: 640px) {
   .alb-compatta .miniatura-posizione { width: 128px; }

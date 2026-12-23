@@ -14,12 +14,12 @@ import { pedoni } from './numeri';
 import { PRIORITA_MINORE, clausoleRisposta, conArticolo, frasiEffetti } from './effetti-testi';
 import type { ExplainData } from './facts';
 import type { Lexicon } from './lexicon';
-import { FATTI_DAL_VIVO, factFavored } from './facts';
+import { FATTI_CONFUTAZIONE_DAL_VIVO, FATTI_DAL_VIVO, factFavored } from './facts';
 import { countSentences } from './markup';
 import { verifyExplanation } from './verify';
 
 /** Versione dei modelli: sale quando cambia il testo di una frase o una condizione. */
-export const TEMPLATE_VERSION = 11;
+export const TEMPLATE_VERSION = 12;
 /** Il solo messaggio quando i fatti non bastano. Mai un testo di riempimento. */
 export const ANALISI_NON_DISPONIBILE = 'Analisi non disponibile';
 
@@ -65,8 +65,12 @@ export interface FattiSpiegazione {
   metriche?: { mia: F<'metrica'>; altra: F<'metrica'>; etichettaAltra: string };
   /** `piano`: linea di esempio (UCI) da P. `puzzle`: soluzione (UCI) da P. */
   linea?: string[];
-  /** `fuori-repertorio`: la mossa del repertorio in P. */
+  /** `fuori-repertorio` e `confutazione`: la mossa del repertorio in P. */
   mossaRepertorio?: string;
+  /** `confutazione`: la prima scelta dell'analisi nella posizione P (quando il distacco non si può misurare). */
+  miglioreQui?: F<'migliore'>;
+  /** `confutazione`: effetti della mossa giusta in P (quella del repertorio, altrimenti la prima scelta dell'analisi). */
+  effettiGiusta?: F<'effetto'>[];
 }
 
 /**
@@ -207,7 +211,7 @@ interface Ctx {
   modo: 'salvata' | 'dal-vivo';
   data: ExplainData;
 }
-const ammesso = (c: Ctx, t: Fact['type']): boolean => c.modo !== 'dal-vivo' || FATTI_DAL_VIVO.has(t);
+const ammesso = (c: Ctx, t: Fact['type']): boolean => c.modo !== 'dal-vivo' || FATTI_DAL_VIVO.has(t) || (c.data.confutazione === true && FATTI_CONFUTAZIONE_DAL_VIVO.has(t));
 /** `P`, `Q` o `undefined` per la base di una linea in una posizione nota. */
 function marcatore(c: Ctx, key: string): 'P' | 'Q' | undefined {
   return key === c.pos ? 'P' : c.q !== undefined && key === c.q ? 'Q' : undefined;
@@ -476,7 +480,7 @@ function unitaMossa(c: Ctx, x: FattiSpiegazione): Unit[] {
 }
 
 /** Effetti che dicono già qualcosa di concreto: con uno di questi il principio generale non aggiunge nulla. */
-const CONCRETI: ReadonlySet<string> = new Set(['scacco', 'para-scacco', 'cattura', 'mette-in-salvo', 'difende', 'attacca', 'inchioda', 'sfida-centro', 'apre']);
+const CONCRETI: ReadonlySet<string> = new Set(['doppio-attacco', 'scacco', 'para-scacco', 'cattura', 'mette-in-salvo', 'difende', 'attacca', 'inchioda', 'sfida-centro', 'apre']);
 
 /** Il principio dell'apertura che la mossa segue (solo nell'approfondita, e solo se la mossa non ha altro di concreto da dire). */
 function uPrincipio(c: Ctx, fs: F<'effetto'>[] | undefined, ordine: number): Unit | undefined {
@@ -619,13 +623,71 @@ function unitaErroreAvversario(c: Ctx, x: FattiSpiegazione): Unit[] {
   return out.filter((u): u is Unit => u !== undefined);
 }
 
+/** Quanto resta indietro la mossa sbagliata rispetto alla prima scelta (SPEC 3.10, V1-076): a parole, mai in numeri. */
+function uDistacco(c: Ctx, x: FattiSpiegazione, ordine: number, base?: number): Unit | undefined {
+  const k = x.confronto;
+  if (!k || !ammesso(c, 'confronto') || k.pos !== c.pos || k.b !== c.move) return undefined;
+  const a = `[[l:P:${k.a}]]`;
+  const chi = k.a === x.mossaRepertorio ? "la mossa del repertorio" : "la prima scelta dell'analisi";
+  const testi: Record<F<'confronto'>['distacco'], string[]> = {
+    minimo: [`La tua mossa è quasi allo stesso livello di ${a}, ${chi} {F0}.`, `Tra la tua mossa e ${a}, ${chi}, è quasi la stessa cosa {F0}.`],
+    piccolo: [`La differenza tra la tua mossa e ${a}, ${chi}, è piccola {F0}.`, `Rispetto a ${a}, ${chi}, la tua mossa resta di poco indietro {F0}.`],
+    sensibile: [`La differenza tra la tua mossa e ${a}, ${chi}, è sensibile {F0}.`, `Rispetto a ${a}, ${chi}, la tua mossa resta più indietro {F0}.`],
+  };
+  const u: Unit = { id: 'distacco', ordine, core: true, facts: [k], varianti: testi[k.distacco] };
+  if (base !== undefined) u.base = base;
+  return u;
+}
+
+/** Senza un distacco misurabile: quale mossa preferisce l'analisi salvata della posizione. */
+function uPreferita(c: Ctx, x: FattiSpiegazione, ordine: number, base?: number): Unit | undefined {
+  const m = x.miglioreQui;
+  if (!m || !ammesso(c, 'migliore') || m.pos !== c.pos || m.uci === c.move) return undefined;
+  const a = `[[l:P:${m.uci}]]`;
+  const u: Unit = { id: 'preferita', ordine, core: true, facts: [m], varianti: [`In questa posizione l'analisi preferisce ${a} {F0}.`, `Qui l'analisi indica come prima scelta ${a} {F0}.`] };
+  if (base !== undefined) u.base = base;
+  return u;
+}
+
+/** Che cosa fa invece la mossa giusta: i suoi effetti sulla scacchiera. */
+function uGiusta(c: Ctx, x: FattiSpiegazione, ordine: number, base?: number): Unit | undefined {
+  if (!ammesso(c, 'effetto')) return undefined;
+  const cose = clausoleRisposta((x.effettiGiusta ?? []).filter((e) => e.pos === c.pos && e.uci !== c.move));
+  const uci = cose[0]?.fatto.uci;
+  if (uci === undefined) return undefined;
+  const m = `[[l:P:${uci}]]`;
+  const testo = cose.map((e, i) => `${e.testo} {F${i}}`).join(' e ');
+  const chi = uci === x.mossaRepertorio ? `la mossa del repertorio, ${m},` : m;
+  const u: Unit = { id: 'giusta', ordine, core: true, facts: cose.map((e) => e.fatto), varianti: [`Invece ${chi} ${testo}.`] };
+  if (base !== undefined) u.base = base;
+  return u;
+}
+
+/**
+ * La spiegazione di un mio errore (SPEC 3.10, V1-076): quanto perde, che cosa concede, che cosa fa invece la mossa giusta.
+ * La versione base ha al massimo tre frasi in quest'ordine di precedenza.
+ */
 function unitaConfutazione(c: Ctx, x: FattiSpiegazione): Unit[] {
-  const out: (Unit | undefined)[] = [uPerdita(c, x.perdita, 1, 'tua')];
-  out.push(uMateriale(c, x.materiale, 'materiale', 2, "Se l'avversario risponde con la linea", 2), uMatto(c, x.matto, 'matto', 3, 2));
-  out.push(uValutazione(c, x.valutazione && x.valutazione.pos === c.q ? x.valutazione : undefined, 'valutazione', 4, 'Dopo [[l:P:' + (c.move ?? '') + ']]', 3));
-  out.push(uRispostaMigliore(c, x.migliore, 5));
-  out.push(uFrequenza(c, x.frequenza, 'frequenza', 6));
-  out.push(...uStatici(c, x.statici, 7));
+  const errore = x.perdita !== undefined && x.perdita.minCp > SOUND_LOSS_CP;
+  const perdita = errore ? uPerdita(c, x.perdita, 1, 'tua') : undefined;
+  const distacco = uDistacco(c, x, 1.2, errore ? 5 : 1);
+  const pun = uPunizione(c, x);
+  const matto = uMatto(c, x.matto, 'matto', 2.4, 1.5);
+  // Se la punizione dice già che cosa si vince, la linea lunga resta nell'approfondita.
+  const mat = uMateriale(c, x.materiale, 'materiale', 2.6, "Se l'avversario risponde con la linea", pun?.vince ? undefined : 1.6);
+  const presa = pun ? x.punizione!.cattura.params['casa'] : undefined;
+  const rinuncia = x.effetti?.filter((f) => f.kind === 'perde-arrocco');
+  const out: (Unit | undefined)[] = [
+    perdita, distacco, distacco ? undefined : uPreferita(c, x, 1.2, errore ? 5 : 1),
+    pun ? { ...pun.unit, base: 1.4 } : uRispostaConEffetti(c, x.migliore, x.effettiRisposta, 2, 2),
+    matto, mat,
+    uGiusta(c, x, 3, 2.5),
+    ...uEffetti(c, rinuncia, 1.5, 2.2),
+    uValutazione(c, x.valutazione && x.valutazione.pos === c.q ? x.valutazione : undefined, 'valutazione', 4, 'Dopo [[l:P:' + (c.move ?? '') + ']]', 3),
+    uFrequenza(c, x.frequenza, 'frequenza', 6),
+    // La punizione dice già che il pezzo preso è attaccato e indifeso; «non si può riprendere» con il suo motivo resta.
+    ...uStatici(c, x.statici?.filter((f) => !(pun && f.kind !== 'non-ripreso' && (f.params['casa'] === presa || f.params['a'] === presa))), 5),
+  ];
   return out.filter((u): u is Unit => u !== undefined);
 }
 

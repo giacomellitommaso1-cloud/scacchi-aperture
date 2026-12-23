@@ -43,27 +43,40 @@ function leggiRun() {
     .map((f) => JSON.parse(readFileSync(join(OUT, f), 'utf8')));
 }
 
+// Nome breve di una pagina: la parte dopo il `#` (es. `#/esplora` -> `esplora`).
+const nomePagina = (url) => (url.split('#')[1] || 'oggi').replace(/^\//, '');
+
+// Per ogni categoria: la mediana di ogni pagina (su tutte le sue esecuzioni). Vale l'esito peggiore tra le pagine.
 function riepilogo(runs) {
   const cat = (lhr, id) => Math.round((lhr.categories[id]?.score ?? NaN) * 100);
+  const pagine = [...new Set(runs.map((r) => r.requestedUrl))];
   console.log('\n=== Lighthouse mobile: riepilogo ===');
-  console.log(`Esecuzioni: ${runs.length}  (punteggi 0-100; soglie da lighthouserc.cjs)`);
+  console.log(`Pagine: ${pagine.length}, esecuzioni: ${runs.length}  (punteggi 0-100 = mediana delle esecuzioni di ogni pagina; soglie da lighthouserc.cjs)`);
   const esiti = [];
   for (const [nome, id] of CATEGORIE) {
     const { soglia, bloccante } = regola(id);
-    const valori = runs.map((r) => cat(r, id));
-    const med = Math.round(mediana(valori));
-    const ok = med >= soglia;
-    const stato = ok ? 'OK' : bloccante ? `SOTTO ${soglia} (errore)` : `SOTTO ${soglia} (avviso)`;
-    console.log(`- ${nome.padEnd(14)} mediana ${String(med).padStart(3)}   esecuzioni [${valori.join(', ')}]   ${stato}`);
-    esiti.push({ nome, med, soglia, bloccante, ok });
+    console.log(`\n${nome} (soglia ${soglia}):`);
+    const sotto = [];
+    let peggiore = 100;
+    for (const url of pagine) {
+      const valori = runs.filter((r) => r.requestedUrl === url).map((r) => cat(r, id));
+      const med = Math.round(mediana(valori));
+      peggiore = Math.min(peggiore, med);
+      if (med < soglia) sotto.push(nomePagina(url));
+      console.log(`  - ${nomePagina(url).padEnd(12)} mediana ${String(med).padStart(3)}   esecuzioni [${valori.join(', ')}]`);
+    }
+    const ok = sotto.length === 0;
+    const stato = ok ? 'OK' : `SOTTO ${soglia} in ${sotto.join(', ')} (${bloccante ? 'errore' : 'avviso'})`;
+    console.log(`  esito: ${stato}`);
+    esiti.push({ nome, med: peggiore, soglia, bloccante, ok });
   }
-  const rappr = runs[0];
-  if (rappr) {
+  console.log('\nMetriche (prima esecuzione di ogni pagina):');
+  for (const url of pagine) {
+    const rappr = runs.find((r) => r.requestedUrl === url);
     const audit = (id) => rappr.audits[id]?.displayValue ?? rappr.audits[id]?.numericValue;
-    console.log('Metriche (prima esecuzione):');
-    console.log(`- LCP ${audit('largest-contentful-paint')}  TBT ${audit('total-blocking-time')}  CLS ${audit('cumulative-layout-shift')}`);
+    console.log(`  - ${nomePagina(url).padEnd(12)} LCP ${audit('largest-contentful-paint')}  TBT ${audit('total-blocking-time')}  CLS ${audit('cumulative-layout-shift')}`);
   }
-  console.log('PWA: la categoria PWA non esiste più in Lighthouse 13 (rimossa dalla v12); non viene misurata.');
+  console.log('\nPWA: la categoria PWA non esiste più in Lighthouse 13 (rimossa dalla v12); non viene misurata.');
   console.log('Rapporti: reports/lighthouse/ (HTML e JSON)');
   return esiti;
 }
@@ -78,8 +91,14 @@ rmSync(OUT, { recursive: true, force: true }); // niente rapporti di esecuzioni 
 const lhciStatus = run('npx lhci autorun --config=lighthouserc.cjs');
 const runs = leggiRun();
 if (runs.length === 0) {
-  console.error('\nNessun rapporto Lighthouse trovato in reports/lighthouse/.');
+  console.error('\nNessun rapporto Lighthouse trovato in reports/lighthouse/: la misura non è partita (vedi il log sopra).');
+  console.error('Causa frequente: la pagina non viene dipinta (errore NO_FCP), o un altro «vite preview» del progetto blocca il server.');
   process.exit(lhciStatus || 1);
+}
+const misureRotte = runs.filter((r) => r.runtimeError);
+if (misureRotte.length) {
+  console.error(`\nLighthouse NON superato: ${misureRotte.length} misura/e non completate (${misureRotte[0].runtimeError.code}): ${misureRotte[0].runtimeError.message}`);
+  process.exit(1);
 }
 const esiti = riepilogo(runs);
 const bloccanti = esiti.filter((e) => e.bloccante && !e.ok);

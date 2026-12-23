@@ -6,7 +6,7 @@ import type { Dati } from '../data';
 import { applicaUci, positionKey } from '../core/chess';
 import { FEN_INIZIALE } from './esplora-ricerca';
 import { openStorage, type Storage } from '../storage';
-import { alberoPerApertura, allinea, leggiScelti, scegli, togli } from './repertorio-dati';
+import { alberoPerApertura, allinea, leggiScelti, nomeAlbero, scegli, togli } from './repertorio-dati';
 
 // Alberi finti: contano solo colore, prima mossa del Bianco e nome.
 const albero = (id: string, color: 'w' | 'b', key: string, firstMove?: string): RepertoireTree =>
@@ -119,5 +119,11 @@ describe('progressi e schede', () => {
     expect(await ids()).toEqual(['y']);
     await expect(togli({ ...storage, repertoires: { ...storage.repertoires, softDelete: rotto } }, perLivello, (await leggiScelti(storage, perLivello))[0]!.record.id)).rejects.toThrow();
     expect(await ids()).toEqual(['y']);
+  });
+});
+
+describe('nome del repertorio', () => {
+  it('l’etichetta dei dati vale per il riquadro come per pro e contro, con l’originale accanto', () => {
+    expect(nomeAlbero({ ...albero('x', 'b', 'Chiave', 'e2e4'), label: 'Etichetta dei dati' }, [])).toEqual({ nome: 'Etichetta dei dati', originale: 'Chiave' });
   });
 });

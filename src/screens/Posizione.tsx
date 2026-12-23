@@ -26,6 +26,7 @@ import {
   type RigaMossa,
 } from './posizione-dati';
 import './posizione.css';
+import { TELEFONO_ORIZZONTALE } from '../ui/orizzontale';
 
 /** Linea giocata dalla posizione iniziale e punto in cui si è (`i` mosse fatte). Sta nella cronologia: resta ricaricando e tornando indietro. */
 interface Percorso { mosse: string[]; i: number }
@@ -63,7 +64,7 @@ function useMedia(query: string): boolean {
 const MOSSE_IN_COLONNA = 6;
 
 /** Barra verticale accanto alla scacchiera: due colonne (PC, tablet largo) e telefono in orizzontale. Stesse query di `posizione.css`. */
-const DUE_COLONNE = '(min-width: 900px), (orientation: landscape) and (max-height: 500px)';
+const DUE_COLONNE = `(min-width: 900px), ${TELEFONO_ORIZZONTALE}`;
 
 export function Posizione({ apertura, indice }: { apertura: Opening; indice: VoceIndice[] }) {
   const [percorso, setPercorso] = useState(() => percorsoIniziale(apertura));

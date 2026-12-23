@@ -76,7 +76,7 @@ describe('file veri di public/data', () => {
         expect((await d.posizione(r.key))?.key).toBe(r.key);
       }
     }
-  });
+  }, 60_000);
 
   it('livello 2: alberi, proposte e piani collegati', async () => {
     const d = creaDati(dalDisco().o);

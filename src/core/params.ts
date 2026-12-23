@@ -84,7 +84,8 @@ export const MIN_PVS_MY_POSITION = 3;
 export const SCALES = {
   solidity: { thresholds: [-10, -25, -50, -80], direction: 'higher-better' },
   popularity: { thresholds: [0.2, 0.1, 0.05, 0.02], direction: 'higher-better' },
-  theoryLoad: { thresholds: [30, 60, 100, 200], direction: 'lower-better' },
+  // Tarate sugli alberi veri (da circa 10 a 60 posizioni, V1-077): con 30/60/100/200 quasi tutti avevano 5 punti.
+  theoryLoad: { thresholds: [15, 20, 25, 40], direction: 'lower-better' },
 } as const;
 export const ELIGIBILITY = { minSolidityCp: -60, minPopularity: 0.01 } as const;
 export const SYSTEM_INDEX_MIN = 0.6;
