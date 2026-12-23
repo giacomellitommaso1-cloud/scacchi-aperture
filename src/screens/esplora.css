@@ -1,0 +1,77 @@
+/* Schermate Esplora e Scheda apertura (DESIGN 3.3, 3.4). Solo token di app/stili.css. */
+.espl, .espl-scheda { min-width: 0; }
+.espl-testa { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spazio-2); margin-bottom: var(--spazio-3); }
+.espl-testa h1 { margin: 0; }
+.espl-fascia { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--spazio-3); border: 1px solid var(--colore-bordo-controlli); border-radius: var(--raggio-pillola); font-size: 14px; line-height: 20px; font-weight: 600; text-decoration: none; }
+.espl-filtri { display: flex; flex-direction: column; gap: var(--spazio-2); }
+.espl-chip { display: flex; flex-wrap: wrap; gap: var(--spazio-2); }
+.espl-conto { margin: var(--spazio-2) 0; min-height: 20px; font-size: 14px; line-height: 20px; color: var(--colore-testo-secondario); }
+
+.espl-sinistra { display: flex; flex-direction: column; gap: var(--spazio-3); min-width: 0; }
+.espl-elenco { display: flex; flex-direction: column; gap: var(--spazio-2); margin: 0; padding: 0; list-style: none; }
+.espl-voce { display: flex; align-items: flex-start; gap: var(--spazio-3); min-height: 56px; padding: var(--spazio-2) var(--spazio-3); border: 1px solid var(--colore-bordo); border-radius: var(--raggio-scheda); background: var(--colore-superficie); box-shadow: var(--ombra-1); text-decoration: none; color: var(--colore-testo); }
+.espl-voce:active { background: var(--colore-velo-premuto); }
+@media (hover: hover) { .espl-voce:hover { background: var(--colore-primario-tenue); } }
+.espl-nomi { display: flex; flex-direction: column; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.espl-nome { font-weight: 600; }
+.espl-originale, .espl-mosse { font-size: 14px; line-height: 20px; font-weight: 400; color: var(--colore-testo-secondario); }
+.espl-mossa { display: inline-block; white-space: pre; }
+.espl-eco { flex: none; padding: 0 var(--spazio-2); border-radius: var(--raggio-pillola); background: var(--colore-primario-tenue); color: var(--colore-testo); font-size: 12px; line-height: 20px; font-weight: 600; }
+.espl-altre { align-self: stretch; }
+.espl-linee { min-height: 44px; }
+.espl-sottoelenco { padding-left: var(--spazio-4); }
+.espl-anteprima { display: none; }
+
+@media (min-width: 1024px) {
+  .contenuto > .espl { max-width: 960px; }
+  .espl-colonne { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: var(--spazio-5); align-items: start; }
+  .espl-voce[data-scelta] { border: 2px solid var(--colore-primario); padding: calc(var(--spazio-2) - 1px) calc(var(--spazio-3) - 1px); background: var(--colore-primario-tenue); }
+  .espl-anteprima { display: flex; flex-direction: column; gap: var(--spazio-3); max-width: 360px; position: sticky; top: var(--spazio-4); }
+  .espl-anteprima .pulsante { align-self: flex-start; }
+  .espl-anteprima-titolo { display: flex; flex-direction: column; margin: 0; font-size: 18px; line-height: 24px; }
+}
+
+/* Scheda apertura */
+.espl-scheda { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--spazio-3); align-items: start; }
+.espl-scheda-testa h1 { margin: 0; overflow-wrap: anywhere; }
+.espl-indietro .icona { transform: rotate(180deg); }
+.espl-sottotitolo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spazio-2); margin: var(--spazio-1) 0 0; }
+.espl-scheda-scacchiera { min-width: 0; }
+.espl-scheda-azioni { display: flex; flex-direction: column; gap: var(--spazio-2); }
+.espl-scheda-corpo { display: flex; flex-direction: column; gap: var(--spazio-4); min-width: 0; }
+.espl-titolo-gruppo { margin: 0 0 var(--spazio-2); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--colore-testo-secondario); }
+
+@media (min-width: 600px) and (max-width: 899px) and (min-height: 501px) {
+  .espl-scheda-scacchiera, .espl-scheda-azioni { width: 100%; max-width: 480px; }
+}
+@media (min-width: 900px) and (min-height: 501px) {
+  .contenuto > .espl-scheda { max-width: 1040px; }
+  .espl-scheda { grid-template-columns: minmax(0, 480px) minmax(320px, 1fr); grid-template-rows: auto auto 1fr; column-gap: var(--spazio-5); }
+  .espl-scheda-testa { grid-column: 1 / -1; }
+  .espl-scheda-scacchiera { grid-column: 1; grid-row: 2; }
+  .espl-scheda-azioni { grid-column: 1; grid-row: 3; }
+  .espl-scheda-corpo { grid-column: 2; grid-row: 2 / 4; }
+}
+
+/* Telefono orizzontale (DESIGN, layout generale): scacchiera a sinistra, colonna a destra (almeno 280 px) che scorre da sola,
+   pulsante principale sempre in fondo; la pagina non scorre. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .contenuto:has(> .espl-scheda) { padding-block: var(--margine-orizzontale); padding-inline: var(--spazio-4); }
+  .contenuto > .espl-scheda { max-width: none; }
+  .espl-scheda {
+    height: calc(100dvh - 2 * var(--margine-orizzontale));
+    grid-template-columns: clamp(240px, min(100dvh - 2 * var(--margine-orizzontale), 100vw - var(--larghezza-laterale) - 3 * var(--spazio-4) - 280px), 640px) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    column-gap: var(--spazio-4);
+    row-gap: var(--spazio-2);
+  }
+  .espl-scheda-scacchiera { grid-column: 1; grid-row: 1 / -1; }
+  .espl-scheda-testa { grid-column: 2; grid-row: 1; display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--spazio-3); }
+  .espl-scheda-testa h1 { font-size: 20px; line-height: 24px; }
+  .espl-scheda-testa .espl-indietro { min-height: 44px; }
+  .espl-sottotitolo { margin: 0; }
+  .espl-scheda-corpo { grid-column: 2; grid-row: 2; align-self: stretch; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .espl-scheda-corpo .pannello-colonna { max-height: none; }
+  .espl-scheda-corpo > * { flex: none; }
+  .espl-scheda-azioni { grid-column: 2; grid-row: 3; }
+}

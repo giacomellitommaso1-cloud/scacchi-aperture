@@ -217,6 +217,7 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
     pannello.remove();
     pannello = null;
     promozione = null;
+    p.onPromozione?.(null);
     const prima = focusPrima;
     focusPrima = null;
     if (!aveva) return; // il focus è già altrove (l'utente ha toccato altro): non lo tolgo
@@ -302,6 +303,7 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
       });
     }
     pannello = velo;
+    p.onPromozione?.(annulla);
     (gruppo.firstElementChild as HTMLElement).focus();
   }
 

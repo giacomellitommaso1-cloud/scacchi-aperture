@@ -365,6 +365,15 @@ describe('utilità', () => {
     expect(keyLineOf(ap, 'London System')).toEqual(['d2d4', 'd7d5', 'c1f4']);
     expect(keyLineOf(ap, 'Inesistente')).toBeUndefined();
   });
+  it('keyLineOf con colore e prima mossa: un nome può avere una chiave del Bianco e una del Nero', () => {
+    const ap = [
+      { name: "King's Pawn Game", family: "King's Pawn Game", uci: ['e2e4'] },
+      { name: "King's Pawn Game", family: "King's Pawn Game", uci: ['e2e4', 'e7e5'] },
+    ];
+    expect(keyLineOf(ap, "King's Pawn Game")).toEqual(['e2e4']);
+    expect(keyLineOf(ap, "King's Pawn Game", 'b', 'e2e4')).toEqual(['e2e4', 'e7e5']);
+    expect(keyLineOf(ap, "King's Pawn Game", 'b', 'd2d4')).toBeUndefined();
+  });
   it('partiteMossa: non nota da un elenco che può avere mosse tolte', () => {
     const base = stat(100, [['e2e4', 60]]);
     expect(partiteMossa(base, 'e2e4', false)).toBe(60);

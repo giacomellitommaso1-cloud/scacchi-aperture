@@ -11,7 +11,7 @@ import { positionKey, applicaUci } from '../../src/core/chess';
 import { factsFromProCon, generaSpiegazione } from '../../src/core/explain';
 import type { ExplainData, Lexicon } from '../../src/core/explain';
 import { SYSTEM_INDEX_MIN, MIN_PROPOSALS_PER_COLOR_LEVEL } from '../../src/core/params';
-import { atLeast, buildTree, idAlbero, selectProposals } from '../../src/core/repertoire';
+import { atLeast, buildTree, idAlbero, myMovesOf, selectProposals } from '../../src/core/repertoire';
 import type { BuildTreeResult, GroupSelection, KeyCandidate, TreeDataProvider } from '../../src/core/repertoire';
 import { FonteExplorer, compatta, espandi, fileCheckpoint, idFonteLivello, leggiFileFrequenze } from './frequenze';
 import type { VoceCompatta } from './frequenze';
@@ -126,43 +126,63 @@ export interface EsitoChiave {
   gruppo: GruppoChiavi;
   nome: string;
   popolarita: number;
+  /** Mosse (UCI) della linea della chiave. */
+  linea: readonly string[];
   esito: BuildTreeResult;
   /** Partite nella posizione della chiave al livello (se note). */
   keyGames?: number;
 }
 
-export interface AlberiLivello { level: Level; scelte: SceltaChiavi[]; alberi: EsitoChiave[] }
+/** Un'identità la cui rappresentante non è idonea: le chiavi provate in ordine, con l'esito, e quella usata (`null`: nessuna). */
+export interface VoceRiserva {
+  colore: Color; primaMossa: string | null; rappresentante: string; usata: string | null;
+  provate: { nome: string; stato: BuildTreeResult['stato']; motivo: string | null }[];
+}
+export interface AlberiLivello { level: Level; scelte: SceltaChiavi[]; alberi: EsitoChiave[]; riserve: VoceRiserva[] }
 
 /**
  * Sceglie le chiavi (KEYS_PER_GROUP più popolari per colore e prima mossa, `scegliChiavi`) PRIMA di costruire gli alberi,
- * poi costruisce ogni albero con `buildTree`. Se due alberi avessero lo stesso id è un errore (i file non lo ammettono).
+ * poi costruisce ogni albero con `buildTree`. Se la rappresentante di un'identità è `non-idonea` si prova la riserva successiva
+ * (V1-073); con `incompleto` ci si ferma e si aspettano i dati. Se nessuna è idonea resta l'albero della rappresentante.
+ * Se due alberi avessero lo stesso id è un errore (i file non lo ammettono).
  */
 export async function costruisciAlberiLivello(o: {
   level: Level; candidate: readonly ChiaveCandidata[]; fenIniziale: string; fornitore: Pick<FornitoreLivello, 'dati' | 'stats' | 'filtrata'>;
 }): Promise<AlberiLivello> {
-  const lineaDi = new Map(o.candidate.map((c) => [c.nome, c.linea]));
   const scelte = await scegliChiavi(o.candidate, o.level, o.fenIniziale, o.fornitore.stats, o.fornitore.filtrata);
   const alberi: EsitoChiave[] = [];
+  const riserve: VoceRiserva[] = [];
   const visti = new Set<string>();
   for (const sc of scelte) {
-    for (const ch of sc.chiavi) {
-      const linea = lineaDi.get(ch.nome);
-      if (!linea) throw new Error(`Chiave senza linea: ${ch.nome}`);
+    for (const rappresentante of sc.chiavi) {
       const firstMove = sc.gruppo.primaMossa;
-      const id = idAlbero(sc.gruppo.color, o.level, ch.nome, firstMove);
-      if (visti.has(id)) throw new Error(`Due alberi con lo stesso id: ${id}`);
-      visti.add(id);
-      const esito = await buildTree({ id, color: sc.gruppo.color, level: o.level, key: ch.nome, keyLine: linea, ...(firstMove ? { firstMove } : {}) }, o.fornitore.dati);
-      const voce: EsitoChiave = { id, gruppo: sc.gruppo, nome: ch.nome, popolarita: ch.popolarita, esito };
-      if (esito.tree !== undefined) {
-        const fen = linea.reduce((f, u) => applicaUci(f, u), o.fenIniziale);
+      const provate: EsitoChiave[] = [];
+      for (const ch of [rappresentante, ...rappresentante.riserve]) {
+        const id = idAlbero(sc.gruppo.color, o.level, ch.nome, firstMove);
+        if (visti.has(id)) throw new Error(`Due alberi con lo stesso id: ${id}`);
+        visti.add(id);
+        const esito = await buildTree({ id, color: sc.gruppo.color, level: o.level, key: ch.nome, keyLine: ch.linea, ...(firstMove ? { firstMove } : {}) }, o.fornitore.dati);
+        provate.push({ id, gruppo: sc.gruppo, nome: ch.nome, popolarita: ch.popolarita, linea: ch.linea, esito });
+        if (esito.stato !== 'non-idonea') break;
+      }
+      const ultima = provate.at(-1)!;
+      const voce = ultima.esito.stato === 'non-idonea' ? provate[0]! : ultima;
+      if (voce.esito.tree !== undefined) {
+        const fen = voce.linea.reduce((f, u) => applicaUci(f, u), o.fenIniziale);
         const s = await o.fornitore.stats(positionKey(fen), fen);
         if (s !== null && s !== undefined) voce.keyGames = s.games;
       }
       alberi.push(voce);
+      if (provate[0]!.esito.stato === 'non-idonea') {
+        riserve.push({
+          colore: sc.gruppo.color, primaMossa: firstMove ?? null, rappresentante: rappresentante.nome,
+          usata: ultima.esito.stato === 'non-idonea' ? null : ultima.nome,
+          provate: provate.map((p) => ({ nome: p.nome, stato: p.esito.stato, motivo: motivoStato(p.esito) })),
+        });
+      }
     }
   }
-  return { level: o.level, scelte, alberi };
+  return { level: o.level, scelte, alberi, riserve };
 }
 
 // ---- Proposte ---------------------------------------------------------------------------------------------------------
@@ -172,8 +192,9 @@ export function candidateProposte(alberi: readonly EsitoChiave[]): KeyCandidate[
   for (const a of alberi) {
     if (a.esito.stato !== 'completo' || a.esito.tree === undefined || a.esito.metrics === undefined) continue;
     out.push({
-      treeId: a.id, name: a.nome, color: a.gruppo.color, level: a.gruppo.level, ...(a.gruppo.primaMossa ? { firstMove: a.gruppo.primaMossa } : {}),
+      treeId: a.id, name: a.nome, keyLine: a.linea, color: a.gruppo.color, level: a.gruppo.level, ...(a.gruppo.primaMossa ? { firstMove: a.gruppo.primaMossa } : {}),
       metrics: a.esito.metrics, ...(a.keyGames !== undefined ? { keyGames: a.keyGames } : {}),
+      myMoves: myMovesOf(a.esito.tree.nodes),
     });
   }
   return out;
@@ -185,6 +206,8 @@ export interface OpzioniProCon {
   src: string;
   /** Posizione di riferimento delle spiegazioni di pro e contro (la posizione iniziale). */
   pos: string;
+  /** Nomi italiani delle chiavi (nome inglese → italiano); senza voce resta il nome inglese. */
+  nomiIt?: ReadonlyMap<string, string>;
 }
 
 export interface ProposteLivello {
@@ -207,7 +230,7 @@ export function costruisciProposte(alberi: readonly EsitoChiave[], o: OpzioniPro
   const selezioni = selectProposals(candidate);
   const alberoPerId = new Map<string, RepertoireTree>();
   for (const a of alberi) if (a.esito.tree) alberoPerId.set(a.id, a.esito.tree);
-  const dati: ExplainData = { position: () => undefined, tree: (id) => alberoPerId.get(id) };
+  const dati: ExplainData = { position: () => undefined, tree: (id) => alberoPerId.get(id), nameIt: (n) => o.nomiIt?.get(n) };
   const proposals: Proposal[] = [];
   const senzaProOContro: ProposteLivello['senzaProOContro'] = [];
   const scartati: ProposteLivello['proConScartati'] = [];
@@ -220,13 +243,18 @@ export function costruisciProposte(alberi: readonly EsitoChiave[], o: OpzioniPro
         for (const pc of elenco) {
           const [mia, altra] = factsFromProCon(pc);
           if (mia === undefined || altra === undefined) { scartati.push({ treeId: d.treeId, tipo, motivo: 'fatti della metrica incompleti' }); continue; }
-          const r = generaSpiegazione(tipo, { metriche: { mia, altra, etichettaAltra: pc.other.label } }, { pos: o.pos, data: dati, lexicon: o.lessico, src: [o.src] });
+          const r = generaSpiegazione(tipo, { metriche: { mia, altra, etichettaAltra: alberoPerId.get(pc.other.treeId)?.label ?? o.nomiIt?.get(pc.other.label) ?? pc.other.label } }, { pos: o.pos, data: dati, lexicon: o.lessico, src: [o.src] });
           if (r.ok) out.push(r.spiegazione);
           else scartati.push({ treeId: d.treeId, tipo, motivo: r.motivo });
         }
         return out;
       };
       const p: Proposal = { id: d.id, treeId: d.treeId, category: categoria, pros: genera('pro', d.pros), cons: genera('contro', d.cons) };
+      const fb = d.fallback;
+      if (fb !== undefined) {
+        if (fb.keyClass !== 'sistema' && fb.keyClass !== 'classica-tattica' && fb.keyClass !== 'altra') throw new Error(`Proposta ${d.id}: ripiego di classe ${fb.keyClass}`);
+        p.fallback = { message: fb.message, keyClass: fb.keyClass };
+      }
       if (p.pros.length === 0 && p.cons.length === 0) senzaProOContro.push({ id: p.id, treeId: p.treeId, pros: p.pros.length, cons: p.cons.length });
       else proposals.push(p);
     }
@@ -381,6 +409,11 @@ export function valutazioniUsateDa(alberi: readonly EsitoChiave[], valutazioni: 
   return Object.fromEntries(Object.entries(out).sort(([a], [b]) => ordina(a, b)));
 }
 
+/** Nome della riserva usata al posto di una rappresentante (`undefined`: nessuna). */
+function riservaUsata(al: AlberiLivello, gruppo: GruppoChiavi, rappresentante: string): string | undefined {
+  return al.riserve.find((r) => r.colore === gruppo.color && r.primaMossa === (gruppo.primaMossa ?? null) && r.rappresentante === rappresentante)?.usata ?? undefined;
+}
+
 /** Riepilogo del livello: solo numeri e testi dei dati, senza date di esecuzione né durate (stessi input, stessi byte). */
 export function riepilogoLivello(d: DatiRiepilogo): Record<string, unknown> {
   const { al, prop, criterio } = d;
@@ -402,7 +435,24 @@ export function riepilogoLivello(d: DatiRiepilogo): Record<string, unknown> {
     fonteFrequenze: { id: d.fonteFrequenze.id, retrievedAt: d.fonteFrequenze.retrievedAt, version: d.fonteFrequenze.version, params: d.fonteFrequenze.params },
     fonteDerivata: { id: d.fonteDerivata.id, retrievedAt: d.fonteDerivata.retrievedAt, params: d.fonteDerivata.params },
     valutazioniUsate: d.valutazioniUsate,
-    chiaviScelte: al.scelte.map((s) => ({ colore: s.gruppo.color, primaMossa: s.gruppo.primaMossa ?? null, chiavi: s.chiavi.map((c) => ({ nome: c.nome, popolarita: arrotonda(c.popolarita) })) })),
+    chiaviScelte: al.scelte.map((s) => ({
+      colore: s.gruppo.color, primaMossa: s.gruppo.primaMossa ?? null,
+      chiavi: s.chiavi.map((c) => {
+        // Con una riserva usata si scrive la chiave dell'albero (nome e popolarità suoi) e al posto di quale sta.
+        const usata = c.riserve.find((r) => r.nome === riservaUsata(al, s.gruppo, c.nome));
+        return usata === undefined
+          ? { nome: c.nome, popolarita: arrotonda(c.popolarita) }
+          : { nome: usata.nome, popolarita: arrotonda(usata.popolarita), riservaDi: c.nome };
+      }),
+    })),
+    chiaviTolte: {
+      nota: 'chiavi con dati non scelte perché hanno le mie stesse prime mosse della chiave «invece» (identità); le riserve usate non sono qui ma tra le chiavi scelte',
+      gruppi: al.scelte.map((s) => {
+        const usate = new Set(s.chiavi.map((c) => riservaUsata(al, s.gruppo, c.nome)));
+        return { colore: s.gruppo.color, primaMossa: s.gruppo.primaMossa ?? null, elenco: s.tolte.filter((t) => !usate.has(t.nome)) };
+      }),
+    },
+    riserve: { nota: 'identità la cui chiave più popolare non ha un albero idoneo: chiavi provate in ordine e chiave usata (null: nessuna)', elenco: al.riserve },
     alberi: { totale: al.alberi.length, completi: stati['completo'] ?? 0, incompleti: stati['incompleto'] ?? 0, nonIdonei: stati['non-idonea'] ?? 0, nonCalcolabili: stati['non-calcolabile'] ?? 0 },
     perGruppo,
     elenco: vociAlberi(al.alberi),
@@ -413,6 +463,14 @@ export function riepilogoLivello(d: DatiRiepilogo): Record<string, unknown> {
       classicaTattica: prop.proposals.filter((p) => p.category === 'classica-tattica').length,
       riempitivi: fatte.filter((x) => x.fallback !== undefined).length,
       criterioMinimoDue: { soddisfatto: criterio.soddisfatto, voci: criterio.voci, motivi: criterio.motivi },
+      chiaviGeneriche: {
+        nota: 'chiavi idonee non proposte perché la loro posizione sta sulla linea di una chiave più specifica (o viceversa)',
+        elenco: prop.selezioni.flatMap((s) => s.generic.map((g) => ({ albero: g.treeId, chiavePiuSpecifica: g.coveredBy }))),
+      },
+      chiaviSimili: {
+        nota: 'chiavi idonee scartate perché troppo uguali a una proposta scelta (quota pesata con reach delle mie mosse uguali, sul repertorio più piccolo)',
+        elenco: prop.selezioni.flatMap((s) => s.similar.map((x) => ({ albero: x.treeId, simileA: x.sameAs, quotaMosseUguali: arrotonda(x.share) }))),
+      },
       conProConScartati: prop.proConScartati.length,
       proConScartati: prop.proConScartati.slice(0, 20),
       scelteSenzaProESenzaContro: { nota: 'scelte da selectProposals ma non pubblicabili: il formato vuole almeno uno tra pro e contro non vuoto', proposte: [...prop.senzaProOContro].sort((a, b) => ordina(a.id, b.id)) },

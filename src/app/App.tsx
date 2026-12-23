@@ -124,16 +124,16 @@ export function App() {
       {!fatto && <PrimoAvvio onFine={fineAvvio} />}
       {fatto && !senzaBarra && <Navigazione rotta={rotta} />}
       {fatto && <header class="testata">
-        {inAllenamento ? (
-          <a class="pulsante pulsante-testuale" href="#/oggi">
-            <Icona nome="chiudi" dimensione={20} />
-            Esci
-          </a>
-        ) : esciSchermo ? (
+        {esciSchermo ? (
           <button type="button" class="pulsante pulsante-testuale" onClick={esciSchermo}>
             <Icona nome="chiudi" dimensione={20} />
             Esci
           </button>
+        ) : inAllenamento ? (
+          <a class="pulsante pulsante-testuale" href="#/oggi">
+            <Icona nome="chiudi" dimensione={20} />
+            Esci
+          </a>
         ) : (
           <span class="testata-marchio">
             <Marchio dimensione={28} />

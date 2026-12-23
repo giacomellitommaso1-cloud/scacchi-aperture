@@ -1,7 +1,7 @@
 // Confutazione di un mio errore (SPEC 3.10): prima quella precalcolata (`conf/`), altrimenti il motore nel browser.
 // Regola n.1: nessun testo proprio; la spiegazione viene da `core/explain` ed esiste solo se i fatti sono verificati.
 import { applicaUci, attacchiDifese, materiale, positionKey, uciToSan } from '../core/chess';
-import { ANALISI_NON_DISPONIBILE, casaRicatturabile, generaSpiegazione, wordScaleOf } from '../core/explain';
+import { ANALISI_NON_DISPONIBILE, casaRicatturabile, difesaDi, generaSpiegazione, wordScaleOf } from '../core/explain';
 import type { ExplainData, FattiSpiegazione, Lexicon } from '../core/explain';
 import type { Color, Evaluation, Explanation, Level, PositionRecord } from '../core/model/types';
 import { LIVE_ENGINE, MAX_PV_PLIES, MATERIAL_VALUES, MIN_EVAL_DEPTH, MIN_TOLERANCE_CP } from '../core/params';
@@ -74,9 +74,13 @@ function fattiDopo(fenQ: string, valutazione: Evaluation, mio: Color): FattiSpie
   const presa = pv.moves[0]?.slice(2, 4);
   const appeso = attacchiDifese(fenQ).find((a) => a.casa === presa && a.lato === (mio === 'w' ? 'bianco' : 'nero')
     && a.pezzo !== 'k' && a.indifeso === true && a.determinabile && a.attaccanti.includes(pv.moves[0]!.slice(0, 2)));
-  if (appeso && MATERIAL_VALUES[appeso.pezzo as keyof typeof MATERIAL_VALUES] > 0) {
+  const difesa = appeso ? difesaDi(fenQ, appeso.casa) : undefined;
+  const ripresa = difesa?.senzaRicattura.find((y) => y.da === pv.moves[0]?.slice(0, 2));
+  if (appeso && difesa && ripresa && MATERIAL_VALUES[appeso.pezzo as keyof typeof MATERIAL_VALUES] > 0) {
     fatti.statici = [
-      { type: 'statico', pos: q, kind: 'indifeso', params: { casa: appeso.casa } },
+      difesa.difensori.length === 0
+        ? { type: 'statico', pos: q, kind: 'indifeso', params: { casa: appeso.casa } }
+        : { type: 'statico', pos: q, kind: 'non-ripreso', params: { casa: appeso.casa, da: pv.moves[0]!.slice(0, 2), motivo: ripresa.motivo } },
       { type: 'statico', pos: q, kind: 'attacca', params: { da: pv.moves[0]!.slice(0, 2), a: appeso.casa } },
     ];
   }

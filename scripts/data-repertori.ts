@@ -16,7 +16,7 @@ import type { Level, Opening, SourceRef } from '../src/core/model';
 import { registryFrom } from '../src/core/model';
 import { loadLexicon } from '../src/core/explain';
 import { positionKey } from '../src/core/chess';
-import { FINESTRA, KEYS_PER_GROUP, MIN_EVAL_DEPTH } from '../src/core/params';
+import { FINESTRA, IDENTITY_MAX_KEYS, IDENTITY_MY_MOVES, KEYS_PER_GROUP, MIN_EVAL_DEPTH, PROPOSALS_MAX_SHARED_MOVES } from '../src/core/params';
 import { INITIAL_FEN } from '../src/core/repertoire';
 import { fonteTeamText } from './lib/bundle';
 import { CARTELLA_RIEPILOGHI, leggiFonti, registraFonte, scriviRiepilogo } from './lib/fonti';
@@ -83,9 +83,10 @@ async function main(): Promise<void> {
     const completi = al.alberi.filter((a) => a.esito.stato === 'completo').length;
     const derivata = fonteRepertori(l, {
       retrievedAt: fonteFreq.retrievedAt, frequenze: fonteFreq.id, valutazioni: idValutazioni, alberi: al.alberi.length, completi,
-      parametri: { chiaviPerGruppo: KEYS_PER_GROUP, minProfonditaValutazione: MIN_EVAL_DEPTH, finestraDa: Number(FINESTRA.since.replace('-', '')), finestraA: Number(FINESTRA.until.replace('-', '')) },
+      parametri: { chiaviPerGruppo: KEYS_PER_GROUP, mieMosseIdentitaBianco: IDENTITY_MY_MOVES.w, mieMosseIdentitaNero: IDENTITY_MY_MOVES.b, maxChiaviPerIdentita: IDENTITY_MAX_KEYS, maxMosseUgualiTraProposte: PROPOSALS_MAX_SHARED_MOVES, minProfonditaValutazione: MIN_EVAL_DEPTH, finestraDa: Number(FINESTRA.since.replace('-', '')), finestraA: Number(FINESTRA.until.replace('-', '')) },
     });
-    const prop = costruisciProposte(al.alberi, { lessico, src: derivata.id, pos: posIniziale });
+    const nomiIt = new Map(aperture.flatMap((a) => (a.nameIt ? [[a.name, a.nameIt] as const] : [])));
+    const prop = costruisciProposte(al.alberi, { lessico, src: derivata.id, pos: posIniziale, nomiIt });
     const file = costruisciFileRepertorio(l, al.alberi, prop.proposals);
     const registro = [...fontiRegistro.filter((s) => s.id !== derivata.id && s.id !== fonteFreq.id && s.id !== fonteTesti.id), derivata, fonteFreq, fonteTesti];
     const errori = erroriFormato(file, registro);
@@ -134,7 +135,7 @@ async function main(): Promise<void> {
     fonti: [...idFonti],
     dati: {
       livelliElaborati: Object.keys(livelliOut).map(Number), livelliSaltati: saltati, // niente conteggi della cache locale: il file deve uscire uguale anche da un clone
-      regole: 'chiavi candidate scelte prima degli alberi (KEYS_PER_GROUP piu popolari per colore e prima mossa); alberi con buildTree; nel file solo alberi completi; proposte con selectProposals sulle sole chiavi complete; pro e contro dai modelli di frase',
+      regole: 'chiavi candidate scelte prima degli alberi (una per identita delle mie mosse, con riserve se il suo albero non e idoneo, poi le KEYS_PER_GROUP piu popolari per colore e prima mossa); alberi con buildTree; nel file solo alberi completi; proposte con selectProposals sulle sole chiavi complete; pro e contro dai modelli di frase',
       livelli: livelliOut,
     },
   });

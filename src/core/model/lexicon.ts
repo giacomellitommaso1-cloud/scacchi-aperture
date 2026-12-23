@@ -31,6 +31,7 @@ export const CONFIRM_KEYS: readonly string[] = [
   'materiale:+', 'minaccia:matto', 'minaccia:materiale', 'perdita', 'perdita:errore', 'perdita:grave',
   'matto', 'migliore', 'frequenza', 'risultati', 'principio', 'nome', 'tema', 'metrica',
   'statico:attacca', 'statico:indifeso', 'statico:centro', 'statico:sviluppo', 'statico:arrocco',
+  'effetto:arrocco', 'effetto:libera-arrocco', 'effetto:perde-arrocco',
 ];
 
 /** Chiave di conferma ben formata: una di `CONFIRM_KEYS` oppure `statico:arrocco:<stato>`. */

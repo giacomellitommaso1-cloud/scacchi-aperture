@@ -59,6 +59,11 @@ export function mostraToast(testo: string, durataMs: number = DURATA_TOAST_MS): 
   return attivi.get(id)!.togli;
 }
 
+/** Toglie tutti gli avvisi: chi apre un dialogo o cambia vista non se li ritrova sopra. */
+export function svuotaToast(): void {
+  for (const id of [...attivi.keys()]) togliId(id);
+}
+
 export type CausaPausa = 'puntatore' | 'fuoco';
 
 /** Il puntatore o il fuoco sono sugli avvisi: il tempo si ferma. */

@@ -18,6 +18,7 @@ const KB_TXT = (bytes: number) => `${bytes / KB} KB`;
 function senzaPagineDev(): NodeJS.ProcessEnv {
   const env = { ...process.env };
   delete env.VITE_DEV_PAGES;
+  delete env.VITE_CORSO_BOZZE;
   // Vitest imposta NODE_ENV=test: con quel valore Vite crede di essere in sviluppo (`import.meta.env.DEV`) e include le pagine di prova.
   env.NODE_ENV = 'production';
   return env;
@@ -59,6 +60,19 @@ afterAll(() => {
 });
 
 describe('budget della build (SPEC 5)', () => {
+  it.skipIf(build.errore !== null)('la build di produzione non contiene le lezioni in bozza (SPEC 3.12)', () => {
+    const cartella = resolve(ROOT, 'data/manual/corso');
+    const bozze = readdirSync(cartella)
+      .flatMap((f) => (JSON.parse(readFileSync(join(cartella, f), 'utf8')) as { lessons: { id: string; status: string }[] }).lessons)
+      .filter((l) => l.status === 'bozza');
+    const js = (dir: string): string[] => readdirSync(dir).flatMap((n) => {
+      const p = join(dir, n);
+      return statSync(p).isDirectory() ? js(p) : p.endsWith('.js') ? [p] : [];
+    });
+    const testo = js(build.dir).map((f) => readFileSync(f, 'utf8')).join('\n');
+    expect(bozze.filter((l) => testo.includes(l.id)).map((l) => l.id)).toEqual([]);
+  });
+
   it('vite build produce una build con index.html', () => {
     if (build.errore) throw new Error(build.errore);
     expect(() => measureBuild(build.dir)).not.toThrow();

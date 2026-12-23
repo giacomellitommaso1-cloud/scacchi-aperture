@@ -6,8 +6,11 @@ import {
   positionKey, sicurezzaRe, stessoPezzo, sviluppo, torriCollegate, uciToSan,
 } from '../chess';
 import type { Lato } from '../chess';
-import type { Color, Evaluation, Fact, Opening, PositionRecord, Principle, Puzzle, RepertoireTree } from '../model';
-import { LIVE_ENGINE, MIN_EVAL_DEPTH, MIN_TOLERANCE_CP, SOUND_LOSS_CP, TACTIC_GAIN, TRAP_LOSS_CP, WORD_SCALE_CP } from '../params';
+import { difesaDi } from './difesa';
+import { saldoQuiete } from './quiete';
+import { effettiDellaMossa } from './effetti';
+import type { Color, Distacco, Evaluation, Fact, Opening, PositionRecord, Principle, Puzzle, RepertoireTree } from '../model';
+import { LIVE_ENGINE, MIN_EVAL_DEPTH, MIN_TOLERANCE_CP, GAP_MINIMAL_CP, MIN_GAMES_POSITION, SOUND_LOSS_CP, TACTIC_GAIN, TRAP_LOSS_CP, WORD_SCALE_CP } from '../params';
 import { lineScore, otherColor, povScore, sideToMove, usableEval } from '../repertoire/score';
 
 /** Dati a cui i fatti sono collegati. Il chiamante li prende dai file (pipeline, validatore) o dall'analisi dal vivo. */
@@ -17,6 +20,9 @@ export interface ExplainData {
   opening?(id: string): Opening | undefined;
   puzzle?(id: string): Puzzle | undefined;
   principle?(id: string): Principle | undefined;
+  /** Nome italiano di una famiglia di aperture dal glossario (per i nomi delle varianti senza voce propria). */
+  /** Nome italiano di un'apertura dal nome inglese (per riconoscere i nomi citati nei pro e contro). */
+  nameIt?(name: string): string | undefined;
   /** Mosse UCI dalla posizione iniziale che portano a `key` (serve ai controlli con la storia: ha arroccato, stesso pezzo, donna presto). */
   history?(key: string): readonly string[] | undefined;
   /** Profondità minima delle valutazioni: può solo ALZARE il minimo di SPEC (MIN_EVAL_DEPTH = 18), mai abbassarlo. */
@@ -29,7 +35,7 @@ export interface ExplainData {
 }
 
 /** I soli fatti ammessi nella spiegazione dal vivo (SPEC 3.10.3). */
-export const FATTI_DAL_VIVO: ReadonlySet<Fact['type']> = new Set(['materiale', 'matto', 'valutazione', 'statico']);
+export const FATTI_DAL_VIVO: ReadonlySet<Fact['type']> = new Set(['materiale', 'matto', 'valutazione', 'statico', 'effetto']);
 
 export type FactCheck = { ok: true } | { ok: false; reason: string };
 const yes: FactCheck = { ok: true };
@@ -291,7 +297,19 @@ function checkStatico(f: Extract<Fact, { type: 'statico' }>, data: ExplainData):
       // Limite V1-004: con `determinabile: false` il fatto non si può verificare.
       if (!x.determinabile || x.indifeso === null) return no('indifeso: non determinabile (lato del pezzo al tratto e sotto scacco)');
       if (x.pezzo === 'k') return no('indifeso: il re non si cattura');
-      return x.indifeso ? yes : no(`indifeso: il pezzo in ${p['casa']} ha una ricattura per ogni cattura`);
+      const d = difesaDi(t.fen, p['casa']);
+      if (!d || d.senzaRicattura.length === 0) return no(`indifeso: il pezzo in ${p['casa']} ha una ricattura per ogni cattura`);
+      return d.difensori.length === 0 ? yes : no(`indifeso: il pezzo in ${p['casa']} è protetto da ${d.difensori.join(', ')} (al più non si può riprendere)`);
+    }
+    case 'non-ripreso': {
+      const b = bad(['casa', 'da', 'motivo']);
+      if (b) return b;
+      if (!isSquare(p['casa']) || !isSquare(p['da'])) return no('non-ripreso: "casa" o "da" non validi');
+      const d = difesaDi(t.fen, p['casa']);
+      const presa = d?.senzaRicattura.find((y) => y.da === p['da']);
+      if (!d || !presa) return no(`non-ripreso: la cattura da ${p['da']} su ${p['casa']} si può riprendere (o non c'è)`);
+      if (d.difensori.length === 0) return no('non-ripreso: nessun pezzo protegge la casa, il fatto giusto è "indifeso"');
+      return presa.motivo === p['motivo'] ? yes : no(`non-ripreso: il motivo è "${presa.motivo}", non "${String(p['motivo'])}"`);
     }
     case 'centro': {
       const b = bad(['lato', 'casa']);
@@ -340,6 +358,25 @@ function checkPrincipio(f: Extract<Fact, { type: 'principio' }>, data: ExplainDa
 // ---- verifica di ogni tipo ----------------------------------------------------------------------
 
 const METRIC_FIELD = { solidity: 'solidityCp', popularity: 'popularity', theoryLoad: 'theoryLoad', coverage5: 'coverage5', S: 'S', T: 'T' } as const;
+
+/**
+ * Quanto `uci` resta dietro la prima scelta, per chi muove: dalle linee MultiPV oppure dalla valutazione della posizione figlia.
+ * `undefined` con un matto di mezzo, senza dati, o se `uci` risulta migliore della prima scelta.
+ */
+export function distaccoDi(data: ExplainData, pos: string, e: Evaluation, uci: string): Distacco | undefined {
+  const mover = sideToMove(pos);
+  const prima = e.pvs[0]!;
+  let altra = e.pvs.find((x) => x.moves[0] === uci);
+  if (!altra) {
+    const r = playLine(keyToFen(pos), [uci]);
+    if ('error' in r) return undefined;
+    altra = evalOf(data, positionKey(r.fen))?.pvs[0];
+  }
+  if (!altra || typeof prima.cp !== 'number' || typeof altra.cp !== 'number') return undefined;
+  const d = povScore(lineScore(prima)!, mover) - povScore(lineScore(altra)!, mover);
+  if (d < 0) return undefined;
+  return d <= GAP_MINIMAL_CP ? 'minimo' : d <= SOUND_LOSS_CP ? 'piccolo' : 'sensibile';
+}
 
 /** Verifica un fatto contro i dati collegati. Mai eccezioni: un problema è un fatto rifiutato con il motivo. */
 export function verifyFact(f: Fact, data: ExplainData): FactCheck {
@@ -414,7 +451,14 @@ function verifyFactUnsafe(f: Fact, data: ExplainData): FactCheck {
         if (/[x=]/.test(san)) return no(`la linea finisce prima di una cattura o promozione (${san}): includere la ricattura`);
       }
       const delta = net(r.fen, f.side) - net(t.fen, f.side);
-      return delta === f.points ? yes : no(`il materiale per ${f.side} cambia di ${delta} punti, non di ${f.points}`);
+      // La quantità vale solo se dopo la linea non restano prese che la cambiano; altrimenti il fatto è un «almeno» (`minimo`).
+      const quiete = saldoQuiete(r.fen, f.side) - net(t.fen, f.side);
+      if (f.minimo === true) {
+        const almeno = Math.min(delta, quiete);
+        return almeno > 0 && f.points === almeno && quiete !== delta ? yes : no(`materiale incerto: il minimo provato è ${almeno} punti, non ${f.points}`);
+      }
+      if (delta !== f.points) return no(`il materiale per ${f.side} cambia di ${delta} punti, non di ${f.points}`);
+      return quiete === delta ? yes : no(`la linea finisce con prese ancora possibili (il saldo diventa ${quiete}, non ${delta}): quantità incerta`);
     }
     case 'matto': {
       if (f.puzzleId !== undefined) return checkSuSoluzione(f, data);
@@ -465,8 +509,23 @@ function verifyFactUnsafe(f: Fact, data: ExplainData): FactCheck {
       if (!mv) return no(`la mossa ${f.uci} non è tra quelle registrate`);
       const r = playLine(t.fen, [f.uci]);
       if ('error' in r) return no(r.error);
+      if (f.top === true) {
+        if (ls.games < MIN_GAMES_POSITION) return no(`troppe poche partite (${ls.games}) per dire qual è la mossa più giocata`);
+        if (ls.moves.some((m) => m.uci !== f.uci && m.games >= mv.games)) return no(`${f.uci} non è la mossa più giocata`);
+      }
       const pct = (mv.games / ls.games) * 100;
       return Math.abs(pct - f.percent) <= PERCENT_TOLERANCE ? yes : no(`la frequenza è ${pct.toFixed(1)}%, non ${f.percent}%`);
+    }
+    case 'confronto': {
+      const t = tryFen(f.pos);
+      if ('error' in t) return no(t.error);
+      const e = evalOf(data, f.pos);
+      if (!e) return no('valutazione della posizione non disponibile');
+      if (e.pvs[0]!.moves[0] !== f.a) return no(`la prima linea del motore non comincia con ${f.a}`);
+      if (f.a === f.b) return no('confronto: le due mosse sono uguali');
+      if (f.secondo && e.pvs[1]?.moves[0] !== f.b) return no(`${f.b} non è la seconda scelta del motore`);
+      const d = distaccoDi(data, f.pos, e, f.b);
+      return d === f.distacco ? yes : no(`confronto: il distacco è "${d ?? 'non calcolabile'}", non "${f.distacco}"`);
     }
     case 'risultati': {
       const t = tryFen(f.pos);
@@ -479,6 +538,15 @@ function verifyFactUnsafe(f: Fact, data: ExplainData): FactCheck {
     }
     case 'statico':
       return checkStatico(f, data);
+    case 'effetto': {
+      const t = tryFen(f.pos);
+      if ('error' in t) return no(t.error);
+      const vero = effettiDellaMossa(f.pos, f.uci).find((x) => x.kind === f.kind);
+      if (!vero) return no(`la mossa ${f.uci} non ha l'effetto "${f.kind}"`);
+      const ks = Object.keys(vero.params);
+      const uguali = Object.keys(f.params).length === ks.length && ks.every((k) => f.params[k] === vero.params[k]);
+      return uguali ? yes : no(`effetto "${f.kind}": i parametri non coincidono con quelli ricalcolati`);
+    }
     case 'principio':
       return checkPrincipio(f, data);
     case 'nome': {
@@ -530,6 +598,8 @@ export function factKeys(f: Fact): string[] {
       return [`minaccia:${f.effect}`];
     case 'perdita':
       return f.minCp >= TRAP_LOSS_CP ? ['perdita', 'perdita:errore', 'perdita:grave'] : f.minCp > SOUND_LOSS_CP ? ['perdita', 'perdita:errore'] : ['perdita'];
+    case 'effetto':
+      return [`effetto:${f.kind}`];
     case 'statico': {
       const k = [`statico:${f.kind}`];
       if (f.kind === 'arrocco' && typeof f.params['stato'] === 'string') k.push(`statico:arrocco:${f.params['stato']}`);

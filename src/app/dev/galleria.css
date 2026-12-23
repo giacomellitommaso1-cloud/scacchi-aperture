@@ -25,7 +25,6 @@
 .gal-pannelli > .pannello { flex: none; position: relative; top: auto; }
 .gal-pieno { align-self: stretch; }
 .gal-approf { display: flex; flex-direction: column; align-items: flex-start; gap: var(--spazio-2); }
-.gal-alternative { margin: 0; padding-left: var(--spazio-5); }
 /* Navigazione: i contenitori con transform fanno da «schermo» alle barre fisse */
 .gal-nav { position: relative; transform: translateZ(0); align-self: stretch; border: 1px dashed var(--colore-bordo-controlli); overflow: hidden; }
 .gal-nav-sotto { height: calc(var(--altezza-barra) + 8px); }

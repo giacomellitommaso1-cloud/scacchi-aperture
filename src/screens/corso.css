@@ -1,0 +1,60 @@
+/* Schermata Corso (DESIGN 3.10). Solo token di app/stili.css; caratteri in rem, così seguono il testo ingrandito. */
+.cor-indice { display: flex; flex-direction: column; gap: var(--spazio-5); }
+.cor-continua { width: 100%; text-align: center; padding-block: var(--spazio-2); }
+.cor-modulo { display: flex; flex-direction: column; gap: var(--spazio-3); min-width: 0; }
+.cor-modulo-titolo { margin: 0; font-size: 1.125rem; line-height: 1.35; font-weight: 600; }
+.cor-nota { margin: 0; font-size: 0.875rem; line-height: 1.45; color: var(--colore-testo-secondario); }
+.cor-elenco { display: flex; flex-direction: column; gap: var(--spazio-2); margin: 0; padding: 0; list-style: none; }
+.cor-elenco [data-prossima='si'] > * { border-color: var(--colore-primario); border-width: 2px; }
+.cor-barra { height: 4px; border-radius: var(--raggio-pillola); background: var(--colore-bordo); overflow: hidden; }
+.cor-barra-piena { height: 100%; background: var(--colore-primario); }
+
+/* Lezione */
+.cor-passo { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--spazio-3); align-items: start; }
+.cor-testa { display: flex; flex-direction: column; gap: var(--spazio-1); }
+.contenuto .cor-titolo { margin: 0; font-size: 1.25rem; line-height: 1.35; }
+.cor-passo-numero { margin: 0; font-size: 0.875rem; line-height: 1.45; font-weight: 600; color: var(--colore-testo-secondario); }
+.cor-testo { display: flex; flex-direction: column; gap: var(--spazio-2); min-width: 0; overflow-wrap: break-word; }
+.cor-concetto, .cor-domanda, .cor-testo-semplice { margin: 0; font-size: 1rem; line-height: 1.55; }
+.cor-domanda { font-weight: 600; }
+.cor-messaggio { margin: 0; min-height: 1.5em; font-size: 1rem; line-height: 1.5; font-weight: 600; color: var(--colore-errore); }
+.cor-giusto { color: var(--colore-giusto); }
+.cor-scacchiera { min-width: 0; }
+.cor-azioni { display: flex; flex-wrap: wrap; gap: var(--spazio-3); position: sticky; bottom: 0; z-index: 5; padding-block: var(--spazio-2); background: var(--colore-sfondo); }
+.cor-azioni .pulsante { flex: 1 1 8rem; width: auto; }
+@media (min-width: 600px) { .cor-azioni .pulsante { flex: 0 1 13.75rem; } }
+
+/* Telefono: la scacchiera a tutta larghezza, a filo (DESIGN, layout generale). */
+@media (max-width: 599px) {
+  .cor-scacchiera .scacchiera-radice { margin-inline: calc(var(--spazio-4) * -1); width: calc(100% + 2 * var(--spazio-4)) !important; }
+}
+/* Tablet orizzontale e PC: scacchiera a sinistra, testo e pulsanti a destra. */
+@media (min-width: 900px) {
+  .contenuto > .cor-passo { max-width: 1040px; }
+  .cor-passo:not(.cor-con-scacchiera) { max-width: 42rem; }
+  .cor-con-scacchiera { grid-template-columns: minmax(0, 560px) minmax(300px, 1fr); grid-template-rows: auto auto 1fr; column-gap: var(--spazio-5); }
+  .cor-con-scacchiera .cor-testa { grid-column: 1 / -1; grid-row: 1; }
+  .cor-con-scacchiera .cor-scacchiera { grid-column: 1; grid-row: 2 / span 2; }
+  .cor-con-scacchiera .cor-testo { grid-column: 2; grid-row: 2; }
+  .cor-con-scacchiera .cor-azioni { grid-column: 2; grid-row: 3; position: static; align-self: start; }
+}
+/* Telefono orizzontale (DESIGN, layout generale): la pagina non scorre, scorre il testo e il pulsante principale resta in fondo. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .contenuto > .cor-passo { max-width: none; }
+  .cor-passo, .cor-con-scacchiera {
+    height: calc(100dvh - var(--testata-orizzontale) - 2 * var(--margine-orizzontale));
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    row-gap: var(--spazio-2);
+    overflow: hidden;
+  }
+  .cor-con-scacchiera { grid-template-columns: var(--lato-orizzontale) minmax(0, 1fr); column-gap: var(--spazio-4); }
+  .cor-con-scacchiera .cor-scacchiera { grid-column: 1; grid-row: 1 / -1; }
+  .cor-con-scacchiera .cor-testa { grid-column: 2; grid-row: 1; }
+  .cor-con-scacchiera .cor-testo { grid-column: 2; grid-row: 2; }
+  .cor-con-scacchiera .cor-azioni { grid-column: 2; grid-row: 3; }
+  .cor-testo { align-self: stretch; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .cor-testa .cor-titolo { font-size: 1.0625rem; }
+  .cor-azioni { position: static; padding-block: 0; gap: var(--spazio-2); }
+  .cor-azioni .pulsante { flex: 1 1 5rem; padding-inline: var(--spazio-3); }
+}

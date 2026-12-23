@@ -7,3 +7,4 @@ export * from './serie';
 export * from './repertorio';
 export * from './lessico';
 export * from './caricamento';
+export * from './esercizi';

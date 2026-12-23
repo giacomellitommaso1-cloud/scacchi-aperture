@@ -33,7 +33,8 @@
         },
         {
           "type": "concetto",
-          "text": "La tentazione è catturare il pedone in d5 con il cavallo. Ma il Nero riprende, con il cavallo o con la donna, e tu non hai niente che possa riprendere: hai dato un cavallo, che vale 3, per un pedone, che vale 1. Intanto l'altro cavallo e tutti e due gli alfieri sono ancora a casa: tocca a loro."
+          "text": "La tentazione è catturare il pedone in d5 con il cavallo. Ma il Nero riprende, con il cavallo o con la donna, e tu non hai niente che possa riprendere: hai dato un cavallo, che vale 3, per un pedone, che vale 1. Intanto l'altro cavallo e tutti e due gli alfieri sono ancora a casa: tocca a loro.",
+          "mostra": "prima"
         }
       ]
     }

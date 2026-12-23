@@ -1,6 +1,7 @@
 // V6: spiegazioni (SPEC 6, V6). Ogni spiegazione pubblicata (nelle posizioni, nei pro e contro degli alberi, nei piani)
 // si verifica con `core/explain`: markup valido, mosse legali, fatti ricalcolati e veri, parole di giudizio con un fatto,
-// lunghezze. In più: nessun nome di fonte nel testo (SPEC 3.8, FORBIDDEN_TEXT_WORDS).
+// lunghezze. In più: nessun nome di fonte nel testo (SPEC 3.8, FORBIDDEN_TEXT_WORDS) e il controllo indipendente degli
+// effetti di una mossa (`effetti-indipendente.ts`, V1-075).
 import { FORBIDDEN_TEXT_WORDS } from '../../../src/core/params';
 import { loadLexicon, verifyExplanation, words } from '../../../src/core/explain';
 import type { ExplainData } from '../../../src/core/explain';
@@ -8,6 +9,7 @@ import type { Explanation } from '../../../src/core/model';
 import { idVoce, tipoDi, vociDi } from './file-tipi';
 import { indiceDi } from './indice';
 import type { Contesto, Controllo, EsitoControllo, Scarto } from './tipi';
+import { controllaEffetti } from './effetti-indipendente';
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -84,7 +86,9 @@ export const v6Spiegazioni: Controllo = {
     }
 
     const idx = indiceDi(ctx);
+    const nomiIt = new Map([...idx.aperture.values()].flatMap((a) => (a.nameIt ? [[a.name, a.nameIt] as const] : [])));
     const dati: ExplainData = {
+      nameIt: (n) => nomiIt.get(n),
       position: (k) => idx.posizioni.get(k),
       tree: (id) => idx.alberi.get(id),
       opening: (id) => idx.aperture.get(id),
@@ -103,6 +107,8 @@ export const v6Spiegazioni: Controllo = {
         const motivi: string[] = [];
         const r = verifyExplanation(x, dati, lessico);
         if (!r.ok) motivi.push(...r.issues.map((i) => (i.path === '' ? i.reason : `${i.path}: ${i.reason}`)));
+        // Secondo controllo, con regole riscritte a parte (V1-075).
+        motivi.push(...controllaEffetti(s.x));
         const fonti = fontiNelTesto(x);
         if (fonti.length > 0) motivi.push(`nome di fonte nel testo: ${fonti.join(', ')}`);
         if (motivi.length > 0) scarto(s.file, s.id, 'spiegazione', `${motivi.slice(0, 3).join('; ')}${motivi.length > 3 ? `; e altri ${motivi.length - 3}` : ''}`);

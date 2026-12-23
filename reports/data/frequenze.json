@@ -25,9 +25,9 @@
       },
       "2": {
         "checkpoint": {
-          "byte": 512534,
+          "byte": 591025,
           "file": "data/checkpoint/frequenze-l2.json.gz",
-          "sha256": "9f0ed4e84edbaddf980dd3c133d788906b02b81abec553fbc63632c670d72862"
+          "sha256": "441ac3aeac2de8bbeccd66b499ecca5ec0e20d7a03f04fea1dfdc5b1d7740d01"
         },
         "chieste": 5284,
         "completo": true,
@@ -68,21 +68,43 @@
         "senzaPartite": 2
       },
       "4": {
-        "checkpoint": null,
-        "chieste": 3778,
-        "completo": false,
-        "conDati": 3777,
-        "indice": {
-          "byte": 350247,
-          "sha256": "1cc251bb1fa040d192b0bcc03dda73478cce58b43288930f858690cde1b02f49"
+        "checkpoint": {
+          "byte": 565624,
+          "file": "data/checkpoint/frequenze-l4.json.gz",
+          "sha256": "0fca4693badfc5bd2ba5833d4088850f443a6d8d6dd25032770415b751342e69"
         },
-        "motivoStop": "interrotto",
-        "nonChieste": 4205,
+        "chieste": 6987,
+        "completo": true,
+        "conDati": 6985,
+        "indice": {
+          "byte": 565624,
+          "sha256": "0fca4693badfc5bd2ba5833d4088850f443a6d8d6dd25032770415b751342e69"
+        },
+        "nonChieste": 996,
         "partiteRadice": 33023871,
         "potatura": true,
         "ratings": [
           1800,
           2000
+        ],
+        "senzaPartite": 2
+      },
+      "5": {
+        "checkpoint": null,
+        "chieste": 2053,
+        "completo": false,
+        "conDati": 2052,
+        "indice": {
+          "byte": 123038,
+          "sha256": "caba22cd7644a606f6a9d3b73ab8bd32b954cf5bf48e24a2a6fe01758fb1b527"
+        },
+        "motivoStop": "interrotto",
+        "nonChieste": 5930,
+        "partiteRadice": 1943189,
+        "potatura": true,
+        "ratings": [
+          2200,
+          2500
         ],
         "senzaPartite": 1
       }
@@ -95,7 +117,8 @@
     "explorer-l1",
     "explorer-l2",
     "explorer-l3",
-    "explorer-l4"
+    "explorer-l4",
+    "explorer-l5"
   ],
   "formatVersion": 1,
   "passo": "frequenze"

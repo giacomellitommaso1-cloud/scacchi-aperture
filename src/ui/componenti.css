@@ -85,7 +85,9 @@ button.scheda-link { width: 100%; font: inherit; font-weight: 600; text-align: l
 .chip:active .chip-corpo { background: var(--colore-velo-premuto); transform: scale(0.98); }
 .chip-selezionato .chip-corpo { border: 2px solid var(--colore-primario); background: var(--colore-primario-tenue); }
 @media (hover: hover) { .chip:hover .chip-corpo { background: var(--colore-velo-hover); } }
-.chip-linea { margin-inline: 2px; }
+.chip-linea { margin-inline: 2px; max-width: calc(100% - 4px); }
+/* Una linea lunga va a capo dentro il chip: mai tagliata dal pannello. */
+.chip-linea .chip-corpo { flex-wrap: wrap; justify-content: flex-start; row-gap: 0; min-width: 0; padding-block: 2px; border-radius: var(--raggio-pulsante); }
 
 /* Mosse e pezzi nella notazione (4.10): le icone sono SVG dello stesso set della scacchiera, mai caratteri Unicode */
 /* In linea, senza gap: «xe7+» e «e8=[donna]#» restano attaccati (nessuno spazio attorno a «+» e «#»). */
@@ -215,9 +217,12 @@ button.scheda-link { width: 100%; font: inherit; font-weight: 600; text-align: l
 .pannello-testata { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spazio-2) var(--spazio-3); padding: var(--spazio-4) var(--spazio-4) var(--spazio-2); }
 .pannello-titolo { margin: 0; font-size: 18px; line-height: 24px; font-weight: 600; }
 .pannello-corpo { display: flex; flex-direction: column; align-items: flex-start; gap: var(--spazio-3); padding: var(--spazio-2) var(--spazio-4) var(--spazio-4); overflow-y: auto; overscroll-behavior: contain; }
-.pannello-corpo > * { max-width: 70ch; }
+.pannello-corpo > * { max-width: min(70ch, 100%); }
 .pannello-corpo > .non-disponibile { align-self: stretch; }
 .pannello-paragrafo { line-height: 28px; }
+/* Chip e segno che lo segue restano insieme: il chip si stringe (e va a capo dentro), il segno no. */
+.chip-con-segno { display: inline-flex; align-items: last baseline; max-width: 100%; }
+.chip-con-segno > .chip-linea { min-width: 0; max-width: none; }
 /* Nessun margine negativo: le righe con chip crescono a 44 px, così le aree di tocco di righe vicine non si sovrappongono. */
 .pannello-paragrafo .chip { margin-block: 0; }
 .pannello-ripristina { margin-left: calc(var(--spazio-3) * -1); }
@@ -421,6 +426,8 @@ button.scheda-link { width: 100%; font: inherit; font-weight: 600; text-align: l
   pointer-events: none;
 }
 .senza-nav .toast-area { bottom: calc(var(--area-sicura-sotto) + var(--spazio-4)); }
+/* Con un dialogo o un foglio aperto gli avvisi vanno in alto: in basso coprirebbero i suoi testi. */
+:root body:has(.velo) .toast-area { top: calc(env(safe-area-inset-top, 0px) + var(--spazio-2)); bottom: auto; }
 @media (min-width: 600px) { .toast-area { bottom: var(--spazio-4); padding-left: calc(var(--larghezza-laterale) + var(--spazio-4)); } .senza-nav .toast-area { padding-left: var(--spazio-4); } }
 .toast {
   margin: 0;
@@ -437,3 +444,28 @@ button.scheda-link { width: 100%; font: inherit; font-weight: 600; text-align: l
 }
 :root[data-movimento='ridotto'] .toast { animation: none; }
 @media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
+
+/* Elenco mosse (DESIGN 4.10) */
+.solo-lettori { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.mosse-fila { display: flex; gap: var(--spazio-3); margin: 0; padding: var(--spazio-1); list-style: none; overflow-x: auto; min-width: 0; }
+.mosse-coppia { display: flex; align-items: center; gap: var(--spazio-2); flex: none; }
+.mosse-numero { color: var(--colore-testo-secondario); font-weight: 400; }
+.mosse-tabella { width: 100%; max-width: 320px; border-collapse: collapse; table-layout: fixed; }
+.mosse-col-numero { width: 48px; }
+.mosse-tabella th { text-align: left; padding: 0 var(--spazio-2); }
+.mosse-tabella td { padding: 0; }
+.mosse-cella { display: flex; align-items: center; width: 100%; min-height: 44px; padding: 0 var(--spazio-3); border: 0; border-left: 3px solid transparent; background: none; color: var(--colore-testo); font: 600 16px/24px var(--font); cursor: pointer; }
+.mosse-cella[aria-current] { border-left-color: var(--colore-primario); background: var(--colore-primario-tenue); }
+.mosse-cella:active { background: var(--colore-velo-premuto); }
+@media (hover: hover) { .mosse-cella:hover:not([aria-current]) { background: var(--colore-velo-hover); } }
+
+/* «Approfondita» (4.8): alternative e linee concrete */
+.approf { align-self: stretch; }
+.approf-titolo { margin: 0 0 var(--spazio-1); font-size: 16px; line-height: 24px; font-weight: 600; }
+.approf ul { display: flex; flex-direction: column; gap: var(--spazio-1); }
+.approf li { display: flex; align-items: center; gap: var(--spazio-2); min-width: 0; }
+.approf-val { font-weight: 600; }
+
+/* Avviso «Anteprima» accanto alla scacchiera (Posizione, Scheda apertura, Repertorio). */
+.anteprima-segno { flex: none; padding: 0 var(--spazio-2); border: 1.5px dashed var(--colore-primario); border-radius: var(--raggio-pillola); font-size: 14px; line-height: 24px; font-weight: 700; }
+.anteprima-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spazio-2); }

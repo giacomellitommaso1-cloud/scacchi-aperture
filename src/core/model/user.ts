@@ -118,7 +118,9 @@ export function validateCourseProgress(v: unknown, p = 'courseProgress'): Errors
   const e: Errors = [];
   const o = obj(v, p, e);
   if (!o) return e;
-  only(o, p, e, [...BASE, 'lessonId', 'state', 'completedAt']);
+  only(o, p, e, [...BASE, 'lessonId', 'state', 'completedAt', 'step', 'done']);
+  fInt(o, p, 'step', e, 0, 1000, true);
+  fInt(o, p, 'done', e, 0, 1000, true);
   base(o, p, e);
   fStr(o, p, 'lessonId', e);
   const st = fEnum(o, p, 'state', e, ['non-iniziata', 'in-corso', 'completata']);

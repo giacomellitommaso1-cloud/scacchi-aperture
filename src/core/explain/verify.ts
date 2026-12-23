@@ -104,7 +104,7 @@ function verifyUnsafe(x: Explanation, data: ExplainData, lexicon: Lexicon): Veri
     checkMarkup(x[k], x.facts.length, k, fmt);
     for (const e of fmt) bad(e.path, e.reason);
     if (fmt.length > 0) continue;
-    const ctx = { pos: x.pos, facts: x.facts, factOk, lexicon, ...(x.move !== undefined ? { move: x.move } : {}) };
+    const ctx = { pos: x.pos, facts: x.facts, factOk, lexicon, data, ...(x.move !== undefined ? { move: x.move } : {}) };
     const a = analyzeText(x[k], ctx);
     out.text[k] = a;
     out.sentences[k] = a.count;

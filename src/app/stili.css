@@ -185,7 +185,7 @@ kbd { font: inherit; }
   -webkit-tap-highlight-color: transparent;
 }
 .nav-voce:focus-visible { outline-offset: -3px; }
-.nav-etichetta { max-width: 100%; overflow: visible; white-space: nowrap; }
+.nav-etichetta { min-width: 0; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } /* con il testo ingrandito si accorcia, non si sovrappone */
 .nav-attiva { color: var(--colore-testo); font-weight: 700; }
 .nav-attiva .icona { color: var(--colore-primario); }
 .icona { flex: none; }
@@ -245,7 +245,7 @@ kbd { font: inherit; }
   .marchio-nome { display: none; }
   .nav-laterale .nav-voce { padding: var(--spazio-2) 2px; border: 1px solid transparent; border-radius: var(--raggio-pulsante); font-size: 12px; }
   .nav-laterale .nav-voce:focus-visible { outline-offset: -3px; }
-  .nav-laterale .nav-etichetta { letter-spacing: -0.01em; }
+  .nav-laterale .nav-etichetta { letter-spacing: -0.01em; white-space: normal; overflow-wrap: anywhere; hyphens: auto; text-align: center; }
   .nav-laterale .nav-tasto { display: none; }
   .nav-laterale .nav-attiva { background: var(--colore-primario-tenue); border-color: var(--colore-bordo-attiva); }
   .contenuto {

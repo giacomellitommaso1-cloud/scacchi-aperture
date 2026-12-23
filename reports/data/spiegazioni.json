@@ -1,11 +1,12 @@
 {
   "dati": {
     "analisiNonDisponibile": 0,
-    "byte": 463737,
-    "conFattoMateriale": 7,
-    "conStatistiche": 734,
-    "conValutazione": 734,
-    "mosseDaSpiegare": 239,
+    "byte": 1061102,
+    "conFattoMateriale": 18,
+    "conStatistiche": 1738,
+    "conValutazione": 1738,
+    "frasiRifiutateDallaVerifica": 0,
+    "mosseDaSpiegare": 539,
     "motiviNonDisponibile": {},
     "nonDisponibili": [],
     "nonFatte": [
@@ -13,15 +14,15 @@
       "confutazioni in conf/ (fuori dal lotto ridotto)"
     ],
     "perTipo": {
-      "errore-avversario": 9,
-      "mossa": 230
+      "errore-avversario": 29,
+      "mossa": 510
     },
     "pianiConSpiegazione": 4,
-    "posizioni": 734,
+    "posizioni": 1738,
     "quotaDisponibili": 1,
-    "secchi": 238,
-    "secchioMassimo": 4820,
-    "spiegazioni": 239
+    "secchi": 254,
+    "secchioMassimo": 9463,
+    "spiegazioni": 539
   },
   "fonti": [
     "chess-openings",

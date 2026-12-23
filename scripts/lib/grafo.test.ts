@@ -9,7 +9,7 @@ import type { Evaluation, LevelStats, Opening } from '../../src/core/model';
 import { costruisciGrafoC1 } from './frequenze';
 import { scriviFileValutazioni, valutazioniVuote } from './valutazioni';
 import {
-  aggiungiAllInsieme, applicaTetto, calcolaC3, chiaviCandidate, costruisciFileGrafo, leggiValutazioniNote, nomiPerPosizione, partiteMossa, popolaritaLinea, quotaC4, scegliChiavi, sommaQuote,
+  aggiungiAllInsieme, applicaTetto, calcolaC3, chiaviCandidate, costruisciFileGrafo, identitaChiave, leggiValutazioniNote, nomiPerPosizione, partiteMossa, popolaritaLinea, quotaC4, scegliChiavi, sommaQuote,
 } from './grafo';
 import type { Insieme, MiaPosizione, VoceC4 } from './grafo';
 import { buildTree } from '../../src/core/repertoire';
@@ -275,6 +275,41 @@ describe('chiavi candidate', () => {
     expect(nero.senzaDati).toBe(1);
     expect(nero.maiGiocate).toBe(0);
     expect(sc.find((s) => s.gruppo.color === 'w')!.chiavi.map((c) => c.nome)).toEqual(['Italian Game']);
+  });
+  // V1-073: identità delle mie mosse, nomi che descrivono una scelta mia.
+  const ap2 = [
+    op("King's Pawn Game", "King's Pawn Game", ['e2e4']),
+    op("King's Pawn Game", "King's Pawn Game", ['e2e4', 'e7e5']),
+    op('Four Knights Game', 'Four Knights Game', ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'b1c3', 'g8f6']),
+    op("Bishop's Opening", "Bishop's Opening", ['e2e4', 'e7e5', 'f1c4']),
+    op("Bishop's Opening: Berlin Defense", "Bishop's Opening", ['e2e4', 'e7e5', 'f1c4', 'g8f6']),
+    op('Sicilian Defense', 'Sicilian Defense', ['e2e4', 'c7c5']),
+    op('Sicilian Defense: Closed', 'Sicilian Defense', ['e2e4', 'c7c5', 'b1c3']),
+    op('Italian Game', 'Italian Game', ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4']),
+  ];
+  it('un nome del Nero in più per la sola risposta; fuori i nomi di una scelta dell\'avversario', () => {
+    const c = chiaviCandidate(ap2).map((x) => `${x.color} ${x.nome} ${x.linea.length}`);
+    expect(c).toContain("b King's Pawn Game 2");
+    expect(c).toContain("w King's Pawn Game 1");
+    expect(c).not.toContain('w Sicilian Defense: Closed 3'); // la Siciliana la sceglie il Nero
+    expect(c).not.toContain("b Bishop's Opening: Berlin Defense 4"); // l'Apertura d'alfiere la sceglie il Bianco
+    expect(c).toContain('b Four Knights Game 6'); // la famiglia nasce da una mossa del Nero
+    expect(c).toContain('w Italian Game 5');
+  });
+  it('identità: le mie prime mosse (Nero 1, Bianco 3), senza ordine', () => {
+    expect(identitaChiave({ color: 'b', linea: ['e2e4', 'e7e5', 'g1f3', 'b8c6'] })).toBe('e7e5');
+    expect(identitaChiave({ color: 'w', linea: ['d2d4', 'd7d5', 'c2c4'] })).toBe(identitaChiave({ color: 'w', linea: ['c2c4', 'd7d5', 'd2d4'] }));
+    expect(identitaChiave({ color: 'w', linea: ['d2d4'] })).not.toBe(identitaChiave({ color: 'w', linea: ['d2d4', 'd7d5', 'c1f4'] }));
+  });
+  it('una sola chiave per identità, la più popolare: due aperture 1...e5 non sono due repertori', async () => {
+    const m = new Map<string, LevelStats>([
+      [chiave([]), stat(1000, [['e2e4', 600]])],
+      [chiave(['e2e4']), stat(600, [['e7e5', 300], ['c7c5', 200]])],
+      [chiave(['e2e4', 'e7e5', 'g1f3']), stat(100, [['b8c6', 60]])],
+      [chiave(['e2e4', 'e7e5', 'g1f3', 'b8c6', 'b1c3']), stat(100, [['g8f6', 50]])],
+    ]);
+    const sc = await scegliChiavi(chiaviCandidate(ap2), 2, INIZIO, async (k) => m.get(k) ?? null);
+    expect(sc.find((s) => s.gruppo.color === 'b')!.chiavi.map((c) => [c.nome, c.linea.length])).toEqual([["King's Pawn Game", 2], ['Sicilian Defense', 2]]);
   });
   it('nomi per posizione', () => {
     expect(nomiPerPosizione(aperture).get(chiave(['e2e4', 'c7c5']))).toEqual(['Sicilian Defense']);

@@ -1,5 +1,5 @@
 // Solo a mano (non fa parte dei test): schermate di frecce, cerchi, scacco, linea animata e tastiera (V1-027)
-// in qa/screenshots/v1-027. Uso: `VITE_DEV_PAGES=1 npm run build && npm run preview -- --port 4177`,
+// in qa/screenshots/v1-027. Uso: `VITE_DEV_PAGES=1 npx vite build --outDir dist-e2e && npx vite preview --outDir dist-e2e --port 4177`,
 // poi `node scripts/screenshot-scacchiera-segni.mjs`.
 import { mkdirSync } from 'node:fs';
 import { chromium } from '@playwright/test';

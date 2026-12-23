@@ -28,7 +28,12 @@ describe('materiale di una linea', () => {
     expect(materialeDellaLinea(P, ev([[120, ['e4d5', 'g8f6', 'b1c3', 'f6d5', 'g1f3']]]))).toBeUndefined();
   });
   it('un guadagno che resta, con valutazione a favore, si riporta con linea e punti', () => {
-    expect(materialeDellaLinea(P, ev([[120, ['e4d5', 'g8f6', 'b1c3', 'c7c6']]]))).toEqual({ line: ['e4d5'], side: 'w', points: 1 });
+    // 1.e4 e5 2.Nf3 a6 3.Nxe5: il pedone preso non ha ricatture.
+    const Q = dopo(['e2e4', 'e7e5', 'g1f3', 'a7a6']);
+    expect(materialeDellaLinea(Q, ev([[120, ['f3e5', 'g8f6', 'b1c3', 'f8e7']]]))).toEqual({ line: ['f3e5'], side: 'w', points: 1 });
+  });
+  it('se la presa si può ancora riprendere (anche se la linea non lo fa) la quantità non si dice', () => {
+    expect(materialeDellaLinea(P, ev([[120, ['e4d5', 'g8f6', 'b1c3', 'c7c6']]]))).toBeUndefined();
   });
   it('lo stesso guadagno con posizione pari (compenso) non si riporta', () => {
     expect(materialeDellaLinea(P, ev([[10, ['e4d5', 'g8f6', 'b1c3', 'c7c6']]]))).toBeUndefined();
@@ -36,12 +41,18 @@ describe('materiale di una linea', () => {
 });
 
 describe('fatti statici e tipo di spiegazione', () => {
-  it('nuovo attacco e pedone al centro', () => {
-    const P = dopo(['e2e4', 'e7e5']);
-    const f = staticiDellaMossa(P, dopo(['e2e4', 'e7e5', 'g1f3']), 'g1f3', dati(new Map()));
-    expect(f).toContainEqual({ type: 'statico', pos: dopo(['e2e4', 'e7e5', 'g1f3']), kind: 'attacca', params: { da: 'f3', a: 'e5' } });
-    expect(f.some((x) => x.kind === 'sviluppo')).toBe(true);
-    expect(staticiDellaMossa(INIZIO, dopo(['e2e4']), 'e2e4', dati(new Map())).map((x) => x.kind)).toEqual(['centro']);
+  it('pezzo mosso senza difesa: fatto statico; altrimenti niente', () => {
+    // 1.e4 e5 2.Nf3 Nc6 3.Nxe5?? no: il cavallo in e5 è difeso dal nulla e il cavallo in c6 lo attacca.
+    const P = dopo(['e2e4', 'e7e5', 'g1f3', 'b8c6']);
+    expect(staticiDellaMossa(dopo(['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f3e5']), 'f3e5')).toEqual([
+      { type: 'statico', pos: dopo(['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f3e5']), kind: 'indifeso', params: { casa: 'e5' } },
+    ]);
+    expect(staticiDellaMossa(P, 'b8c6')).toEqual([]);
+  });
+  it('gli effetti della mossa entrano nei fatti', () => {
+    const f = fattiDellaMossa(dopo(['e2e4', 'e7e5']), 'g1f3', { data: dati(new Map()), nomi: new Map(), level: 2 });
+    expect(f.fatti.effetti?.map((e) => e.kind)).toContain('attacca');
+    expect(f.fatti.effetti?.map((e) => e.kind)).toContain('sviluppa');
   });
   it('perdita sopra soglia = errore dell\'avversario; sotto = mossa; frequenza solo dai dati', () => {
     const stats: LevelStats = { src: 'f', games: 200, white: 100, draws: 0, black: 100, moves: [{ uci: 'f2f3', games: 50, white: 25, draws: 0, black: 25 }], otherGames: 150 };

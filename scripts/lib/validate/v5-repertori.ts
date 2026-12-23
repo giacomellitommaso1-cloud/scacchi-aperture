@@ -2,16 +2,19 @@
 // `core/repertoire` (V1-066) dai soli dati pubblicati (posizioni e aperture, tramite l'adattatore `ricostruzione.ts`), e si
 // confronta con il file: id, colore, livello, chiave, prima mossa, parametri, nodo per nodo, metriche.
 // Le proposte: la categoria segue l'indice S (SPEC 3.6.4); il minimo vale per colore e per prima mossa del Bianco (SPEC 3.6.5).
+// L'elenco delle proposte si ricalcola con `selectProposals` dagli alberi ricostruiti: una proposta che la scelta non dà (copia,
+// chiave sulla stessa linea di un'altra, repertorio troppo uguale) o una scelta che manca nel file è uno scarto (V1-073).
 // La chiave dell'albero è verificata da V4 (famiglia o variante di primo livello nelle aperture pubblicate).
-import { keyLineOf } from '../../../src/core/repertoire';
-import type { BuildTreeResult } from '../../../src/core/repertoire';
+import { applicaUci, positionKey } from '../../../src/core/chess';
+import { keyLineOf, myMovesOf, selectProposals } from '../../../src/core/repertoire';
+import type { BuildTreeResult, KeyCandidate } from '../../../src/core/repertoire';
 import type { Level, RepertoireTree } from '../../../src/core/model';
 import { MIN_PROPOSALS_PER_COLOR_LEVEL, SYSTEM_INDEX_MIN } from '../../../src/core/params';
 import { jsonStabile } from '../segreti';
 import { idVoce, tipoDi } from './file-tipi';
 import { indiceDi } from './indice';
 import type { Indice } from './indice';
-import { ricostruisciAlbero } from './ricostruzione';
+import { CHIAVE_INIZIALE, ricostruisciAlbero } from './ricostruzione';
 import type { Contesto, ControlloAsincrono, EsitoControllo, Scarto } from './tipi';
 import { accorcia } from './tipi';
 
@@ -24,7 +27,7 @@ const forma = (v: unknown): string => (v === undefined ? 'assente' : jsonStabile
 const etichetta = (v: unknown): string => accorcia(forma(v), 80);
 
 /** Campi dell'albero che `buildTree` produce (l'id è quello di `idAlbero`, che il file deve rispettare). */
-const CAMPI_ALBERO = ['id', 'color', 'level', 'key', 'firstMove', 'params'] as const;
+const CAMPI_ALBERO = ['id', 'color', 'level', 'key', 'label', 'firstMove', 'params'] as const;
 const METRICHE = ['solidityCp', 'popularity', 'theoryLoad', 'coverage5', 'S', 'T'] as const;
 
 function riassumi(motivi: string[]): string {
@@ -36,7 +39,9 @@ function riassumi(motivi: string[]): string {
 export function primaMossaBianco(albero: Obj, idx: Indice): string | undefined {
   const chiave = albero['key'];
   if (typeof chiave !== 'string') return undefined;
-  return keyLineOf(idx.elencoAperture, chiave)?.[0];
+  const colore = albero['color'] === 'w' || albero['color'] === 'b' ? albero['color'] : undefined;
+  const primaMossa = typeof albero['firstMove'] === 'string' ? albero['firstMove'] : undefined;
+  return keyLineOf(idx.elencoAperture, chiave, colore, primaMossa)?.[0];
 }
 
 /** Motivo per cui `buildTree` non ha dato un albero completo (vuoto non ce n'è: chiamata solo se lo stato non è `completo`). */
@@ -86,18 +91,61 @@ export function confrontaAlbero(file: Obj, ricostruito: RepertoireTree): string[
   return motivi;
 }
 
+/** La chiave ricostruita, come candidata alle proposte (stessi campi che usa `data:repertori`, tutti dai dati pubblicati). */
+function candidataDi(esito: BuildTreeResult, chiave: string, linea: readonly string[], idx: Indice): KeyCandidate | undefined {
+  const t = esito.tree;
+  if (t === undefined || esito.metrics === undefined) return undefined;
+  const fine = linea.reduce((f, u) => applicaUci(f, u), `${CHIAVE_INIZIALE} 0 1`);
+  const partite = idx.posizioni.get(positionKey(fine))?.stats?.[t.level]?.games;
+  return {
+    treeId: t.id, name: chiave, keyLine: linea, color: t.color, level: t.level, ...(t.firstMove !== undefined ? { firstMove: t.firstMove } : {}),
+    metrics: esito.metrics, ...(partite !== undefined ? { keyGames: partite } : {}), myMoves: myMovesOf(t.nodes),
+  };
+}
+
+/**
+ * Differenze tra le proposte del file e quelle che `selectProposals` dà sulle candidate: per albero proposto. Una scelta senza
+ * pro né contro può mancare nel file (il formato vuole almeno un testo). La categoria si controlla a parte.
+ */
+function confrontaProposte(proposte: readonly Obj[], candidate: readonly KeyCandidate[]): { id: string; motivo: string }[] {
+  const scelte = selectProposals(candidate).flatMap((s) => s.proposals);
+  const attese = new Set(scelte.map((p) => p.treeId));
+  const viste = new Set<string>();
+  const out: { id: string; motivo: string }[] = [];
+  proposte.forEach((pr, i) => {
+    const albero = String(pr['treeId']);
+    if (!attese.has(albero)) out.push({ id: idVoce(pr, i), motivo: `proposta che la scelta ricalcolata non dà (${albero}): doppione o repertorio troppo uguale a un altro` });
+    else if (viste.has(albero)) out.push({ id: idVoce(pr, i), motivo: `due proposte sullo stesso albero (${albero})` });
+    viste.add(albero);
+    const scelta = scelte.find((p) => p.treeId === albero);
+    if (scelta) {
+      const atteso = scelta.fallback ? { message: scelta.fallback.message, keyClass: scelta.fallback.keyClass } : null;
+      const letto = isObj(pr['fallback']) ? { message: pr['fallback']['message'], keyClass: pr['fallback']['keyClass'] } : null;
+      if (JSON.stringify(atteso) !== JSON.stringify(letto)) out.push({ id: idVoce(pr, i), motivo: `segno di ripiego diverso da quello ricalcolato: nel file ${JSON.stringify(letto)}, atteso ${JSON.stringify(atteso)}` });
+    }
+  });
+  for (const p of scelte) {
+    if (!viste.has(p.treeId) && p.pros.length + p.cons.length > 0) out.push({ id: p.id, motivo: `proposta della scelta ricalcolata assente dal file (${p.treeId})` });
+  }
+  return out;
+}
+
 /** Motivi per cui un albero non torna con i dati pubblicati (vuoto = corretto). */
 export async function verificaAlbero(albero: Obj, livello: number, idx: Indice): Promise<string[]> {
+  return (await esaminaAlbero(albero, livello, idx)).motivi;
+}
+
+async function esaminaAlbero(albero: Obj, livello: number, idx: Indice): Promise<{ motivi: string[]; candidata?: KeyCandidate }> {
   const motivi: string[] = [];
   const colore = albero['color'];
-  if (colore !== 'w' && colore !== 'b') return ['colore non valido'];
+  if (colore !== 'w' && colore !== 'b') return { motivi: ['colore non valido'] };
   if (albero['level'] !== livello) motivi.push("livello dell'albero diverso da quello del file");
   const chiave = albero['key'];
-  if (typeof chiave !== 'string') return [...motivi, 'albero senza chiave: non si ricostruisce'];
-  if (!idx.apertureLette) return [...motivi, 'archivio delle aperture non leggibile: albero non ricostruibile'];
-  const linea = keyLineOf(idx.elencoAperture, chiave);
-  if (linea === undefined) return [...motivi, `chiave "${accorcia(chiave, 60)}" non nelle aperture pubblicate: albero non ricostruibile`];
+  if (typeof chiave !== 'string') return { motivi: [...motivi, 'albero senza chiave: non si ricostruisce'] };
+  if (!idx.apertureLette) return { motivi: [...motivi, 'archivio delle aperture non leggibile: albero non ricostruibile'] };
   const firstMove = typeof albero['firstMove'] === 'string' ? albero['firstMove'] : undefined;
+  const linea = keyLineOf(idx.elencoAperture, chiave, colore, firstMove) ?? keyLineOf(idx.elencoAperture, chiave, colore);
+  if (linea === undefined) return { motivi: [...motivi, `chiave "${accorcia(chiave, 60)}" non nelle aperture pubblicate: albero non ricostruibile`] };
   const scelte = sceltePerChiave(lista(albero['nodes']).filter(isObj));
   let esito: BuildTreeResult;
   try {
@@ -107,10 +155,11 @@ export async function verificaAlbero(albero: Obj, livello: number, idx: Indice):
       ...(Object.keys(scelte).length > 0 ? { userChoices: scelte } : {}),
     }, idx);
   } catch (e) {
-    return [...motivi, `ricostruzione non possibile: ${(e as Error).message}`];
+    return { motivi: [...motivi, `ricostruzione non possibile: ${(e as Error).message}`] };
   }
-  if (esito.stato !== 'completo' || esito.tree === undefined) return [...motivi, `albero non completo nei dati pubblicati: ${motivoStato(esito)}`];
-  return [...motivi, ...confrontaAlbero(albero, esito.tree)];
+  if (esito.stato !== 'completo' || esito.tree === undefined) return { motivi: [...motivi, `albero non completo nei dati pubblicati: ${motivoStato(esito)}`] };
+  const candidata = candidataDi(esito, chiave, linea, idx);
+  return { motivi: [...motivi, ...confrontaAlbero(albero, esito.tree)], ...(candidata ? { candidata } : {}) };
 }
 
 export const v5Repertori: ControlloAsincrono = {
@@ -134,9 +183,11 @@ export const v5Repertori: ControlloAsincrono = {
       if (file['level'] !== livello) scarto(rel, rel, `livello del file (${String(file['level'])}) diverso da quello nel nome (${livello})`);
 
       const alberi = lista(file['trees']).filter(isObj);
+      const candidate: KeyCandidate[] = [];
       for (const [i, albero] of alberi.entries()) {
         controllati++;
-        const motivi = await verificaAlbero(albero, livello, idx);
+        const { motivi, candidata } = await esaminaAlbero(albero, livello, idx);
+        if (candidata) candidate.push(candidata);
         if (motivi.length > 0) scarto(rel, idVoce(albero, i), riassumi(motivi));
       }
 
@@ -179,6 +230,10 @@ export const v5Repertori: ControlloAsincrono = {
           if (pm !== undefined) perPrimaMossa.set(pm, (perPrimaMossa.get(pm) ?? 0) + 1);
         }
       });
+      // Con un albero non ricostruibile la scelta non si può rifare (quell'albero è già uno scarto).
+      if (candidate.length === alberi.length) {
+        for (const d of confrontaProposte(lista(file['proposals']).filter(isObj), candidate)) scarto(rel, d.id, d.motivo);
+      }
       for (const colore of ['w', 'b'] as const) {
         const n = perColore.get(colore) ?? 0;
         if (n < MIN_PROPOSALS_PER_COLOR_LEVEL) scarto(rel, `colore ${colore}`, `${n} proposte per il colore ${colore}: il minimo è ${MIN_PROPOSALS_PER_COLOR_LEVEL}`);

@@ -959,3 +959,36 @@ test.describe('scacchiera', () => {
     await expect(page.getByTestId('campo-mosse')).not.toContainText('non legale');
   });
 });
+
+test.describe('indietro e arrocco (collaudo di V1-040)', () => {
+  test('il tasto Indietro chiude la scelta della promozione, senza lasciare la pagina', async ({ page }) => {
+    const errori = ascolta(page);
+    await apri(page, `&fen=${PROMOZIONE}`);
+    await tocca(page, 'e7');
+    await tocca(page, 'e8');
+    await expect(page.getByTestId('promozione')).toBeVisible();
+    await page.goBack();
+    await expect(page.getByTestId('promozione')).toHaveCount(0);
+    await expect(page).toHaveURL(/dev=scacchiera/);
+    expect(await fenAttuale(page)).toBe('7k/4P3/8/8/8/8/8/K7 w - - 0 1');
+    // Scelta fatta: la voce aggiunta alla cronologia se ne va.
+    await tocca(page, 'e7');
+    await tocca(page, 'e8');
+    await page.getByTestId('promozione').getByRole('button', { name: 'Donna' }).click();
+    await expect(page.getByTestId('san')).toHaveText('e8=Q+');
+    await expect.poll(() => page.evaluate(() => (history.state as { strato?: string } | null)?.strato)).toBeUndefined();
+    expect(errori).toEqual([]);
+  });
+
+  for (const [torre, san] of [['h1', 'O-O'], ['a1', 'O-O-O']] as const) {
+    test(`arrocco toccando re e torre: ${san}`, async ({ page }) => {
+      const errori = ascolta(page);
+      await apri(page, `&fen=${ARROCCO}`);
+      await tocca(page, 'e1');
+      await tocca(page, torre);
+      await expect(page.getByTestId('san')).toHaveText(san);
+      await expect(page.locator('cg-board piece')).toHaveCount(6);
+      expect(errori).toEqual([]);
+    });
+  }
+});

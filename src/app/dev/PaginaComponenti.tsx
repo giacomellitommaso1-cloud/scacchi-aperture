@@ -11,8 +11,10 @@ import { Chip, Pulsante, PulsanteIcona, Scheda, SchedaLink, Segmentato, StatoCar
 import { Icona } from '../../ui/Icona';
 import { ICONE, type NomeIcona } from '../../ui/icone';
 import { MossaSan } from '../../ui/MossaSan';
+import { ElencoMosse } from '../../ui/ElencoMosse';
 import { etichettaMosse, type Notazione } from '../../ui/notazione';
 import { PannelloSpiegazioni } from '../../ui/PannelloSpiegazioni';
+import { Approfondimento } from '../../ui/Approfondimento';
 import { StatoVuoto } from '../../ui/StatoVuoto';
 import { useAnteprimaLinea } from '../../ui/anteprima';
 import { impostaTema, temaCorrente, type Tema } from '../tema';
@@ -43,6 +45,8 @@ const NOTAZIONI = [
   { valore: 'lettere', etichetta: 'Lettere' },
 ] as const;
 const MOSSE_PROVA = ['Nf3', 'exd5', 'Qxe7+', 'Bb5', 'O-O', 'Rad1', 'e8=Q#', 'Kg2'];
+// Mosse di forma dalla posizione iniziale, solo per provare l'elenco.
+const LINEA_PROVA = ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5', 'c3'];
 const OPZIONI_PROVA = [
   { valore: 'a', etichetta: 'Prima' },
   { valore: 'b', etichetta: 'Seconda' },
@@ -58,22 +62,17 @@ function Sezione({ id, titolo, children }: { id: string; titolo: string; childre
   );
 }
 
-/** Segnaposto «di prova» per il modo Approfondita (DESIGN 4.8): mostra solo la forma di «Alternative» e «Linee concrete». Il contenuto vero arriva con V1-040. */
+/** «Approfondita» (DESIGN 4.8) con dati di prova: le linee partono dalla posizione iniziale e non hanno valutazione. */
 function ApprofondimentoDiProva({ notazione }: { notazione: Notazione }) {
+  const linea = (...m: [string, string][]) => ({ fen: INIZIALE, mosse: m.map(([uci, san]) => ({ uci, san })), valutazione: null });
   return (
     <div class="gal-approf" data-testid="approfondimento-prova">
-      <p class="gal-nota">Contenuto di prova: serve solo a mostrare la forma. Nessuna mossa o valutazione è vera.</p>
-      <h3 class="gal-sotto">Alternative</h3>
-      <ul class="gal-alternative">
-        <li><span>Mossa di prova A</span><span aria-hidden="true"> · </span><span>valutazione di prova: n/d</span></li>
-        <li><span>Mossa di prova B</span><span aria-hidden="true"> · </span><span>valutazione di prova: n/d</span></li>
-      </ul>
-      <h3 class="gal-sotto">Linee concrete</h3>
-      <div class="gal-riga">
-        <Chip etichetta={`Linea di prova: ${etichettaMosse(['e4', 'e5'], notazione)}`}>
-          <MossaSan san="e4" notazione={notazione} /> <MossaSan san="e5" notazione={notazione} />
-        </Chip>
-      </div>
+      <p class="gal-nota">Contenuto di prova: serve solo a mostrare la forma. Non è un consiglio di gioco.</p>
+      <Approfondimento
+        alternative={[linea(['a2a3', 'a3']), linea(['h2h3', 'h3'])]}
+        linee={[linea(['e2e4', 'e4'], ['e7e5', 'e5'])]}
+        notazione={notazione}
+      />
     </div>
   );
 }
@@ -108,6 +107,7 @@ export function PaginaComponenti() {
   const [sel, setSel] = useState(1);
   const [valEval, setValEval] = useState(30);
   const [girata, setGirata] = useState(false);
+  const [mossa, setMossa] = useState(LINEA_PROVA.length - 1);
   const [acceso, setAcceso] = useState(true);
   const [acceso2, setAcceso2] = useState(false);
   const [casella1, setCasella1] = useState(true);
@@ -136,6 +136,7 @@ export function PaginaComponenti() {
           <a href="#gal-pulsanti">Pulsanti</a>
           <a href="#gal-schede">Schede</a>
           <a href="#gal-chip">Chip e controlli</a>
+          <a href="#gal-mosse">Elenco mosse</a>
           <a href="#gal-controlli">Interruttori e campi</a>
           <a href="#gal-sovrapposti">Dialogo, foglio, avviso</a>
           <a href="#gal-navigazione">Navigazione</a>
@@ -187,6 +188,17 @@ export function PaginaComponenti() {
                 <MossaSan san={m} notazione={notazione} />
               </Chip>
             ))}
+          </div>
+        </Sezione>
+
+        <Sezione id="gal-mosse" titolo="Elenco mosse">
+          <div class="gal-pieno" data-testid="elenco-tabella">
+            <h3 class="gal-sotto">Tabella (PC e tablet)</h3>
+            <ElencoMosse mosse={LINEA_PROVA} notazione={notazione} corrente={mossa} onScegli={setMossa} forma="tabella" />
+          </div>
+          <div class="gal-pieno" data-testid="elenco-fila">
+            <h3 class="gal-sotto">Fila di chip (telefono)</h3>
+            <ElencoMosse mosse={LINEA_PROVA} notazione={notazione} corrente={mossa} onScegli={setMossa} forma="fila" />
           </div>
         </Sezione>
 

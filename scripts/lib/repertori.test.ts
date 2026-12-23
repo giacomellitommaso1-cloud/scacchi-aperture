@@ -9,7 +9,7 @@ import type { Evaluation, LevelStats, SourceRef } from '../../src/core/model';
 import { registryFrom } from '../../src/core/model';
 import { loadLexicon } from '../../src/core/explain';
 import type { TreeDataProvider } from '../../src/core/repertoire';
-import { INITIAL_FEN } from '../../src/core/repertoire';
+import { INITIAL_FEN, myMovesOf } from '../../src/core/repertoire';
 import { fonteTeamText } from './bundle';
 import { ClientHttp } from './http';
 import type { ChiaveCandidata } from './grafo';
@@ -280,4 +280,91 @@ describe('protezione di ciò che è pubblicato', () => {
     expect(() => controllaCalo(2, file(3, 1), false, pubblicato)).toThrow(/proposte 1 \(pubblicate 2\)/);
     expect(() => controllaCalo(2, file(0, 0), true, pubblicato)).not.toThrow();
   }));
+});
+
+// V1-073: riserve per identità. `d4 h6 Af4` ha le stesse mie mosse del Londra ed è più popolare, ma 1…h6 non entra nell'albero.
+describe('riserve per identità delle mie mosse (V1-073)', () => {
+  const rotta = (nome: string, mossa: string): ChiaveCandidata => ({ nome, color: 'w', primaMossa: 'd2d4', linea: ['d2d4', mossa, 'c1f4'] });
+  const londra = candidate[0]!;
+  const conRotte = (mosse: [string, number][], evals = true): ReturnType<typeof dati> => {
+    const d = dati(evals);
+    for (const [m, g] of mosse) d.stats.set(chiave(['d2d4', m]), stat(1000, [['c1f4', g]]));
+    return d;
+  };
+  const costruisci = (c: ChiaveCandidata[], d: ReturnType<typeof dati>) => costruisciAlberiLivello({ level: 2, candidate: c, fenIniziale: INITIAL_FEN, fornitore: fornitore(d) });
+
+  it('rappresentante non idonea: si usa la riserva, e il riepilogo la elenca', async () => {
+    const al = await costruisci([londra, rotta('Rotta A', 'h7h6')], conRotte([['h7h6', 900]]));
+    expect(al.scelte[0]!.chiavi.map((c) => [c.nome, c.riserve.map((r) => r.nome)])).toEqual([['Rotta A', ['London System']]]);
+    expect(al.scelte[0]!.tolte).toEqual([{ nome: 'London System', invece: 'Rotta A' }]);
+    expect(al.alberi.map((a) => [a.id, a.esito.stato, a.keyGames])).toEqual([['w2-london-system', 'completo', 2000]]);
+    expect(al.riserve).toEqual([{
+      colore: 'w', primaMossa: null, rappresentante: 'Rotta A', usata: 'London System',
+      provate: [
+        { nome: 'Rotta A', stato: 'non-idonea', motivo: expect.stringContaining('mossa-avversario-non-inclusa') },
+        { nome: 'London System', stato: 'completo', motivo: null },
+      ],
+    }]);
+  });
+
+  const riepilogoDi = (al: Awaited<ReturnType<typeof costruisci>>) => {
+    const prop = costruisciProposte(al.alberi, { lessico, src: 'repertori-l2', pos: chiave([]) });
+    const freq: SourceRef = { id: 'explorer-l2', kind: 'lichess-explorer', url: 'https://explorer.lichess.ovh/lichess', retrievedAt: '2026-12-18T00:00:00.000Z', version: 'prova', license: 'x', params: {} };
+    return riepilogoLivello({
+      al, prop, criterio: criterioProposte(al.scelte, al.alberi, prop.proposals), erroriFormato: [], fonteFrequenze: freq,
+      fonteDerivata: fonteRepertori(2, { retrievedAt: freq.retrievedAt, frequenze: freq.id, valutazioni: [], alberi: 1, completi: 1, parametri: {} }), valutazioniUsate: {}, file: null,
+    }) as {
+      chiaviScelte: { chiavi: { nome: string; popolarita: number; riservaDi?: string }[] }[];
+      chiaviTolte: { gruppi: { elenco: { nome: string; invece: string }[] }[] };
+      riserve: { elenco: unknown[] };
+    };
+  };
+
+  it('riepilogo con riserva usata: è tra le chiavi scelte (con «riservaDi»), non tra le tolte; le altre restano tolte', async () => {
+    const al = await costruisci([londra, rotta('Rotta A', 'h7h6'), rotta('Rotta B', 'a7a6')], conRotte([['h7h6', 900], ['a7a6', 1]]));
+    const r = riepilogoDi(al);
+    expect(r.chiaviScelte[0]!.chiavi).toEqual([{ nome: 'London System', popolarita: expect.any(Number), riservaDi: 'Rotta A' }]);
+    expect(r.chiaviScelte[0]!.chiavi[0]!.popolarita).toBeCloseTo(al.scelte[0]!.chiavi[0]!.riserve[0]!.popolarita, 6);
+    expect(r.chiaviTolte.gruppi[0]!.elenco).toEqual([{ nome: 'Rotta B', invece: 'Rotta A' }]);
+    expect(r.riserve.elenco).toEqual(al.riserve);
+  });
+
+  it('riepilogo senza riserva utilizzabile: resta la rappresentante e le altre restano tolte', async () => {
+    const al = await costruisci([rotta('Rotta A', 'h7h6'), rotta('Rotta B', 'a7a6')], conRotte([['h7h6', 900], ['a7a6', 800]]));
+    const r = riepilogoDi(al);
+    expect(r.chiaviScelte[0]!.chiavi).toEqual([{ nome: 'Rotta A', popolarita: expect.any(Number) }]);
+    expect(r.chiaviTolte.gruppi[0]!.elenco).toEqual([{ nome: 'Rotta B', invece: 'Rotta A' }]);
+  });
+
+  it('al più 3 chiavi per identità: se nessuna è idonea resta l\'albero della rappresentante', async () => {
+    const al = await costruisci(
+      [londra, rotta('Rotta A', 'h7h6'), rotta('Rotta B', 'a7a6'), rotta('Rotta C', 'b7b6')],
+      conRotte([['h7h6', 900], ['a7a6', 800], ['b7b6', 700]]),
+    );
+    expect(al.riserve[0]!.provate.map((p) => p.nome)).toEqual(['Rotta A', 'Rotta B', 'Rotta C']);
+    expect(al.riserve[0]!.usata).toBeNull();
+    expect(al.alberi.map((a) => [a.nome, a.esito.stato])).toEqual([['Rotta A', 'non-idonea']]);
+  });
+
+  it('rappresentante incompleta: si aspettano i dati, nessuna riserva', async () => {
+    const al = await costruisci([londra, rotta('Rotta A', 'h7h6')], conRotte([['h7h6', 10]], false));
+    expect(al.alberi.map((a) => [a.nome, a.esito.stato])).toEqual([['London System', 'incompleto']]);
+    expect(al.riserve).toEqual([]);
+  });
+});
+
+describe('le mie mosse delle candidate (dalla seconda: ply > 1)', () => {
+  it('la prima mia mossa resta fuori, le successive ci sono', async () => {
+    const al = await costruisciAlberiLivello({ level: 2, candidate, fenIniziale: INITIAL_FEN, fornitore: fornitore(dati()) });
+    const [colle] = candidateProposte(al.alberi);
+    const nodi = al.alberi[0]!.esito.tree!.nodes;
+    expect(nodi.some((n) => n.ply === 0 && n.my !== undefined)).toBe(true);
+    expect(colle!.myMoves!.length).toBeGreaterThan(0);
+    expect(colle!.myMoves).toEqual(nodi.filter((n) => n.ply > 1 && n.my !== undefined).map((n) => ({ pos: n.key, uci: n.my!.uci, reach: n.reach })));
+    expect(colle!.myMoves!.some((m) => m.pos === chiave([]))).toBe(false);
+  });
+  it('per il Nero la prima mossa è a ply 1 e resta fuori', () => {
+    const nodo = (ply: number, key: string) => ({ key, ply, reach: 1, my: { uci: 'e7e5', rule: 'migliore' as const } });
+    expect(myMovesOf([nodo(1, 'prima'), nodo(3, 'seconda')]).map((m) => m.pos)).toEqual(['seconda']);
+  });
 });

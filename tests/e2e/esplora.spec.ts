@@ -1,0 +1,340 @@
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { expect, test, type Page } from '@playwright/test';
+import { saltaPrimoAvvio } from './salta-primo-avvio';
+
+const BASE = '/scacchi-aperture/';
+interface Apertura { id: string; eco: string; name: string; nameIt?: string; family: string; key: string; firstMove: string }
+// I dati si rigenerano: tutto ciò che il test si aspetta si ricava dagli stessi file che l'app legge.
+const leggi = <T>(file: string): T => JSON.parse(gunzipSync(readFileSync(`public/data/${file}`)).toString()) as T;
+const APERTURE = leggi<{ openings: Apertura[] }>('openings.json.gz').openings;
+const PIANI = new Set(leggi<{ plans: { key: string }[] }>('piani.json.gz').plans.map((p) => p.key));
+// L'elenco ha una riga per nome (la linea più corta); le altre linee stanno sotto «+N linee».
+const chiave = (a: Apertura) => `${a.nameIt ?? ''}|${a.name}`;
+const righe = (l: Apertura[]) => new Set(l.map(chiave)).size;
+const TRADOTTA = APERTURE.find((a) => a.nameIt && a.nameIt !== a.name && APERTURE.every((b) => chiave(b) !== chiave(a) || b === a))!;
+const CON_PIANO = APERTURE.find((a) => PIANI.has(a.key));
+const SENZA_PIANO = APERTURE.find((a) => !PIANI.has(a.key))!;
+const NON_DISPONIBILE = 'Scheda non ancora disponibile per questa apertura';
+
+test.use({ serviceWorkers: 'block' }); // così gli errori di rete si possono provocare
+test.beforeEach(({ page }) => saltaPrimoAvvio(page));
+
+function ascolta(page: Page): string[] {
+  const errori: string[] = [];
+  page.on('console', (m) => { if (m.type() === 'error') errori.push(m.text()); });
+  page.on('pageerror', (e) => errori.push(e.message));
+  return errori;
+}
+const senzaScorrimento = async (page: Page) =>
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+const voci = (page: Page) => page.locator('.espl-voce');
+const campo = (page: Page) => page.getByRole('searchbox', { name: "Cerca un'apertura" });
+const titolo = (page: Page) => page.locator('#titolo-pagina');
+const scacchieraPronta = (page: Page) => expect(page.locator('.scacchiera-radice[data-pronta="si"]').first()).toBeVisible();
+async function vaiAElenco(page: Page) {
+  await page.goto(`${BASE}#/esplora`);
+  await expect(voci(page).first()).toBeVisible();
+}
+/** Su PC il primo clic mostra l'anteprima e «Apri» apre la scheda; altrove basta il tocco. */
+async function apri(page: Page, id: string) {
+  await page.locator(`.espl-voce[data-id="${id}"]`).click();
+  if (!page.url().includes(id)) await page.getByTestId('espl-apri').click();
+  await expect(page).toHaveURL(new RegExp(`#/esplora/${id}$`));
+}
+const contoAtteso = (n: number) => (n === 1 ? '1 apertura' : `${n} aperture`);
+
+test('elenco a pagine da 30, «Mostra altre» con il fuoco sulla prima voce nuova', async ({ page }) => {
+  const errori = ascolta(page);
+  await vaiAElenco(page);
+  await expect(voci(page)).toHaveCount(30);
+  await expect(page.getByTestId('espl-conto')).toHaveText(contoAtteso(righe(APERTURE)));
+  await page.getByTestId('espl-altre').click();
+  await expect(voci(page)).toHaveCount(60);
+  await expect(voci(page).nth(30)).toBeFocused();
+  await senzaScorrimento(page);
+  for (const box of [await voci(page).first().boundingBox(), await page.getByTestId('espl-altre').boundingBox()]) expect(box!.height).toBeGreaterThanOrEqual(44);
+  expect(errori).toEqual([]);
+});
+
+test('ricerca: italiano, inglese, ECO, maiuscole e accenti; stato vuoto', async ({ page }) => {
+  const errori = ascolta(page);
+  await vaiAElenco(page);
+  for (const testo of [TRADOTTA.nameIt!.toUpperCase(), TRADOTTA.name]) {
+    await campo(page).fill(testo);
+    const voce = page.locator(`.espl-voce[data-id="${TRADOTTA.id}"]`);
+    await expect(voce).toContainText(TRADOTTA.nameIt!);
+    await expect(voce.locator('[lang="en"]')).toHaveText(TRADOTTA.name);
+  }
+  await campo(page).fill(TRADOTTA.eco.toLowerCase());
+  await expect(voci(page).first().locator('.espl-eco')).toHaveText(TRADOTTA.eco);
+  await campo(page).fill('zzzzqqq');
+  await expect(voci(page)).toHaveCount(0);
+  await expect(page.getByText('Nessuna apertura trovata. Prova un altro nome o un codice ECO.')).toBeVisible();
+  await expect(page.getByTestId('espl-conto')).toHaveText('Nessuna apertura trovata'); // annuncio per i lettori di schermo
+  await page.getByRole('button', { name: 'Mostra tutte' }).click();
+  await expect(voci(page)).toHaveCount(30);
+  await senzaScorrimento(page);
+  expect(errori).toEqual([]);
+});
+
+test('chip della prima mossa', async ({ page }) => {
+  await vaiAElenco(page);
+  const gruppo = page.getByRole('group', { name: 'Prima mossa' });
+  const chip = gruppo.getByRole('button', { name: /^d4/ });
+  await chip.click();
+  await expect(chip).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('espl-conto')).toHaveText(contoAtteso(righe(APERTURE.filter((a) => a.firstMove === 'd2d4'))));
+  await gruppo.getByRole('button', { name: 'Altre' }).click();
+  const altre = righe(APERTURE.filter((a) => !['e2e4', 'd2d4', 'c2c4', 'g1f3'].includes(a.firstMove)));
+  await expect(page.getByTestId('espl-conto')).toHaveText(contoAtteso(altre));
+  await gruppo.getByRole('button', { name: 'Altre' }).click(); // secondo tocco: filtro tolto
+  await expect(page.getByTestId('espl-conto')).toHaveText(contoAtteso(righe(APERTURE)));
+  await senzaScorrimento(page);
+});
+
+test('tornando indietro si ritrovano ricerca, filtro, voci mostrate, scorrimento e fuoco', async ({ page }) => {
+  await vaiAElenco(page);
+  await page.getByRole('group', { name: 'Prima mossa' }).getByRole('button', { name: /^e4/ }).click();
+  await campo(page).fill('a');
+  await page.getByTestId('espl-altre').click();
+  await expect(voci(page)).toHaveCount(60);
+  const id = (await voci(page).nth(45).getAttribute('data-id'))!;
+  await voci(page).nth(45).scrollIntoViewIfNeeded();
+  await page.waitForTimeout(450); // protezione dal doppio tocco su «Mostra altre»
+  await apri(page, id);
+  await page.goBack();
+  await expect(voci(page)).toHaveCount(60);
+  await expect(campo(page)).toHaveValue('a');
+  await expect(page.locator(`.espl-voce[data-id="${id}"]`)).toBeFocused();
+  await expect(page.locator(`.espl-voce[data-id="${id}"]`)).toBeInViewport();
+});
+
+test('scheda senza «Obiettivo e piani»: avviso, miniatura, mosse, collegamento alla posizione', async ({ page }) => {
+  const errori = ascolta(page);
+  await page.goto(`${BASE}#/esplora/${SENZA_PIANO.id}`);
+  await expect(titolo(page)).toHaveText(SENZA_PIANO.nameIt ?? SENZA_PIANO.name);
+  await expect(page.locator('.espl-scheda-testa .espl-eco')).toHaveText(SENZA_PIANO.eco);
+  await expect(page.getByText(NON_DISPONIBILE)).toBeVisible();
+  await scacchieraPronta(page);
+  await senzaScorrimento(page);
+  await page.getByTestId('espl-esplora').click();
+  await expect(page).toHaveURL(new RegExp(`#/esplora/${SENZA_PIANO.id}/posizione$`));
+  await expect(titolo(page)).toBeFocused();
+  await page.getByRole('link', { name: 'Torna alla scheda' }).click();
+  await expect(page.getByText(NON_DISPONIBILE)).toBeVisible();
+  await page.getByRole('link', { name: 'Elenco' }).click();
+  await expect(voci(page).first()).toBeVisible();
+  expect(errori).toEqual([]);
+});
+
+test('le mosse della scheda si scelgono: tabella su tablet e PC, fila di chip su telefono', async ({ page }) => {
+  const lunga = APERTURE.find((a) => a.name.includes(':') && a.firstMove === 'e2e4')!;
+  await page.goto(`${BASE}#/esplora/${lunga.id}`);
+  await scacchieraPronta(page);
+  const telefono = page.viewportSize()!.width < 600;
+  const mosse = page.locator(telefono ? '.mosse-fila .chip' : '.mosse-cella');
+  await expect(page.locator(telefono ? '.mosse-tabella' : '.mosse-fila')).toHaveCount(0);
+  await mosse.first().click();
+  await expect(mosse.first()).toHaveAttribute(telefono ? 'aria-pressed' : 'aria-current', telefono ? 'true' : 'step');
+  for (const b of [await mosse.first().boundingBox()]) { expect(b!.height).toBeGreaterThanOrEqual(44); expect(b!.width).toBeGreaterThanOrEqual(44); }
+  await senzaScorrimento(page);
+});
+
+test('scheda con «Obiettivo e piani»: pannello con Base e Approfondita', async ({ page }) => {
+  test.skip(!CON_PIANO, 'nessuna scheda nei dati');
+  const errori = ascolta(page);
+  await page.goto(`${BASE}#/esplora/${CON_PIANO!.id}`);
+  const pannello = page.getByRole('region', { name: 'Obiettivo e piani' });
+  await expect(pannello).toBeVisible();
+  await expect(page.getByText(NON_DISPONIBILE)).toHaveCount(0);
+  await expect(pannello.locator('.pannello-paragrafo').first()).toBeVisible();
+  await pannello.getByRole('radio', { name: 'Approfondita' }).click();
+  // Le linee lunghe vanno a capo: nessun chip esce dal pannello (dove verrebbe tagliato).
+  const bordo = (await pannello.boundingBox())!;
+  for (const chip of await pannello.locator('.chip-linea .chip-corpo').all()) {
+    const b = (await chip.boundingBox())!;
+    expect(b.x + b.width).toBeLessThanOrEqual(bordo.x + bordo.width);
+  }
+  await pannello.locator('.chip-linea').first().click();
+  await expect(pannello.getByRole('button', { name: 'Ripristina' })).toBeVisible();
+  // Con la linea del testo sulla scacchiera, nessuna mossa dell'apertura resta evidenziata; «Ripristina» la riporta.
+  const evidenziata = page.locator('.espl-scheda-corpo .mosse-fila [aria-pressed="true"], .espl-scheda-corpo .mosse-cella[aria-current]');
+  await expect(evidenziata).toHaveCount(0);
+  await pannello.getByRole('button', { name: 'Ripristina' }).click();
+  await expect(evidenziata).toHaveCount(1);
+  await page.locator('.mosse-fila .chip, .mosse-cella').first().click();
+  await pannello.locator('.chip-linea').first().click();
+  await expect(evidenziata).toHaveCount(0);
+  await senzaScorrimento(page);
+  expect(errori).toEqual([]);
+});
+
+test('«+N linee» apre le altre linee con lo stesso nome, anche tornando indietro', async ({ page }) => {
+  const errori = ascolta(page);
+  await vaiAElenco(page);
+  await campo(page).fill('siciliana chiusa');
+  const bottone = page.getByRole('button', { name: /linee: Siciliana chiusa$/ });
+  await expect(bottone).toHaveCount(1);
+  const prima = await voci(page).count();
+  await bottone.click();
+  await expect(bottone).toHaveAttribute('aria-expanded', 'true');
+  expect(await voci(page).count()).toBeGreaterThan(prima);
+  expect((await bottone.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await senzaScorrimento(page);
+  await page.waitForTimeout(450); // protezione dal doppio tocco
+  const sotto = page.locator('.espl-sotto').first();
+  const id = (await sotto.getAttribute('data-id'))!;
+  await apri(page, id);
+  await page.goBack();
+  await expect(page.locator(`.espl-voce[data-id="${id}"]`)).toBeFocused();
+  expect(errori).toEqual([]);
+});
+
+test('doppio tocco su «Mostra altre»: non apre una scheda', async ({ page }) => {
+  await vaiAElenco(page);
+  const b = page.getByTestId('espl-altre');
+  await b.scrollIntoViewIfNeeded();
+  const box = (await b.boundingBox())!;
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  const tocca = () => (test.info().project.use.hasTouch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+  await tocca();
+  await tocca();
+  await expect(voci(page)).toHaveCount(60);
+  await page.waitForTimeout(200);
+  await expect(page).toHaveURL(/#\/esplora$/);
+});
+
+test('doppio tocco su «+N linee»: resta aperto e non apre una scheda', async ({ page }) => {
+  await vaiAElenco(page);
+  await campo(page).fill('siciliana chiusa');
+  const b = page.getByRole('button', { name: /linee: Siciliana chiusa$/ });
+  await b.scrollIntoViewIfNeeded();
+  const box = (await b.boundingBox())!;
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  const tocca = () => (test.info().project.use.hasTouch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+  await tocca();
+  await tocca();
+  await page.waitForTimeout(200);
+  await expect(b).toHaveAttribute('aria-expanded', 'true');
+  await expect(page).toHaveURL(/#\/esplora$/);
+});
+
+test('«Elenco» non aggiunge voci alla cronologia: Indietro non torna alla scheda', async ({ page }) => {
+  await page.goto(`${BASE}#/oggi`);
+  await page.evaluate(() => { window.location.hash = '#/esplora'; });
+  await expect(voci(page).first()).toBeVisible();
+  const id = (await voci(page).first().getAttribute('data-id'))!;
+  await apri(page, id);
+  await page.getByRole('link', { name: 'Elenco' }).click();
+  await expect(page).toHaveURL(/#\/esplora$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/#\/oggi$/);
+});
+
+test('«Elenco» su una scheda aperta da un link: sostituisce la pagina', async ({ page }) => {
+  await page.goto(`${BASE}#/oggi`);
+  await page.evaluate((id) => { window.location.hash = `#/esplora/${id}`; }, SENZA_PIANO.id);
+  await page.getByRole('link', { name: 'Elenco' }).click();
+  await expect(voci(page).first()).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/#\/oggi$/);
+});
+
+test('errore di rete sull’elenco: «Riprova» ricarica', async ({ page }) => {
+  await page.route('**/data/openings.json.gz', (r) => r.abort());
+  await page.goto(`${BASE}#/esplora`);
+  await expect(page.getByRole('alert')).toContainText('Dati non ancora scaricati');
+  await page.unroute('**/data/openings.json.gz');
+  await page.getByRole('button', { name: 'Riprova' }).click();
+  await expect(voci(page).first()).toBeVisible();
+});
+
+test('errore di rete sulla scheda: la pagina resta, «Riprova» ricarica i piani', async ({ page }) => {
+  await page.route('**/data/piani.json.gz', (r) => r.abort());
+  await page.goto(`${BASE}#/esplora/${SENZA_PIANO.id}`);
+  await expect(page.getByRole('alert')).toContainText('Dati non ancora scaricati');
+  await expect(titolo(page)).toHaveText(SENZA_PIANO.nameIt ?? SENZA_PIANO.name);
+  await expect(page.getByText(NON_DISPONIBILE)).toHaveCount(0);
+  await page.unroute('**/data/piani.json.gz');
+  await page.getByRole('button', { name: 'Riprova' }).click();
+  await expect(page.getByText(NON_DISPONIBILE)).toBeVisible();
+});
+
+test('uso da tastiera: ricerca, voce, scheda', async ({ page }) => {
+  await vaiAElenco(page);
+  await campo(page).fill(TRADOTTA.name);
+  const voce = voci(page).first();
+  const id = (await voce.getAttribute('data-id'))!;
+  await voce.focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(new RegExp(`#/esplora/${id}$`));
+  await expect(titolo(page)).toBeFocused();
+});
+
+test('PC: anteprima a destra; con la tastiera il fuoco passa ad «Apri»', async ({ page }) => {
+  test.skip(page.viewportSize()!.width < 1024, 'solo PC');
+  await vaiAElenco(page);
+  await voci(page).nth(2).focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#\/esplora$/);
+  await expect(page.getByTestId('espl-apri')).toBeFocused();
+  await expect(page.getByTestId('espl-apri')).toHaveAttribute('href', `#/esplora/${await voci(page).nth(2).getAttribute('data-id')}`);
+});
+
+test.describe('telefono in orizzontale', () => {
+  for (const [width, height] of [[740, 360], [844, 390]] as const) {
+    test(`${width}x${height}: scacchiera a sinistra, pulsante visibile, la pagina non scorre`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'telefono', 'una sola volta');
+      const errori = ascolta(page);
+      await page.setViewportSize({ width, height });
+      await vaiAElenco(page);
+      await senzaScorrimento(page);
+      for (const a of [SENZA_PIANO, CON_PIANO ?? SENZA_PIANO]) {
+        await page.goto(`${BASE}#/esplora/${a.id}`);
+        await scacchieraPronta(page);
+        await expect(page.getByTestId('espl-piano')).toBeAttached();
+        const scacchiera = (await page.locator('.espl-scheda-scacchiera .scacchiera-radice cg-board').boundingBox())!;
+        const bottone = (await page.getByTestId('espl-esplora').boundingBox())!;
+        expect(scacchiera.width).toBeGreaterThanOrEqual(240);
+        expect(scacchiera.y + scacchiera.height).toBeLessThanOrEqual(height);
+        expect(bottone.x).toBeGreaterThan(scacchiera.x + scacchiera.width);
+        expect(bottone.y + bottone.height).toBeLessThanOrEqual(height);
+        await senzaScorrimento(page);
+        expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
+        if (process.env.SCREENSHOT) await page.screenshot({ path: `qa/screenshots/v1-039/orizzontale-${width}-${a === SENZA_PIANO ? 'senza' : 'con'}-piano.png` });
+      }
+      expect(errori).toEqual([]);
+    });
+  }
+});
+
+test('screenshot per la revisione', async ({ page }, info) => {
+  test.skip(!process.env.SCREENSHOT, 'solo su richiesta (SCREENSHOT=1)');
+  const foto = (nome: string) => page.screenshot({ path: `qa/screenshots/v1-039/${info.project.name}-${nome}.png` });
+  for (const tema of ['chiaro', 'scuro'] as const) {
+    await page.emulateMedia({ colorScheme: tema === 'scuro' ? 'dark' : 'light' });
+    await vaiAElenco(page);
+    await campo(page).fill('siciliana');
+    await foto(`elenco-${tema}`);
+    await page.goto(`${BASE}#/esplora/${(CON_PIANO ?? SENZA_PIANO).id}`);
+    await scacchieraPronta(page);
+    await expect(page.locator('.pannello-paragrafo, .non-disponibile').first()).toBeVisible();
+    await foto(`scheda-${tema}`);
+  }
+  await page.goto(`${BASE}#/esplora/${TRADOTTA.id}`);
+  await scacchieraPronta(page);
+  await foto('scheda-senza-piano');
+});
+
+test('filtro attivo e zero risultati: lo dice e offre di togliere il filtro', async ({ page }) => {
+  // I codici B e C partono tutti da 1.e4: con il filtro 1.d4 non resta nulla.
+  const conE4 = APERTURE.find((x) => x.firstMove === 'e2e4' && /^[BC]/.test(x.eco))!;
+  await vaiAElenco(page);
+  await campo(page).fill(conE4.eco);
+  await page.locator('.espl-chip button').nth(1).click();
+  await expect(page.getByText(/Nessuna apertura trovata con il filtro/)).toBeVisible();
+  await page.getByRole('button', { name: 'Togli il filtro' }).click();
+  await expect(voci(page).first().locator('.espl-eco')).toHaveText(conE4.eco);
+  await expect(campo(page)).toHaveValue(conE4.eco);
+});

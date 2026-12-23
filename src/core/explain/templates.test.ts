@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Chess } from 'chess.js';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { positionKey } from '../chess';
 import type { Evaluation, Explanation, ExplanationType, Fact, Opening, PositionRecord, Puzzle, RepertoireTree, SourceRef } from '../model';
 import { registryFrom, validateExplanation } from '../model';
@@ -36,7 +36,7 @@ const stats = (moves: Record<string, number>, games = 1000): PositionRecord['sta
 const TREES: Record<string, RepertoireTree> = {
   t1: { id: 't1', color: 'w', level: 2, params: {}, nodes: [], metrics: { solidityCp: -12, popularity: 0.1234, theoryLoad: 42, coverage5: 0.6, S: 0.7, T: 0.25 } },
   t2: { id: 't2', color: 'w', level: 2, params: {}, nodes: [], metrics: { solidityCp: 20, popularity: 0.3, theoryLoad: 80, coverage5: 0.5, S: 0.7, T: 0.4 } },
-  // Come t1 per i punti della scala (solidità) e per differenze sotto PROS_CONS_MIN_SHARE_DIFF (copertura): nessun pro né contro.
+  // Differenze da t1 sotto PROS_CONS_MIN_DIFF (solidità e copertura): nessun pro né contro.
   t3: { id: 't3', color: 'w', level: 2, params: {}, nodes: [], metrics: { solidityCp: -11, popularity: 0.1234, theoryLoad: 42, coverage5: 0.62, S: 0.7, T: 0.25 } },
 };
 const PUZ = { id: 'abc12', themes: ['fork', 'short'] } as unknown as Puzzle;
@@ -46,6 +46,13 @@ const rec = (key: string, r: Partial<PositionRecord>): string => {
   RECORDS.set(key, { key, ...r });
   return key;
 };
+// Alcuni test riscrivono dei record: ogni test riparte da quelli degli scenari, così l'ordine di esecuzione non conta.
+let scenari: [string, PositionRecord][] = [];
+beforeAll(() => { scenari = [...RECORDS]; });
+beforeEach(() => {
+  RECORDS.clear();
+  for (const [k, v] of scenari) RECORDS.set(k, v);
+});
 const OPENINGS: Record<string, Opening> = {};
 const opn = (id: string, key: string, name: string, nameIt?: string): void => {
   OPENINGS[id] = { id, eco: 'A00', name, ...(nameIt ? { nameIt } : {}), family: 'prova', uci: [], key, firstMove: 'e4', src: 'prova' };
@@ -279,7 +286,8 @@ describe('materiale: il nome dei pezzi è provato dalla composizione della linea
   });
 });
 
-describe('ogni variante di ogni frase passa la verifica', () => {
+// Ogni variante ricalcola i fatti con chess.js (circa 1 s a macchina libera): con altri lavori in corso superava i 5 s predefiniti.
+describe('ogni variante di ogni frase passa la verifica', { timeout: 60_000 }, () => {
   // Scenari con i fatti statici, per provare le frasi di ogni genere (con il lato, il pezzo, l'arrocco).
   const SQ_Q2 = rec(play('e4 d5 exd5 Qxd5 Nc3').key, { eval: ev([{ moves: ['d5a5'], cp: -20 }]) });
   const SQ_P2 = rec(play('e4 d5 exd5 Qxd5').key, { eval: ev([{ moves: ['b1c3'], cp: 30 }]) });
@@ -291,7 +299,7 @@ describe('ogni variante di ogni frase passa la verifica', () => {
   const st = (pos: string, kind: Extract<Fact, { type: 'statico' }>['kind'], params: Record<string, string | number>): Fact => ({ type: 'statico', pos, kind, params });
   const STATICI: Caso[] = [
     staticoCaso(A_Q, [st(A_Q, 'attacca', { da: 'c4', a: 'f7' })], 'f1c4', A_P),
-    staticoCaso(A_Q, [st(A_Q, 'indifeso', { casa: 'f7' })], 'f1c4', A_P), // pedone: maschile
+    staticoCaso(A_Q, [st(A_Q, 'non-ripreso', { casa: 'f7', da: 'h5', motivo: 'scacco' })], 'f1c4', A_P), // pedone: maschile
     staticoCaso(SQ_Q2, [st(SQ_Q2, 'indifeso', { casa: 'd5' })], 'b1c3', SQ_P2), // donna: femminile
     staticoCaso(A_Q, [st(A_Q, 'centro', { lato: 'bianco', casa: 'e4' }), st(A_Q, 'centro', { lato: 'nero', casa: 'e5' })], 'f1c4', A_P),
     staticoCaso(A_Q, [st(A_Q, 'sviluppo', { lato: 'bianco', sviluppati: 1 }), st(A_Q, 'sviluppo', { lato: 'nero', sviluppati: 1 })], 'f1c4', A_P),
@@ -333,8 +341,8 @@ describe('ogni variante di ogni frase passa la verifica', () => {
         const r = generaSpiegazione(tipo, { metriche: { mia: a, altra: b, etichettaAltra: 'Altra proposta' } }, { ...ctx(G_POS), varianteForzata: v });
         if (!r.ok) throw new Error(`${m} ${tipo} ${v}: ${r.motivo}`);
         controlla(r.spiegazione);
-        expect(r.spiegazione.deep).not.toMatch(/\bcp\b|mossa chiave|contro \d|Altra proposta/);
-        expect(r.spiegazione.deep).toMatch(/rispetto a|rispetto al/);
+        expect(r.spiegazione.deep).not.toMatch(/\bcp\b|mossa chiave|punti|Un numero da confrontare|Confronto con/);
+        expect(r.spiegazione.deep).toMatch(/contro /);
         expect(r.frasiRifiutate).toBe(0);
       }
     }
@@ -543,9 +551,8 @@ describe('spiegazione dal vivo (SPEC 3.10.3)', () => {
 describe('correzioni V1-020 (validazione scacchistica)', () => {
   it('solidità: il testo dice la differenza di valutazione, non il valore della posizione', () => {
     const r = ok('contro', { metriche: { mia: mt('t1', 'solidity'), altra: mt('t2', 'solidity'), etichettaAltra: 'Altra proposta' } }, ctx(G_POS));
-    expect(r.deep).toContain('dalla posizione iniziale alla posizione chiave la valutazione per il tuo colore cambia di -12 punti, rispetto a +20 di altra proposta');
-    expect(r.deep).toContain('La solidità dice di quanto cambia la valutazione per il tuo colore dalla posizione iniziale alla posizione chiave; la scala del motore conta cento punti per un pedone.');
-    expect(r.deep).not.toMatch(/la posizione vale|quanto è buona/);
+    expect(r.deep).toContain('dopo le mosse di partenza la valutazione del computer per te cambia di -0,12 pedoni, contro +0,2 con «Altra proposta»');
+    expect(r.deep).not.toMatch(/la posizione vale|punti/);
   });
   it('nessuna frase «a favore/a sfavore» (il lessico non le conferma)', () => {
     for (const v of [0, 1]) {
@@ -553,10 +560,10 @@ describe('correzioni V1-020 (validazione scacchistica)', () => {
       expect(r.base + r.deep).not.toMatch(/favore|sfavore/i);
     }
   });
-  it('pro/contro come in proposals.ts: stessi punti di scala o differenza sotto la soglia = nessuna frase', () => {
+  it('pro/contro come in proposals.ts: differenza sotto la soglia = nessuna frase', () => {
     const NO = (r: ReturnType<typeof generaSpiegazione>): void => expect(r.ok).toBe(false);
     for (const tipo of ['pro', 'contro'] as const) {
-      NO(generaSpiegazione(tipo, { metriche: { mia: mt('t1', 'solidity'), altra: mt('t3', 'solidity'), etichettaAltra: 'Altra' } }, ctx(G_POS))); // valori diversi, stessi punti
+      NO(generaSpiegazione(tipo, { metriche: { mia: mt('t1', 'solidity'), altra: mt('t3', 'solidity'), etichettaAltra: 'Altra' } }, ctx(G_POS))); // 1 cp < 30
       NO(generaSpiegazione(tipo, { metriche: { mia: mt('t1', 'coverage5'), altra: mt('t3', 'coverage5'), etichettaAltra: 'Altra' } }, ctx(G_POS))); // 0,02 < 0,05
     }
   });

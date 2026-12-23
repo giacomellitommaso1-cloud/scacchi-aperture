@@ -326,13 +326,17 @@ interface PropsGioco {
   totale: number;
   onRegistra: (p: DatiPuzzle, risolto: boolean, alPrimo: boolean, ms: number) => void;
   onProssimo: (e: Esito) => void;
+  /** Negli esercizi del corso: «Esercizio», il titolo della lezione per i lettori di schermo e il pulsante dopo l'ultimo. */
+  nome?: string;
+  titolo?: string;
+  etichettaFine?: string;
 }
 
 const PAUSA_RISPOSTA_MS = 450;
 const DURATA_RISPOSTA_MS = 350;
 
 /** Telefono in orizzontale: la scacchiera non supera l'altezza visibile (meno testata, progresso, messaggio e pulsante). */
-function useLatoMassimo(): number {
+export function useLatoMassimo(): number {
   const calcola = (): number => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return 640;
     // Telefono orizzontale (DESIGN, layout generale): scacchiera a sinistra, alta quanto lo spazio libero, mai sotto 240 px.
@@ -355,7 +359,7 @@ const RISERVATO_ORIZZONTALE = 240;
 const RISERVATO_TELEFONO_ORIZZONTALE = 56;
 const LATO_MINIMO_ORIZZONTALE = 240;
 
-function GiocoPuzzle({ puzzle, numero, totale, onRegistra, onProssimo }: PropsGioco) {
+export function GiocoPuzzle({ puzzle, numero, totale, onRegistra, onProssimo, nome = 'Puzzle', titolo = 'Puzzle', etichettaFine = 'Vedi il riepilogo' }: PropsGioco) {
   const iniziale = useMemo(() => iniziaPuzzle(puzzle)!, [puzzle]);
   const [stato, setStato] = useState<StatoPuzzle>(iniziale);
   const statoRef = useRef(stato);
@@ -475,9 +479,9 @@ function GiocoPuzzle({ puzzle, numero, totale, onRegistra, onProssimo }: PropsGi
 
   return (
     <div class="puz-gioco" data-puzzle-id={puzzle.id} data-fase={fase}>
-      <h1 id="titolo-pagina" tabIndex={-1} class="puz-sr">Puzzle</h1>
+      <h1 id="titolo-pagina" tabIndex={-1} class="puz-sr">{titolo}</h1>
       <div class="puz-progresso">
-        <p class="puz-progresso-testo" data-testid="puz-progresso">Puzzle {numero} di {totale}</p>
+        <p class="puz-progresso-testo" data-testid="puz-progresso">{nome} {numero} di {totale}</p>
         <div class="puz-barra" role="progressbar" aria-label="Avanzamento della serie" aria-valuemin={0} aria-valuemax={totale} aria-valuenow={numero - (fase === 'gioco' ? 1 : 0)}>
           <div class="puz-barra-piena" style={`width:${perc}%`} />
         </div>
@@ -501,7 +505,7 @@ function GiocoPuzzle({ puzzle, numero, totale, onRegistra, onProssimo }: PropsGi
         <div class="puz-azioni puz-azioni-gioco">
           {fase === 'fallito' && <Pulsante variante="primario" onClick={vediSoluzione} data-testid="puz-principale">Vedi la soluzione</Pulsante>}
           {(fase === 'risolto' || fase === 'soluzione') && (
-            <Pulsante variante="primario" onClick={prossimo} data-testid="puz-principale">{finale ? 'Vedi il riepilogo' : 'Prossimo'}</Pulsante>
+            <Pulsante variante="primario" onClick={prossimo} data-testid="puz-principale">{finale ? etichettaFine : 'Prossimo'}</Pulsante>
           )}
         </div>
       </div>

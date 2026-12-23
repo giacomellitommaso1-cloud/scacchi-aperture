@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { applicaUci, positionKey } from '../../../src/core/chess';
 import type { Evaluation, LevelStats, PositionRecord } from '../../../src/core/model';
 import { SYSTEM_INDEX_MIN } from '../../../src/core/params';
-import { keyLineOf } from '../../../src/core/repertoire';
+import { NO_CLASSIC_MESSAGE, keyLineOf, myMovesOf, selectProposals } from '../../../src/core/repertoire';
+import type { KeyCandidate } from '../../../src/core/repertoire';
 import { ctxProva } from './contesto-prova';
 import { confrontaAlbero, v5Repertori } from './v5-repertori';
 import { indiceDi } from './indice';
@@ -17,6 +18,11 @@ const E4 = dopo(CHIAVE_INIZIALE, 'e2e4'); // nero al tratto
 const E4E5 = dopo(E4, 'e7e5'); // bianco al tratto: fine della linea della chiave "King's Pawn Game"
 const E4E5G = dopo(E4E5, 'g1f3'); // nero al tratto
 const E4E5F = dopo(E4E5, 'f1c4'); // nero al tratto
+const E4C5 = dopo(E4, 'c7c5'); // bianco al tratto: fine della linea della chiave "Sicilian Defense"
+const E4C5G = dopo(E4C5, 'g1f3'); // nero al tratto
+const E4C5GD = dopo(E4C5G, 'd7d6'); // bianco al tratto
+const E4E5GC = dopo(E4E5G, 'b8c6'); // bianco al tratto
+const E4E5FN = dopo(E4E5F, 'g8f6'); // bianco al tratto
 
 const ev = (mosse: [string, number][]): Evaluation => ({
   src: 'S3', depth: 20, multipv: mosse.length, pvs: mosse.map(([uci, cp]) => ({ moves: [uci], cp })),
@@ -35,17 +41,31 @@ const rec = (key: string, eval_?: Evaluation, stats?: Record<number, LevelStats>
 /** Dati di prova: la linea 1.e4 è quella di tutti gli alberi; 1.e4 e5 è la fine della linea della chiave del Nero. */
 const POSIZIONI: PositionRecord[] = [
   rec(CHIAVE_INIZIALE, ev([['e2e4', 20], ['d2d4', 15], ['g1f3', 10]]), { 2: st(1000, [['e2e4', 600], ['d2d4', 400]]) }),
-  rec(E4, ev([['e7e5', -20], ['c7c5', -25], ['e7e6', -30]]), { 2: st(1000, [['e7e5', 1000]]) }),
-  rec(E4E5, ev([['g1f3', 20], ['f1c4', 10], ['b1c3', 5]]), { 2: st(1000, []) }),
-  rec(E4E5G, ev([['b8c6', -10], ['g8f6', -15]]), { 2: st(1000, []) }),
-  rec(E4E5F, ev([['g8f6', -5], ['c7c6', -20]]), { 2: st(1000, []) }),
+  rec(E4, ev([['e7e5', -20], ['c7c5', -25], ['e7e6', -30]]), { 2: st(1000, [['e7e5', 500], ['c7c5', 500]]) }),
+  rec(E4E5, ev([['g1f3', 20], ['f1c4', 10], ['b1c3', 5]]), { 2: st(1000, [['g1f3', 500], ['f1c4', 300]]) }),
+  rec(E4C5, ev([['g1f3', 25], ['b1c3', 15], ['c2c3', 10]]), { 2: st(1000, [['g1f3', 600]]) }),
+  rec(E4C5G, ev([['d7d6', -20], ['b8c6', -22], ['e7e6', -24]]), { 2: st(1000, []) }),
+  rec(E4E5GC, ev([['f1c4', 10]]), { 2: st(1000, []) }),
+  rec(E4E5FN, ev([['d2d3', 5]]), { 2: st(1000, []) }),
+  rec(E4C5GD, ev([['d2d4', 30]]), { 2: st(1000, []) }),
+  rec(E4E5G, ev([['b8c6', -10], ['g8f6', -15], ['d7d6', -20]]), { 2: st(1000, []) }),
+  rec(E4E5F, ev([['g8f6', -5], ['c7c6', -20], ['b8c6', -25]]), { 2: st(1000, []) }),
 ];
 const OPENINGS = [
   { id: 'OP1', eco: 'B00', name: "King's Pawn", family: "King's Pawn", uci: ['e2e4'], key: E4, firstMove: 'e2e4', src: 'S1' },
   { id: 'OP2', eco: 'C20', name: "King's Pawn Game", family: "King's Pawn Game", uci: ['e2e4', 'e7e5'], key: E4E5, firstMove: 'e2e4', src: 'S1' },
 ];
-const CHIAVE_BIANCO = "King's Pawn";
+OPENINGS.push(
+  { id: 'OP3', eco: 'C40', name: "King's Knight", family: "King's Knight", uci: ['e2e4', 'e7e5', 'g1f3'], key: E4E5G, firstMove: 'e2e4', src: 'S1' },
+  { id: 'OP4', eco: 'C23', name: "Bishop's Opening", family: "Bishop's Opening", uci: ['e2e4', 'e7e5', 'f1c4'], key: E4E5F, firstMove: 'e2e4', src: 'S1' },
+  { id: 'OP5', eco: 'B20', name: 'Sicilian Defense', family: 'Sicilian Defense', uci: ['e2e4', 'c7c5'], key: E4C5, firstMove: 'e2e4', src: 'S1' },
+);
+/** Due chiavi per colore, abbastanza diverse. `CHIAVE_GENERICA` sta sulla linea di entrambe le chiavi del Bianco. */
+const CHIAVE_BIANCO = "King's Knight";
+const CHIAVE_BIANCO_2 = "Bishop's Opening";
+const CHIAVE_GENERICA = "King's Pawn";
 const CHIAVE_NERO = "King's Pawn Game";
+const CHIAVE_NERO_2 = 'Sicilian Defense';
 
 /** Contesto di prova con le posizioni e le aperture (nessun albero: serve solo per ricostruirli). */
 const ctxDati = (rep?: Record<string, unknown>) => ctxProva({
@@ -64,17 +84,20 @@ async function alberoBuono(colore: 'w' | 'b', key: string, firstMove?: string): 
   return JSON.parse(JSON.stringify(r.tree)) as Obj;
 }
 
-/** Proposte coerenti con l'indice S dell'albero (per il minimo: due per albero). */
-function proposte(t: Obj, ids: string[] = ['P1', 'P2']): Obj[] {
-  const categoria = t['metrics'].S >= SYSTEM_INDEX_MIN ? 'sistema' : 'classica-tattica';
-  return ids.map((id) => ({ id, treeId: t['id'], category: categoria, pros: [], cons: [] }));
+/** Proposta coerente con l'indice S dell'albero. */
+function proposta(t: Obj, id: string): Obj {
+  return { id, treeId: t['id'], category: t['metrics'].S >= SYSTEM_INDEX_MIN ? 'sistema' : 'classica-tattica', pros: [], cons: [] };
 }
 
-/** File completo e valido: un albero del Bianco (T1, due proposte) e uno del Nero (T2, due proposte). */
+/** File completo e valido: due alberi del Bianco e due del Nero, una proposta ciascuno. Gli alberi 0 e 1 sono Bianco e Nero. */
 async function fileBuono(): Promise<{ trees: Obj[]; props: Obj[] }> {
   const tw = await alberoBuono('w', CHIAVE_BIANCO);
   const tb = await alberoBuono('b', CHIAVE_NERO, 'e2e4');
-  return { trees: [tw, tb], props: [...proposte(tw), ...proposte(tb, ['P3', 'P4'])] };
+  const tw2 = await alberoBuono('w', CHIAVE_BIANCO_2);
+  const tb2 = await alberoBuono('b', CHIAVE_NERO_2, 'e2e4');
+  // Nel gruppo del Nero manca una «classica e tattica»: quella proposta è un ripiego e il file lo dice (V1-077).
+  const p3 = { ...proposta(tb, 'P3'), fallback: { message: NO_CLASSIC_MESSAGE, keyClass: 'sistema' } };
+  return { trees: [tw, tb, tw2, tb2], props: [proposta(tw, 'P1'), proposta(tw2, 'P2'), p3, proposta(tb2, 'P4')] };
 }
 
 /** Esegue V5 su un file di repertorio (livello 2) con le posizioni e le aperture di prova. */
@@ -88,13 +111,21 @@ describe('V5: alberi validi (ricostruzione con buildTree)', () => {
     const f = await fileBuono();
     const r = await esegui(f.trees, f.props);
     expect(r.scarti).toEqual([]);
-    expect(r.controllati).toBe(6); // 2 alberi + 4 proposte
+    expect(r.controllati).toBe(8); // 4 alberi + 4 proposte
   });
 
-  it('i due alberi di prova sono completi e hanno le chiavi attese (la fixture è valida)', async () => {
+  it('ripiego tolto o inventato: scarto', async () => {
+    const f = await fileBuono();
+    delete f.props[2]!['fallback'];
+    f.props[0]!['fallback'] = { message: NO_CLASSIC_MESSAGE, keyClass: 'altra' };
+    const r = await esegui(f.trees, f.props);
+    expect(motivi(r).filter((m) => m.startsWith('segno di ripiego diverso'))).toHaveLength(2);
+  });
+
+  it('gli alberi di prova sono completi e hanno le chiavi attese (la fixture è valida)', async () => {
     const tw = await alberoBuono('w', CHIAVE_BIANCO);
     const tb = await alberoBuono('b', CHIAVE_NERO, 'e2e4');
-    expect(tw['id']).toBe('w2-king-s-pawn');
+    expect(tw['id']).toBe('w2-king-s-knight');
     expect(tb['id']).toBe('b2-king-s-pawn-game-e2e4');
     expect(tb['firstMove']).toBe('e2e4');
   });
@@ -202,6 +233,46 @@ describe('V5: proposte (categoria, minimo per colore, nota (c))', () => {
     const f = await fileBuono();
     const r = await esegui(f.trees, f.props.slice(0, 2));
     expect(motivi(r).some((m) => /0 proposte per il colore b/.test(m))).toBe(true);
+  });
+});
+
+describe('V5: proposte ricalcolate con selectProposals (V1-073)', () => {
+  it('coppia copiata (due proposte sullo stesso albero): scarto', async () => {
+    const f = await fileBuono();
+    const copia = { ...f.props[0]!, id: 'P1-copia' };
+    const r = await esegui(f.trees, [f.props[0]!, copia, f.props[2]!, f.props[3]!]);
+    expect(motivi(r).some((m) => /due proposte sullo stesso albero \(w2-king-s-knight\)/.test(m))).toBe(true);
+  });
+
+  it('chiave generica proposta accanto a quella che ne è la continuazione (stesso repertorio): scarto', async () => {
+    const f = await fileBuono();
+    const generica = await alberoBuono('w', CHIAVE_GENERICA);
+    const r = await esegui([...f.trees, generica], [f.props[0]!, proposta(generica, 'P9'), f.props[2]!, f.props[3]!]);
+    expect(motivi(r).some((m) => /la scelta ricalcolata non dà \(w2-king-s-pawn\)/.test(m))).toBe(true);
+    // il conteggio per colore da solo non se ne accorgerebbe
+    expect(motivi(r).some((m) => /proposte per il colore/.test(m))).toBe(false);
+  });
+
+  it('proposta attesa mancante dal file (con almeno un pro o un contro): scarto «assente dal file»', async () => {
+    const f = await fileBuono();
+    // La fixture è valida per questo caso solo se la proposta tolta ha almeno un pro o un contro.
+    const idx = indiceDi(ctxDati());
+    const candidate = await Promise.all([CHIAVE_BIANCO, CHIAVE_BIANCO_2].map(async (nome): Promise<KeyCandidate> => {
+      const linea = keyLineOf(idx.elencoAperture, nome)!;
+      const r = await ricostruisciAlbero({ color: 'w', level: 2, key: nome, keyLine: linea }, idx);
+      const fine = linea.reduce((k, u) => dopo(k, u), CHIAVE_INIZIALE);
+      return { treeId: r.tree!.id, name: nome, keyLine: linea, color: 'w', level: 2, metrics: r.metrics!, keyGames: idx.posizioni.get(fine)!.stats![2]!.games, myMoves: myMovesOf(r.tree!.nodes) };
+    }));
+    const attesa = selectProposals(candidate)[0]!.proposals.find((p) => p.treeId === 'w2-king-s-knight')!;
+    expect(attesa.pros.length + attesa.cons.length).toBeGreaterThan(0);
+    const r = await esegui(f.trees, f.props.slice(1));
+    expect(motivi(r)).toContain('proposta della scelta ricalcolata assente dal file (w2-king-s-knight)');
+  });
+
+  it('la generica presente solo come albero non dà scarti', async () => {
+    const f = await fileBuono();
+    const generica = await alberoBuono('w', CHIAVE_GENERICA);
+    expect((await esegui([...f.trees, generica], f.props)).scarti).toEqual([]);
   });
 });
 

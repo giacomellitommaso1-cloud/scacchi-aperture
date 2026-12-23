@@ -4,7 +4,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useId, useRef } from 'preact/hooks';
 import { Pulsante, PulsanteIcona } from './Componenti';
 import { inCima, mettiInPila, togliDallaPila } from './pila';
-import { annuncioLettori, fermaToast, messaggiToast, riprendiToast } from './toast';
+import { annuncioLettori, fermaToast, messaggiToast, riprendiToast, svuotaToast } from './toast';
 
 // Pannelli aperti che fermano lo scorrimento: l'ultimo che si chiude, in qualunque ordine, lo ripristina.
 let bloccati = 0;
@@ -32,6 +32,7 @@ function useTrappola(radice: { current: HTMLElement | null }, onEsc: () => void,
     const el = radice.current;
     if (!el) return;
     const prima = document.activeElement as HTMLElement | null;
+    svuotaToast();
     bloccaScorrimento();
     mettiInPila(el);
     (el.querySelector<HTMLElement>(iniziale) ?? elementiFocalizzabili(el)[0] ?? el).focus();

@@ -30,7 +30,8 @@
         },
         {
           "type": "concetto",
-          "text": "Verso la torre di re (a destra del Bianco) l'arrocco si dice corto; verso la torre di donna (a sinistra) si dice lungo. Per arroccare si sposta il re di due case verso la torre, poi la torre salta dall'altra parte del re."
+          "text": "Verso la torre di re (a destra del Bianco) l'arrocco si dice corto; verso la torre di donna (a sinistra) si dice lungo. Per arroccare si sposta il re di due case verso la torre, poi la torre salta dall'altra parte del re.",
+          "mostra": "e1g1"
         },
         {
           "type": "esempio",

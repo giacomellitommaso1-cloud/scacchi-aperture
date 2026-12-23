@@ -498,7 +498,7 @@ Formato di ogni compito:
   Criteri di accettazione:
   - Albero indentato con lo stato di ogni nodo (nuova, in studio, imparata), frequenze e motivo delle foglie; "Cambia mossa" mostra solo le mosse entro la tolleranza e ricalcola l'albero.
 
-- [ ] V1-043 Allenamento — responsabile: frontend-dev — dipende da: V1-032, V1-033, V1-035
+- [~] V1-043 Allenamento — responsabile: frontend-dev — dipende da: V1-032, V1-033, V1-035
   Criteri di accettazione:
   - Flussi: mossa giusta; errore (mossa annullata, confutazione con frecce rosse tratteggiate animata, "Perché non funziona", "Vedi la mossa giusta", freccia verde, "Perché sì"); suggerimento; salta; avversario fuori repertorio; fine sessione con riepilogo; barra di navigazione nascosta e "Esci".
   - Test e2e su tre viewport con risposte giuste e sbagliate apposta e ricarica a metà sessione.
@@ -586,7 +586,7 @@ Formato di ogni compito:
     - `expect` è l'elenco **completo** delle mosse accettate: V9 controlla che coincida esattamente con le mosse legali che soddisfano il `check`;
     - V9 controlla anche che la posizione sia legale: un re per colore, il lato che non muove non è sotto scacco, nessun pedone sulla prima o sull'ottava traversa, arrocco ed en passant coerenti. chess.js da solo non lo controlla.
 
-- [ ] V1-057 Corso: modulo e schermata — responsabile: puzzle-dev — dipende da: V1-053, V1-035, V1-030, V1-052
+- [~] V1-057 Corso: modulo e schermata — responsabile: puzzle-dev — dipende da: V1-053, V1-035, V1-030, V1-052
   Criteri di accettazione:
   - Indice dei 3 moduli con avanzamento; lezione a passi (concetto, esempio interattivo con "Riprova", esercizi); progressi salvati; con `VITE_CORSO_BOZZE=1` si vedono anche le bozze.
   - Nell'esempio interattivo è giusta ogni mossa di `expect`, che è l'elenco completo (DECISIONS V1-053); ogni altra mossa vale «Riprova».

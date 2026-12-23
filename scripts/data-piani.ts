@@ -2,7 +2,7 @@
 // Chiavi: quelle di data:repertori (stesse scelte e stessi alberi, letti da cache e checkpoint senza rete), tranne gli alberi non idonei.
 // Per ogni chiave chiede a /masters, con `moves=20&topGames=0`, solo le posizioni che servono ai fatti (una richiesta alla volta, cache su
 // disco, su 429 attesa di almeno 60 s, si riparte dalla cache). Solo conteggi: mai partite. Il token (LICHESS_TOKEN o .env) non si stampa.
-// Uso: NODE_USE_ENV_PROXY=1 npx tsx scripts/data-piani.ts [--livelli=2] [--limite=N] [--solo-cache] [--pausa=MS] [--pubblica]
+// Uso: NODE_USE_ENV_PROXY=1 npx tsx scripts/data-piani.ts [--livelli=2] [--limite=N] [--solo-cache] [--pausa=MS] [--pubblica [--accetta-calo]]
 //        [--solo-completi] [--famiglie] [--valutazioni=CARTELLA]
 // Scrive: data/riferimento/masters-piani.json.gz (conteggi usati, con fonte) e reports/data/piani.json (riepilogo).
 // public/data/piani.json.gz esce SOLO con --pubblica (e registra la fonte `lichess-masters`). Dove mancano i dati: «Scheda non ancora disponibile».
@@ -24,7 +24,7 @@ import { LIVELLI_TUTTI, chiaviCandidate, leggiValutazioniNote, nomiPerPosizione 
 import { ClientHttp } from './lib/http';
 import {
   FILE_MASTERS_PIANI, FILE_PIANI, FonteMasters, ID_FONTE_MASTERS, SCHEDA_NON_DISPONIBILE, attesaInterrompibile, calcolaChiave, chiaviPerPiani, codiceUscitaErrore,
-  costruisciFileMasters, costruisciFilePiani, costruisciScheda, decidiPubblicazione, erroriFormatoPiani, escludiIdDoppi, fonteMasters, leggiFileMasters, scriviMastersGz,
+  costruisciFileMasters, costruisciFilePiani, costruisciScheda, decidiPubblicazione, erroriFormatoPiani, escludiIdDoppi, fonteMasters, leggiFileMasters, schedePubblicate, scriviMastersGz,
 } from './lib/piani';
 import type { EsitoChiaveFile } from './lib/piani';
 import type { PlanRecord } from '../src/core/model';
@@ -40,10 +40,10 @@ const arrotonda = (x: number, d = 1): number => Math.round(x * 10 ** d) / 10 ** 
 const ordina = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 interface Opzioni {
-  livelli: Level[]; limite?: number; pausaMs?: number; soloCache: boolean; pubblica: boolean; soloCompleti: boolean; famiglie: boolean; valutazioni?: string;
+  livelli: Level[]; limite?: number; pausaMs?: number; soloCache: boolean; pubblica: boolean; accettaCalo: boolean; soloCompleti: boolean; famiglie: boolean; valutazioni?: string;
 }
 function leggiOpzioni(argv: readonly string[]): Opzioni {
-  const noti = new Set(['--solo-cache', '--pubblica', '--solo-completi', '--famiglie']);
+  const noti = new Set(['--solo-cache', '--pubblica', '--accetta-calo', '--solo-completi', '--famiglie']);
   for (const a of argv) if (!noti.has(a) && !/^--(livelli|limite|pausa|valutazioni)=/.test(a)) throw new Error(`Opzione sconosciuta: ${a}`);
   const val = (n: string): string | undefined => argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3);
   const intPos = (n: string): number | undefined => {
@@ -53,6 +53,7 @@ function leggiOpzioni(argv: readonly string[]): Opzioni {
     if (!Number.isInteger(x) || x <= 0) throw new Error(`--${n}: serve un intero positivo, trovato "${v}"`);
     return x;
   };
+  if (argv.includes('--accetta-calo') && !argv.includes('--pubblica')) throw new Error('--accetta-calo vale solo con --pubblica');
   const richiesti = (val('livelli') ?? '1,2,3,4,5').split(',').map(Number);
   if (richiesti.some((x) => ![1, 2, 3, 4, 5].includes(x)) || new Set(richiesti).size !== richiesti.length) throw new Error('--livelli: servono livelli da 1 a 5 senza ripetizioni');
   const limite = intPos('limite');
@@ -60,7 +61,7 @@ function leggiOpzioni(argv: readonly string[]): Opzioni {
   const valutazioni = val('valutazioni');
   return {
     livelli: LIVELLI_TUTTI.filter((l) => richiesti.includes(l)), ...(limite !== undefined ? { limite } : {}), ...(pausaMs !== undefined ? { pausaMs } : {}),
-    soloCache: argv.includes('--solo-cache'), pubblica: argv.includes('--pubblica'), soloCompleti: argv.includes('--solo-completi'), famiglie: argv.includes('--famiglie'),
+    soloCache: argv.includes('--solo-cache'), pubblica: argv.includes('--pubblica'), accettaCalo: argv.includes('--accetta-calo'), soloCompleti: argv.includes('--solo-completi'), famiglie: argv.includes('--famiglie'),
     ...(valutazioni !== undefined ? { valutazioni } : {}),
   };
 }
@@ -173,7 +174,7 @@ async function esegui(opz: Opzioni, inizio: number): Promise<number> {
   const { piani, scartati: idDoppi } = escludiIdDoppi(pianiCandidati);
   for (const d of idDoppi) { motiviScheda['id-doppio'] = (motiviScheda['id-doppio'] ?? 0) + 1; perChiave.set(d.key, `${SCHEDA_NON_DISPONIBILE}: ${d.motivo}`); }
   let filePiani: { percorso: string; byte: number; sha256: string; schede: number } | null = null;
-  const decisione = decidiPubblicazione({ pubblica: opz.pubblica, incomplete: incompleti.length, stop, calcolate: esiti.length, chiavi: chiavi.length, schede: piani.length, haConteggi: existsSync(FILE_MASTERS_PIANI) && fonte.retrievedAt !== undefined });
+  const decisione = decidiPubblicazione({ pubblica: opz.pubblica, incomplete: incompleti.length, stop, calcolate: esiti.length, chiavi: chiavi.length, schede: piani.length, haConteggi: existsSync(FILE_MASTERS_PIANI) && fonte.retrievedAt !== undefined, pubblicate: opz.pubblica ? schedePubblicate() : 0, accettaCalo: opz.accettaCalo });
   if (decisione.azione === 'rifiuta') console.log(`ATTENZIONE: ${decisione.messaggio}`);
   if (decisione.azione === 'scrivi') {
     const fm = fonteMasters(leggiFileMasters(FILE_MASTERS_PIANI).fonte.retrievedAt);

@@ -91,7 +91,8 @@ export function validateStep(v: unknown, ctx: SourceCtx, p = 'step'): Errors {
   if (!o) return e;
   const type = fEnum(o, p, 'type', e, ['concetto', 'esempio', 'esercizi']);
   if (type === 'concetto') {
-    only(o, p, e, ['type', 'text']);
+    only(o, p, e, ['type', 'text', 'mostra']);
+    if (o['mostra'] !== undefined) fStr(o, p, 'mostra', e);
     const t = fStr(o, p, 'text', e);
     if (t !== undefined) noSourceNames(t, at(p, 'text'), e);
   } else if (type === 'esempio') {

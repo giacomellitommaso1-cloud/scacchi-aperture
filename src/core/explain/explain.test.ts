@@ -112,7 +112,7 @@ describe('spiegazioni valide', () => {
   it('linea da Q (dopo la mossa spiegata)', () => {
     const x = base({ base: 'Dopo la presa il Re nero non ha case [[l:Q:e8f7]].', facts: [] });
     expect(verifyExplanation(x, DATA, LEX).issues.map((i) => i.reason).join()).toContain('illegal'); // il Re nero è sotto matto: Rxf7 non è legale
-    const y = base({ base: 'La donna prende in [[l:P:h5f7]].', facts: [] });
+    const y = base({ base: 'La donna arriva con [[l:P:h5f7]].', facts: [] });
     expect(verifyExplanation(y, DATA, LEX).ok).toBe(true);
   });
   it('frase senza giudizi non richiede fatti', () => {
@@ -229,7 +229,9 @@ describe('tipi di fatto', () => {
     ['statico: attacca falso', { type: 'statico', pos: P, kind: 'attacca', params: { da: 'c4', a: 'h5' } }, false],
     ['statico: centro (pedone e4)', { type: 'statico', pos: P, kind: 'centro', params: { lato: 'bianco', casa: 'e4' } }, true],
     ['statico: parametri in più', { type: 'statico', pos: P, kind: 'centro', params: { lato: 'bianco', casa: 'e4', x: 1 } }, false],
-    ['statico: f7 indifeso (il re non può riprendere: la casa è battuta)', { type: 'statico', pos: P, kind: 'indifeso', params: { casa: 'f7' } }, true],
+    ['statico: f7 non è «senza difensori»: la protegge il re', { type: 'statico', pos: P, kind: 'indifeso', params: { casa: 'f7' } }, false],
+    ['statico: f7 non si può riprendere (la presa della donna dà scacco)', { type: 'statico', pos: P, kind: 'non-ripreso', params: { casa: 'f7', da: 'h5', motivo: 'scacco' } }, true],
+    ['statico: non-ripreso con il motivo sbagliato', { type: 'statico', pos: P, kind: 'non-ripreso', params: { casa: 'f7', da: 'h5', motivo: 'solo-re' } }, false],
     ['statico: la torre a8 ha un difensore sicuro? no, nessuno la attacca', { type: 'statico', pos: P, kind: 'indifeso', params: { casa: 'a8' } }, false],
     ['principio: sviluppo', { type: 'principio', pos: P, id: 'sviluppo', outcome: 'bianco:sviluppati=1' }, true],
     ['principio: esito falso', { type: 'principio', pos: P, id: 'sviluppo', outcome: 'bianco:sviluppati=2' }, false],

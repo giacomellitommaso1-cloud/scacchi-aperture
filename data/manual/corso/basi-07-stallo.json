@@ -24,7 +24,8 @@
         },
         {
           "type": "concetto",
-          "text": "Nella stessa posizione di prima c'è anche una mossa che dà scacco matto, invece di stallo. La differenza sta tutta nello scacco: con lo scacco e senza mosse è matto, senza scacco e senza mosse è stallo."
+          "text": "Nella stessa posizione di prima c'è anche una mossa che dà scacco matto, invece di stallo. La differenza sta tutta nello scacco: con lo scacco e senza mosse è matto, senza scacco e senza mosse è stallo.",
+          "mostra": "prima"
         },
         {
           "type": "esempio",

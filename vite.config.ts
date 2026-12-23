@@ -1,5 +1,5 @@
 import { readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import preact from '@preact/preset-vite';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -31,11 +31,28 @@ function limiteFile(): Plugin {
   };
 }
 
+// Le lezioni in bozza e le pagine di sviluppo non devono poter finire in dist/ (la cartella che si pubblica): con quelle
+// variabili (anche lette da un file .env) la build serve un'altra cartella di uscita.
+function proveFuoriDaDist(): Plugin {
+  return {
+    name: 'prove-fuori-da-dist',
+    apply: 'build',
+    configResolved(c) {
+      const accese = ['VITE_CORSO_BOZZE', 'VITE_DEV_PAGES'].filter((v) => String(c.env[v]) === '1');
+      const dentro = relative(resolve(c.root, 'dist'), resolve(c.root, c.build.outDir));
+      if (accese.length && !dentro.startsWith('..')) {
+        throw new Error(`${accese.join(' e ')}=1: build di prova, non si scrive in dist/. Usa --outDir dist-e2e.`);
+      }
+    },
+  };
+}
+
 export default defineConfig({
   base: BASE,
   plugins: [
     preact(),
     limiteFile(),
+    proveFuoriDaDist(),
     VitePWA({
       // Il service worker si registra a mano in src/app/pwa.ts, dopo l'evento `load`.
       injectRegister: false,

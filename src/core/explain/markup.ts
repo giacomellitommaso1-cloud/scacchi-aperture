@@ -5,6 +5,8 @@ import { applicaUci, caricaPosizione, positionKey } from '../chess';
 import { maxExplanationChars } from '../params';
 import { parolaProvata, provaDelFatto } from './composizione';
 import { factFavored, factKeys } from './facts';
+import type { ExplainData } from './facts';
+import { controllaAffermazioni, controllaFraseMetrica, controllaPrese, nomiDeiFatti, senzaNomi } from './regole-testo';
 import { sideToMove } from '../repertoire/score';
 import { hasForeignScript, isNegated, judgmentHits, normalizeText, words } from './lexicon';
 import type { Lexicon } from './lexicon';
@@ -153,6 +155,8 @@ export interface TextContext {
   /** I fatti, per sapere di che tipo sono. */
   facts: readonly Fact[];
   lexicon: Lexicon;
+  /** Per leggere i nomi esatti dei fatti `nome` e `metrica`; senza, nessun testo tra «» si ignora. */
+  data?: ExplainData;
 }
 
 export interface SentenceCheck {
@@ -317,16 +321,20 @@ export function analyzeText(text: string, c: TextContext): TextAnalysis {
       const r = checkLine(l, c);
       if (r) errs.push(r);
     }
-    const loose = findLooseMove(s.text);
+    const citati = s.facts.filter((n) => c.factOk[n - 1] === true && c.facts[n - 1] !== undefined).map((n) => c.facts[n - 1]!);
+    // Il testo tra «» si toglie solo se è esattamente il nome di un fatto vero della frase.
+    const testo = senzaNomi(s.text, c.data === undefined ? [] : nomiDeiFatti(citati, c.data));
+    const loose = findLooseMove(testo);
     if (loose) errs.push(`mossa "${loose}" scritta fuori da [[l:...]]`);
     for (const n of s.facts) if (n < 1 || n > c.facts.length) errs.push(`[[f:${n}]] punta a un fatto che non esiste`);
     const confirming = s.facts.filter((n) => c.factOk[n - 1] === true && c.facts[n - 1] !== undefined);
-    if (hasNumber(s.text) && confirming.length === 0) errs.push('numero scritto nel testo senza un fatto vero nella frase');
+    if (hasNumber(testo) && confirming.length === 0) errs.push('numero scritto nel testo senza un fatto vero nella frase');
     const subject: Color | undefined = c.move !== undefined ? sideToMove(c.pos) : undefined;
     const named = [...new Set(words(s.text).map((w) => COLOR_WORDS[w]).filter((x): x is Color => x !== undefined))];
     const reported = new Set<string>();
     const hits = judgmentHits(s.text, c.lexicon);
-    const sw = words(s.text);
+    const sw = words(testo);
+    const metriche = citati.filter((f): f is Extract<Fact, { type: 'metrica' }> => f.type === 'metrica');
     const matEntries = hits.filter((h) => h.entry.confirm?.includes('materiale:+') === true && !isNegated(s.text, h.index)).map((h) => h.entry);
     // "in più" / "di più" = materiale a favore del soggetto; "in meno" / "di meno" con un nome di pezzo: rifiutata (nel dubbio).
     const moreLess = sw.some((w, i) => (w === 'in' || w === 'di') && (sw[i + 1] === 'piu' || sw[i + 1] === 'meno'));
@@ -334,7 +342,10 @@ export function analyzeText(text: string, c: TextContext): TextAnalysis {
     const lessHit = sw.some((w, i) => (w === 'in' || w === 'di') && sw[i + 1] === 'meno');
     if (lessHit && hasPieceWord) errs.push('"in meno" / "di meno" con un pezzo: riformulare la frase');
     const matHit = matEntries.length > 0 || (moreLess && hasPieceWord);
-    const qty = materialQuantity(s.text, matHit);
+    // Nei pro e contro i «pedoni» sono l'unità della valutazione (fatto `metrica`), non materiale preso.
+    const diMetrica = !matHit && metriche.length > 0;
+    errs.push(...(diMetrica ? controllaFraseMetrica(testo, metriche) : controllaPrese(testo, citati)), ...controllaAffermazioni(testo, citati));
+    const qty = diMetrica ? undefined : materialQuantity(testo, matHit);
     // Pronomi di parte ("l'avversario", "suo", "loro"...) in una frase con un lato e senza colore: il soggetto non è chi muove.
     const hasLato = hits.some((h) => h.entry.lato !== undefined && !isNegated(s.text, h.index));
     if (hasLato && named.length === 0 && sw.some((w) => /^(?:avversari|rival)/.test(w) || ['altro', 'altra', 'suo', 'sua', 'loro'].includes(w))) {
@@ -348,7 +359,7 @@ export function analyzeText(text: string, c: TextContext): TextAnalysis {
         const want = who === undefined ? undefined : sfav ? (who === 'w' ? 'b' : 'w') : who;
         if (!confirming.some((n) => {
           const f = c.facts[n - 1]!;
-          if (f.type !== 'materiale' || Math.abs(f.points) !== qty.points) return false;
+          if (f.type !== 'materiale' || f.minimo === true || Math.abs(f.points) !== qty.points) return false;
           // I punti non bastano: +3 può essere tre pedoni. Il nome del pezzo vale solo se la linea del fatto, rigiocata, lo prova.
           // Con «l'equivalente di N pedoni» si parla di punti (formula neutra) e la composizione non serve.
           if (!qty.circa && !composizioneConferma(f, qty.word, qty.count)) return false;

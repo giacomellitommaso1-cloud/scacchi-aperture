@@ -198,3 +198,19 @@ describe("V9 corso: check 'principio'", () => {
     expect(tipi(esegui({ ...FILE_PRINCIPI, [MANUALE]: corso([lezione({}, [principio()])]) }))[0]).toMatch(/assente: valutazione mancante/);
   });
 });
+
+describe('V9 corso: mostra del passo concetto', () => {
+  const concetto = (mostra: unknown): Record<string, unknown> => ({ type: 'concetto', text: 'La torre dà scacco al re.', mostra });
+  const con = (...passi: unknown[]): Scarto[] => esegui({ [MANUALE]: corso([lezione({}, passi)]) });
+  it('"prima" e una mossa di expect dell’esempio precedente vanno bene, anche con un altro concetto in mezzo', () => {
+    expect(con(esempio(), concetto('prima'))).toEqual([]);
+    expect(con(esempio(), { type: 'concetto', text: 'Testo.' }, concetto('h1h8'))).toEqual([]);
+  });
+  it('una mossa fuori da expect è uno scarto', () => {
+    expect(tipi(con(esempio(), concetto('h1h2')))).toEqual([expect.stringContaining('passo 2: mostra "h1h2"')]);
+  });
+  it('senza un esempio prima, o con gli esercizi in mezzo, è uno scarto', () => {
+    expect(tipi(con(concetto('prima'), esempio()))).toEqual([expect.stringContaining('mostra senza un esempio prima')]);
+    expect(tipi(con(esempio(), { type: 'esercizi', theme: 'mateIn1', count: 1 }, concetto('prima')))).toEqual([expect.stringContaining('mostra senza un esempio prima')]);
+  });
+});

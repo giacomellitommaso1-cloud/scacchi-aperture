@@ -137,3 +137,17 @@ describe('orientamento, lato e annunci', () => {
     expect(annuncioMossa('exd8=Q#')).toBe('Pedone prende in d8, promosso a donna. Scacco matto');
   });
 });
+
+describe('arrocco toccando re e torre', () => {
+  const FEN = 'r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1';
+  it('la casa della torre è una destinazione e vale come arrocco', () => {
+    expect(destinazioni(FEN).get('e1')).toEqual(expect.arrayContaining(['g1', 'h1', 'c1', 'a1']));
+    expect(giocaMossa(FEN, 'e1', 'h1')!.uci).toBe('e1g1');
+    expect(giocaMossa(FEN, 'e1', 'a1')!.san).toBe('O-O-O');
+  });
+  it('senza diritto di arrocco la torre non è una destinazione', () => {
+    const senza = 'r3k2r/8/8/8/8/8/8/R3K2R w - - 0 1';
+    expect(destinazioni(senza).get('e1')).not.toContain('h1');
+    expect(giocaMossa(senza, 'e1', 'h1')).toBeNull();
+  });
+});

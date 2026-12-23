@@ -245,7 +245,7 @@ describe('chiavi per i piani', () => {
     { nome: 'Rara', color: 'w', primaMossa: 'a2a3', linea: ['a2a3', 'a7a6', 'b2b3'] },
     { nome: 'Famiglia', color: 'w', primaMossa: 'c2c4', linea: ['c2c4', 'e7e5', 'b1c3'] },
   ];
-  const albero = (nome: string, stato: string): EsitoChiave => ({ id: nome, gruppo: { color: 'w', level: 2 }, nome, popolarita: 0.1, esito: { stato } as EsitoChiave['esito'] });
+  const albero = (nome: string, stato: string): EsitoChiave => ({ id: nome, gruppo: { color: 'w', level: 2 }, nome, popolarita: 0.1, linea: [], esito: { stato } as EsitoChiave['esito'] });
   const alberi = new Map([[2 as const, [albero('London System', 'incompleto'), albero('Queen\'s Pawn Game: London', 'completo'), albero('Colle System', 'completo'), albero('Rara', 'non-idonea'), albero('Famiglia', 'non-calcolabile')]]]);
 
   it('esclude non idonei e non calcolabili; unisce i nomi della stessa posizione; ordine stabile', () => {
@@ -348,6 +348,13 @@ describe('pubblicazione, id doppi, codici di uscita, attesa interrompibile', () 
     const zero = decidiPubblicazione({ ...base, schede: 0 });
     expect(zero.azione === 'rifiuta' && /nessuna scheda.*resta com'è/.test(zero.messaggio)).toBe(true);
     expect(decidiPubblicazione({ ...base, haConteggi: false }).azione).toBe('rifiuta');
+  });
+  it('calo delle schede rispetto al pubblicato: rifiutato, salvo --accetta-calo', () => {
+    const base = { pubblica: true, stop: undefined, calcolate: 2, chiavi: 2, schede: 1, haConteggi: true, pubblicate: 4 };
+    const d = decidiPubblicazione(base);
+    expect(d.azione === 'rifiuta' && /1 schede contro le 4 pubblicate.*--accetta-calo/.test(d.messaggio)).toBe(true);
+    expect(decidiPubblicazione({ ...base, accettaCalo: true })).toEqual({ azione: 'scrivi' });
+    expect(decidiPubblicazione({ ...base, schede: 4 })).toEqual({ azione: 'scrivi' });
   });
   it('id doppi: nessuna delle schede in conflitto si pubblica, con il motivo per chiave', () => {
     const p = (id: string, key: string): PlanRecord => ({ id, key }) as unknown as PlanRecord;

@@ -374,7 +374,10 @@
       "status": "bozza",
       "src": "team-text",
       "confirm": [
-        "statico:arrocco"
+        "statico:arrocco",
+        "effetto:arrocco",
+        "effetto:libera-arrocco",
+        "effetto:perde-arrocco"
       ]
     },
     {

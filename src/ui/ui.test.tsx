@@ -3,6 +3,7 @@ import { render } from 'preact';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BarraValutazione } from './BarraValutazione';
 import { Segmentato, Stepper } from './Componenti';
+import { pezziDaFen } from './Miniatura';
 import { MossaSan } from './MossaSan';
 import { PannelloSpiegazioni } from './PannelloSpiegazioni';
 import { mettiInPila, togliDallaPila } from './pila';
@@ -312,5 +313,38 @@ describe('componenti e pannello', () => {
     expect(c.querySelector('.extra')).not.toBeNull();
     const v = montato(<PannelloSpiegazioni titolo="Prova" forma="colonna" modoIniziale="approfondita" approfondimento={<p class="extra">Extra</p>} />);
     expect(v.querySelector('.extra')).toBeNull();
+  });
+});
+
+describe('pannello: segno dopo un chip', () => {
+  it('il punto finale sta insieme al chip e non si ripete nel testo che segue', () => {
+    const c = montato(<PannelloSpiegazioni titolo="Prova" forma="colonna" spiegazione={{ pos: CHIAVE, base: 'Prova [[l:P:e2e4]]. Poi altro.', deep: 'x' }} />);
+    const insieme = c.querySelector('.pannello-paragrafo .chip-con-segno')!;
+    expect(insieme).not.toBeNull();
+    expect(insieme.querySelector(':scope > .chip-linea')).not.toBeNull();
+    expect(insieme.querySelector(':scope > span')!.textContent).toBe('.');
+    expect(insieme.nextElementSibling!.textContent).toBe(' Poi altro.');
+  });
+  it('«Approfondita» con la sola valutazione mostra l’approfondimento, senza dati no', () => {
+    const extra = <span data-testid="extra">dati</span>;
+    const con = montato(<PannelloSpiegazioni titolo="A" forma="colonna" modoIniziale="approfondita" conValutazione approfondimento={extra} />);
+    const senza = montato(<PannelloSpiegazioni titolo="B" forma="colonna" modoIniziale="approfondita" approfondimento={extra} />);
+    expect(con.textContent).toContain('Spiegazione non disponibile.');
+    expect(con.querySelector('[data-testid="extra"]')).not.toBeNull();
+    expect(senza.querySelector('[data-testid="extra"]')).toBeNull();
+  });
+});
+
+describe('miniatura', () => {
+  // Posizione di prova: un pezzo per angolo e uno fuori centro.
+  const fen = 'r6k/8/8/8/8/8/4P3/K6R w - - 0 1';
+  const casa = (l: ReturnType<typeof pezziDaFen>) => l.map((p) => `${p.pezzo}@${p.riga},${p.colonna}`);
+
+  it('col Bianco in basso: a8 in alto a sinistra', () => {
+    expect(casa(pezziDaFen(fen, 'bianco'))).toEqual(['bR@0,0', 'bK@0,7', 'wP@6,4', 'wK@7,0', 'wR@7,7']);
+  });
+
+  it('col Nero in basso: la scacchiera è girata di mezzo giro', () => {
+    expect(casa(pezziDaFen(fen, 'nero'))).toEqual(['bR@7,7', 'bK@7,0', 'wP@1,3', 'wK@0,7', 'wR@0,0']);
   });
 });

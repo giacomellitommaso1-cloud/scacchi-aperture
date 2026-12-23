@@ -44,7 +44,7 @@
       "params": {
         "maxPerEsecuzione": 500,
         "multiPv": 5,
-        "scaricateAl": "2026-12-22T22:22:55Z"
+        "scaricateAl": "2026-12-23T00:42:43Z"
       },
       "retrievedAt": "2026-12-22T19:30:10Z",
       "url": "https://lichess.org/api/cloud-eval",
@@ -122,13 +122,17 @@
       "license": "derivato dai dati citati in params (le licenze sono quelle delle fonti)",
       "params": {
         "alberi": 36,
-        "alberiCompleti": 13,
+        "alberiCompleti": 17,
         "aperture": "chess-openings",
         "chiaviPerGruppo": 12,
         "finestraA": 202611,
         "finestraDa": 202512,
         "frequenze": "explorer-l2",
         "livello": 2,
+        "maxChiaviPerIdentita": 3,
+        "maxMosseUgualiTraProposte": 0.5,
+        "mieMosseIdentitaBianco": 3,
+        "mieMosseIdentitaNero": 1,
         "minProfonditaValutazione": 18,
         "nota": "alberi e alberiCompleti contano anche gli alberi non pubblicati (nel file entrano solo i completi)",
         "valutazioni": [

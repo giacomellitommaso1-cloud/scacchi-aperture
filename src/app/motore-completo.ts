@@ -27,7 +27,8 @@ let gestore: GestoreMotoreCompleto | null = null;
 
 /** L'archivio dell'app, aperto una volta sola (lo usano anche le schermate: profilo, persistenza). */
 export function apriStorage(): Promise<Storage> {
-  return (archivio ??= openStorage());
+  // Un'apertura fallita non resta in memoria: «Riprova» nelle schermate ci riprova davvero.
+  return (archivio ??= openStorage().catch((e: unknown) => { archivio = null; throw e; }));
 }
 
 /** Il gestore unico dell'app: stato, avvia il download, annulla, rimuovi, osserva. */

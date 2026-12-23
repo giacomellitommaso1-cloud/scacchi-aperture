@@ -2,12 +2,13 @@
 // Regola n.1: qui non c'è nessun testo. I fatti si ricavano dai dati (valutazioni, frequenze, aperture) e da chess.js; il testo lo
 // compilano i modelli di `core/explain`, che riverificano ogni fatto. Dove i fatti non bastano: nessuna spiegazione (contata).
 // Funzioni pure: niente file, niente rete.
-import { applicaUci, attacchiDifese, caricaPosizione, centro, materiale, positionKey, sviluppo, uciToSan } from '../../src/core/chess';
-import type { Lato } from '../../src/core/chess';
-import { generaSpiegazione, verifyFact, wordScaleOf } from '../../src/core/explain';
-import type { ExplainData, FattiSpiegazione, Lexicon } from '../../src/core/explain';
+import { applicaUci, materiale, positionKey, uciToSan } from '../../src/core/chess';
+import { difesaDi } from '../../src/core/explain/difesa';
+import { saldoQuiete } from '../../src/core/explain/quiete';
+import { distaccoDi, effettiDellaMossa, generaSpiegazione, wordScaleOf } from '../../src/core/explain';
+import type { ExplainData, FattiSpiegazione, Lexicon, Punizione } from '../../src/core/explain';
 import type { Color, Evaluation, Explanation, Fact, Level, LevelStats, Opening, PositionRecord, RepertoireTree } from '../../src/core/model';
-import { ERROR_MIN_ADVANTAGE_CP, SOUND_LOSS_CP } from '../../src/core/params';
+import { ERROR_MIN_ADVANTAGE_CP, MIN_GAMES_MOVE, MIN_GAMES_POSITION, SOUND_LOSS_CP } from '../../src/core/params';
 import { buildTree, keyLineOf, lineScore, povScore, sideToMove, usableEval } from '../../src/core/repertoire';
 import type { TreeDataProvider } from '../../src/core/repertoire';
 import { jsonStabile } from './segreti';
@@ -25,7 +26,7 @@ export async function chiaviDellAlbero(
 ): Promise<{ stats: Set<string>; valutazioni: Set<string> }> {
   const stats = new Set<string>();
   const valutazioni = new Set<string>();
-  const linea = albero.key === undefined ? undefined : keyLineOf(aperture, albero.key);
+  const linea = albero.key === undefined ? undefined : keyLineOf(aperture, albero.key, albero.color, albero.firstMove);
   if (linea === undefined) throw new Error(`Albero ${albero.id}: chiave assente dalle aperture`);
   const registra: TreeDataProvider = {
     stats: (k, f) => { stats.add(k); return dati.stats(k, f); },
@@ -84,7 +85,7 @@ const cattura = (fen: string, uci: string): boolean => /[x=]/.test(uciToSan(fen,
  * valutazione di `base` deve dare a chi guadagna almeno `ERROR_MIN_ADVANTAGE_CP`: un pedone che il motore considera compensato (gambetto,
  * presa temporanea oltre la fine della linea) non si presenta come «vinto».
  */
-export function materialeDellaLinea(base: string, valutazione: Evaluation): { line: string[]; side: Color; points: number } | undefined {
+export function materialeDellaLinea(base: string, valutazione: Evaluation): { line: string[]; side: Color; points: number; minimo?: true } | undefined {
   const pv = valutazione.pvs[0]!.moves;
   const punteggio = lineScore(valutazione.pvs[0]!);
   if (punteggio === undefined) return undefined;
@@ -101,38 +102,62 @@ export function materialeDellaLinea(base: string, valutazione: Evaluation): { li
     if (dopo.length === 0 || dopo.some((x) => delta(x) !== d)) continue;
     const side: Color = d > 0 ? 'w' : 'b';
     if (netto(fens[n]!, side) <= 0 || povScore(punteggio, side) < ERROR_MIN_ADVANTAGE_CP) continue;
-    return { line: pv.slice(0, n), side, points: Math.abs(d) };
+    // Se alla fine della linea restano prese possibili che cambiano il conto, la quantità non si dice (e senza guadagno, niente).
+    const quiete = saldoQuiete(fens[n]!, side) - netto(fens[0]!, side);
+    if (!(quiete > 0)) return undefined;
+    const punti = Math.min(Math.abs(d), quiete);
+    return { line: pv.slice(0, n), side, points: punti, ...(quiete !== Math.abs(d) ? { minimo: true as const } : {}) };
   }
   return undefined;
 }
 
-/** Fatti statici di Q causati dalla mossa: nuovo attacco del pezzo mosso, pezzo mosso indifeso, pedone al centro, primo sviluppo, arrocco. */
-export function staticiDellaMossa(p: string, q: string, uci: string, data: ExplainData): Extract<Fact, { type: 'statico' }>[] {
-  const da = uci.slice(0, 2), a = uci.slice(2, 4);
-  const mover = sideToMove(p);
-  const lato: Lato = mover === 'w' ? 'bianco' : 'nero';
-  const prima = attacchiDifese(fenDi(p));
-  const dopo = attacchiDifese(fenDi(q));
-  const pezzo = caricaPosizione(fenDi(q)).get(a as never);
-  const out: Extract<Fact, { type: 'statico' }>[] = [];
-  const valore: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
-  // Attacco nuovo: un pezzo avversario (non il re) che il pezzo mosso ora può catturare e prima no. Il più prezioso, poi la casa.
-  const giaPrima = new Set(prima.filter((x) => x.attaccanti.includes(da)).map((x) => x.casa));
-  const bersaglio = dopo
-    .filter((x) => x.lato !== lato && x.pezzo !== 'k' && x.attaccanti.includes(a) && !giaPrima.has(x.casa))
-    .filter((x) => pezzo !== undefined && (x.indifeso === true || valore[x.pezzo]! >= valore[pezzo.type]!))
-    .sort((x, y) => valore[y.pezzo]! - valore[x.pezzo]! || ordina(x.casa, y.casa))[0];
-  if (bersaglio) out.push({ type: 'statico', pos: q, kind: 'attacca', params: { da: a, a: bersaglio.casa } });
-  const mio = dopo.find((x) => x.casa === a);
-  if (mio && mio.pezzo !== 'k' && mio.attaccanti.length > 0 && mio.indifeso === true) out.push({ type: 'statico', pos: q, kind: 'indifeso', params: { casa: a } });
-  if (pezzo?.type === 'p' && centro(fenDi(q))[lato].pedoni.includes(a)) out.push({ type: 'statico', pos: q, kind: 'centro', params: { lato, casa: a } });
-  const s0 = sviluppo(fenDi(p))[lato].sviluppati, s1 = sviluppo(fenDi(q))[lato].sviluppati;
-  if (s0 === 0 && s1 > 0) out.push({ type: 'statico', pos: q, kind: 'sviluppo', params: { lato, sviluppati: s1 } });
-  if (pezzo?.type === 'k' && Math.abs(da.charCodeAt(0) - a.charCodeAt(0)) === 2) {
-    const f: Extract<Fact, { type: 'statico' }> = { type: 'statico', pos: q, kind: 'arrocco', params: { lato, stato: 'ha-arroccato' } };
-    if (verifyFact(f, data).ok) out.push(f); // serve la storia delle mosse (solo posizioni con nome): altrimenti niente
-  }
-  return out;
+/**
+ * La punizione di un errore (V1-077): la prima mossa del motore da `q` è una presa e, in ogni punto delle prime semimosse della
+ * linea, chi prende resta avanti di materiale rispetto a `q` (uno scambio alla pari non passa). Il saldo dichiarato è quello del
+ * primo punto «tranquillo» ed è il minimo di quelle semimosse. La valutazione deve dare a chi prende almeno `ERROR_MIN_ADVANTAGE_CP`.
+ */
+export function punizioneDi(
+  q: string, valutazione: Evaluation, effettiRisposta: readonly Extract<Fact, { type: 'effetto' }>[], presaPrima: Extract<Fact, { type: 'effetto' }> | undefined,
+): Punizione | undefined {
+  const presa = effettiRisposta.find((f) => f.kind === 'cattura');
+  const punteggio = lineScore(valutazione.pvs[0]!);
+  const side = sideToMove(q);
+  if (!presa || punteggio === undefined || povScore(punteggio, side) < ERROR_MIN_ADVANTAGE_CP) return undefined;
+  const pv = valutazione.pvs[0]!.moves;
+  if (pv[0] !== presa.uci) return undefined;
+  const fens = [fenDi(q)];
+  for (const m of pv.slice(0, MAX_SEMIMOSSE_MATERIALE + 1)) fens.push(applicaUci(fens[fens.length - 1]!, m));
+  const saldi = fens.slice(1, MAX_SEMIMOSSE_MATERIALE + 1).map((f) => netto(f, side) - netto(fens[0]!, side));
+  const minimo = Math.min(...saldi);
+  if (!(minimo > 0)) return undefined;
+  let n = 1;
+  while (n < fens.length - 1 && n < pv.length && /[x=]/.test(uciToSan(fens[n]!, pv[n]!))) n++;
+  if (saldi[n - 1] !== minimo) return undefined;
+  const casa = presa.params['casa']!;
+  const d = difesaDi(fenDi(q), casa);
+  // Con le prese ancora possibili alla fine della linea la quantità non è certa: resta solo «guadagna materiale».
+  const quiete = saldoQuiete(fens[n]!, side) - netto(fens[0]!, side);
+  if (!(quiete > 0)) return undefined;
+  const punti = Math.min(minimo, quiete);
+  return {
+    cattura: presa,
+    materiale: { type: 'materiale', base: q, line: pv.slice(0, n), side, points: punti, ...(quiete !== minimo ? { minimo: true as const } : {}) },
+    ...(d && d.difensori.length === 0 && d.senzaRicattura.length > 0 ? { indifeso: { type: 'statico', pos: q, kind: 'indifeso', params: { casa } } } : {}),
+    ...(presaPrima ? { presaPrima } : {}),
+  };
+}
+
+/**
+ * Il solo fatto statico che resta (V1-075: attacchi, centro, sviluppo e arrocco sono diventati effetti della mossa): il pezzo mosso
+ * si può prendere senza ricattura (senza difensori, oppure con difensori che non possono riprendere).
+ */
+export function staticiDellaMossa(q: string, uci: string): Extract<Fact, { type: 'statico' }>[] {
+  const a = uci.slice(2, 4);
+  const d = difesaDi(fenDi(q), a);
+  const presa = d?.senzaRicattura[0];
+  if (!d || !presa) return [];
+  return d.difensori.length === 0 ? [{ type: 'statico', pos: q, kind: 'indifeso', params: { casa: a } }]
+    : [{ type: 'statico', pos: q, kind: 'non-ripreso', params: { casa: a, da: presa.da, motivo: presa.motivo } }];
 }
 
 const fattoValutazione = (pos: string, e: Evaluation): Extract<Fact, { type: 'valutazione' }> | undefined => {
@@ -179,7 +204,8 @@ export function fattiDellaMossa(p: string, uci: string, c: ContestoMossa): Fatti
   const st = recP?.stats?.[c.level];
   const m = st?.moves.find((x) => x.uci === uci);
   if (st && m && st.games > 0) {
-    fatti.frequenza = { type: 'frequenza', pos: p, level: c.level, uci, percent: (m.games / st.games) * 100 };
+    const top = !errore && st.games >= MIN_GAMES_POSITION && st.moves.every((x) => x.uci === uci || x.games < m.games);
+    fatti.frequenza = { type: 'frequenza', pos: p, level: c.level, uci, percent: (m.games / st.games) * 100, ...(top ? { top: true as const } : {}) };
     src.add(st.src);
   }
 
@@ -189,7 +215,7 @@ export function fattiDellaMossa(p: string, uci: string, c: ContestoMossa): Fatti
     const e = errore ? eQ : eP?.pvs[0]?.moves[0] === uci ? eP : undefined;
     if (e) {
       const mat = materialeDellaLinea(base, e);
-      if (mat && (!errore || mat.side !== mover)) fatti.materiale = { type: 'materiale', base, line: mat.line, side: mat.side, points: mat.points };
+      if (mat && (!errore || mat.side !== mover)) fatti.materiale = { type: 'materiale', base, ...mat };
     }
   }
   const mate = eQ?.pvs[0]?.mate;
@@ -201,11 +227,42 @@ export function fattiDellaMossa(p: string, uci: string, c: ContestoMossa): Fatti
   const op = c.nomi.get(q)?.[0];
   if (op) {
     fatti.nome = { type: 'nome', pos: q, openingId: op.id };
+    // Nome tutto italiano oppure tutto in inglese: mai misti.
     fatti.nomeTesto = op.nameIt ?? op.name;
     src.add(op.src);
   }
-  const statici = staticiDellaMossa(p, q, uci, c.data);
+  const statici = staticiDellaMossa(q, uci);
   if (statici.length > 0) fatti.statici = statici;
+  const effetti = effettiDellaMossa(p, uci);
+  if (effetti.length > 0) fatti.effetti = effetti;
+  if (!errore) {
+    // Confronto con la prima scelta (o, se la mossa è la prima, con la seconda).
+    const a = eP?.pvs[0]?.moves[0];
+    const b = a === uci ? eP?.pvs[1]?.moves[0] : uci;
+    if (eP && a !== undefined && b !== undefined) {
+      const distacco = distaccoDi(c.data, p, eP, b);
+      if (distacco) fatti.confronto = { type: 'confronto', pos: p, a, b, distacco, secondo: eP.pvs[1]?.moves[0] === b };
+    }
+    // Dopo la mossa: la risposta più giocata della fascia (una sola, con un campione sufficiente) e quella del motore.
+    const sq = c.data.position(q)?.stats?.[c.level];
+    const [primo, secondo] = [...(sq?.moves ?? [])].sort((x, y) => y.games - x.games || ordina(x.uci, y.uci));
+    if (sq && primo && sq.games >= MIN_GAMES_POSITION && primo.games >= MIN_GAMES_MOVE && primo.games > (secondo?.games ?? 0)) {
+      fatti.rispostaFrequente = { type: 'frequenza', pos: q, level: c.level, uci: primo.uci, percent: (primo.games / sq.games) * 100, top: true };
+      src.add(sq.src);
+    }
+    const r = eQ?.pvs[0]?.moves[0];
+    if (r !== undefined) {
+      fatti.risposta = { type: 'migliore', pos: q, uci: r };
+      const cose = effettiDellaMossa(q, r);
+      if (cose.length > 0) fatti.effettiRisposta = cose;
+    }
+  }
+  if (errore && fatti.migliore) {
+    const risposta = effettiDellaMossa(q, fatti.migliore.uci);
+    if (risposta.length > 0) fatti.effettiRisposta = risposta;
+    const pun = eQ ? punizioneDi(q, eQ, risposta, cattura(fenP, uci) ? effetti.find((f) => f.kind === 'cattura') : undefined) : undefined;
+    if (pun) fatti.punizione = pun;
+  }
   return { tipo: errore ? 'errore-avversario' : 'mossa', fatti, src: [...src].sort(ordina) };
 }
 
@@ -217,10 +274,10 @@ export function mosseDellAlbero(t: Pick<RepertoireTree, 'nodes'>): { pos: string
   ]);
 }
 
-export type EsitoMossa = { ok: true; spiegazione: Explanation } | { ok: false; motivo: string };
+export type EsitoMossa = { ok: true; spiegazione: Explanation; frasiRifiutate: number } | { ok: false; motivo: string };
 
 export function spiegaMossa(p: string, uci: string, c: ContestoMossa, lessico: Lexicon): EsitoMossa {
   const f = fattiDellaMossa(p, uci, c);
   const r = generaSpiegazione(f.tipo, f.fatti, { pos: p, move: uci, data: c.data, lexicon: lessico, src: f.src });
-  return r.ok ? { ok: true, spiegazione: r.spiegazione } : { ok: false, motivo: r.motivo };
+  return r.ok ? { ok: true, spiegazione: r.spiegazione, frasiRifiutate: r.frasiRifiutate } : { ok: false, motivo: r.motivo };
 }

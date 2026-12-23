@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { TreeNode } from '../model/types';
 import type { MetricResult, TreeMetricsResult } from './metrics';
 import {
-  NO_CLASSIC_MESSAGE, NO_SYSTEM_MESSAGE, checkEligibility, classifyGroup, groupId, median, prosCons, selectGroup, selectProposals, trapList,
+  NO_CLASSIC_MESSAGE, NO_SYSTEM_MESSAGE, checkEligibility, classifyGroup, groupId, median, prosCons, selectGroup, selectProposals, sharedMoveShare, trapList,
 } from './proposals';
 import type { KeyCandidate } from './proposals';
 
@@ -15,7 +15,7 @@ const metrics = (v: V): TreeMetricsResult => ({
   coverage5: m('cov' in v ? v.cov : 0.5), S: m('S' in v ? v.S : 0.3), T: m('T' in v ? v.T : 0.2),
 });
 const cand = (name: string, v: V, extra: Partial<KeyCandidate> = {}): KeyCandidate => ({
-  treeId: `t-${name}`, name, color: 'w', level: 2, metrics: metrics(v), keyGames: 1000, ...extra,
+  treeId: `t-${name}`, name, color: 'w', level: 2, keyLine: [], metrics: metrics(v), keyGames: 1000, ...extra,
 });
 
 describe('idoneità', () => {
@@ -189,13 +189,51 @@ describe('scelta delle proposte', () => {
   });
 });
 
+// Qui le linee sono mosse legali vere (servono le posizioni); metriche e nomi delle chiavi restano inventati.
+describe('chiavi sulla stessa linea (V1-073)', () => {
+  const corta = ['e2e4'];
+  const media = ['e2e4', 'e7e5', 'g1f3'];
+  const lunga = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4'];
+  const altra = ['e2e4', 'e7e5', 'g1f3', 'g8f6', 'b1c3'];
+  const k = (name: string, keyLine: string[], pop: number, v: V = {}) => cand(name, { pop, ...v }, { keyLine });
+  const nomi = (g: ReturnType<typeof selectGroup>) => g.proposals.map((p) => p.name);
+
+  it('due chiavi una dentro l\'altra non si propongono insieme: resta la più specifica anche se meno popolare', () => {
+    const g = selectGroup([k('Corta', corta, 0.7), k('Media', media, 0.4), k('Lunga', lunga, 0.2), k('Donna', ['d2d4'], 0.1)]);
+    expect(nomi(g).sort()).toEqual(['Donna', 'Lunga']);
+    expect(g.generic).toEqual([{ treeId: 't-Corta', name: 'Corta', coveredBy: 't-Lunga' }, { treeId: 't-Media', name: 'Media', coveredBy: 't-Lunga' }]);
+  });
+  it('solo chiavi annidate: una proposta, si dichiara e non si riempie', () => {
+    const g = selectGroup([k('Corta', corta, 0.7), k('Media', media, 0.4)]);
+    expect(nomi(g)).toEqual(['Media']);
+    expect(g.shortfall).toBe(true);
+  });
+  it('una chiave più specifica ma non idonea non scarta quella generica', () => {
+    const g = selectGroup([k('Corta', corta, 0.7), k('Lunga', lunga, 0.2, { sol: -90 }), k('Donna', ['d2d4'], 0.1)]);
+    expect(nomi(g).sort()).toEqual(['Corta', 'Donna']);
+  });
+  it('trasposizione (stessa posizione): ne resta una sola', () => {
+    const g = selectGroup([k('B', ['d2d4', 'g8f6', 'c2c4'], 0.3), k('A', ['c2c4', 'g8f6', 'd2d4'], 0.2)]);
+    expect(nomi(g)).toEqual(['A']);
+  });
+  it('tra continuazioni diverse si preferisce una prima mossa diversa, se c\'è', () => {
+    const g = selectGroup([k('Italiana', lunga, 0.5), k('Cavalli', altra, 0.4), k('Donna', ['d2d4'], 0.1)]);
+    expect(nomi(g).sort()).toEqual(['Donna', 'Italiana']);
+  });
+  it('senza un\'altra prima mossa vanno bene due continuazioni diverse', () => {
+    const g = selectGroup([k('Italiana', lunga, 0.5), k('Cavalli', altra, 0.4)]);
+    expect(nomi(g).sort()).toEqual(['Cavalli', 'Italiana']);
+    expect(g.shortfall).toBe(false);
+  });
+});
+
 describe('pro e contro', () => {
   const info = (id: string, v: V, category: 'sistema' | 'classica-tattica' = 'sistema') => ({ treeId: id, label: id, category, metrics: metrics(v) });
   it('carico di teoria: "[N] posizioni da imparare" contro "[M]", con i valori e il riferimento ai dati', () => {
     const r = prosCons(info('A', { load: 25 }), [info('B', { load: 90 })]);
     expect(r.pros).toHaveLength(1);
     expect(r.cons).toEqual([]);
-    expect(r.pros[0]).toMatchObject({ type: 'pro', metric: 'theoryLoad', text: '25 posizioni da imparare, contro 90 di B', value: 25, points: { mine: 5, other: 3 }, other: { treeId: 'B', value: 90 } });
+    expect(r.pros[0]).toMatchObject({ type: 'pro', metric: 'theoryLoad', text: '25 posizioni da imparare, contro 90 di B', value: 25, other: { treeId: 'B', value: 90 } });
     expect(r.pros[0]!.evidence).toEqual([
       { kind: 'metrica', treeId: 'A', metric: 'theoryLoad', value: 25 },
       { kind: 'metrica', treeId: 'B', metric: 'theoryLoad', value: 90 },
@@ -203,20 +241,21 @@ describe('pro e contro', () => {
     const inv = prosCons(info('B', { load: 90 }), [info('A', { load: 25 })]);
     expect(inv.cons[0]).toMatchObject({ type: 'con', metric: 'theoryLoad', text: '90 posizioni da imparare, contro 25 di A' });
   });
-  it('stesso punto di scala: nessun pro né contro', () => {
+  it('differenza sotto la soglia: nessun pro né contro', () => {
     expect(prosCons(info('A', { load: 25 }), [info('B', { load: 30 })])).toEqual({ pros: [], cons: [] });
   });
-  it('metriche con scala: solidità e popolarità', () => {
+  it('solidità e popolarità: la frase dice quanto spesso si scelgono le mosse, non quante partite', () => {
     const r = prosCons(info('A', { sol: -5, pop: 0.03 }), [info('B', { sol: -40, pop: 0.3 })]);
     expect(r.pros.map((p) => p.metric)).toEqual(['solidity']);
     expect(r.cons.map((p) => p.metric)).toEqual(['popularity']);
-    expect(r.cons[0]!.text).toBe('Le tue mosse della linea di partenza sono giocate dal 3% delle partite della fascia, contro il 30% di B');
+    expect(r.cons[0]!.text).toBe('I giocatori della fascia scelgono le tue mosse di partenza con frequenza 3%, contro 30% di B');
   });
-  it('quote (copertura, S, T): conta una differenza di almeno 5 punti percentuali (inclusiva)', () => {
-    const base = { sol: -5, pop: 0.1, load: 50 };
-    expect(prosCons(info('A', { ...base, cov: 0.5, S: 0.3, T: 0.2 }), [info('B', { ...base, cov: 0.46, S: 0.34, T: 0.16 })])).toEqual({ pros: [], cons: [] });
-    const r = prosCons(info('A', { ...base, cov: 0.55, S: 0.25, T: 0.2 }), [info('B', { ...base, cov: 0.5, S: 0.3, T: 0.2 })]);
-    expect(r.pros.map((p) => p.metric)).toEqual(['coverage5']);
+  it('soglie di PROS_CONS_MIN_DIFF: inclusive; sotto, niente', () => {
+    const base = { sol: -5, pop: 0.1, load: 50, cov: 0.5, S: 0.3, T: 0.2 };
+    // -0,07 contro -0,19 pedoni, 9 posizioni, 4 punti di copertura, 12 di S: tutto trascurabile.
+    expect(prosCons(info('A', { ...base, sol: -7, load: 41, cov: 0.54, S: 0.42 }), [info('B', { ...base, sol: -19 })])).toEqual({ pros: [], cons: [] });
+    const r = prosCons(info('A', { sol: 0, pop: 0.15, load: 40, cov: 0.55, S: 0.15, T: 0.25 }), [info('B', { ...base, sol: -30 })]);
+    expect(r.pros.map((p) => p.metric)).toEqual(['solidity', 'popularity', 'theoryLoad', 'coverage5', 'T']);
     expect(r.cons.map((p) => p.metric)).toEqual(['S']);
   });
   it('metrica non disponibile in una delle due: non si dice nulla', () => {
@@ -281,5 +320,49 @@ describe('trappole', () => {
     expect(trapList(n, 1).map((x) => x.pos)).toEqual(['p2']);
     expect(trapList(n, 0)).toEqual([]);
     expect(trapList([])).toEqual([]);
+  });
+});
+
+// Alberi piccoli finti: per ogni proposta solo le posizioni in cui muovo io (dalla seconda mossa), con mossa e reach.
+describe('differenza minima tra proposte (V1-073)', () => {
+  const mv = (...x: [string, string, number][]) => x.map(([pos, uci, reach]) => ({ pos, uci, reach }));
+  const uguali = mv(['p1', 'g1f3', 0.6], ['p2', 'd2d4', 0.4]);
+  it('mosse uguali pesate con il reach minore, sul totale del repertorio più piccolo', () => {
+    const b = mv(['p1', 'g1f3', 0.2], ['p2', 'c2c3', 0.9], ['altro', 'e4e5', 1]);
+    expect(sharedMoveShare(uguali, b)).toBeCloseTo(0.2, 12);
+    expect(sharedMoveShare(b, uguali)).toBeCloseTo(0.2, 12);
+    expect(sharedMoveShare(uguali, mv(['x', 'a2a3', 1]))).toBe(0);
+    expect(sharedMoveShare(uguali, [])).toBeUndefined();
+    expect(sharedMoveShare(undefined, uguali)).toBeUndefined();
+  });
+  it('una posizione ripetuta in un albero (trasposizione) somma i reach', () => {
+    expect(sharedMoveShare(mv(['p1', 'g1f3', 0.2], ['p1', 'g1f3', 0.3], ['p2', 'd2d4', 0.5]), mv(['p1', 'g1f3', 0.5], ['p2', 'c2c3', 0.5]))).toBeCloseTo(0.5, 12);
+  });
+  const sys = cand('Sistema', { S: 0.8 }, { myMoves: uguali });
+  it('la troppo simile non si propone: si prende la successiva e la si registra', () => {
+    const g = selectGroup([
+      sys,
+      cand('Copia', { S: 0.2, T: 0.9, pop: 0.5 }, { myMoves: uguali }),
+      cand('Diversa', { S: 0.2, T: 0.9, pop: 0.2 }, { myMoves: mv(['p1', 'b1c3', 0.6], ['p2', 'c2c3', 0.4]) }),
+    ]);
+    expect(g.proposals.map((p) => p.name)).toEqual(['Sistema', 'Diversa']);
+    expect(g.similar).toEqual([{ treeId: 't-Copia', sameAs: 't-Sistema', share: 1 }]);
+  });
+  it('soglia inclusiva: metà delle mosse uguali va ancora bene', () => {
+    const g = selectGroup([sys, cand('Meta', { S: 0.2 }, { myMoves: mv(['p1', 'g1f3', 0.4], ['p2', 'c2c3', 0.4]) })]);
+    expect(g.proposals).toHaveLength(2);
+  });
+  it('solo copie: una proposta e scarsità dichiarata, mai un riempitivo uguale', () => {
+    const g = selectGroup([sys, cand('Copia', { S: 0.2 }, { myMoves: uguali })]);
+    expect(g.proposals.map((p) => p.name)).toEqual(['Sistema']);
+    expect(g.shortfall).toBe(true);
+  });
+  it('se la prima scelta esclude tutte le altre ma esiste una coppia diversa, si trova', () => {
+    const g = selectGroup([
+      cand('Mista', { S: 0.8, load: 1 }, { myMoves: mv(['p1', 'g1f3', 1], ['p2', 'd2d4', 1]) }),
+      cand('A', { S: 0.2, T: 0.5, pop: 0.3 }, { myMoves: mv(['p1', 'g1f3', 1]) }),
+      cand('B', { S: 0.2, T: 0.5, pop: 0.2 }, { myMoves: mv(['p2', 'd2d4', 1]) }),
+    ]);
+    expect(g.proposals.map((p) => p.name)).toEqual(['B', 'A']);
   });
 });

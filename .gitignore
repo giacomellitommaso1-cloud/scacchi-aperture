@@ -4,6 +4,7 @@ reports/*
 !reports/data/
 !reports/schede/
 dist/
+dist-e2e*/
 node_modules/
 test-results/
 playwright-report/

@@ -78,14 +78,24 @@ function ChipLinea({ s, notazione, onLinea }: { s: Extract<Segmento, { tipo: 'li
   );
 }
 
+// Segni che non devono finire da soli a capo dopo un chip.
+const PUNTEGGIATURA = /^[.,;:!?)»]+/;
+
 function Testo({ paragrafi, notazione, onLinea }: { paragrafi: Paragrafo[]; notazione: Notazione; onLinea?: Props['onLinea'] }) {
   return (
     <>
       {paragrafi.map((p, i) => (
         <p key={i} class="pannello-paragrafo">
-          {p.segmenti.map((s, j) =>
-            s.tipo === 'testo' ? <span key={j}>{s.testo}</span> : <ChipLinea key={j} s={s} notazione={notazione} onLinea={onLinea} />,
-          )}
+          {p.segmenti.map((s, j) => {
+            if (s.tipo === 'testo') {
+              // La punteggiatura iniziale sta già accanto al chip precedente.
+              return <span key={j}>{p.segmenti[j - 1]?.tipo === 'linea' ? s.testo.replace(PUNTEGGIATURA, '') : s.testo}</span>;
+            }
+            const dopo = p.segmenti[j + 1];
+            const segno = dopo?.tipo === 'testo' ? PUNTEGGIATURA.exec(dopo.testo)?.[0] : undefined;
+            const chip = <ChipLinea key={j} s={s} notazione={notazione} onLinea={onLinea} />;
+            return segno ? <span key={j} class="chip-con-segno">{chip}<span>{segno}</span></span> : chip;
+          })}
         </p>
       ))}
     </>
@@ -164,7 +174,8 @@ export function PannelloSpiegazioni({
         ) : (
           <StatoNonDisponibile {...(nonDisp ? { testo: nonDisp } : {})} />
         )}
-        {modo === 'approfondita' && paragrafi && approfondimento}
+        {/* Con la valutazione ma senza testo le alternative e le linee, che sono dati, si mostrano lo stesso. */}
+        {modo === 'approfondita' && (paragrafi || conValutazione) && approfondimento}
         {lineaAttiva && (
           <button type="button" class="pulsante pulsante-testuale pannello-ripristina" onClick={onRipristina}>
             <Icona nome="ripristina" dimensione={20} />

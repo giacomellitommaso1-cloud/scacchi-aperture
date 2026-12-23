@@ -29,7 +29,8 @@
         },
         {
           "type": "concetto",
-          "text": "Con il pedone in d4 porti un secondo pedone al centro, ma il Nero può catturarlo in tre modi: con il pedone, con l'alfiere o con il cavallo. L'esercizio guarda solo pedoni e attacchi al centro: non ti dice quale, tra le mosse giuste, scegliere."
+          "text": "Con il pedone in d4 porti un secondo pedone al centro, ma il Nero può catturarlo in tre modi: con il pedone, con l'alfiere o con il cavallo. L'esercizio guarda solo pedoni e attacchi al centro: non ti dice quale, tra le mosse giuste, scegliere.",
+          "mostra": "d2d4"
         }
       ]
     }

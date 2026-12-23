@@ -150,6 +150,8 @@ export interface RepertoireTree {
   color: Color;
   level: Level;
   key?: string;
+  /** Etichetta basata sulle mosse quando il nome dell'apertura farebbe pensare all'altro colore (V1-077). */
+  label?: string;
   firstMove?: string;
   params: Record<string, number>;
   nodes: TreeNode[];
@@ -163,6 +165,16 @@ export interface Proposal {
   pros: Explanation[];
   cons: Explanation[];
   planId?: string;
+  /**
+   * Presente solo se la proposta è un ripiego (SPEC 3.6.4, V1-077): nel gruppo manca una chiave del tipo cercato e si propone la
+   * seconda migliore. `message` dice che cosa manca; `keyClass` è il tipo vero della chiave (`altra`: né sistema né classica e
+   * tattica, e allora `category` non va mostrata come etichetta).
+   */
+  fallback?: ProposalFallback;
+}
+export interface ProposalFallback {
+  message: string;
+  keyClass: ProposalCategory | 'altra';
 }
 /** `public/data/rep/<livello>.json.gz` */
 export interface RepertoireFile {
@@ -197,24 +209,30 @@ export const EXPLANATION_TYPES = ['mossa', 'errore-avversario', 'confutazione', 
 export type ExplanationType = (typeof EXPLANATION_TYPES)[number];
 export const WORD_SCALE = ['equilibrio', 'leggero-vantaggio', 'vantaggio-chiaro', 'vantaggio-decisivo'] as const;
 export type WordScaleLabel = (typeof WORD_SCALE)[number];
-export const STATIC_KINDS = ['attacca', 'indifeso', 'centro', 'sviluppo', 'arrocco'] as const;
+export const STATIC_KINDS = ['attacca', 'indifeso', 'non-ripreso', 'centro', 'sviluppo', 'arrocco'] as const;
 /** Metriche d'albero (SPEC 3.6.4) citabili da un fatto `metrica` (V1-019, da V1-016). */
 export const METRIC_NAMES = ['solidity', 'popularity', 'theoryLoad', 'coverage5', 'S', 'T'] as const;
 export type MetricFactName = (typeof METRIC_NAMES)[number];
 /** Tipi di fatto (SPEC 3.8; `metrica` aggiunto da V1-019). */
-export const FACT_TYPES = ['valutazione', 'migliore', 'perdita', 'materiale', 'matto', 'minaccia', 'frequenza', 'risultati', 'statico', 'principio', 'nome', 'tema', 'metrica', 'soluzione'] as const;
+export type Distacco = 'minimo' | 'piccolo' | 'sensibile';
+export const FACT_TYPES = ['valutazione', 'migliore', 'perdita', 'materiale', 'matto', 'minaccia', 'frequenza', 'risultati', 'statico', 'principio', 'nome', 'tema', 'metrica', 'soluzione', 'effetto', 'confronto'] as const;
 
 export type Fact =
   | { type: 'valutazione'; pos: string; side: Color; scale: WordScaleLabel }
   | { type: 'migliore'; pos: string; uci: string }
   | { type: 'perdita'; pos: string; uci: string; minCp: number }
   // `puzzleId` (V1-052): il fatto si verifica sulla soluzione dell'archivio dei puzzle (non su una valutazione del motore).
-  | { type: 'materiale'; base: string; line: string[]; side: Color; points: number; puzzleId?: string }
+  | { type: 'materiale'; base: string; line: string[]; side: Color; points: number; puzzleId?: string; minimo?: boolean }
   | { type: 'matto'; base: string; side: Color; inN: number; puzzleId?: string }
   | { type: 'minaccia'; pos: string; uci: string; effect: 'materiale' | 'matto' }
-  | { type: 'frequenza'; pos: string; level: Level; uci: string; percent: number }
+  // `top` (V1-077): la mossa è la più giocata della posizione per la fascia.
+  | { type: 'frequenza'; pos: string; level: Level; uci: string; percent: number; top?: boolean }
+  // Confronto con la prima scelta del motore `a`; `secondo`: `b` è la seconda linea (V1-077).
+  | { type: 'confronto'; pos: string; a: string; b: string; distacco: Distacco; secondo: boolean }
   | { type: 'risultati'; pos: string; level: Level; white: number; draws: number; black: number }
   | { type: 'statico'; pos: string; kind: (typeof STATIC_KINDS)[number]; params: Record<string, string | number> }
+  // Effetto di una mossa (V1-075): `pos` è la posizione PRIMA di `uci`; i tipi e i parametri sono in core/explain/effetti.ts.
+  | { type: 'effetto'; pos: string; uci: string; kind: string; params: Record<string, string> }
   | { type: 'principio'; pos: string; id: string; outcome: string }
   | { type: 'nome'; pos: string; openingId: string }
   | { type: 'tema'; puzzleId: string; theme: string }
@@ -274,7 +292,9 @@ export interface PuzzlesFile {
 // ---- 3.12 Corso --------------------------------------------------------------------------------
 export const EXAMPLE_CHECKS = ['mosse-legali', 'scacco', 'matto', 'stallo', 'materiale', 'principio'] as const;
 export type Step =
-  | { type: 'concetto'; text: string }
+  // `mostra`: scacchiera di un concetto dopo un esempio. "prima" = posizione dell'esempio; una mossa (UCI, tra quelle di `expect`)
+  // = posizione dopo quella. Assente = dopo la mossa giocata dall'utente.
+  | { type: 'concetto'; text: string; mostra?: string }
   // `principle`: obbligatorio con `check: 'principio'` (id di un principio di `principi.json`), vietato con gli altri check.
   // Con `principio`, `expect` = mosse che migliorano il principio e non perdono più di `CORSO_MAX_LOSS_CP`; `avoid` = le altre
   // che lo migliorano (obbligatorio se ce ne sono, assente se no, vietato con gli altri check): seguono il principio ma costano.
@@ -361,6 +381,9 @@ export interface CourseProgress extends UserBase {
   lessonId: string;
   state: 'non-iniziata' | 'in-corso' | 'completata';
   completedAt?: string;
+  /** Passo a cui si è arrivati (da 0) ed esercizi già fatti: servono a riprendere dal punto giusto. */
+  step?: number;
+  done?: number;
 }
 export const ENGINE_FULL_STATES = ['assente', 'in-corso', 'pronto', 'non-disponibile'] as const;
 /** Dati del dispositivo: NON vanno nel backup. */

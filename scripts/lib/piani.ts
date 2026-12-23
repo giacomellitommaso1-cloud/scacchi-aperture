@@ -135,11 +135,14 @@ export function chiaviPerPiani(o: {
   alberi: ReadonlyMap<Level, readonly EsitoChiave[]>; candidate: readonly ChiaveCandidata[]; fenIniziale: string;
   soloCompleti?: boolean; famiglie?: ReadonlySet<string>;
 }): ChiavePiano[] {
-  const lineaDi = new Map(o.candidate.map((c) => [c.nome, c.linea]));
   const perPosizione = new Map<string, { fen: string; nomi: Set<string>; livelli: Set<Level> }>();
-  const aggiungi = (nome: string, livello: Level | undefined): void => {
-    const linea = lineaDi.get(nome);
-    if (!linea) throw new Error(`Chiave senza linea: ${nome}`);
+  /** Linea della chiave di un albero: un nome può avere una chiave del Bianco e una del Nero (V1-073). */
+  const lineaDi = (nome: string, g: EsitoChiave['gruppo']): string[] => {
+    const c = o.candidate.find((x) => x.nome === nome && x.color === g.color && (g.color === 'w' || x.primaMossa === g.primaMossa));
+    if (!c) throw new Error(`Chiave senza linea: ${nome}`);
+    return c.linea;
+  };
+  const aggiungi = (nome: string, linea: readonly string[], livello: Level | undefined): void => {
     const fen = linea.reduce((f, u) => applicaUci(f, u), o.fenIniziale);
     const key = positionKey(fen);
     const v = perPosizione.get(key) ?? { fen, nomi: new Set<string>(), livelli: new Set<Level>() };
@@ -150,10 +153,13 @@ export function chiaviPerPiani(o: {
   for (const [l, alberi] of o.alberi) {
     for (const a of alberi) {
       const ok = a.esito.stato === 'completo' || (o.soloCompleti !== true && a.esito.stato === 'incompleto');
-      if (ok) aggiungi(a.nome, l);
+      if (ok) aggiungi(a.nome, lineaDi(a.nome, a.gruppo), l);
     }
   }
-  if (o.famiglie) for (const c of o.candidate) if (o.famiglie.has(c.nome)) aggiungi(c.nome, undefined);
+  // Di una famiglia conta la linea più corta (un nome può avere anche una seconda chiave, del Nero).
+  const corte = new Map<string, readonly string[]>();
+  for (const c of o.candidate) if (o.famiglie?.has(c.nome) && (corte.get(c.nome)?.length ?? Infinity) > c.linea.length) corte.set(c.nome, c.linea);
+  for (const [nome, linea] of corte) aggiungi(nome, linea, undefined);
   return [...perPosizione].sort(([a], [b]) => ordina(a, b)).map(([key, v]) => ({ key, fen: v.fen, nomi: [...v.nomi].sort(ordina), livelli: [...v.livelli].sort((a, b) => a - b) }));
 }
 
@@ -340,9 +346,16 @@ export function escludiIdDoppi(piani: readonly PlanRecord[]): { piani: PlanRecor
 
 export type DecisionePubblicazione = { azione: 'scrivi' } | { azione: 'non-richiesta' } | { azione: 'rifiuta'; messaggio: string };
 
-/** Quando `--pubblica` può scrivere `public/data/piani.json.gz`: solo a ciclo concluso su tutte le chiavi e con almeno una scheda. Il file esistente non si tocca mai se si rifiuta. */
+/** Numero di schede del file pubblicato; 0 se il file non c'è. */
+export function schedePubblicate(percorso: string = FILE_PIANI): number {
+  if (!existsSync(percorso)) return 0;
+  return (JSON.parse(gunzipSync(readFileSync(percorso)).toString('utf8')) as { plans: unknown[] }).plans.length;
+}
+
+/** Quando `--pubblica` può scrivere `public/data/piani.json.gz`: solo a ciclo concluso su tutte le chiavi, con almeno una scheda e senza cali rispetto al pubblicato (salvo --accetta-calo). Il file esistente non si tocca mai se si rifiuta. */
 export function decidiPubblicazione(o: {
   pubblica: boolean; stop?: 'limite' | 'interrotto' | undefined; calcolate: number; chiavi: number; schede: number; haConteggi: boolean; incomplete?: number;
+  pubblicate?: number; accettaCalo?: boolean;
 }): DecisionePubblicazione {
   if (!o.pubblica) return { azione: 'non-richiesta' };
   if ((o.incomplete ?? 0) > 0) return { azione: 'rifiuta', messaggio: `Pubblicazione rifiutata: ${o.incomplete} chiavi hanno conteggi ancora da scaricare. public/data/piani.json.gz resta com'è.` };
@@ -351,6 +364,7 @@ export function decidiPubblicazione(o: {
   }
   if (o.schede === 0) return { azione: 'rifiuta', messaggio: 'Pubblicazione non eseguita: nessuna scheda pubblicabile. public/data/piani.json.gz resta com\'è (se esiste, è una versione precedente).' };
   if (!o.haConteggi) return { azione: 'rifiuta', messaggio: 'Pubblicazione non eseguita: nessun conteggio dei Maestri registrato in questa corsa. public/data/piani.json.gz resta com\'è.' };
+  if (!o.accettaCalo && o.schede < (o.pubblicate ?? 0)) return { azione: 'rifiuta', messaggio: `Pubblicazione rifiutata: ${o.schede} schede contro le ${o.pubblicate} pubblicate. public/data/piani.json.gz resta com'è. Se il calo è voluto usa --accetta-calo.` };
   return { azione: 'scrivi' };
 }
 

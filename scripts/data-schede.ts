@@ -25,7 +25,7 @@ for (const { file } of repertori) {
   const alberi = new Map(file.trees.map((t) => [t.id, t] as const));
   for (const proposta of file.proposals) {
     const albero = alberi.get(proposta.treeId)!;
-    const fineChiave = positionKey(keyLineOf(aperture, albero.key!)!.reduce((f, u) => applicaUci(f, u), INITIAL_FEN));
+    const fineChiave = positionKey(keyLineOf(aperture, albero.key!, albero.color, albero.firstMove)!.reduce((f, u) => applicaUci(f, u), INITIAL_FEN));
     const piano = piani.find((p) => p.key === fineChiave);
     const testo = scheda({ proposta, albero, posizioni, fonti, ...(piano ? { piano } : {}) });
     const nome = nomeFileScheda(proposta);

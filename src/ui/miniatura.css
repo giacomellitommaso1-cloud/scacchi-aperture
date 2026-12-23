@@ -1,0 +1,26 @@
+/* Miniatura di una posizione. Colori delle caselle come la scacchiera (board/scacchiera.css). */
+.miniatura-posizione {
+  --chiara: #EEEED2;
+  --scura: #5A7D49;
+  position: relative;
+  display: block;
+  flex: none;
+  width: 112px;
+  aspect-ratio: 1;
+  background: repeating-conic-gradient(var(--scura) 0 25%, var(--chiara) 0 50%) 0 0 / 25% 25%;
+}
+.miniatura-posizione[data-stile='classico'] { --chiara: #EBD9B4; --scura: #946540; }
+.miniatura-posizione[data-stile='contrasto'] { --chiara: #F4F1E8; --scura: #3E4A5C; }
+.miniatura-posizione i { position: absolute; width: 12.5%; height: 12.5%; background-size: 100% 100%; }
+.miniatura-posizione i[data-pezzo='wP'] { background-image: url(../board/pezzi/cburnett/wP.svg?no-inline); }
+.miniatura-posizione i[data-pezzo='wN'] { background-image: url(../board/pezzi/cburnett/wN.svg?no-inline); }
+.miniatura-posizione i[data-pezzo='wB'] { background-image: url(../board/pezzi/cburnett/wB.svg?no-inline); }
+.miniatura-posizione i[data-pezzo='wR'] { background-image: url(../board/pezzi/cburnett/wR.svg?no-inline); }
+.miniatura-posizione i[data-pezzo='wQ'] { background-image: url(../board/pezzi/cburnett/wQ.svg?no-inline); }
+.miniatura-posizione i[data-pezzo='wK'] { background-image: url(../board/pezzi/cburnett/wK.svg?no-inline); }
+.miniatura-posizione i[data-pezzo='bP'] { background-image: url(../board/pezzi/cburnett/bP.svg?no-inline); }
+.miniatura-posizione i[data-pezzo='bN'] { background-image: url(../board/pezzi/cburnett/bN.svg?no-inline); }
+.miniatura-posizione i[data-pezzo='bB'] { background-image: url(../board/pezzi/cburnett/bB.svg?no-inline); }
+.miniatura-posizione i[data-pezzo='bR'] { background-image: url(../board/pezzi/cburnett/bR.svg?no-inline); }
+.miniatura-posizione i[data-pezzo='bQ'] { background-image: url(../board/pezzi/cburnett/bQ.svg?no-inline); }
+.miniatura-posizione i[data-pezzo='bK'] { background-image: url(../board/pezzi/cburnett/bK.svg?no-inline); }

@@ -59,7 +59,8 @@ export function validateRepertoireTree(v: unknown, p = 'tree'): Errors {
   const e: Errors = [];
   const o = obj(v, p, e);
   if (!o) return e;
-  only(o, p, e, ['id', 'color', 'level', 'key', 'firstMove', 'params', 'nodes', 'metrics']);
+  only(o, p, e, ['id', 'color', 'level', 'key', 'label', 'firstMove', 'params', 'nodes', 'metrics']);
+  fStr(o, p, 'label', e, true);
   fStr(o, p, 'id', e);
   fEnum(o, p, 'color', e, COLORS);
   fInt(o, p, 'level', e, 1, 5);
@@ -83,7 +84,14 @@ export function validateProposal(v: unknown, ctx: SourceCtx, p = 'proposal'): Er
   const e: Errors = [];
   const o = obj(v, p, e);
   if (!o) return e;
-  only(o, p, e, ['id', 'treeId', 'category', 'pros', 'cons', 'planId']);
+  only(o, p, e, ['id', 'treeId', 'category', 'pros', 'cons', 'planId', 'fallback']);
+  const fb = o['fallback'] !== undefined ? fObj(o, p, 'fallback', e) : undefined;
+  if (fb) {
+    const fp = at(p, 'fallback');
+    only(fb, fp, e, ['message', 'keyClass']);
+    fStr(fb, fp, 'message', e);
+    fEnum(fb, fp, 'keyClass', e, ['sistema', 'classica-tattica', 'altra']);
+  }
   fStr(o, p, 'id', e); fStr(o, p, 'treeId', e); fStr(o, p, 'planId', e, true);
   fEnum(o, p, 'category', e, ['sistema', 'classica-tattica']);
   // Almeno uno tra pro e contro non vuoto: una lista può essere vuota (l'interfaccia mostra solo ciò che c'è).

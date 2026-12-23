@@ -62,6 +62,10 @@ async function main(): Promise<void> {
     }
   }
   chiavi.add(positionKey(INITIAL_FEN));
+  // La posizione dopo ogni mossa spiegata: le frequenze servono per «la risposta più giocata» (solo checkpoint e cache).
+  for (const { level, file } of repertori) {
+    for (const t of file.trees) for (const m of mosseDellAlbero(t)) await metti(positionKey(applicaUci(`${m.pos} 0 1`, m.uci)), level);
+  }
 
   const records = new Map<string, PositionRecord>([...chiavi].sort(ordina).map((k) => {
     const s = stats.get(k) ?? {};
@@ -79,7 +83,8 @@ async function main(): Promise<void> {
   const lessico = loadLexicon(JSON.parse(readFileSync(join(RADICE, 'data', 'manual', 'lessico-giudizi.json'), 'utf8')), { sources: registryFrom(registro) });
   const alberiPerId = new Map(repertori.flatMap((r) => r.file.trees).map((t) => [t.id, t] as const));
   const apertureId = new Map(aperture.map((o) => [o.id, o] as const));
-  const data: ExplainData = { position: (k) => records.get(k), tree: (id) => alberiPerId.get(id), opening: (id) => apertureId.get(id), history: (k) => storia.get(k) };
+  const nomiIt = new Map(aperture.flatMap((a) => (a.nameIt ? [[a.name, a.nameIt] as const] : [])));
+  const data: ExplainData = { nameIt: (n) => nomiIt.get(n), position: (k) => records.get(k), tree: (id) => alberiPerId.get(id), opening: (id) => apertureId.get(id), history: (k) => storia.get(k) };
   const daSpiegare = new Map<string, { pos: string; uci: string; level: Level }>();
   for (const { level, file } of [...repertori].sort((a, b) => Number(b.level === 2) - Number(a.level === 2) || a.level - b.level)) {
     for (const t of file.trees) for (const m of mosseDellAlbero(t)) if (!daSpiegare.has(`${m.pos}|${m.uci}`)) daSpiegare.set(`${m.pos}|${m.uci}`, { ...m, level });
@@ -88,6 +93,7 @@ async function main(): Promise<void> {
   const motivi: Record<string, number> = {};
   const assenti: { pos: string; uci: string; motivo: string }[] = [];
   let conMateriale = 0;
+  let frasiRifiutate = 0;
   for (const id of [...daSpiegare.keys()].sort(ordina)) {
     const m = daSpiegare.get(id)!;
     const r = spiegaMossa(m.pos, m.uci, { data, nomi, level: m.level }, lessico);
@@ -97,6 +103,7 @@ async function main(): Promise<void> {
       assenti.push({ pos: m.pos, uci: m.uci, motivo: r.motivo });
       continue;
     }
+    frasiRifiutate += r.frasiRifiutate;
     conta[r.spiegazione.type] = (conta[r.spiegazione.type] ?? 0) + 1;
     if (r.spiegazione.facts.some((f) => f.type === 'materiale')) conMateriale++;
     const rec = records.get(m.pos)!;
@@ -137,6 +144,7 @@ async function main(): Promise<void> {
       quotaDisponibili: totale > 0 ? Math.round((disponibili / totale) * 10000) / 10000 : null,
       perTipo: Object.fromEntries(Object.entries(conta).sort(([a], [b]) => ordina(a, b))),
       conFattoMateriale: conMateriale,
+      frasiRifiutateDallaVerifica: frasiRifiutate,
       motiviNonDisponibile: motivi, nonDisponibili: assenti,
       pianiConSpiegazione: piani.length,
       nonFatte: ['minacce (nessuna analisi «threat»)', 'confutazioni in conf/ (fuori dal lotto ridotto)'],

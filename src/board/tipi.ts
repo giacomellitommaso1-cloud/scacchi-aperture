@@ -69,6 +69,8 @@ export interface ProprietaScacchiera {
   onPassoLinea?: (indice: number, uci: string, fen: string) => void;
   /** Quando la linea finisce, viene interrotta o incontra una mossa illegale. `passi` = mosse mostrate. */
   onLineaFinita?: (esito: EsitoLinea, passi: number) => void;
+  /** La scelta della promozione si è aperta (`chiudi` la annulla) o chiusa (`null`). */
+  onPromozione?: (chiudi: (() => void) | null) => void;
   /** Suoni attivi (predefinito: no). */
   suoni?: boolean;
   /** Volume da 0 a 1 (predefinito 0,5). */

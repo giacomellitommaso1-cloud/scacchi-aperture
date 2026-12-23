@@ -1,7 +1,7 @@
 // Metriche di un albero di repertorio (SPEC 3.6.4). Tutto si ricava dai nodi dell'albero e dai dati citati:
 // se un dato manca la metrica è "non disponibile" (Regola n.1), mai una stima.
 import type { Color, Evaluation, TreeMetrics, TreeNode } from '../model/types';
-import { COVERAGE_AT_MOVE, MIN_EVAL_DEPTH, SCALES, SYSTEM_INDEX_PLIES_MY_MOVES } from '../params';
+import { COVERAGE_AT_MOVE, MIN_EVAL_DEPTH, PROS_CONS_MIN_DIFF, SCALES, SYSTEM_INDEX_PLIES_MY_MOVES } from '../params';
 import { approxEq, atLeast, atMost } from './num';
 import type { Why } from './opponent';
 import { coverageAtMove } from './reach';
@@ -222,4 +222,9 @@ export function scalePoints(metric: 'solidity' | 'popularity' | 'theoryLoad', va
   const pass = (t: number): boolean => (sc.direction === 'higher-better' ? atLeast(value, t) : atMost(value, t));
   for (let i = 0; i < sc.thresholds.length; i++) if (pass(sc.thresholds[i]!)) return (5 - i) as 5 | 4 | 3 | 2;
   return 1;
+}
+
+/** La differenza tra due proposte su una metrica è abbastanza grande da essere un pro o un contro (`PROS_CONS_MIN_DIFF`). */
+export function differenzaConta(metric: MetricName, a: number, b: number): boolean {
+  return atLeast(Math.abs(a - b), PROS_CONS_MIN_DIFF[metric]);
 }

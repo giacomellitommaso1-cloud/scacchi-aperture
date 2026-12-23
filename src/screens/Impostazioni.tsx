@@ -90,7 +90,7 @@ function SezioneLivello({ i }: { i: Imp }) {
       <Dialogo
         aperto={scelto !== null}
         titolo="Cambiare livello?"
-        frase={scelto === null ? '' : `Le nuove linee useranno la fascia ${fascia(scelto)}; i tuoi progressi restano.`}
+        frase={scelto === null ? '' : `Le nuove linee useranno la fascia ${fascia(scelto)}; i tuoi progressi restano. Se passi un repertorio alle nuove linee, le mosse che avevi cambiato vengono azzerate.`}
         etichettaConferma="Cambia livello"
         onConferma={() => { const l = scelto; chiuso.current = Date.now(); setScelto(null); if (l !== null) { setVersione((v) => v + 1); void salva({ livello: l }); } }}
         onAnnulla={() => { chiuso.current = Date.now(); setScelto(null); setVersione((v) => v + 1); }}

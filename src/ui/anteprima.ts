@@ -2,6 +2,7 @@
 // (`lineaDaMostrare` di `src/ui/Scacchiera.tsx`); «Ripristina» riporta la posizione di partenza.
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { LineaScacchiera, ProprietaScacchiera } from '../board';
+import { apriStrato } from './indietro';
 
 export interface LineaDaMostrare {
   /** FEN da cui parte la linea. */
@@ -33,11 +34,17 @@ export function useAnteprimaLinea(fenBase: string) {
     setLinea({ id: contatore.current, mosse: l.mosse });
   }, []);
 
+  const attiva = linea !== undefined;
+  // Con un'anteprima aperta il tasto Indietro torna alla posizione di partenza, senza lasciare la pagina.
+  const chiudi = useRef(ripristina);
+  chiudi.current = ripristina;
+  useEffect(() => (attiva ? apriStrato(() => chiudi.current()) : undefined), [attiva]);
+
   const proprieta: Pick<ProprietaScacchiera, 'fen' | 'lineaDaMostrare' | 'onPassoLinea'> = {
     fen,
     lineaDaMostrare: linea,
     // La `fen` resta la fonte di verità: segue i passi, così la scacchiera si ferma sull'ultima posizione.
     onPassoLinea: (_i, _uci, f) => setFen(f),
   };
-  return { proprieta, mostra, ripristina, attiva: linea !== undefined };
+  return { proprieta, mostra, ripristina, attiva };
 }

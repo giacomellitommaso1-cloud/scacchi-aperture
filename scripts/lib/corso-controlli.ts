@@ -308,6 +308,28 @@ export function problemiEsercizi(p: Obj, ctx: ContestoCorso): Problema[] {
   return [];
 }
 
+/**
+ * `mostra` di un concetto (SPEC 3.12): "prima" o una mossa di `expect` dell'esempio precedente (cercato all'indietro, senza
+ * superare un passo di esercizi: è lo stesso esempio la cui posizione l'app disegna).
+ */
+export function problemiMostra(passi: readonly unknown[], indice: number): Problema[] {
+  const p = passi[indice];
+  if (!isObj(p) || p['mostra'] === undefined) return [];
+  let esempio: Obj | undefined;
+  for (let i = indice - 1; i >= 0 && !esempio; i--) {
+    const q = passi[i];
+    if (!isObj(q)) continue;
+    if (q['type'] === 'esercizi') break;
+    if (q['type'] === 'esempio') esempio = q;
+  }
+  if (!esempio) return [{ tipo: 'struttura', motivo: 'mostra senza un esempio prima' }];
+  const mostra = p['mostra'];
+  if (mostra === 'prima') return [];
+  const expect = Array.isArray(esempio['expect']) ? (esempio['expect'] as unknown[]) : [];
+  if (typeof mostra === 'string' && expect.includes(mostra)) return [];
+  return [{ tipo: 'expect', motivo: `mostra "${corto(mostra, 20)}" non è "prima" né una mossa di expect dell'esempio precedente` }];
+}
+
 /** Problemi di tutti i passi di una lezione (`steps`). Ogni motivo dice il numero del passo. */
 export function problemiLezione(lezione: unknown, ctx: ContestoCorso): Problema[] {
   if (!isObj(lezione) || !Array.isArray(lezione['steps'])) return [{ tipo: 'struttura', motivo: 'lezione senza elenco di passi' }];
@@ -319,7 +341,7 @@ export function problemiLezione(lezione: unknown, ctx: ContestoCorso): Problema[
       return;
     }
     const tipo = s['type'];
-    const dentro = tipo === 'esempio' ? problemiEsempio(s, ctx) : tipo === 'esercizi' ? problemiEsercizi(s, ctx) : tipo === 'concetto' ? [] : [{ tipo: 'struttura' as const, motivo: `tipo di passo sconosciuto: ${corto(tipo, 20)}` }];
+    const dentro = tipo === 'esempio' ? problemiEsempio(s, ctx) : tipo === 'esercizi' ? problemiEsercizi(s, ctx) : tipo === 'concetto' ? problemiMostra(lezione['steps'] as unknown[], i) : [{ tipo: 'struttura' as const, motivo: `tipo di passo sconosciuto: ${corto(tipo, 20)}` }];
     for (const p of dentro) out.push({ ...p, motivo: pre + p.motivo });
   });
   return out;

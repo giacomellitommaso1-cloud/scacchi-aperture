@@ -5,7 +5,7 @@
 // Scelta asincrona: nel browser le frequenze e le valutazioni stanno in file che si caricano su richiesta; ogni metodo del
 // fornitore può quindi restituire un valore o una Promise. A parità di dati il risultato è identico (nessun caso, nessun orologio).
 // Regola n.1: un dato che manca ferma l'albero in quel punto (foglia `analisi-non-disponibile`) e finisce tra i pendenti; mai uno zero.
-import { applicaUci, caricaPosizione, positionKey } from '../chess';
+import { applicaUci, caricaPosizione, positionKey, uciToSan } from '../chess';
 import type { Color, Evaluation, Level, LevelStats, Opening, RepertoireTree, TreeNode } from '../model/types';
 import { EXPLORER_MOVES_REQUESTED, MIN_EVAL_DEPTH, MIN_PVS_MY_POSITION, WRONG_MOVE_MIN_FREQ } from '../params';
 import { computeMetrics, toTreeMetrics } from './metrics';
@@ -106,12 +106,20 @@ export interface BuildTreeResult {
   mieSenzaMossa: number;
 }
 
-/** Linea più corta (parità: ordine alfabetico delle mosse UCI) tra le aperture il cui nome o la cui famiglia è `key`. */
-export function keyLineOf(aperture: readonly Pick<Opening, 'name' | 'family' | 'uci'>[], key: string): string[] | undefined {
+/**
+ * Linea più corta (parità: ordine alfabetico delle mosse UCI) tra le aperture il cui nome o la cui famiglia è `key`.
+ * Con `color` contano solo le linee che finiscono con una mossa di quel colore, con `firstMove` solo quelle che cominciano così
+ * (V1-073: un nome può avere una chiave del Bianco e una del Nero, per esempio `King's Pawn Game`).
+ */
+export function keyLineOf(
+  aperture: readonly Pick<Opening, 'name' | 'family' | 'uci'>[], key: string, color?: Color, firstMove?: string,
+): string[] | undefined {
   let best: string[] | undefined;
   for (const o of aperture) {
     if (o.family !== key && o.name.split(',')[0] !== key) continue;
     if (o.uci.length === 0) continue;
+    if (color !== undefined && (o.uci.length % 2 === 1) !== (color === 'w')) continue;
+    if (firstMove !== undefined && o.uci[0] !== firstMove) continue;
     if (best === undefined || o.uci.length < best.length || (o.uci.length === best.length && o.uci.join(' ') < best.join(' '))) best = o.uci;
   }
   return best;
@@ -147,6 +155,17 @@ interface Interno {
   mancanti: string[];
   /** Mosse candidate (entro la tolleranza) nella mia posizione. */
   candidati?: string[];
+}
+
+/** Nomi di aperture che per il Nero fanno pensare a una mossa del Bianco. */
+const NOMI_DEL_BIANCO: ReadonlySet<string> = new Set(["King's Pawn Game", "Queen's Pawn Game"]);
+
+/** «Rispondere 1...e5 a 1.e4»: solo per il Nero e solo per quei nomi; dalle prime due mosse della linea della chiave, senza inventare nomi. */
+export function etichettaNero(color: Color, key: string | undefined, keyLine: readonly string[]): string | undefined {
+  const [bianco, nero] = keyLine;
+  if (color !== 'b' || key === undefined || !NOMI_DEL_BIANCO.has(key) || bianco === undefined || nero === undefined) return undefined;
+  const fen = `${INITIAL_FEN}`;
+  return `Rispondere 1...${uciToSan(applicaUci(fen, bianco), nero)} a 1.${uciToSan(fen, bianco)}`;
 }
 
 export async function buildTree(o: BuildTreeOptions, dati: TreeDataProvider): Promise<BuildTreeResult> {
@@ -337,9 +356,11 @@ export async function buildTree(o: BuildTreeOptions, dati: TreeDataProvider): Pr
   if (!usableEval(startEval, MIN_EVAL_DEPTH)) chiedi(nodes[0]!.key, 1);
   if (!usableEval(keyEval, MIN_EVAL_DEPTH)) chiedi(keyPos, 1);
   const params: Record<string, number> = { ...rules, toleranceCp, minPvsMyPosition: MIN_PVS_MY_POSITION };
+  const etichetta = etichettaNero(o.color, o.key, keyLine);
   const tree: RepertoireTree | undefined = tm === undefined ? undefined : {
     id: o.id ?? idAlbero(o.color, o.level, o.key, o.firstMove), color: o.color, level: o.level,
     key: o.key, ...(o.firstMove !== undefined ? { firstMove: o.firstMove } : {}), params, nodes, metrics: tm,
+    ...(etichetta !== undefined ? { label: etichetta } : {}),
   };
   const fin = pendenti();
   const senzaPendenti = fin.valutazioni.length === 0 && fin.frequenze.length === 0;

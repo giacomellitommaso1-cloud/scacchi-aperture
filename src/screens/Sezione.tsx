@@ -13,22 +13,20 @@ interface Testo {
   frase: string;
 }
 
-const TESTI: Record<Exclude<Rotta, 'altro'>, Testo> = {
+const TESTI: Record<Exclude<Rotta, 'altro' | 'esplora' | 'impostazioni' | 'puzzle' | 'repertorio' | 'corso' | 'allenamento'>, Testo> = {
   oggi: { illustrazione: 'scacchiera', frase: 'Qui troverai il piano di oggi. Per ora questa parte è in preparazione.' },
-  esplora: { illustrazione: 'lente', frase: 'Qui potrai cercare le aperture per nome. Per ora questa parte è in preparazione.' },
-  repertorio: { illustrazione: 'scacchiera', frase: 'Qui costruirai il tuo repertorio. Per ora questa parte è in preparazione.' },
-  allenamento: { illustrazione: 'scacchiera', frase: 'Qui ripasserai le linee, una mossa alla volta. Per ora questa parte è in preparazione.' },
-  puzzle: { illustrazione: 'scacchiera', frase: 'Qui risolverai i puzzle. Per ora questa parte è in preparazione.' },
-  corso: { illustrazione: 'scacchiera', frase: 'Qui troverai le lezioni sui fondamenti. Per ora questa parte è in preparazione.' },
   statistiche: { illustrazione: 'grafico', frase: 'Qui vedrai i tuoi progressi. Per ora questa parte è in preparazione.' },
-  impostazioni: { illustrazione: 'scacchiera', frase: 'Qui potrai regolare l\u2019app. Per ora questa parte è in preparazione.' },
 };
 
 /** Sezione con solo intestazione e stato vuoto (le schermate vere arrivano nei compiti successivi). */
 export function Sezione({ rotta }: { rotta: Rotta }) {
   if (rotta === 'altro') return <Altro />;
-  if (rotta === 'impostazioni') return <Impostazioni />;
-  if (rotta === 'puzzle') return <Puzzle />;
+  if (rotta === 'impostazioni') return <Pigra key={rotta} titolo="Impostazioni" carica={() => import('./Impostazioni').then((m) => m.Impostazioni)} />;
+  if (rotta === 'puzzle') return <Pigra key={rotta} titolo="Puzzle" carica={() => import('./Puzzle').then((m) => m.Puzzle)} />;
+  if (rotta === 'esplora') return <Pigra key={rotta} titolo="Esplora" carica={() => import('./Esplora').then((m) => m.Esplora)} />;
+  if (rotta === 'corso') return <Pigra key={rotta} titolo="Corso" carica={() => import('./Corso').then((m) => m.Corso)} />;
+  if (rotta === 'repertorio') return <Pigra key={rotta} titolo="Repertorio" carica={() => import('./Repertorio').then((m) => m.Repertorio)} />;
+  if (rotta === 'allenamento') return <Pigra key={rotta} titolo="Allenamento" carica={() => import('./Allenamento').then((m) => m.Allenamento)} />;
   const t = TESTI[rotta];
   const altrove = rotta === 'oggi' ? 'esplora' : 'oggi';
   return (
@@ -66,30 +64,16 @@ function Altro() {
   );
 }
 
-/** Puzzle: pezzo caricato solo quando serve (budget SPEC 5). */
-function Puzzle() {
+/** Schermata in un pezzo caricato solo quando serve (budget SPEC 5). */
+function Pigra({ titolo, carica }: { titolo: string; carica: () => Promise<ComponentType> }) {
   const [Schermata, setSchermata] = useState<ComponentType | null>(null);
   const [errore, setErrore] = useState(false);
   useEffect(() => {
     let vivo = true;
-    import('./Puzzle').then((m) => { if (vivo) setSchermata(() => m.Puzzle); }, () => { if (vivo) setErrore(true); });
+    carica().then((c) => { if (vivo) setSchermata(() => c); }, () => { if (vivo) setErrore(true); });
     return () => { vivo = false; };
   }, []);
-  if (errore) return <><h1 id="titolo-pagina" tabIndex={-1}>Puzzle</h1><StatoErrore onRiprova={() => window.location.reload()} /></>;
-  if (!Schermata) return <><h1 id="titolo-pagina" tabIndex={-1}>Puzzle</h1><StatoCaricamento /></>;
-  return <Schermata />;
-}
-
-/** Impostazioni e Crediti: pezzo caricato solo quando serve (budget SPEC 5). */
-function Impostazioni() {
-  const [Schermata, setSchermata] = useState<ComponentType | null>(null);
-  const [errore, setErrore] = useState(false);
-  useEffect(() => {
-    let vivo = true;
-    import('./Impostazioni').then((m) => { if (vivo) setSchermata(() => m.Impostazioni); }, () => { if (vivo) setErrore(true); });
-    return () => { vivo = false; };
-  }, []);
-  if (errore) return <><h1 id="titolo-pagina" tabIndex={-1}>Impostazioni</h1><StatoErrore onRiprova={() => window.location.reload()} /></>;
-  if (!Schermata) return <><h1 id="titolo-pagina" tabIndex={-1}>Impostazioni</h1><StatoCaricamento /></>;
+  if (errore) return <><h1 id="titolo-pagina" tabIndex={-1}>{titolo}</h1><StatoErrore onRiprova={() => window.location.reload()} /></>;
+  if (!Schermata) return <><h1 id="titolo-pagina" tabIndex={-1}>{titolo}</h1><StatoCaricamento /></>;
   return <Schermata />;
 }

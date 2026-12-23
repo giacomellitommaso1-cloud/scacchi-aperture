@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { caricaScacchiera } from '../board';
 import type { ControlloScacchiera, ProprietaScacchiera } from '../board';
+import { apriStrato } from './indietro';
 
 /**
  * Scacchiera con caricamento pigro (Chessground + chess.js arrivano con un `import()`).
@@ -14,7 +15,14 @@ export function Scacchiera(p: ProprietaScacchiera) {
   ultime.current = p;
   const [pronta, setPronta] = useState(false);
   // Il richiamo `onMossa` è sempre l'ultimo ricevuto, senza ricreare la scacchiera.
-  const conRichiamo = (x: ProprietaScacchiera): ProprietaScacchiera => ({ ...x, onMossa: (m) => ultime.current.onMossa?.(m) });
+  // Con la scelta della promozione aperta, il tasto Indietro la chiude.
+  const lascia = useRef<(() => void) | null>(null);
+  const onPromozione = (chiudi: (() => void) | null) => {
+    lascia.current?.();
+    lascia.current = chiudi ? apriStrato(chiudi) : null;
+    ultime.current.onPromozione?.(chiudi);
+  };
+  const conRichiamo = (x: ProprietaScacchiera): ProprietaScacchiera => ({ ...x, onMossa: (m) => ultime.current.onMossa?.(m), onPromozione });
   const [errore, setErrore] = useState(false);
 
   useEffect(() => {
@@ -30,6 +38,7 @@ export function Scacchiera(p: ProprietaScacchiera) {
       });
     return () => {
       attivo = false;
+      lascia.current?.();
       controllo.current?.distruggi();
       controllo.current = null;
     };

@@ -2,11 +2,13 @@
 // Funzioni pure e deterministiche: nessuna parità è lasciata all'ordine di arrivo (si usa sempre un confronto di testi).
 // Regola n.1: ogni pro e contro cita i numeri da cui deriva; se una metrica non c'è non si dice nulla su di essa.
 import type { Color, Level, ProposalCategory, TreeNode } from '../model/types';
-import { COVERAGE_AT_MOVE, ELIGIBILITY, ERROR_MIN_ADVANTAGE_CP, MIN_GAMES_POSITION, MIN_PROPOSALS_PER_COLOR_LEVEL, PROS_CONS_MIN_SHARE_DIFF, SYSTEM_INDEX_MIN, SYSTEM_INDEX_PLIES_MY_MOVES } from '../params';
-import { atLeast } from './num';
-import { opponentMovesWhy, scalePoints, valueOf } from './metrics';
+import { COVERAGE_AT_MOVE, ELIGIBILITY, ERROR_MIN_ADVANTAGE_CP, MIN_GAMES_POSITION, MIN_PROPOSALS_PER_COLOR_LEVEL, PROPOSALS_MAX_SHARED_MOVES, SYSTEM_INDEX_MIN, SYSTEM_INDEX_PLIES_MY_MOVES } from '../params';
+import { applicaUci, positionKey } from '../chess';
+import { atLeast, atMost } from './num';
+import { differenzaConta, opponentMovesWhy, valueOf } from './metrics';
 import type { Evidence, MetricName, TreeMetricsResult } from './metrics';
 import type { Why } from './opponent';
+import { INITIAL_FEN } from './tree';
 
 export const NO_SYSTEM_MESSAGE = 'nessun sistema adatto trovato nei dati';
 export const NO_CLASSIC_MESSAGE = 'nessuna classica e tattica adatta trovata nei dati';
@@ -18,11 +20,49 @@ export interface KeyCandidate {
   name: string;
   color: Color;
   level: Level;
+  /** Mosse (UCI) della linea della chiave dalla posizione iniziale: l'ultima posizione è quella della chiave. */
+  keyLine: readonly string[];
   /** Prima mossa del Bianco (solo per il Nero). */
   firstMove?: string;
   metrics: TreeMetricsResult;
   /** Partite nella posizione della chiave al livello scelto; assenti se non nei dati. */
   keyGames?: number;
+  /**
+   * Posizioni dell'albero in cui muovo io, dalla mia seconda mossa, con la mossa scelta e il `reach` (V1-073). La prima mia mossa
+   * resta fuori: con `reach` 1 peserebbe da sola più di tutte le successive, e due aperture con la stessa prima mossa sono normali.
+   */
+  myMoves?: readonly MyMove[];
+}
+
+export interface MyMove { pos: string; uci: string; reach: number }
+
+/** Le mie mosse di un albero per il confronto tra repertori: dalla seconda mossa (`ply` > 1; il perché sta in `KeyCandidate.myMoves`). */
+export function myMovesOf(nodes: readonly TreeNode[]): MyMove[] {
+  return nodes.flatMap((n) => (n.my && n.ply > 1 ? [{ pos: n.key, uci: n.my.uci, reach: n.reach }] : []));
+}
+
+/**
+ * Quanto di un repertorio è uguale all'altro: somma dei `reach` (il minore dei due) delle posizioni in comune in cui la mia mossa è
+ * la stessa, divisa per il totale dei `reach` del repertorio più piccolo. Le posizioni non in comune contano come diverse: con la
+ * sola quota sulle posizioni in comune, poche trasposizioni basterebbero a dire «uguali». `undefined` senza dati.
+ */
+export function sharedMoveShare(a: readonly MyMove[] | undefined, b: readonly MyMove[] | undefined): number | undefined {
+  if (!a || !b) return undefined;
+  const perPos = (moves: readonly MyMove[]): Map<string, { uci: string; reach: number }> => {
+    const m = new Map<string, { uci: string; reach: number }>();
+    for (const x of moves) m.set(x.pos, { uci: x.uci, reach: (m.get(x.pos)?.reach ?? 0) + x.reach });
+    return m;
+  };
+  const ma = perPos(a);
+  const mb = perPos(b);
+  const sum = (m: ReadonlyMap<string, { reach: number }>): number => [...m].sort(([p], [q]) => cmpText(p, q)).reduce((t, [, x]) => t + x.reach, 0);
+  let same = 0;
+  for (const [pos, x] of [...ma].sort(([p], [q]) => cmpText(p, q))) {
+    const y = mb.get(pos);
+    if (y && x.uci === y.uci) same += Math.min(x.reach, y.reach);
+  }
+  const total = Math.min(sum(ma), sum(mb));
+  return total > 0 ? same / total : undefined;
 }
 
 export type IneligibleReason = 'solidita' | 'popolarita' | 'campione' | 'dati-mancanti';
@@ -132,6 +172,10 @@ export interface GroupSelection {
   /** Vero se le proposte sono meno di `MIN_PROPOSALS_PER_COLOR_LEVEL` (non ci sono abbastanza chiavi idonee). */
   shortfall: boolean;
   classified: ClassifiedKey[];
+  /** Chiavi idonee non proponibili perché sulla linea di una chiave più specifica (`coveredBy`). */
+  generic: { treeId: string; name: string; coveredBy: string }[];
+  /** Chiavi idonee non proposte perché troppo simili a una proposta scelta (`sameAs`). */
+  similar: { treeId: string; sameAs: string; share: number }[];
 }
 
 /** Scelta del sistema: carico di teoria minimo; parità: popolarità maggiore, poi nome. */
@@ -143,6 +187,32 @@ const byClassic = (a: ClassifiedKey, b: ClassifiedKey): number =>
 /** Riempitivo quando un tipo manca: la migliore chiave idonea rimasta, con lo stesso ordine della classica e tattica. */
 const byFiller = byClassic;
 
+/** Posizioni toccate dalla linea (senza quella iniziale): l'ultima è la posizione della chiave. */
+function linePositions(moves: readonly string[]): string[] {
+  let fen = INITIAL_FEN;
+  return moves.map((uci) => positionKey((fen = applicaUci(fen, uci))));
+}
+
+/**
+ * Tra le chiavi idonee tiene solo quelle più specifiche (V1-073): due chiavi si escludono se la posizione di una sta sulla linea
+ * dell'altra, e resta quella con la linea più lunga (parità, cioè trasposizione: nome, poi identificativo). Non si confronta la
+ * popolarità: per costruzione (prodotto delle frequenze lungo la linea) la chiave generica non ne ha mai meno di quella specifica.
+ */
+function mostSpecific(eligible: readonly ClassifiedKey[]): { kept: ClassifiedKey[]; generic: GroupSelection['generic'] } {
+  const lines = eligible
+    .map((c) => ({ c, positions: linePositions(c.keyLine) }))
+    .sort((a, b) => b.positions.length - a.positions.length || last(a.c, b.c));
+  const kept: typeof lines = [];
+  const generic: GroupSelection['generic'] = [];
+  const onLine = (a: (typeof lines)[number], b: (typeof lines)[number]): boolean => a.positions.length > 0 && b.positions.includes(a.positions.at(-1)!);
+  for (const x of lines) {
+    const cover = kept.find((k) => onLine(x, k) || onLine(k, x));
+    if (cover) generic.push({ treeId: x.c.treeId, name: x.c.name, coveredBy: cover.c.treeId });
+    else kept.push(x);
+  }
+  return { kept: kept.map((x) => x.c).sort(last), generic: generic.sort((a, b) => cmpText(a.treeId, b.treeId)) };
+}
+
 /** Scelta delle proposte di un gruppo (SPEC 3.6.4, "Scelta"). */
 export function selectGroup(candidates: readonly KeyCandidate[]): GroupSelection {
   if (candidates.length === 0) throw new Error('selectGroup: gruppo vuoto');
@@ -150,29 +220,65 @@ export function selectGroup(candidates: readonly KeyCandidate[]): GroupSelection
   // Ordine di ingresso irrilevante: tutto si ricava da una lista ordinata per nome e identificativo.
   const classified = classifyGroup([...candidates].sort(last));
   const idOf = (c: ClassifiedKey): string => `prop:${c.treeId}`;
-  const sys = classified.filter((c) => c.cls === 'sistema').sort(bySystem)[0];
-  const cla = classified.filter((c) => c.cls === 'classica-tattica').sort(byClassic)[0];
-  const chosen = new Set<string>();
-  const pick = (c: ClassifiedKey, category: ProposalCategory): ProposalOfKind => {
-    chosen.add(c.treeId);
-    return { id: idOf(c), treeId: c.treeId, category, keyClass: category, name: c.name, pros: [], cons: [] };
+  const { kept, generic } = mostSpecific(classified.filter((c) => c.eligibility.eligible));
+  /** Quota di mosse uguali se le due chiavi sono troppo simili, altrimenti `undefined`. */
+  const tooClose = (a: ClassifiedKey, b: ClassifiedKey): number | undefined => {
+    const share = sharedMoveShare(a.myMoves, b.myMoves);
+    return share !== undefined && !atMost(share, PROPOSALS_MAX_SHARED_MOVES) ? share : undefined;
   };
-  const slots: { category: ProposalCategory; key: ClassifiedKey | undefined }[] = [
-    { category: 'sistema', key: sys },
-    { category: 'classica-tattica', key: cla },
-  ];
-  const drafts: ProposalDraft[] = [];
-  for (const s of slots) if (s.key) drafts.push(pick(s.key, s.category));
-  for (const s of slots) {
-    if (s.key) continue;
-    const filler = classified.filter((c) => c.eligibility.eligible && !chosen.has(c.treeId)).sort(byFiller)[0];
-    if (!filler) continue;
-    chosen.add(filler.treeId);
-    drafts.push({
-      id: idOf(filler), treeId: filler.treeId, category: s.category, name: filler.name, pros: [], cons: [],
-      fallback: { message: s.category === 'sistema' ? NO_SYSTEM_MESSAGE : NO_CLASSIC_MESSAGE, keyClass: filler.cls },
-    });
+  // Scelta golosa, casella per casella. `skip`: chiavi da non usare in questo tentativo.
+  const attempt = (skip: ReadonlySet<string>): { drafts: ProposalDraft[]; keys: ClassifiedKey[] } => {
+    const keys: ClassifiedKey[] = [];
+    const firstMoves = new Set<string | undefined>();
+    // A parità di casella si preferisce, se c'è, una chiave che comincia con una prima mossa non ancora proposta.
+    const best = (pool: ClassifiedKey[], order: (a: ClassifiedKey, b: ClassifiedKey) => number): ClassifiedKey | undefined => {
+      const free = pool.filter((c) => !skip.has(c.treeId) && !keys.some((k) => k.treeId === c.treeId || tooClose(k, c) !== undefined));
+      const other = free.filter((c) => !firstMoves.has(c.keyLine[0]));
+      return (other.length > 0 ? other : free).sort(order)[0];
+    };
+    const mark = (c: ClassifiedKey): void => {
+      keys.push(c);
+      firstMoves.add(c.keyLine[0]);
+    };
+    const slots: { category: ProposalCategory; key: ClassifiedKey | undefined }[] = [
+      { category: 'sistema', key: undefined },
+      { category: 'classica-tattica', key: undefined },
+    ];
+    const drafts: ProposalDraft[] = [];
+    for (const s of slots) {
+      s.key = best(kept.filter((c) => c.cls === s.category), s.category === 'sistema' ? bySystem : byClassic);
+      if (!s.key) continue;
+      mark(s.key);
+      drafts.push({ id: idOf(s.key), treeId: s.key.treeId, category: s.category, keyClass: s.category, name: s.key.name, pros: [], cons: [] });
+    }
+    for (const s of slots) {
+      if (s.key) continue;
+      const filler = best(kept, byFiller);
+      if (!filler) continue;
+      mark(filler);
+      drafts.push({
+        id: idOf(filler), treeId: filler.treeId, category: s.category, name: filler.name, pros: [], cons: [],
+        fallback: { message: s.category === 'sistema' ? NO_SYSTEM_MESSAGE : NO_CLASSIC_MESSAGE, keyClass: filler.cls },
+      });
+    }
+    return { drafts, keys };
+  };
+  // Se la prima scelta esclude tutte le altre, si riprova senza di essa: una coppia diversa può esistere lo stesso.
+  let result = attempt(new Set());
+  const skip = new Set<string>();
+  for (let r = result; r.keys.length > 0 && r.keys.length < MIN_PROPOSALS_PER_COLOR_LEVEL; ) {
+    skip.add(r.keys[0]!.treeId);
+    r = attempt(skip);
+    if (r.keys.length >= MIN_PROPOSALS_PER_COLOR_LEVEL) result = r;
   }
+  const { drafts, keys } = result;
+  const similar: GroupSelection['similar'] = [];
+  for (const c of kept) {
+    if (keys.some((k) => k.treeId === c.treeId)) continue;
+    const k = keys.find((x) => tooClose(x, c) !== undefined);
+    if (k) similar.push({ treeId: c.treeId, sameAs: k.treeId, share: tooClose(k, c)! });
+  }
+  similar.sort((a, b) => cmpText(a.treeId, b.treeId));
   // Ordine stabile: prima sistema, poi classica e tattica.
   drafts.sort((a, b) => (a.category === b.category ? 0 : a.category === 'sistema' ? -1 : 1));
   const infos = drafts.map((d) => ({ d, c: classified.find((c) => c.treeId === d.treeId)! }));
@@ -186,7 +292,7 @@ export function selectGroup(candidates: readonly KeyCandidate[]): GroupSelection
   }
   const sel: GroupSelection = {
     groupId: groupId(first), color: first.color, level: first.level, proposals: drafts,
-    shortfall: drafts.length < MIN_PROPOSALS_PER_COLOR_LEVEL, classified,
+    shortfall: drafts.length < MIN_PROPOSALS_PER_COLOR_LEVEL, classified, generic, similar,
   };
   if (first.firstMove !== undefined) sel.firstMove = first.firstMove;
   return sel;
@@ -220,8 +326,6 @@ export interface ProCon {
   text: string;
   value: number;
   other: { treeId: string; label: string; value: number };
-  /** Punti di scala (1-5) dei due valori, per le metriche con scala. */
-  points?: { mine: number; other: number };
   /** Riferimenti ai valori delle due metriche e dati da cui derivano quelli della proposta. */
   evidence: Evidence[];
 }
@@ -231,17 +335,16 @@ const cp = (x: number): string => `${Math.round(x) > 0 ? '+' : ''}${Math.round(x
 
 interface MetricDef {
   metric: MetricName;
-  scale?: 'solidity' | 'popularity' | 'theoryLoad';
   /** Più alto è meglio? (per il carico di teoria no). */
   higherBetter: boolean;
   text: (mine: number, other: number, otherLabel: string) => string;
 }
 const METRIC_DEFS: MetricDef[] = [
-  { metric: 'solidity', scale: 'solidity', higherBetter: true,
+  { metric: 'solidity', higherBetter: true,
     text: (a, b, o) => `Valutazione alla mossa chiave rispetto alla posizione iniziale: ${cp(a)} cp, contro ${cp(b)} cp di ${o}` },
-  { metric: 'popularity', scale: 'popularity', higherBetter: true,
-    text: (a, b, o) => `Le tue mosse della linea di partenza sono giocate dal ${pct(a)}% delle partite della fascia, contro il ${pct(b)}% di ${o}` },
-  { metric: 'theoryLoad', scale: 'theoryLoad', higherBetter: false,
+  { metric: 'popularity', higherBetter: true,
+    text: (a, b, o) => `I giocatori della fascia scelgono le tue mosse di partenza con frequenza ${pct(a)}%, contro ${pct(b)}% di ${o}` },
+  { metric: 'theoryLoad', higherBetter: false,
     text: (a, b, o) => `${a} posizioni da imparare, contro ${b} di ${o}` },
   { metric: 'coverage5', higherBetter: true,
     text: (a, b, o) => `Dopo ${COVERAGE_AT_MOVE} tue mosse il repertorio copre il ${pct(a)}% delle partite della fascia, contro il ${pct(b)}% di ${o}` },
@@ -252,9 +355,9 @@ const METRIC_DEFS: MetricDef[] = [
 ];
 
 /**
- * Pro e contro di una proposta rispetto alle altre dello stesso gruppo. Per le metriche con scala conta la differenza
- * di almeno un punto di scala; per copertura, S e T una differenza di almeno `PROS_CONS_MIN_SHARE_DIFF`.
- * Se una delle due metriche non è disponibile non si dice nulla. Ordine: per altra proposta, poi nell'ordine di `METRIC_DEFS`.
+ * Pro e contro di una proposta rispetto alle altre dello stesso gruppo: solo le differenze di almeno `PROS_CONS_MIN_DIFF`
+ * (una soglia per metrica). Se una delle due metriche non è disponibile non si dice nulla. Ordine: per altra proposta, poi
+ * nell'ordine di `METRIC_DEFS`.
  */
 export function prosCons(proposta: ProposalInfo, others: readonly ProposalInfo[]): { pros: ProCon[]; cons: ProCon[] } {
   const pros: ProCon[] = [];
@@ -263,20 +366,8 @@ export function prosCons(proposta: ProposalInfo, others: readonly ProposalInfo[]
     for (const def of METRIC_DEFS) {
       const mine = proposta.metrics[def.metric];
       const theirs = o.metrics[def.metric];
-      if (!mine.available || !theirs.available) continue;
-      let better: boolean | undefined;
-      let points: ProCon['points'];
-      if (def.scale) {
-        const pm = scalePoints(def.scale, mine.value)!;
-        const po = scalePoints(def.scale, theirs.value)!;
-        if (pm === po) continue;
-        better = pm > po;
-        points = { mine: pm, other: po };
-      } else {
-        const diff = mine.value - theirs.value;
-        if (!atLeast(Math.abs(diff), PROS_CONS_MIN_SHARE_DIFF)) continue;
-        better = diff > 0;
-      }
+      if (!mine.available || !theirs.available || !differenzaConta(def.metric, mine.value, theirs.value)) continue;
+      const better = def.higherBetter ? mine.value > theirs.value : mine.value < theirs.value;
       const pc: ProCon = {
         type: better ? 'pro' : 'con',
         metric: def.metric,
@@ -290,7 +381,6 @@ export function prosCons(proposta: ProposalInfo, others: readonly ProposalInfo[]
           ...theirs.evidence,
         ],
       };
-      if (points) pc.points = points;
       (better ? pros : cons).push(pc);
     }
   }

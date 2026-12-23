@@ -6,11 +6,12 @@
 // Le varianti equivalenti di una frase si scelgono con un hash deterministico di `pos + move` (più l'identificativo della frase).
 import { applicaUci, caricaPosizione, positionKey } from '../chess';
 import type { Color, Explanation, ExplanationType, Fact } from '../model';
-import { COVERAGE_AT_MOVE, ERROR_MIN_ADVANTAGE_CP, EXPLANATION_SENTENCES, FORBIDDEN_TEXT_WORDS, PROS_CONS_MIN_SHARE_DIFF, SOUND_LOSS_CP, SYSTEM_INDEX_PLIES_MY_MOVES } from '../params';
-import { scalePoints } from '../repertoire/metrics';
-import { atLeast } from '../repertoire/num';
+import { COVERAGE_AT_MOVE, ERROR_MIN_ADVANTAGE_CP, EXPLANATION_SENTENCES, FORBIDDEN_TEXT_WORDS, MATERIAL_VALUES, SOUND_LOSS_CP, SYSTEM_INDEX_PLIES_MY_MOVES } from '../params';
+import { differenzaConta } from '../repertoire/metrics';
 import { sideToMove } from '../repertoire/score';
 import { nomeQuantita, provaDelFatto } from './composizione';
+import { pedoni } from './numeri';
+import { PRIORITA_MINORE, clausoleRisposta, conArticolo, frasiEffetti } from './effetti-testi';
 import type { ExplainData } from './facts';
 import type { Lexicon } from './lexicon';
 import { FATTI_DAL_VIVO, factFavored } from './facts';
@@ -18,7 +19,7 @@ import { countSentences } from './markup';
 import { verifyExplanation } from './verify';
 
 /** Versione dei modelli: sale quando cambia il testo di una frase o una condizione. */
-export const TEMPLATE_VERSION = 7;
+export const TEMPLATE_VERSION = 10;
 /** Il solo messaggio quando i fatti non bastano. Mai un testo di riempimento. */
 export const ANALISI_NON_DISPONIBILE = 'Analisi non disponibile';
 
@@ -44,6 +45,18 @@ export interface FattiSpiegazione {
   nome?: F<'nome'>;
   nomeTesto?: string;
   statici?: F<'statico'>[];
+  /** Effetti della mossa spiegata (in P): il «perché» (V1-075). */
+  effetti?: F<'effetto'>[];
+  /** `mossa`: confronto tra la mossa spiegata e le prime scelte del motore (in P). */
+  confronto?: F<'confronto'>;
+  /** `mossa`: la risposta più giocata della fascia in Q (fatto `frequenza` con `top`). */
+  rispostaFrequente?: F<'frequenza'>;
+  /** `mossa`: la risposta del motore in Q. */
+  risposta?: F<'migliore'>;
+  /** Effetti della risposta del motore (in Q): che cosa fa, o che cosa concede l'errore. */
+  effettiRisposta?: F<'effetto'>[];
+  /** `errore-avversario`: la risposta migliore è una presa confermata dalla linea del motore (V1-077). */
+  punizione?: Punizione;
   /** `puzzle`. */
   tema?: F<'tema'>;
   /** `puzzle`: la soluzione dell'archivio (UCI) dalla posizione mostrata; sia `materiale` sia `matto` devono avere `puzzleId`. */
@@ -54,6 +67,21 @@ export interface FattiSpiegazione {
   linea?: string[];
   /** `fuori-repertorio`: la mossa del repertorio in P. */
   mossaRepertorio?: string;
+}
+
+/**
+ * La mossa con cui si punisce l'errore: la risposta migliore in Q è una presa e lungo la linea del motore chi prende resta avanti
+ * rispetto a Q (lo controlla chi costruisce i fatti; ogni fatto è poi riverificato).
+ */
+export interface Punizione {
+  /** Effetto `cattura` della risposta (in Q). */
+  cattura: F<'effetto'>;
+  /** Saldo lungo l'inizio della linea del motore da Q. */
+  materiale: F<'materiale'>;
+  /** Presente solo se il pezzo preso è indifeso in Q. */
+  indifeso?: F<'statico'>;
+  /** Presente solo se la mossa sbagliata era essa stessa una presa: allora non si dice che si «vince» il pezzo. */
+  presaPrima?: F<'effetto'>;
 }
 
 export interface ContestoSpiegazione {
@@ -116,12 +144,15 @@ interface Unit {
   base?: number;
   /** Frase che dà senso alla spiegazione (un giudizio, un'idea): serve almeno una. */
   core?: boolean;
+  /** Fatto di poco peso: nella versione base solo se non c'è altro. */
+  minore?: boolean;
   facts: Fact[];
   /** Varianti equivalenti; `{F0}`, `{F1}`... = riferimenti ai fatti di `facts`. */
   varianti: string[];
 }
 
 const MAX_BASE_UNITS = 3;
+const MAX_FRASI_EFFETTI = 3;
 
 const NOME_COLORE: Record<Color, string> = { w: 'Bianco', b: 'Nero' };
 const col = (c: Color): string => `il ${NOME_COLORE[c]}`;
@@ -220,7 +251,10 @@ function uMateriale(c: Ctx, f: F<'materiale'> | undefined, id: string, ordine: n
   const nome = nomeQuantita(prova);
   const n = Math.abs(f.points);
   const soluz = intro.includes('soluzione'); // per i puzzle solo la virgola, mai «soluzione L:»
-  const varianti = nome !== undefined
+  const varianti = f.minimo === true
+    // Quantità incerta (restano prese alla fine della linea): si dice solo che il materiale si guadagna.
+    ? [`${intro} ${l}, ${k} guadagna materiale {F0}.`, ...(soluz ? [] : [`${intro} ${l}: ${k} guadagna materiale {F0}.`])]
+    : nome !== undefined
     ? [`${intro} ${l}, ${k} ${verbo} ${nome} {F0}.`, ...(soluz ? [] : [`${intro} ${l}: ${k} ${verbo} ${nome} {F0}.`])]
     : (() => {
       const v = f.points > 0 ? 'guadagna' : 'perde';
@@ -246,9 +280,13 @@ function uFrequenza(c: Ctx, f: F<'frequenza'> | undefined, id: string, ordine: n
   const calcolata = percentDaiDati(c, f);
   if (calcolata === undefined) return undefined;
   const p = pct(calcolata);
+  const l = `[[l:P:${f.uci}]]`;
+  const n = conArticolo('nel', p);
   const u: Unit = {
     id, ordine, facts: [f],
-    varianti: [`Nelle partite di questa fascia la mossa [[l:P:${f.uci}]] si gioca nel ${p}% dei casi {F0}.`, `La mossa [[l:P:${f.uci}]] compare nel ${p}% delle partite di questa fascia {F0}.`],
+    varianti: f.top === true
+      ? [`Nella tua fascia è la mossa più giocata qui: ${l} compare ${n} delle partite {F0}.`, `${l} è la scelta più giocata della tua fascia in questa posizione, ${n} delle partite {F0}.`]
+      : [`Nelle partite di questa fascia la mossa ${l} si gioca ${n} dei casi {F0}.`, `La mossa ${l} compare ${n} delle partite di questa fascia {F0}.`, `Nella tua fascia ${l} si vede ${n} delle partite {F0}.`],
   };
   if (base !== undefined) u.base = base;
   return u;
@@ -280,6 +318,16 @@ function testoStatico(f: F<'statico'>): string[] | undefined {
       if (!x || !y) return undefined;
       return [`${cap(x.art)}${x.art === "l'" ? '' : ' '}${x.n} in ${da} attacca ${y.art}${y.art === "l'" ? '' : ' '}${y.n} in ${a} {F0}.`,
         `${cap(x.art)}${x.art === "l'" ? '' : ' '}${x.n} in ${da} sta attaccando ${y.art}${y.art === "l'" ? '' : ' '}${y.n} in ${a} {F0}.`];
+    }
+    case 'non-ripreso': {
+      const sq = p['casa'];
+      if (!isSq(sq)) return undefined;
+      const x = pezzoSu(f.pos, sq);
+      if (!x) return undefined;
+      const art = `${x.art}${x.art === "l'" ? '' : ' '}${x.n}`;
+      const preso = x.f ? 'presa' : 'preso';
+      const perche = p['motivo'] === 'scacco' ? ', perché la presa darebbe scacco' : p['motivo'] === 'solo-re' ? `: a proteggerl${x.f ? 'a' : 'o'} c'è solo il re, che lì non può riprendere` : '';
+      return [`Se ${art} in ${sq} viene ${preso}, non si può riprendere${perche} {F0}.`, `${cap(art)} in ${sq}, una volta ${preso}, non si può riprendere${perche} {F0}.`];
     }
     case 'indifeso': {
       const sq = p['casa'];
@@ -354,6 +402,31 @@ function uPerdita(c: Ctx, f: F<'perdita'> | undefined, ordine: number, soggetto:
   return { id: 'perdita', ordine, base: 1, core: true, facts: [f], varianti: v.map((s) => s.replaceAll('{U}', f.uci)) };
 }
 
+/** Le frasi del «perché»: la versione base prende le due più importanti. `base` = priorità della prima (assente: solo approfondita). */
+function uEffetti(c: Ctx, fs: F<'effetto'>[] | undefined, ordine: number, base?: number): Unit[] {
+  if (!fs || !ammesso(c, 'effetto')) return [];
+  const miei = fs.filter((f) => f.pos === c.pos && f.uci === c.move);
+  return frasiEffetti(miei).slice(0, MAX_FRASI_EFFETTI).map((e, i) => {
+    const u: Unit = { id: e.id, ordine: ordine + i / 10, core: true, facts: e.fatti, varianti: e.varianti };
+    if (e.priorita >= PRIORITA_MINORE) u.minore = true;
+    if (base !== undefined && i < 2 && !e.soloApprofondita) u.base = base + i / 10;
+    return u;
+  });
+}
+
+/** Risposta migliore in Q con quello che fa: è ciò che l'errore concede. */
+function uRispostaConEffetti(c: Ctx, f: F<'migliore'> | undefined, effetti: F<'effetto'>[] | undefined, ordine: number, base?: number): Unit | undefined {
+  const u = uRispostaMigliore(c, f, ordine);
+  if (!u || !f) return u;
+  if (base !== undefined) u.base = base;
+  const cose = ammesso(c, 'effetto') ? clausoleRisposta((effetti ?? []).filter((e) => e.pos === f.pos && e.uci === f.uci)) : [];
+  if (cose.length === 0) return u;
+  const testo = cose.map((x, i) => `${x.testo} {F${i + 1}}`).join(' e ');
+  u.facts = [f, ...cose.map((x) => x.fatto)];
+  u.varianti = [`La risposta migliore è [[l:Q:${f.uci}]] {F0}, che ${testo}.`, `L'avversario ha come mossa migliore [[l:Q:${f.uci}]] {F0}, che ${testo}.`];
+  return u;
+}
+
 /** Risposta migliore in Q (errore dell'avversario, confutazione). */
 function uRispostaMigliore(c: Ctx, f: F<'migliore'> | undefined, ordine: number): Unit | undefined {
   if (!f || !ammesso(c, 'migliore') || c.q === undefined || f.pos !== c.q) return undefined;
@@ -363,36 +436,184 @@ function uRispostaMigliore(c: Ctx, f: F<'migliore'> | undefined, ordine: number)
 // ---- unità per tipo ------------------------------------------------------------------------------
 
 function unitaMossa(c: Ctx, x: FattiSpiegazione): Unit[] {
-  const out: (Unit | undefined)[] = [uNome(c, x, 1, 6)];
-  out.push(...uStatici(c, x.statici, 2, 5));
+  // Base (al massimo 3): la valutazione c'è sempre, con le due cose più importanti del «perché»; nel testo il perché viene prima.
+  const out: (Unit | undefined)[] = [];
+  out.push(...uEffetti(c, x.effetti, 1, 3));
+  const soggetto = c.move?.slice(2, 4);
+  const giaDetto = (x.effetti ?? []).some((e) => e.pos === c.pos && e.uci === c.move);
+  // Dopo «l'avversario può riprendere» la frase sul pezzo mosso senza difesa sarebbe un doppione o una contraddizione: si toglie.
+  const siRiprende = (x.effetti ?? []).some((e) => e.kind === 'cattura' && e.params['riprende'] === 'si');
+  const statici = x.statici?.filter((f) => !(siRiprende && f.params['casa'] === soggetto));
+  out.push(...uStatici(c, statici, 3, 6).map((u) => {
+    const f = u.facts[0];
+    if (!giaDetto || f?.type !== 'statico' || f.kind !== 'indifeso' || f.params['casa'] !== soggetto) return u;
+    const pz = pezzoSu(f.pos, String(f.params['casa']));
+    const ind = pz?.f ? 'indifesa' : 'indifeso';
+    return { ...u, varianti: [`Lì, in ${soggetto}, è ${ind} {F0}.`, `In ${soggetto} resta ${ind} {F0}.`] };
+  }));
   if (x.minaccia && ammesso(c, 'minaccia') && c.q !== undefined && x.minaccia.pos === c.q) {
     const k = col(sideToMove(c.pos));
     out.push({
-      id: 'minaccia', ordine: 3, base: 3, core: true, facts: [x.minaccia],
+      id: 'minaccia', ordine: 4, base: 2.5, core: true, facts: [x.minaccia],
       varianti: x.minaccia.effect === 'matto' ? [`Con questa mossa ${k} minaccia di dare matto {F0}.`, `Questa mossa permette al ${NOME_COLORE[sideToMove(c.pos)]} di minacciare il matto {F0}.`]
         : [`Con questa mossa ${k} crea una minaccia sul materiale {F0}.`, `Questa mossa crea una minaccia sul materiale per ${k} {F0}.`],
     });
   }
-  out.push(uMateriale(c, x.materiale, 'materiale', 4, 'Seguendo la linea', 2), uMatto(c, x.matto, 'matto', 5, 1));
-  out.push(uValutazione(c, x.valutazione && x.valutazione.pos === c.q ? x.valutazione : undefined, 'valutazione', 6, 'Dopo questa mossa', 4));
-  if (x.migliore && ammesso(c, 'migliore') && x.migliore.pos === c.pos) {
-    const m = x.migliore.uci;
-    out.push({
-      id: 'migliore', ordine: 7, core: true, facts: [x.migliore],
-      varianti: m === c.move ? ['È anche la mossa migliore in questa posizione {F0}.', "L'analisi la indica come la mossa migliore {F0}."] : [`In questa posizione l'analisi preferisce [[l:P:${m}]] {F0}.`, `Qui l'analisi indica come prima scelta [[l:P:${m}]] {F0}.`],
-    });
-  }
+  out.push(uMateriale(c, x.materiale, 'materiale', 4.5, 'Seguendo la linea', 2), uMatto(c, x.matto, 'matto', 4.6, 1));
+  out.push(uNome(c, x, 5, 7));
+  out.push(uValutazione(c, x.valutazione && x.valutazione.pos === c.q ? x.valutazione : undefined, 'valutazione', 6, 'Dopo questa mossa', 0));
+  out.push(uPrincipio(c, x.effetti, 6.5));
+  out.push(uMigliore(c, x, 7));
   out.push(uFrequenza(c, x.frequenza, 'frequenza', 8));
-  return out.filter((u): u is Unit => u !== undefined);
+  out.push(...uRisposte(c, x, 9));
+  const unita = out.filter((u): u is Unit => u !== undefined);
+  // Un fatto di poco peso (una casa tolta a un pezzo, una colonna) entra nella versione base solo se non c'è di meglio.
+  const diPeso = unita.some((u) => u.base !== undefined && u.core && u.id !== 'valutazione' && u.id !== 'nome' && !u.minore);
+  if (diPeso) for (const u of unita) if (u.minore) delete u.base;
+  return unita;
+}
+
+/** Effetti che dicono già qualcosa di concreto: con uno di questi il principio generale non aggiunge nulla. */
+const CONCRETI: ReadonlySet<string> = new Set(['scacco', 'para-scacco', 'cattura', 'mette-in-salvo', 'difende', 'attacca', 'inchioda', 'sfida-centro', 'apre']);
+
+/** Il principio dell'apertura che la mossa segue (solo nell'approfondita, e solo se la mossa non ha altro di concreto da dire). */
+function uPrincipio(c: Ctx, fs: F<'effetto'>[] | undefined, ordine: number): Unit | undefined {
+  if (!ammesso(c, 'effetto')) return undefined;
+  const miei = (fs ?? []).filter((f) => f.pos === c.pos && f.uci === c.move);
+  if (miei.some((f) => CONCRETI.has(f.kind))) return undefined;
+  const trova = (k: string): F<'effetto'> | undefined => miei.find((f) => f.kind === k);
+  const casi: [F<'effetto'> | undefined, string[]][] = [
+    [trova('arrocco'), [
+      "Mettere presto il re al riparo è uno dei principi dell'apertura {F0}.",
+      "Tra i principi dell'apertura c'è quello di non lasciare a lungo il re al centro {F0}.",
+    ]],
+    [trova('sviluppa'), [
+      "Portare fuori cavalli e alfieri è uno dei principi dell'apertura {F0}.",
+      "Tra i principi dell'apertura c'è quello di far uscire presto cavalli e alfieri {F0}.",
+      "È la strada indicata dai principi dell'apertura: prima si mettono in campo cavalli e alfieri {F0}.",
+    ]],
+    [trova('occupa-centro'), [
+      "Lottare per il centro è uno dei principi dell'apertura {F0}.",
+      "Tra i principi dell'apertura c'è quello di prendersi spazio al centro {F0}.",
+    ]],
+  ];
+  const c0 = casi.find(([f]) => f !== undefined);
+  return c0 ? { id: 'principio', ordine, facts: [c0[0]!], varianti: c0[1] } : undefined;
+}
+
+/** La prima scelta dell'analisi e, se c'è il confronto, quanto sono distanti la mossa spiegata e l'alternativa. */
+function uMigliore(c: Ctx, x: FattiSpiegazione, ordine: number): Unit | undefined {
+  const m = x.migliore;
+  if (!m || !ammesso(c, 'migliore') || m.pos !== c.pos) return undefined;
+  const prima = m.uci === c.move;
+  const k = x.confronto;
+  const unita = (facts: Fact[], varianti: string[]): Unit => ({ id: 'migliore', ordine, core: true, facts, varianti });
+  if (k && ammesso(c, 'confronto') && k.pos === c.pos && k.a === m.uci && (prima ? k.secondo : k.b === c.move)) {
+    const altra = `[[l:P:${prima ? k.b : k.a}]]`;
+    const testi: Record<F<'confronto'>['distacco'], string[]> = prima
+      ? {
+        minimo: [`È la prima scelta dell'analisi, ma la seconda, ${altra}, è quasi allo stesso livello {F0}{F1}.`, `L'analisi la mette davanti a ${altra}, che però è quasi allo stesso livello {F0}{F1}.`],
+        piccolo: [`È la prima scelta dell'analisi: la seconda, ${altra}, resta poco indietro {F0}{F1}.`, `L'analisi la preferisce a ${altra}, anche se la differenza tra le due è piccola {F0}{F1}.`],
+        sensibile: [`È la prima scelta dell'analisi, e con la seconda, ${altra}, la differenza è sensibile {F0}{F1}.`, `L'analisi la preferisce a ${altra}, che resta più indietro {F0}{F1}.`],
+      }
+      : {
+        minimo: [`L'analisi preferisce ${altra}, ma questa mossa è quasi allo stesso livello {F0}{F1}.`, `La prima scelta dell'analisi è ${altra}: giocare l'una o l'altra è quasi la stessa cosa {F0}{F1}.`],
+        piccolo: [`L'analisi preferisce ${altra}, e questa mossa resta poco indietro {F0}{F1}.`, `La prima scelta dell'analisi è ${altra}, con una differenza piccola rispetto a questa {F0}{F1}.`],
+        sensibile: [`L'analisi preferisce ${altra}, e la differenza con questa mossa è sensibile {F0}{F1}.`, `La prima scelta dell'analisi è ${altra}: questa mossa resta più indietro {F0}{F1}.`],
+      };
+    return unita([m, k], testi[k.distacco]);
+  }
+  const u = `[[l:P:${m.uci}]]`;
+  return unita([m], prima
+    ? ['È anche la mossa migliore in questa posizione {F0}.', "È la prima scelta dell'analisi in questa posizione {F0}.", "Tra le mosse possibili, l'analisi la mette al primo posto {F0}."]
+    : [`In questa posizione l'analisi preferisce ${u} {F0}.`, `Qui l'analisi indica come prima scelta ${u} {F0}.`, `Al primo posto l'analisi mette ${u} {F0}.`]);
+}
+
+/** Che cosa aspettarsi dopo: la risposta più giocata della fascia e quella dell'analisi (con ciò che fa). */
+function uRisposte(c: Ctx, x: FattiSpiegazione, ordine: number): Unit[] {
+  if (c.q === undefined) return [];
+  const chi = sideToMove(c.q) === 'w' ? 'del Bianco' : 'del Nero';
+  const freq = x.rispostaFrequente;
+  const analisi = x.risposta && ammesso(c, 'migliore') && x.risposta.pos === c.q ? x.risposta : undefined;
+  const p = freq && ammesso(c, 'frequenza') && freq.pos === c.q && freq.top === true ? percentDaiDati(c, freq) : undefined;
+  const out: Unit[] = [];
+  if (freq && p !== undefined) {
+    const q = `[[l:Q:${freq.uci}]]`;
+    const n = conArticolo('nel', pct(p));
+    if (analisi?.uci === freq.uci) {
+      out.push({ id: 'risposta-fascia', ordine, facts: [freq, analisi], varianti: [
+        `La risposta più giocata ${chi}, ${q}, compare ${n} delle partite ed è anche quella dell'analisi {F0}{F1}.`,
+        `Aspettati ${q}: è la risposta più giocata ${chi} (${n} delle partite) e l'analisi la sceglie anche lei {F0}{F1}.`,
+      ] });
+      return out;
+    }
+    out.push({ id: 'risposta-fascia', ordine, facts: [freq], varianti: [
+      `La risposta più giocata ${chi} nella tua fascia è ${q}, che compare ${n} delle partite {F0}.`,
+      `Nella tua fascia la risposta più giocata ${chi} è ${q}: la trovi ${n} delle partite {F0}.`,
+      `Aspettati soprattutto ${q}, la risposta più giocata ${chi}: compare ${n} delle partite {F0}.`,
+    ] });
+  }
+  if (analisi) {
+    const q = `[[l:Q:${analisi.uci}]]`;
+    const cosa = ammesso(c, 'effetto') ? clausoleRisposta((x.effettiRisposta ?? []).filter((e) => e.pos === analisi.pos && e.uci === analisi.uci))[0] : undefined;
+    out.push(cosa
+      ? { id: 'risposta-analisi', ordine: ordine + 0.5, facts: [analisi, cosa.fatto], varianti: [`Per l'analisi la risposta è ${q} {F0}, che ${cosa.testo} {F1}.`, `L'analisi risponde con ${q} {F0}, che ${cosa.testo} {F1}.`] }
+      : { id: 'risposta-analisi', ordine: ordine + 0.5, facts: [analisi], varianti: [`Per l'analisi la risposta è ${q} {F0}.`, `L'analisi risponde con ${q} {F0}.`] });
+  }
+  return out;
+}
+
+/** «Il cavallo in d4 è indifeso: con Dxd4 il Bianco lo prende». Dice «vince» solo con il saldo del motore e senza prese prima. */
+function uPunizione(c: Ctx, x: FattiSpiegazione): { unit: Unit; vince: boolean } | undefined {
+  const p = x.punizione;
+  const m = x.migliore;
+  if (!p || !m || !ammesso(c, 'effetto') || !ammesso(c, 'materiale') || c.q === undefined) return undefined;
+  if (m.pos !== c.q || p.cattura.pos !== c.q || p.cattura.uci !== m.uci || p.cattura.kind !== 'cattura' || p.materiale.base !== c.q) return undefined;
+  const preso = PEZZO[p.cattura.params['preso'] ?? ''];
+  const casa = p.cattura.params['casa'];
+  if (!preso || !isSq(casa)) return undefined;
+  const chi = col(sideToMove(c.q));
+  const pz = `${preso.art}${preso.art === "l'" ? '' : ' '}${preso.n} in ${casa}`;
+  const lo = preso.f ? 'la' : 'lo';
+  const mossa = `[[l:Q:${m.uci}]]`;
+  const uguale = p.cattura.params['conto'] === 'uguale';
+  // Il guadagno si dice solo se vale quanto il pezzo preso e la linea lo prova (la frase nomina quel pezzo, e il verificatore
+  // confronta le due cose), e se la mossa sbagliata non aveva preso niente.
+  const guadagna = !uguale && p.presaPrima === undefined && p.materiale.side === sideToMove(c.q)
+    && p.materiale.minimo !== true && p.materiale.points === MATERIAL_VALUES[p.cattura.params['preso'] as keyof typeof MATERIAL_VALUES]
+    && nomeQuantita(provaDelFatto(p.materiale, factFavored(p.materiale))) !== undefined;
+  const senzaRisposta = p.cattura.params['riprende'] === 'no';
+  if (!p.indifeso && !guadagna && !senzaRisposta) return undefined;
+  const facts: Fact[] = [m, p.cattura];
+  const rif = ['{F0}', '{F1}'];
+  if (p.indifeso) { facts.push(p.indifeso); rif.push(`{F${facts.length - 1}}`); }
+  if (guadagna) { facts.push(p.materiale); rif.push(`{F${facts.length - 1}}`); }
+  const r = rif.join('');
+  const ind = preso.f ? 'indifesa' : 'indifeso';
+  const coda = uguale ? ' e il materiale dei due colori torna uguale' : guadagna ? ' e guadagna materiale' : '';
+  const verbo = uguale ? 'riprende' : 'prende';
+  const varianti = p.indifeso
+    ? [`${cap(pz)} è ${ind}: con ${mossa} ${chi} ${lo} ${verbo}${coda} ${r}.`, `${cap(pz)} è ${ind}, e con ${mossa} ${chi} ${lo} ${verbo}${coda} ${r}.`]
+    : [`Con ${mossa} ${chi} prende ${pz}${senzaRisposta ? ' senza che si possa riprendere' : ''}${coda} ${r}.`];
+  return { unit: { id: 'punizione', ordine: 1.5, base: 1.1, core: true, facts, varianti }, vince: guadagna };
 }
 
 function unitaErroreAvversario(c: Ctx, x: FattiSpiegazione): Unit[] {
+  // Prima che cosa concede l'errore (materiale, matto, risposta con i suoi effetti), poi la valutazione.
   const out: (Unit | undefined)[] = [uPerdita(c, x.perdita, 1, 'avversario')];
-  out.push(uFrequenza(c, x.frequenza, 'frequenza', 2, 3));
-  out.push(uRispostaMigliore(c, x.migliore, 3));
-  out.push(uMateriale(c, x.materiale, 'materiale', 4, 'Rispondendo con la linea', 2), uMatto(c, x.matto, 'matto', 5, 2));
-  out.push(uValutazione(c, x.valutazione && x.valutazione.pos === c.q ? x.valutazione : undefined, 'valutazione', 6, 'Dopo [[l:P:' + (c.move ?? '') + ']]', 4));
-  out.push(...uStatici(c, x.statici, 7));
+  const pun = uPunizione(c, x);
+  const presa = pun ? x.punizione!.cattura.params['casa'] : undefined;
+  const lasciati = x.statici?.filter((f) => f.kind === 'indifeso' && f.params['casa'] !== presa);
+  // Se la punizione dice già che cosa si vince, la linea lunga resta solo nell'approfondita; se è la stessa mossa, non si ripete.
+  const stessa = pun?.vince === true && x.materiale !== undefined && x.punizione!.materiale.line.join(' ') === x.materiale.line.join(' ');
+  const mat = stessa ? undefined : uMateriale(c, x.materiale, 'materiale', 2, 'Rispondendo con la linea', pun?.vince ? undefined : 2);
+  const matto = uMatto(c, x.matto, 'matto', 2.5, 1.5);
+  out.push(...uStatici(c, lasciati, 1.5, 2.5));
+  out.push(pun?.unit, mat, matto);
+  if (!pun) out.push(uRispostaConEffetti(c, x.migliore, x.effettiRisposta, 3, 3));
+  out.push(uValutazione(c, x.valutazione && x.valutazione.pos === c.q ? x.valutazione : undefined, 'valutazione', 4, 'Dopo [[l:P:' + (c.move ?? '') + ']]', 1.2));
+  out.push(uFrequenza(c, x.frequenza, 'frequenza', 5, 4));
+  // Gli effetti «buoni» della mossa sbagliata («si mette al sicuro», «protegge») confonderebbero: qui non si dicono.
   return out.filter((u): u is Unit => u !== undefined);
 }
 
@@ -435,8 +656,8 @@ function unitaPiano(c: Ctx, x: FattiSpiegazione): Unit[] {
     const p = pct(calcolata);
     out.push({
       id: `freq${i}`, ordine: 4 + i / 10, ...(i === 0 ? { base: 3 } : {}), facts: [f],
-      varianti: qui ? [`In questa posizione la mossa ${l} si gioca nel ${p}% delle partite {F0}.`, `Qui la mossa ${l} compare nel ${p}% delle partite {F0}.`]
-        : [`Più avanti, in questa linea, la mossa ${l} si gioca nel ${p}% delle partite {F0}.`, `Poco dopo la mossa ${l} compare nel ${p}% delle partite {F0}.`],
+      varianti: qui ? [`In questa posizione la mossa ${l} si gioca ${conArticolo('nel', p)} delle partite {F0}.`, `Qui la mossa ${l} compare ${conArticolo('nel', p)} delle partite {F0}.`]
+        : [`Più avanti, in questa linea, la mossa ${l} si gioca ${conArticolo('nel', p)} delle partite {F0}.`, `Poco dopo la mossa ${l} compare ${conArticolo('nel', p)} delle partite {F0}.`],
     });
   });
   out.push(...uStatici(c, x.statici, 5));
@@ -446,36 +667,62 @@ function unitaPiano(c: Ctx, x: FattiSpiegazione): Unit[] {
   return out.filter((u): u is Unit => u !== undefined);
 }
 
-const METRICA: Record<string, { piu: boolean; frase: (a: string, b: string, o: string) => string; significato: string; fmt: (v: number) => string }> = {
+/** Il nome dell'altra proposta e, per la copertura con il Nero, la prima mossa del Bianco del gruppo. */
+interface Confronto { a: number; b: number; altra: string; primaMossaBianco?: string | undefined; nero: boolean }
+interface TestiMetrica {
+  /** Più alto è meglio per chi studia? */
+  piu: boolean;
+  pro: (x: Confronto) => string;
+  contro: (x: Confronto) => string;
+  /** Che cosa vuol dire il numero (solo nell'approfondita): niente cifre e niente giudizi. */
+  significato: string;
+}
+
+/** Percentuale come la mostra la schermata (intera; sotto l'1% «meno dell'1%»), con l'articolo richiesto. */
+function quota(q: number, prefisso: 'il' | 'del' | 'nel'): string {
+  if (q > 0 && q < 0.01) return `meno ${conArticolo('del', '1')}`.replace(/^/, prefisso === 'nel' ? 'in ' : '');
+  return conArticolo(prefisso, String(Math.round(q * 100)));
+}
+/** Con il Nero la copertura conta tutte le partite, anche quelle in cui il Bianco comincia in un altro modo: va detto. */
+const suTutte = (x: Confronto): string => (x.nero && x.primaMossaBianco !== undefined
+  ? ` (si contano tutte le partite con il Nero, anche quelle in cui il Bianco non comincia con [[l:P:${x.primaMossaBianco}]])` : '');
+
+const METRICA: Record<string, TestiMetrica> = {
   solidity: {
-    piu: true, fmt: (v) => `${v > 0 ? '+' : ''}${Math.round(v)}`,
-    frase: (a, b, o) => `Dalla posizione iniziale alla posizione chiave la valutazione per il tuo colore cambia di ${a} punti, rispetto a ${b} di ${o}`,
-    significato: 'La solidità dice di quanto cambia la valutazione per il tuo colore dalla posizione iniziale alla posizione chiave; la scala del motore conta cento punti per un pedone.',
+    piu: true,
+    pro: (x) => `Parti da una posizione più solida: dopo le mosse di partenza la valutazione del computer per te cambia di ${pedoni(x.a)} pedoni, contro ${pedoni(x.b)} con ${x.altra}`,
+    contro: (x) => `Parti da una posizione meno solida: dopo le mosse di partenza la valutazione del computer per te cambia di ${pedoni(x.a)} pedoni, contro ${pedoni(x.b)} con ${x.altra}`,
+    significato: 'La valutazione del computer dice quanto è buona per te la posizione: il confronto è con la posizione di inizio partita.',
   },
   popularity: {
-    piu: true, fmt: (v) => pct(v * 100),
-    frase: (a, b, o) => `Le mosse di partenza sono giocate dal ${a}% delle partite della fascia, rispetto al ${b}% di ${o}`,
-    significato: 'La popolarità dice quante partite della fascia seguono le tue mosse di partenza.',
+    piu: true,
+    pro: (x) => `Scelta più comune: i giocatori della tua fascia fanno queste mosse di partenza con una frequenza ${quota(x.a, 'del')}, contro una ${quota(x.b, 'del')} per ${x.altra}`,
+    contro: (x) => `Scelta meno comune: i giocatori della tua fascia fanno queste mosse di partenza con una frequenza ${quota(x.a, 'del')}, contro una ${quota(x.b, 'del')} per ${x.altra}`,
+    significato: "Questo numero guarda solo le mosse del tuo colore: quante volte vedrai la posizione dipende anche dall'avversario.",
   },
   theoryLoad: {
-    piu: false, fmt: (v) => String(Math.round(v)),
-    frase: (a, b, o) => `Devi imparare ${a} posizioni, rispetto a ${b} di ${o}`,
-    significato: 'Il carico di teoria è il numero di posizioni da imparare.',
+    piu: false,
+    pro: (x) => `Meno da studiare: le posizioni da imparare sono ${Math.round(x.a)}, contro ${Math.round(x.b)} di ${x.altra}`,
+    contro: (x) => `Più da studiare: le posizioni da imparare sono ${Math.round(x.a)}, contro ${Math.round(x.b)} di ${x.altra}`,
+    significato: 'In ogni posizione da imparare devi ricordare la mossa preparata.',
   },
   coverage5: {
-    piu: true, fmt: (v) => pct(v * 100),
-    frase: (a, b, o) => `Dopo ${COVERAGE_AT_MOVE} tue mosse il repertorio copre il ${a}% delle partite della fascia, rispetto al ${b}% di ${o}`,
-    significato: 'La copertura dice quante partite della fascia sono già comprese dopo le prime mosse.',
+    piu: true,
+    pro: (x) => `Più prevedibile: ${quota(x.a, 'il')} delle partite segue le tue linee fino alla tua 5ª mossa, contro ${quota(x.b, 'il')} di ${x.altra}${suTutte(x)}`,
+    contro: (x) => `Meno prevedibile: solo ${quota(x.a, 'il')} delle partite segue le tue linee fino alla tua 5ª mossa, contro ${quota(x.b, 'il')} di ${x.altra}${suTutte(x)}`,
+    significato: 'Finché la partita segue le tue linee, la mossa da giocare la conosci già.',
   },
   S: {
-    piu: true, fmt: (v) => pct(v * 100),
-    frase: (a, b, o) => `Le prime ${SYSTEM_INDEX_PLIES_MY_MOVES} mosse sono le stesse nel ${a}% delle linee, rispetto al ${b}% di ${o}`,
-    significato: 'Questo indice dice quanto le prime mosse sono sempre le stesse.',
+    piu: true,
+    pro: (x) => `Schema più ripetitivo: le tue prime ${SYSTEM_INDEX_PLIES_MY_MOVES} mosse sono le stesse ${quota(x.a, 'nel')} delle linee, contro ${quota(x.b, 'il')} di ${x.altra}`,
+    contro: (x) => `Cambi mosse più spesso: le tue prime ${SYSTEM_INDEX_PLIES_MY_MOVES} mosse sono le stesse solo ${quota(x.a, 'nel')} delle linee, contro ${quota(x.b, 'il')} di ${x.altra}`,
+    significato: "Quando le prime mosse sono sempre le stesse, le giochi senza dover guardare che cosa fa l'avversario.",
   },
   T: {
-    piu: true, fmt: (v) => pct(v * 100),
-    frase: (a, b, o) => `La probabilità che l'avversario giochi una mossa che costa almeno ${ERROR_MIN_ADVANTAGE_CP} punti è del ${a}%, rispetto al ${b}% di ${o}`,
-    significato: "Più il valore è alto, più spesso nelle partite di questa fascia l'avversario gioca mosse che gli costano; la scala del motore conta cento punti per un pedone.",
+    piu: true,
+    pro: (x) => `Più occasioni da sfruttare: lungo le tue linee l'avversario fa una mossa che puoi sfruttare con una probabilità ${quota(x.a, 'del')}, contro una ${quota(x.b, 'del')} per ${x.altra}`,
+    contro: (x) => `Meno occasioni da sfruttare: lungo le tue linee l'avversario fa una mossa che puoi sfruttare con una probabilità ${quota(x.a, 'del')}, contro una ${quota(x.b, 'del')} per ${x.altra}`,
+    significato: "Sono le mosse dell'avversario per cui ti prepari una risposta perché gli costano qualcosa.",
   },
 };
 
@@ -484,29 +731,16 @@ function unitaProContro(c: Ctx, x: FattiSpiegazione): Unit[] {
   if (!m || m.mia.metric !== m.altra.metric || m.etichettaAltra.trim() === '') return [];
   const def = METRICA[m.mia.metric];
   if (!def) return [];
-  // Stessa regola di `prosCons` (proposals.ts): per le metriche con scala contano i punti 1-5 (pari: niente), per le altre una differenza di almeno PROS_CONS_MIN_SHARE_DIFF.
-  let migliore: boolean, peggiore: boolean;
-  if (m.mia.metric === 'solidity' || m.mia.metric === 'popularity' || m.mia.metric === 'theoryLoad') {
-    const pm = scalePoints(m.mia.metric, m.mia.value), po = scalePoints(m.mia.metric, m.altra.value);
-    if (pm === undefined || po === undefined || pm === po) return [];
-    migliore = pm > po;
-    peggiore = pm < po;
-  } else {
-    const diff = m.mia.value - m.altra.value;
-    if (!atLeast(Math.abs(diff), PROS_CONS_MIN_SHARE_DIFF)) return [];
-    migliore = def.piu ? diff > 0 : diff < 0;
-    peggiore = !migliore;
-  }
-  if (c.tipo === 'pro' && !migliore) return [];
-  if (c.tipo === 'contro' && !peggiore) return [];
-  // Il nome dell'altra proposta sta a metà frase: minuscolo se non è un nome proprio (nessun'altra maiuscola nel nome).
-  const et = m.etichettaAltra.trim();
-  const etichetta = /\p{Lu}/u.test(et.slice(1)) ? et : `${et.charAt(0).toLowerCase()}${et.slice(1)}`;
-  const corpo = def.frase(def.fmt(m.mia.value), def.fmt(m.altra.value), etichetta);
-  // Nessun giudizio nell'introduzione («punto a favore/sfavore» non è nel lessico, quindi il verificatore non lo confermerebbe): chi sia pro e chi contro lo decide `prosCons`, qui compaiono solo i numeri.
-  const intro = ['Confronto con un\'altra proposta: ', 'Un numero da confrontare: '];
+  // Stessa regola di `prosCons` (proposals.ts): una soglia per metrica.
+  if (!differenzaConta(m.mia.metric, m.mia.value, m.altra.value)) return [];
+  const migliore = def.piu ? m.mia.value > m.altra.value : m.mia.value < m.altra.value;
+  if (c.tipo === 'pro' ? !migliore : migliore) return [];
+  const albero = c.data.tree?.(m.mia.treeId);
+  const corpo = (c.tipo === 'pro' ? def.pro : def.contro)({
+    a: m.mia.value, b: m.altra.value, altra: `«${m.etichettaAltra.trim()}»`, nero: albero?.color === 'b', primaMossaBianco: albero?.firstMove,
+  });
   return [
-    { id: 'metrica', ordine: 1, base: 1, core: true, facts: [m.mia, m.altra], varianti: intro.map((i) => `${i}${corpo.charAt(0).toLowerCase()}${corpo.slice(1)} {F0}{F1}.`) },
+    { id: 'metrica', ordine: 1, base: 1, core: true, facts: [m.mia, m.altra], varianti: [`${corpo} {F0}{F1}.`] },
     { id: 'significato', ordine: 2, facts: [], varianti: [def.significato] },
   ];
 }

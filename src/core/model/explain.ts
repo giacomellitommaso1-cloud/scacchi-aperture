@@ -34,7 +34,8 @@ export function validateFact(v: unknown, p = 'fact'): Errors {
       fKey(o, p, 'pos', e); fUci(o, p, 'uci', e); fNum(o, p, 'minCp', e, 0);
       break;
     case 'materiale':
-      keys(['base', 'line', 'side', 'points', 'puzzleId']);
+      keys(['base', 'line', 'side', 'points', 'puzzleId', 'minimo']);
+      if (o['minimo'] !== undefined && o['minimo'] !== true) add(e, at(p, 'minimo'), 'ammesso solo true');
       fKey(o, p, 'base', e); fUciList(o, p, 'line', e, false, 1); fEnum(o, p, 'side', e, COLORS); fInt(o, p, 'points', e, -100, 100);
       fStr(o, p, 'puzzleId', e, true);
       break;
@@ -48,8 +49,14 @@ export function validateFact(v: unknown, p = 'fact'): Errors {
       fKey(o, p, 'pos', e); fUci(o, p, 'uci', e); fEnum(o, p, 'effect', e, ['materiale', 'matto']);
       break;
     case 'frequenza':
-      keys(['pos', 'level', 'uci', 'percent']);
+      keys(['pos', 'level', 'uci', 'percent', 'top']);
+      if (o['top'] !== undefined && o['top'] !== true) add(e, at(p, 'top'), 'ammesso solo true');
       fKey(o, p, 'pos', e); level(o, p, 'level', e); fUci(o, p, 'uci', e); fNum(o, p, 'percent', e, 0, 100);
+      break;
+    case 'confronto':
+      keys(['pos', 'a', 'b', 'distacco', 'secondo']);
+      fKey(o, p, 'pos', e); fUci(o, p, 'a', e); fUci(o, p, 'b', e); fEnum(o, p, 'distacco', e, ['minimo', 'piccolo', 'sensibile']);
+      if (typeof o['secondo'] !== 'boolean') add(e, at(p, 'secondo'), 'deve essere vero o falso');
       break;
     case 'risultati': {
       keys(['pos', 'level', 'white', 'draws', 'black']);
@@ -63,6 +70,13 @@ export function validateFact(v: unknown, p = 'fact'): Errors {
       fKey(o, p, 'pos', e); fEnum(o, p, 'kind', e, STATIC_KINDS);
       const pr = fObj(o, p, 'params', e);
       if (pr) for (const [k, val] of Object.entries(pr)) if (typeof val !== 'string' && !(typeof val === 'number' && Number.isFinite(val))) add(e, at(at(p, 'params'), k), 'ammessi solo testo o numero');
+      break;
+    }
+    case 'effetto': {
+      keys(['pos', 'uci', 'kind', 'params']);
+      fKey(o, p, 'pos', e); fUci(o, p, 'uci', e); fStr(o, p, 'kind', e);
+      const pr = fObj(o, p, 'params', e);
+      if (pr) for (const [k, val] of Object.entries(pr)) if (typeof val !== 'string') add(e, at(at(p, 'params'), k), 'ammesso solo testo');
       break;
     }
     case 'principio':

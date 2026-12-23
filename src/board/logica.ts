@@ -34,9 +34,10 @@ export function latoAlTratto(fen: string): Orientamento {
 export function destinazioni(fen: string): Map<string, string[]> {
   const mappa = new Map<string, string[]>();
   for (const m of carica(fen).moves({ verbose: true })) {
-    const lista = mappa.get(m.from);
-    if (!lista) mappa.set(m.from, [m.to]);
-    else if (!lista.includes(m.to)) lista.push(m.to);
+    const lista = mappa.get(m.from) ?? [];
+    mappa.set(m.from, lista);
+    // L'arrocco si può giocare anche toccando il re e poi la sua torre.
+    for (const a of [m.to, ...torreArrocco(m)]) if (!lista.includes(a)) lista.push(a);
   }
   return mappa;
 }
@@ -53,9 +54,15 @@ export function richiedePromozione(fen: string, da: string, a: string): boolean 
     .some((m) => m.from === da && m.to === a && m.promotion !== undefined);
 }
 
+/** La casa della torre, se la mossa è un arrocco. */
+function torreArrocco(m: Move): string[] {
+  const corto = m.flags.includes('k');
+  return corto || m.flags.includes('q') ? [`${corto ? 'h' : 'a'}${m.from[1]}`] : [];
+}
+
 function trovaMossa(fen: string, da: string, a: string, promozione?: PezzoPromozione): { g: Chess; mossa: Move } | null {
   const g = carica(fen);
-  const mossa = g.moves({ verbose: true }).find((m) => m.from === da && m.to === a && (m.promotion ?? undefined) === promozione);
+  const mossa = g.moves({ verbose: true }).find((m) => m.from === da && (m.to === a || torreArrocco(m).includes(a)) && (m.promotion ?? undefined) === promozione);
   return mossa ? { g, mossa } : null;
 }
 

@@ -64,6 +64,8 @@ export const MAIN_LINE_MIN_MOVES = 10;
 /** Estremo basso dell'intervallo di toleranza: le confutazioni precalcolate valgono per ogni tolleranza. */
 export const MIN_TOLERANCE_CP = 10;
 export const SOUND_LOSS_CP = 50;
+/** Distacco «minimo» tra due mosse nel confronto delle spiegazioni (centesimi di pedone). Scelta del team. */
+export const GAP_MINIMAL_CP = 15;
 export const ERROR_MIN_ADVANTAGE_CP = 50;
 /** Scala a parole (SPEC 3.1): solo per i testi e per il fatto `valutazione`. */
 export const WORD_SCALE_CP = { balanced: 30, slight: 100, clear: 300 } as const;
@@ -94,6 +96,8 @@ export const KEYS_PER_GROUP = 12;
  * Bianco: 3 (l'Italiana si distingue alla terza mia mossa, 1.d4 con Af4 alla seconda).
  */
 export const IDENTITY_MY_MOVES = { w: 3, b: 1 } as const;
+/** Chiavi provate per ogni identità (la più popolare e le riserve), finché l'albero risulta non idoneo (V1-073). */
+export const IDENTITY_MAX_KEYS = 3;
 /**
  * Due proposte dello stesso gruppo sono diverse solo se le posizioni in comune in cui gioco la stessa mossa (pesate con `reach`,
  * dalla mia seconda mossa) sono al massimo questa quota del repertorio più piccolo. DA RIVEDERE.
@@ -104,11 +108,14 @@ export const MIN_PROPOSALS_PER_COLOR_LEVEL = 2;
 /** Copertura "alla mossa 5" (SPEC 3.6.4, tabella delle metriche): numero della mia mossa. */
 export const COVERAGE_AT_MOVE = 5;
 /**
- * Pro e contro (SPEC 3.6.4, "frasi generate dal confronto delle metriche"): la SPEC non dice quando una differenza conta.
- * Per le metriche con scala a 5 punti conta un punto di scala di differenza; per copertura, S e T (quote 0..1) conta
- * una differenza di almeno 5 punti percentuali. IPOTESI del team, DA RIVEDERE (DECISIONS, V1-016).
+ * Pro e contro (SPEC 3.6.4): differenza minima tra due proposte perché diventi un pro o un contro; sotto, non si dice niente.
+ * Scelte del team per un giocatore di circa 1000, DA RIVEDERE (DECISIONS, V1-077):
+ *  - `solidity` 30 cp: è la soglia `WORD_SCALE_CP.balanced`, sotto la quale l'app stessa chiama una posizione «in equilibrio»;
+ *  - `popularity`, `coverage5`, `T` 5 punti percentuali: meno di una partita in venti di differenza non si nota;
+ *  - `theoryLoad` 10 posizioni: meno di così è la differenza di una sola sessione di studio;
+ *  - `S` 15 punti percentuali: è un indice grossolano (insiemi di prime mosse), differenze piccole non cambiano come si studia.
  */
-export const PROS_CONS_MIN_SHARE_DIFF = 0.05;
+export const PROS_CONS_MIN_DIFF = { solidity: WORD_SCALE_CP.balanced, popularity: 0.05, theoryLoad: 10, coverage5: 0.05, S: 0.15, T: 0.05 } as const;
 
 // ---- Obiettivo e piani (SPEC 3.7) --------------------------------------------------------------
 export const PLANS = { mainLineMinShare: 0.25, mainLineMinGames: 50, maxPlies: 12, pawnPushMinReach: 0.05 } as const;

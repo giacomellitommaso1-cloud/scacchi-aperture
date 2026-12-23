@@ -25,7 +25,8 @@
         },
         {
           "type": "concetto",
-          "text": "Tutte e due le mosse sono giocabili, ma è d4 che attacca e5. Nelle partite tra maestri che passano di qui, d4 è la spinta contro un pedone avversario che si vede più spesso, subito o qualche mossa dopo. Se il Nero cattura in d4 con il pedone (e5xd4), riprendi con il cavallo: il tuo pedone in e4 resta al centro, quello nero in e5 è sparito."
+          "text": "Tutte e due le mosse sono giocabili, ma è d4 che attacca e5. Nelle partite tra maestri che passano di qui, d4 è la spinta contro un pedone avversario che si vede più spesso, subito o qualche mossa dopo. Se il Nero cattura in d4 con il pedone (e5xd4), riprendi con il cavallo: il tuo pedone in e4 resta al centro, quello nero in e5 è sparito.",
+          "mostra": "d2d4"
         }
       ]
     }

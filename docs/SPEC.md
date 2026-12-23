@@ -336,7 +336,8 @@ interface RepertoireTree {
   metrics: { solidityCp: number; popularity: number; theoryLoad: number; coverage5: number; S: number; T: number };
 }
 interface Proposal { id: string; treeId: string; category: 'sistema' | 'classica-tattica';
-  pros: Explanation[]; cons: Explanation[]; planId?: string; }
+  pros: Explanation[]; cons: Explanation[]; planId?: string;
+  fallback?: { message: string; keyClass: 'sistema' | 'classica-tattica' | 'altra' } } // solo per i ripieghi (V1-077)
 ```
 L'app ricalcola un albero con lo stesso codice (`core/repertoire`) solo quando l'utente cambia una mossa, la tolleranza o la profondità massima (Avanzate); altrimenti usa quello salvato. Gli alberi pubblicati usano i valori predefiniti (`toleranceCp` 30, `maxMoves` 20).
 
@@ -473,12 +474,13 @@ interface Puzzle { id: string; fen: string; moves: string[]; rating: number; rd:
 interface Lesson { id: string; module: 'basi' | 'tattica' | 'principi'; order: number; title: string;
   status: 'bozza' | 'approvato'; steps: Step[]; }
 type Step =
-  | { type: 'concetto'; text: string }
+  | { type: 'concetto'; text: string; mostra?: string }      // "prima" o una mossa (UCI) di expect dell'esempio precedente
   | { type: 'esempio'; fen: string; prompt: string; expect: string[];
       check: 'mosse-legali' | 'scacco' | 'matto' | 'stallo' | 'materiale'; src: string }
   | { type: 'esercizi'; theme: string; count: number };       // puzzle del tema, difficoltà del livello
 ```
-- I testi nascono in `docs/CORSO_DA_APPROVARE.md` (coach-writer). Nel bundle entrano solo le lezioni `approvato`; con `VITE_CORSO_BOZZE=1` (sviluppo e test) entrano anche le bozze.
+- I testi nascono in `docs/CORSO_DA_APPROVARE.md` (coach-writer). Nel bundle entrano solo le lezioni `approvato`; con `VITE_CORSO_BOZZE=1` (sviluppo e test) l'app legge invece tutte le lezioni, bozze comprese, direttamente da `data/manual/corso/` (in `public/data` le bozze non si scrivono mai). Una build con `VITE_CORSO_BOZZE=1` o `VITE_DEV_PAGES=1` non può uscire in `dist/` (errore di `vite.config.ts`): i test e2e costruiscono in `dist-e2e/` (`dist-e2e-<porta>/` con `PORTA_E2E`).
+- **Scacchiera di un concetto:** segue l'esempio precedente. `mostra: "prima"` = posizione dell'esempio; `mostra: "<uci>"` = posizione dopo quella mossa, che deve essere in `expect` (V9); assente = dopo la mossa giocata, o la prima di `expect`. Va usato quando il testo è vero solo su quella posizione. Se la scacchiera non mostra la mossa giocata dall'utente, una frase breve lo dice.
 - **Esempi:** modulo Basi, posizioni costruite dal team solo per mostrare regole verificabili con chess.js (mosse legali di un pezzo, scacco, matto, stallo); moduli Tattica e Principi, posizioni dei puzzle (sezione 3.11) o dei dati delle aperture. Ogni esempio passa dal validatore.
 
 ### 3.13 Dati dell'utente (IndexedDB, database `scacchi-aperture`, versione schema 1)
@@ -491,7 +493,7 @@ type Step =
 | `cards` | `${color}:${key}` | mossa attesa (`uci`), stato ts-fsrs (`due, stability, difficulty, elapsed_days, scheduled_days, reps, lapses, state, last_review`), `suspended` |
 | `reviews` | `id` (UUID) | registro dei ripassi, solo aggiunte: `cardId, ts, rating, answerUci, correct, hintUsed, ms`, campi del log ts-fsrs, `deviceId` |
 | `puzzleAttempts` | `id` | `puzzleId, ts, solved, firstTry, ms` |
-| `courseProgress` | `lessonId` | stato, data di completamento |
+| `courseProgress` | `lessonId` | stato, data di completamento, passo raggiunto (`step`) ed esercizi fatti (`done`), facoltativi |
 | `treeCache` | `repertoireId` | albero calcolato (ricalcolabile, non va nel backup) |
 
 Ogni record (tranne `reviews` e `treeCache`) ha `createdAt`, `updatedAt` e `deleted` (cancellazione logica): servono a una futura sincronizzazione (unione per record con "vince l'ultimo `updatedAt`", registro dei ripassi unito per `id`).
