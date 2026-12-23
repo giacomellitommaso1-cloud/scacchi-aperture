@@ -290,7 +290,7 @@ Formato di ogni compito:
   - `fetch` + `DecompressionStream` (lettura diretta se il file non è gzip), secchi FNV-1a, cache in memoria, errore gestito ("Dati non ancora scaricati").
   - Test unitari sui file del lotto ridotto.
 
-- [ ] V1-075 Spiegazioni automatiche: più «perché» — responsabile: data-engineer — dipende da: V1-023, V1-072
+- [~] V1-075 Spiegazioni automatiche: più «perché» — responsabile: data-engineer — dipende da: V1-023, V1-072
   Criteri di accettazione (VISION 1 e 3.4: il cuore dell'app è il perché di ogni mossa):
   - Problema visto dal director sul lotto vero del livello 2 (2026-12-22): i testi sono veri ma poveri. In 64 mosse su 239 la spiegazione base dice solo la valutazione («Dopo questa mossa la posizione è in equilibrio»).
   - Nuovi tipi di fatto calcolabili con chess.js e verificati da `verifyFact`, con il verificatore indipendente: case centrali controllate dalla mossa, linea aperta per alfiere o donna, arrocco fatto o reso possibile, pezzo che viene difeso, cattura e ricattura, pezzo inchiodato, principio seguito (riusando `src/core/chess/migliora.ts`). Solo fatti della posizione: mai intenzioni («vuole», «prepara») senza la linea del motore.
@@ -327,6 +327,10 @@ Formato di ogni compito:
     - (6) con `--senza-stockfish`, `--minacce` va segnalato e non ignorato in silenzio;
     - (7) una prova manuale di Ctrl+C con `--prova --limite-righe`.
   - Dal collaudo di V1-039: senza ricerca, Esplora comincia con Amar, Amsterdam e Anderssen. Con le statistiche di tutti i livelli, salvare in `openings.json.gz` (budget 150 KB) un dato di popolarità con la sua fonte, e mettere in cima le aperture più giocate alla fascia dell'utente.
+  - Dalla schermata Posizione (V1-040), visto dal director:
+    - `pos/` oggi contiene solo le posizioni degli alberi (734, ambito ridotto di V1-023): nella pipeline completa ci vanno anche quelle di C1, C2 e C3 con statistiche o valutazione, entro i budget, così Esplora funziona su tutte le aperture;
+    - molte mosse giocate spesso hanno valutazione «n/d» perché la posizione che segue non è pubblicata (esempio: 1.d4 e6 2.Af4, 23% al livello 2). Salvare per ogni mossa mostrata la valutazione della posizione che segue, presa dalla cache dei figli dell'archivio o calcolata, con la profondità. Obiettivo: nessun «n/d» tra le mosse giocate almeno nel 5% dei casi, o l'elenco dei casi rimasti.
+  - Dal collaudo di V1-040: al livello 2, 63 dei 97 nomi italiani non hanno mosse nella posizione dell'apertura (Londra, Najdorf, Francese d'avanzamento, Nimzo-Indiana…). Ogni apertura con nome italiano deve avere statistiche e valutazione in `pos/`, a tutti i livelli in cui è giocata abbastanza; l'elenco dei casi rimasti va nel riepilogo.
 
 ### D. Scacchiera e motore
 
@@ -475,10 +479,17 @@ Formato di ogni compito:
   - Dal controllo di design di V1-035: su PC il pannello accanto alla scacchiera ha una larghezza minima di circa 320 px. Quando manca spazio si restringe prima la scacchiera. Il titolo non va a capo parola per parola e il segmentato non esce dal bordo.
   - Toast sopra la barra inferiore, con un margine di sicurezza, mai sovrapposto alla barra (vale per tutte le schermate).
   - Da V1-052 (DESIGN.md, «Layout generale della scacchiera»): con il telefono in orizzontale (altezza ≤ 500 px) la scacchiera sta a sinistra e la colonna a destra, il pulsante principale è sempre visibile e la pagina non scorre. Serve un e2e a 740x360.
+  - «Aggiungi al repertorio» spostato in V1-041 (DECISIONS V1-040).
 
-- [ ] V1-041 Repertorio: proposte e scelta — responsabile: frontend-dev — dipende da: V1-040, V1-016, V1-030
+- [~] V1-041 Repertorio: proposte e scelta — responsabile: frontend-dev — dipende da: V1-040, V1-016, V1-030
   Criteri di accettazione:
-  - Segmentato Bianco/Nero; proposte del livello con indicatori a 5 punti, pro e contro, "Obiettivo e piani"; "Scegli questo repertorio" crea il repertorio e le schede di ripasso.
+  - Segmentato Bianco/Nero; proposte del livello con indicatori a 5 punti, pro e contro, "Obiettivo e piani"; "Scegli questo repertorio" crea il repertorio; le schede di ripasso nascono alla prima risposta in allenamento (DECISIONS V1-041).
+
+- [ ] V1-077 Proposte di repertorio comprensibili — responsabile: data-engineer (testi), poi frontend-dev (schermata) — dipende da: V1-041, V1-075
+  Criteri di accettazione (visto dal director sulla schermata vera: un giocatore da 1000 non riesce a scegliere):
+  - Testi: pro e contro in italiano semplice, senza «punti» né «Un numero da confrontare»; dicono che cosa significa per chi studia (per esempio «Più prevedibile: il 26% delle partite segue le tue linee fino alla quinta mossa, contro l'8%»). Stesse unità della schermata, nomi italiani dove il glossario li ha, stessi fatti verificati. Una differenza trascurabile (per esempio -0,07 contro -0,19 pedoni) non è né un pro né un contro: soglie in `params`.
+  - Schermata: in ogni riquadro si vedono le mosse di partenza e una miniatura della posizione; gli indicatori sono compatti e «Come leggere i numeri» li spiega; gli «Altri repertori» sono ordinati per popolarità e più compatti delle proposte (oggi la pagina è alta 5.200 px sul telefono).
+  - `npm run validate` al 100%, e2e, giudizio dell'ux-designer.
 
 - [ ] V1-042 Repertorio: albero delle linee — responsabile: frontend-dev — dipende da: V1-041
   Criteri di accettazione:
@@ -558,7 +569,7 @@ Formato di ogni compito:
     - `corso-tattica.test.ts:31-34`: i `!` danno errori poco chiari con un file rotto;
     - `corso-tattica.test.ts:233-246`: ci sono controlli ripetuti con `problemiPuzzleId`.
 
-- [ ] V1-074 Corso: piani semplici e finali elementari (modulo Principi) — responsabile: coach-writer — dipende da: V1-055, V1-056
+- [~] V1-074 Corso: piani semplici e finali elementari (modulo Principi) — responsabile: coach-writer — dipende da: V1-055, V1-056
   Criteri di accettazione (VISION 3.7, punto 3: «principi dell'apertura, piani semplici, finali elementari»; V1-055 copre solo i principi):
   - Lezioni in `data/manual/corso/`, stato `bozza`, con testi in `docs/CORSO_DA_APPROVARE.md`, stesse regole di V1-053…V1-055 (`expect` completo, ogni frase verificabile nella posizione).
   - Finali elementari: matti con donna e con torre, regola del quadrato e opposizione in re e pedone. Le posizioni vengono dai puzzle pubblicati (temi dei finali) oppure sono verificate con Stockfish, profondità registrata.
@@ -589,6 +600,8 @@ Formato di ogni compito:
     - `Puzzle.tsx:339-343` e `stili.css:298` ripetono a mano la soglia di 500 px e i limiti 240/640: serve una sola fonte;
     - `caricamento.ts:32`: se i file dei temi finiscono senza arrivare a 5 puzzle, fare un secondo giro sui file delle famiglie;
     - `Puzzle.tsx:468`: il blocco di 400 ms ignora anche l'Invio da tastiera, in silenzio.
+  - Da V1-040: allineare SPEC 3.10.5 (il motore completo si avvia aprendo «Posizione», ma la schermata non lo usa) e decidere con l'ux-designer il tablet verticale (una colonna contro DESIGN con pannello a destra).
+  - Dal collaudo di V1-040: i caratteri sono in px e ignorano la dimensione del testo impostata nel browser (tutta l'app). Passare a `rem`, con prova a testo raddoppiato su tutte le schermate (DESIGN 8, bloccante).
 
 - [ ] V1-059 Revisione del design — responsabile: ux-designer — dipende da: V1-058
   Criteri di accettazione:
