@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { applicaUci, positionKey } from '../chess';
 import type { Explanation, Fact, Puzzle, SourceRef } from '../model';
 import { registryFrom, validateExplanation, validateFact } from '../model';
+import { spiegaPuzzle } from './puzzle-spiegazione';
 import { TEMPLATE_VERSION, generaSpiegazione, loadLexicon, soluzioneDelPuzzle, verifyExplanation, verifyFact } from './index';
 import type { ExplainData, FattiSpiegazione, Lexicon } from './index';
 
@@ -226,5 +227,23 @@ describe('frasi: «La soluzione è …» solo con il fatto verificato', () => {
       facts: [matto(FORCHETTA, { inN: 2 }), soluzione(FORCHETTA)], src: ['lichess-puzzles'], template: 'puzzle@9',
     };
     expect(verifyExplanation(x, DATA, LEX).ok).toBe(false);
+  });
+});
+
+describe('tema della lezione', () => {
+  // PROVA: la riga vera lCNWs con un secondo tema aggiunto, per avere due temi nominabili.
+  const due = { ...FORCHETTA, themes: ['fork', 'pin'] };
+  const testo = (p: Puzzle, tema?: string) => spiegaPuzzle(p, LEX, tema)!.base;
+
+  it('nomina il tema della lezione se il puzzle ce l’ha, altrimenti il primo dell’elenco', () => {
+    expect(testo(due)).toContain('la forchetta');
+    expect(testo(due, 'pin')).toContain("l'inchiodatura");
+    expect(testo(due, 'pin')).not.toContain('la forchetta');
+    expect(testo(due, 'skewer')).toContain('la forchetta');
+  });
+  it('lezione sul matto: non si nomina un altro tema, resta il matto', () => {
+    expect(testo(MATTO2)).toContain('la forchetta');
+    expect(testo(MATTO2, 'mateIn2')).not.toContain('la forchetta');
+    expect(testo(MATTO2, 'mateIn2')).toContain('matto');
   });
 });

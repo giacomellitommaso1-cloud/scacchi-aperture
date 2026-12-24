@@ -25,6 +25,7 @@ import {
   alternative, datoValutazione, lineeConcrete, righeMosse, spiegazionePerLivello, testoPercento, valutazioneMossa,
   type RigaMossa,
 } from './posizione-dati';
+import { erroreLieve } from '../ui/spiegazioni';
 import './posizione.css';
 import { TELEFONO_ORIZZONTALE } from '../ui/orizzontale';
 
@@ -329,7 +330,7 @@ export function Posizione({ apertura, indice }: { apertura: Opening; indice: Voc
             </section>
             {(spiegazione || qui?.eval) && (
               <PannelloSpiegazioni
-                titolo={spiegazione?.type === 'errore-avversario' ? 'Perché non funziona' : ultima ? 'Perché questa mossa' : 'Spiegazione'}
+                titolo={spiegazione?.type === 'errore-avversario' ? (erroreLieve(spiegazione) ? 'Spiegazione' : 'Perché non funziona') : ultima ? 'Perché questa mossa' : 'Spiegazione'}
                 spiegazione={spiegazione}
                 conValutazione={valutazione !== null}
                 notazione={notazione}
@@ -352,7 +353,10 @@ export function Posizione({ apertura, indice }: { apertura: Opening; indice: Voc
             )}
           </div>
         )}
-        <AggiungiRepertorio candidate={attuale ? [attuale, apertura] : [apertura]} />
+        <AggiungiRepertorio
+          candidate={attuale ? [attuale, apertura] : [apertura]}
+          posizione={{ key: chiave, turno: fen.split(' ')[1] === 'b' ? 'b' : 'w', iniziale: i === 0 }}
+        />
       </div>
     </div>
   );

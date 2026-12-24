@@ -254,6 +254,8 @@ export class FiltroArchivio {
   /** Valutazioni trovate dall'ultimo `preleva` (o tutte, se non si preleva mai). */
   private trovate: Map<string, Evaluation>;
   private readonly sotto = new Set<string>();
+  /** Modifiche a `sotto` dopo l'ultimo punto sicuro: chiave e presenza di prima. */
+  private diario: [string, boolean][] = [];
   /** Tempo speso sulle righe che corrispondono (JSON.parse + chess.js), in ms. Solo misura, non entra nei dati. */
   msCorrispondenze = 0;
   constructor(private readonly chiavi: ReadonlySet<string>, private readonly minDepth: number = MIN_EVAL_DEPTH, inizia?: Map<string, Evaluation>) {
@@ -261,6 +263,24 @@ export class FiltroArchivio {
   }
 
   get numeroChiavi(): number { return this.chiavi.size; }
+
+  /** Lo stato attuale è quello a cui tornare dopo una caduta. */
+  segnaSicuro(): void { this.diario = []; }
+  /** Torna all'ultimo punto sicuro: statistiche e insieme delle chiavi viste solo sotto la profondità. */
+  ripristina(stat: StatFiltro): void {
+    for (const [k, cera] of this.diario.reverse()) {
+      if (cera) this.sotto.add(k);
+      else this.sotto.delete(k);
+    }
+    this.diario = [];
+    Object.assign(this.stat, stat);
+  }
+  /** Si riparte dall'inizio dell'archivio. */
+  azzera(): void {
+    this.sotto.clear();
+    this.diario = [];
+    Object.assign(this.stat, statFiltroVuote());
+  }
 
   riga(riga: string): void {
     const stat = this.stat;
@@ -296,6 +316,7 @@ export class FiltroArchivio {
     if (profonde.length === 0) {
       if (!this.sotto.has(k) && !trovate.has(k)) {
         this.sotto.add(k);
+        this.diario.push([k, false]);
         stat.soloSottoProfondita++;
       }
       return;
@@ -319,7 +340,10 @@ export class FiltroArchivio {
         if (prima === undefined) stat.scelte++;
         stat.arrocchiConvertiti += c.arrocchi;
       }
-      if (this.sotto.delete(k)) stat.soloSottoProfondita--;
+      if (this.sotto.delete(k)) {
+        this.diario.push([k, true]);
+        stat.soloSottoProfondita--;
+      }
       break;
     }
   }
@@ -669,6 +693,8 @@ export function leggiFileValutazioni(percorso: string): Valutazioni {
  * con le linee richieste dove muovo io, poi fonte, profondità, linee): una valutazione più profonda ma con meno linee non ne sostituisce una
  * che serve. A parità resta la prima trovata.
  */
+// DA RIVEDERE (V1-025): tra due valutazioni si chiedono sempre 3 linee, anche per le posizioni dell'avversario dove ne basta 1.
+// Cambia solo quale delle due resta quando ci sono entrambe; non si tocca per non cambiare i dati già pubblicati.
 export function leggiValutazioniNote(cartella: string, checkpoint?: string): Map<string, Evaluation> {
   const file: string[] = [];
   if (checkpoint !== undefined && existsSync(checkpoint)) file.push(checkpoint);
@@ -846,6 +872,7 @@ export async function stadioStockfish(o: OpzioniStadio & {
       if (mosseLegali(voce.chiave) === 0) {
         esito.senzaMosse++;
         o.v.fallite.set(voce.chiave, [0, 0]); // matto o stallo: nessuna valutazione da calcolare
+        s.dopoRisultato();
         continue;
       }
       const soloC4 = voce.gruppi.every((g) => g === 'C4');
@@ -938,7 +965,7 @@ export function riepilogoValutazioni(voci: readonly VoceInsieme[], v: Valutazion
   const perFonte: Record<string, number> = Object.fromEntries(NOMI_FONTE.map((n) => [n, 0]));
   const profondita: Record<string, number[]> = Object.fromEntries(NOMI_FONTE.map((n) => [n, []]));
   const perGruppo: Record<string, { posizioni: number; conValutazione: number; archivio: number; cloud: number; stockfish: number; senzaAnalisi: number }> = {};
-  const motivi: Record<string, number> = { 'da-calcolare': 0, 'motore-sotto-profondita-minima': 0, 'nessuna-mossa-legale': 0 };
+  const motivi: Record<string, number> = { 'da-calcolare': 0, 'motore-sotto-profondita-minima': 0, 'motore-oltre-profondita-massima': 0, 'nessuna-mossa-legale': 0 };
   let con = 0, senza = 0, conTreLinee = 0, richiedonoTreLinee = 0, pendentiRimasti = 0;
   for (const x of voci) {
     const e = v.evals.get(x.chiave);
@@ -957,7 +984,8 @@ export function riepilogoValutazioni(voci: readonly VoceInsieme[], v: Valutazion
     } else {
       senza++;
       const f = v.fallite.get(x.chiave);
-      motivi[f === undefined ? 'da-calcolare' : f[0] === 0 && f[1] === 0 ? 'nessuna-mossa-legale' : 'motore-sotto-profondita-minima']!++;
+      motivi[f === undefined ? 'da-calcolare' : f[0] === 0 && f[1] === 0 ? 'nessuna-mossa-legale'
+        : f[0] > MAX_EVAL_DEPTH ? 'motore-oltre-profondita-massima' : 'motore-sotto-profondita-minima']!++;
       if (pendenti.has(x.chiave)) pendentiRimasti++;
     }
     for (const g of x.gruppi) {

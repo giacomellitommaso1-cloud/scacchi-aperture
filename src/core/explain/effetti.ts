@@ -32,6 +32,7 @@ import { Chess, type Square } from 'chess.js';
 import { attacchiDifese, caricaPosizione, materiale, miglioraPrincipio, positionKey } from '../chess';
 import type { Color, Fact } from '../model';
 import { difesaDi } from './difesa';
+import { saldoQuiete } from './quiete';
 
 export const EFFETTI = [
   'doppio-attacco', 'scacco', 'para-scacco', 'arrocco', 'cattura', 'mette-in-salvo', 'difende', 'attacca', 'inchioda', 'sfida-centro',
@@ -223,7 +224,8 @@ function calcola(posizione: string, uci: string): FattoEffetto[] {
   if (mossa.captured) {
     const dove = mossa.isEnPassant() ? `${b[0]}${a[1]}` : b;
     const riprende = g1.moves({ verbose: true }).some((m) => m.to === b && m.captured !== undefined);
-    const conto = netto(fenP, io) < 0 && netto(fenQ, io) === 0 ? 'uguale' : '';
+    // «Torna uguale» resta vero solo se non si riprende, o se a scambi finiti il conto è ancora pari.
+    const conto = netto(fenP, io) < 0 && netto(fenQ, io) === 0 && (!riprende || saldoQuiete(fenQ, io) === 0) ? 'uguale' : '';
     metti('cattura', { pezzo: mossa.piece, preso: mossa.captured, casa: dove, riprende: riprende ? 'si' : 'no', conto });
   }
   if (!arrocco && !g0.inCheck() && mossa.piece !== 'k') {

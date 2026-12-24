@@ -3,6 +3,7 @@
 // Base e Approfondito insieme nel testo), poi da due controlli:
 //  1. `verifyExplanation` (core): fatti veri, mosse legali, parole di giudizio con un fatto;
 //  2. `controllaPuzzleIndipendente` (scripts/lib/validate/puzzle-indipendente.ts): chess.js e regole scritte a parte.
+// I puzzle dei file `t-<tema>` sono controllati anche con la frase che nomina il tema della lezione (Esercizi del corso).
 // Scarto: ogni frase che non si conferma (anche quelle che il generatore toglie perché il verificatore le rifiuta, vedi DECISIONS V1-072),
 // ogni fatto falso, ogni mossa illegale, la fonte fuori dal registro. È uno scarto anche un puzzle senza spiegazione (con una
 // soluzione legale il fatto `soluzione` c'è sempre) e, se ci sono puzzle, un lessico dei giudizi assente o non valido.
@@ -55,11 +56,14 @@ function campiValidi(p: Obj): boolean {
   return typeof p['id'] === 'string' && typeof p['fen'] === 'string' && Array.isArray(p['moves']) && Array.isArray(p['themes']) && typeof p['src'] === 'string';
 }
 
-/** Genera la spiegazione con il codice dell'app e la controlla con i due controlli. Pura: nessuna lettura di file. */
-export function esaminaPuzzle(p: Puzzle, lessico: Lexicon, registro: Record<string, unknown>): Esito {
+/**
+ * Genera la spiegazione con il codice dell'app e la controlla con i due controlli. Pura: nessuna lettura di file.
+ * `temaLezione`: il tema della lezione (Esercizi del corso), che può cambiare la frase sul tema.
+ */
+export function esaminaPuzzle(p: Puzzle, lessico: Lexicon, registro: Record<string, unknown>, temaLezione?: string): Esito {
   const s = soluzioneDelPuzzle(p);
   if ('error' in s) return { motivi: [`nessuna spiegazione possibile: ${s.error}`] };
-  const fatti = fattiDelPuzzle(p);
+  const fatti = fattiDelPuzzle(p, temaLezione);
   if (!fatti) return { motivi: ['i fatti della soluzione non si costruiscono'] };
   const r = generaSpiegazione('puzzle', fatti, { pos: positionKey(s.fen), move: s.line[0]!, data: datiPuzzle(p), lexicon: lessico, src: [p.src] });
   if (!r.ok) return { motivi: [`nessuna spiegazione generata: ${r.motivo}`] };
@@ -136,12 +140,24 @@ export const v13SpiegazioniPuzzle: Controllo = {
         scarto(v.file, v.id, 'spiegazione', 'campi del puzzle mancanti o di tipo sbagliato: spiegazione non costruibile (vedi V1 e V7)');
         continue;
       }
-      let esito = memo.get(chiave);
-      if (!esito) {
-        esito = esaminaPuzzle(v.p as unknown as Puzzle, lessico, ctx.registro);
-        memo.set(chiave, esito);
+      const controlla = (tema?: string): Esito => {
+        const k = `${tema ?? ''} ${chiave}`;
+        let e = memo.get(k);
+        if (!e) {
+          e = esaminaPuzzle(v.p as unknown as Puzzle, lessico, ctx.registro, tema);
+          memo.set(k, e);
+        }
+        return e;
+      };
+      const motivi = [...controlla().motivi];
+      // Gruppi `t-<tema>`: sono gli Esercizi del corso, dove la frase nomina il tema della lezione. Si ricontrolla solo se cambia.
+      const tema = /\/t-([^/]+?)\.json(\.gz)?$/.exec(v.file)?.[1];
+      if (tema !== undefined) {
+        const p = v.p as unknown as Puzzle;
+        if (fattiDelPuzzle(p, tema)?.tema?.theme !== fattiDelPuzzle(p)?.tema?.theme) {
+          motivi.push(...controlla(tema).motivi.filter((m) => !motivi.includes(m)).map((m) => `con il tema della lezione «${tema}»: ${m}`));
+        }
       }
-      const motivi = [...esito.motivi];
       const motiviArchivio: string[] = [];
       if (ctx.profondo && archivio?.ok) {
         confrontate++;

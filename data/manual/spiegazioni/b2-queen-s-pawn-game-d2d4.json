@@ -7,7 +7,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "Il Nero risponde a specchio: il pedone in d5 occupa il centro e controlla la casa e4 [[f:1]][[f:2]]. Lasciando d7, apre la strada all'alfiere in c8 e alla donna in d8 [[f:3]].",
-   "deep": "Il pedone in d5 si mette davanti a quello bianco [[f:1]]. Da lì sorveglia la casa e4 [[f:2]]. Le uscite più comuni del Bianco sono [[l:Q:c1f4]] e [[l:Q:c2c4]] [[f:4]][[f:5]]. Se il Bianco gioca [[l:Q:c1f4]], la tua mossa è [[l:Q:c1f4 c7c5]]: subito una sfida al pedone in d4 [[f:6]].",
+   "deep": "Il pedone in d5 si mette davanti a quello bianco [[f:1]]. Da lì sorveglia la casa e4 [[f:2]]. Tra le uscite più comuni del Bianco c'è [[l:Q:c1f4]] [[f:4]]. Se il Bianco gioca [[l:Q:c1f4]], la tua mossa è [[l:Q:c1f4 c7c5]]: subito una sfida al pedone in d4 [[f:5]].",
    "facts": [
     {
      "type": "effetto",
@@ -48,13 +48,6 @@
      "top": true
     },
     {
-     "type": "frequenza",
-     "pos": "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq -",
-     "level": 2,
-     "uci": "c2c4",
-     "percent": 24.780763213326484
-    },
-    {
      "type": "effetto",
      "pos": "rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq -",
      "uci": "c7c5",
@@ -78,7 +71,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "Il Bianco sviluppa l'alfiere in f4, da dove controlla la casa e5 [[f:1]][[f:2]]. Il Nero può subito farsi sentire con [[l:Q:c7c5]] [[f:3]].",
-   "deep": "Con questa mossa si arriva al «Sistema Londra accelerato» («Queen's Pawn Game: Accelerated London System») [[f:4]]. Da f4 l'alfiere controlla la casa e5 [[f:1]][[f:2]]. La risposta che si vede di più è [[l:Q:b8c6]] [[f:5]]. La prima scelta dell'analisi per il Nero è però [[l:Q:c7c5]], che sfida subito il pedone in d4 [[f:3]][[f:6]].",
+   "deep": "Con questa mossa si arriva al «Sistema Londra accelerato» («Queen's Pawn Game: Accelerated London System») [[f:4]]. Da f4 l'alfiere controlla la casa e5 [[f:1]][[f:2]]. La risposta che si vede di più è [[l:Q:b8c6]] [[f:5]]. Il Nero ha però anche [[l:Q:c7c5]], che sfida subito il pedone in d4 [[f:3]][[f:6]].",
    "facts": [
     {
      "type": "effetto",
@@ -225,7 +218,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "Il pedone in e3 dà un difensore al pedone in d4, attaccato da quello in c5 [[f:1]]. Lasciando e2, apre anche la strada all'alfiere in f1 e alla donna in d1 [[f:2]].",
-   "deep": "Il Bianco mette un pedone di sostegno in e3 [[f:1]]. La scelta più frequente del Nero è [[l:Q:b8c6]] [[f:3]]. Nel repertorio invece c'è [[l:Q:g8f6]], che sviluppa il cavallo e tiene d'occhio la casa e4 [[f:4]][[f:5]]. È anche la prima scelta dell'analisi [[f:6]].",
+   "deep": "Il Bianco mette un pedone di sostegno in e3 [[f:1]]. Il Nero può rispondere con [[l:Q:b8c6]] [[f:3]]. Nel repertorio invece c'è [[l:Q:g8f6]], che sviluppa il cavallo [[f:4]]. Da lì tiene d'occhio la casa e4 [[f:5]].",
    "facts": [
     {
      "type": "effetto",
@@ -299,7 +292,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "Il cavallo esce in f6 e controlla la casa e4 [[f:1]][[f:2]]. Il Nero mette così un altro pezzo al lavoro [[f:1]].",
-   "deep": "Il cavallo si sviluppa in f6 e da lì sorveglia e4 [[f:1]][[f:2]]. La risposta più frequente del Bianco è [[l:Q:c2c3]], quasi una volta su due [[f:3]]. Lasciando c2, quel pedone offre una strada alla donna bianca [[f:4]]. Se il Bianco gioca [[l:Q:c2c3]], la tua mossa è [[l:Q:c2c3 d8b6]], con la donna che punta subito il pedone in b2 [[f:5]].",
+   "deep": "Il cavallo si sviluppa in f6 e da lì sorveglia e4 [[f:1]][[f:2]]. La risposta più frequente del Bianco è [[l:Q:c2c3]] [[f:3]]. Lasciando c2, quel pedone offre una strada alla donna bianca [[f:4]]. Se il Bianco gioca [[l:Q:c2c3]], la tua mossa è [[l:Q:c2c3 d8b6]], con la donna che punta subito il pedone in b2 [[f:5]].",
    "facts": [
     {
      "type": "effetto",

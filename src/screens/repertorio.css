@@ -4,16 +4,16 @@
 .rep h2 { font-size: 1.25rem; line-height: 1.75rem; }
 .rep h4 { font-size: 0.875rem; line-height: 1.25rem; }
 .rep-testa { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spazio-2); }
-.rep-fascia { color: var(--colore-testo); }
+.rep-fascia { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--spazio-3); border: 1px solid var(--colore-bordo-controlli); border-radius: var(--raggio-pillola); font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; text-decoration: none; color: var(--colore-testo); }
 .rep-sezione, .rep-gruppo { display: flex; flex-direction: column; gap: var(--spazio-3); min-width: 0; }
 .rep-contro { font-size: 1.125rem; line-height: 1.5rem; }
 .rep-lista { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--spazio-3); margin: 0; padding: 0; list-style: none; }
 .rep-carta { display: flex; flex-direction: column; gap: var(--spazio-2); min-width: 0; }
 /* Le schede fuori dallo schermo non si impaginano finché non ci si arriva: l'elenco è lungo e bloccava il telefono. */
-.rep-altro { content-visibility: auto; contain-intrinsic-size: auto 260px; }
+.rep-altro { content-visibility: auto; contain-intrinsic-size: auto 250px; }
 .rep-cima { display: flex; align-items: flex-start; gap: var(--spazio-3); min-width: 0; }
-.rep-cima .miniatura-posizione { width: 112px; }
-.rep-altro .rep-cima .miniatura-posizione { width: 88px; }
+.rep-cima .miniatura-posizione { width: 96px; }
+.rep-altro .rep-cima .miniatura-posizione { width: 72px; }
 .rep-cima-testo { display: flex; flex-direction: column; gap: var(--spazio-1); min-width: 0; }
 .rep-linea { display: flex; flex-wrap: wrap; column-gap: var(--spazio-2); margin: 0; font-size: 0.875rem; line-height: 1.375rem; font-variant-numeric: tabular-nums; }
 .rep-linea .espl-mosse { display: contents; }
@@ -21,21 +21,18 @@
 .rep-nome { display: flex; flex-direction: column; }
 .rep-originale, .rep-nota, .rep-categoria { font-size: 0.875rem; line-height: 1.25rem; font-weight: 400; color: var(--colore-testo-secondario); }
 .rep-categoria { font-weight: 600; }
-.rep-indicatori { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--spazio-1) var(--spazio-2); margin: 0; }
-.rep-altro .rep-indicatori { display: flex; flex-wrap: wrap; column-gap: var(--spazio-3); }
-.rep-altro .rep-indicatore { display: flex; gap: var(--spazio-1); }
-.rep-altro .rep-indicatore dt { font-weight: 400; color: var(--colore-testo-secondario); }
-.rep-indicatore dt { font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; }
-.rep-indicatore dd { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--spazio-2); margin: 0; font-size: 0.875rem; line-height: 1.25rem; }
-.rep-punti { display: inline-flex; gap: 4px; }
-.rep-punto { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--colore-primario); }
-.rep-pieno { background: var(--colore-primario); }
+.rep-sceglila { margin: 0; font-size: 0.9375rem; line-height: 1.25rem; font-weight: 600; }
+/* Righe «nome, valore»: il nome non si spezza mai; se non c'è posto il valore va sotto. */
+.rep-indicatori { display: flex; flex-direction: column; margin: 0; font-size: 0.875rem; line-height: 1.25rem; }
+.rep-indicatore { display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: var(--spazio-2); }
+.rep-indicatore dt { flex: none; min-width: 6em; max-width: 100%; color: var(--colore-testo-secondario); overflow-wrap: normal; }
+.rep-indicatore dd { flex: 1 1 11em; min-width: 0; margin: 0; }
 .rep-aiuto { font-size: 0.875rem; line-height: 1.25rem; }
 .rep-aiuto summary { display: list-item; min-height: 44px; padding-block: 12px; font-weight: 600; cursor: pointer; }
 .rep-aiuto ul { display: flex; flex-direction: column; gap: var(--spazio-2); margin: 0; padding-left: var(--spazio-4); }
-.rep-procontro { display: flex; flex-direction: column; gap: var(--spazio-2); font-size: 0.875rem; line-height: 1.25rem; }
-.rep-procontro ul { display: flex; flex-direction: column; gap: var(--spazio-1); margin: var(--spazio-1) 0 0; padding-left: var(--spazio-4); }
-.rep-azioni { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spazio-2); }
+.rep-procontro { display: flex; flex-direction: column; gap: var(--spazio-1); margin: 0; padding: 0; list-style: none; font-size: 0.875rem; line-height: 1.25rem; }
+.rep-azioni { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--spazio-2); }
+.rep-proposta .rep-azioni [data-testid='rep-scegli'] { flex: 1; width: auto; }
 .rep-scelto { display: inline-flex; align-items: center; gap: var(--spazio-1); min-height: 44px; font-weight: 600; }
 .rep-mio-testa { display: flex; align-items: center; gap: var(--spazio-2); }
 .rep-mio-testa p { margin: 0; }
@@ -51,8 +48,17 @@
 /* «Scegli» resta a portata di mano mentre si legge il dettaglio. */
 .rep-azione-fissa:not(:empty) { position: sticky; bottom: 0; padding-block: var(--spazio-2); background: var(--colore-sfondo); z-index: 3; }
 
+.rep-avvio { position: sticky; bottom: 0; display: flex; flex-direction: column; padding-block: var(--spazio-2); background: var(--colore-sfondo); z-index: 3; }
+/* Ciò che prende il fuoco non finisce sotto il pulsante, e l'avviso di salvataggio gli sta sopra. */
+html:has(.rep-avvio) { scroll-padding-bottom: calc(var(--altezza-barra) + var(--area-sicura-sotto) + 4.5rem); }
+:root body:has(.rep-avvio) .toast-area { bottom: calc(var(--altezza-barra) + var(--area-sicura-sotto) + 4.5rem); }
+
 @media (max-width: 599px) {
-  .rep-azione-fissa:not(:empty) { bottom: calc(var(--altezza-barra) + var(--area-sicura-sotto)); }
+  .rep-azione-fissa:not(:empty), .rep-avvio { bottom: calc(var(--altezza-barra) + var(--area-sicura-sotto)); }
+}
+@media (min-width: 600px) {
+  html:has(.rep-avvio) { scroll-padding-bottom: 4.5rem; }
+  :root body:has(.rep-avvio) .toast-area { bottom: 4.5rem; }
 }
 @media (min-width: 900px) and (min-height: 501px) {
   .contenuto > .rep { max-width: 960px; }
@@ -65,3 +71,4 @@
   .rep-piano { display: grid; grid-template-columns: minmax(240px, calc(100dvh - 80px)) minmax(0, 1fr); align-items: start; }
   .rep-tavola { position: sticky; top: var(--spazio-2); }
 }
+

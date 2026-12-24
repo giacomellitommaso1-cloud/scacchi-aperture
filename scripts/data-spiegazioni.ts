@@ -1,7 +1,8 @@
 // data:spiegazioni (V1-023, SPEC 4.2): posizioni del lotto (public/data/pos/<hh>.json.gz) con le spiegazioni automatiche.
 // Legge i file già pubblicati (aperture, alberi, piani), le frequenze (checkpoint, supplemento, cache) e le valutazioni del
 // checkpoint. Non fa richieste. Stessi dati, stessi byte. Riepilogo: reports/data/spiegazioni.json.
-// Uso: npx tsx scripts/data-spiegazioni.ts [--calcola=N]   (N: calcola con Stockfish le valutazioni mancanti delle mosse giocate almeno N volte)
+// I testi del coach (data/manual/spiegazioni/) che passano i controlli sostituiscono quelli automatici.
+// Uso: npx tsx scripts/data-spiegazioni.ts [--calcola=N] [--accetta-calo]   (N: calcola con Stockfish le valutazioni mancanti delle mosse giocate almeno N volte)
 //      (dopo data:repertori --pubblica e data:piani --pubblica)
 import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -14,7 +15,9 @@ import type { Level, LevelStats, PositionRecord } from '../src/core/model';
 import { MIN_GAMES_MOVE, MIN_GAMES_POSITION } from '../src/core/params';
 import { INITIAL_FEN, usableEval } from '../src/core/repertoire';
 import { fonteTeamText, leggiFontiNote } from './lib/bundle';
-import { leggiAperture, leggiPiani, leggiRepertori } from './lib/dati-pubblicati';
+import { controllaCalo } from './lib/calo';
+import { leggiAperture, leggiPiani, leggiPosizioni, leggiPrincipi, leggiRepertori } from './lib/dati-pubblicati';
+import { leggiSpiegazioniCoach, pubblicaCoach } from './lib/spiegazioni-coach';
 import { registraFonte, scriviRiepilogo } from './lib/fonti';
 import { nomiPerPosizione } from './lib/grafo';
 import { calcolaMancanti } from './lib/motore-mancanti';
@@ -30,8 +33,10 @@ import { leggiFileValutazioni, scriviFileValutazioni, valutazioniVuote } from '.
 const PUBBLICI = join(RADICE, 'public', 'data');
 const ordina = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const argv = process.argv.slice(2);
-for (const a of argv) if (!/^--calcola=\d+$/.test(a)) throw new Error(`Opzione sconosciuta: ${a}`);
-const calcolaDa = argv[0] === undefined ? undefined : Number(argv[0].slice('--calcola='.length));
+for (const a of argv) if (!/^--calcola=\d+$/.test(a) && a !== '--accetta-calo') throw new Error(`Opzione sconosciuta: ${a}`);
+const calcolaArg = argv.find((a) => a.startsWith('--calcola='));
+const calcolaDa = calcolaArg === undefined ? undefined : Number(calcolaArg.slice('--calcola='.length));
+const accettaCalo = argv.includes('--accetta-calo');
 
 async function main(): Promise<void> {
   const aperture = leggiAperture(PUBBLICI);
@@ -169,7 +174,8 @@ async function main(): Promise<void> {
   const alberiPerId = new Map(repertori.flatMap((r) => r.file.trees).map((t) => [t.id, t] as const));
   const apertureId = new Map(aperture.map((o) => [o.id, o] as const));
   const nomiIt = new Map(aperture.flatMap((a) => (a.nameIt ? [[a.name, a.nameIt] as const] : [])));
-  const data: ExplainData = { nameIt: (n) => nomiIt.get(n), position: (k) => records.get(k), tree: (id) => alberiPerId.get(id), opening: (id) => apertureId.get(id), history: (k) => storia.get(k) };
+  const principi = new Map(leggiPrincipi(join(RADICE, 'data', 'manual', 'principi.json')).map((p) => [p.id, p] as const));
+  const data: ExplainData = { principle: (id) => principi.get(id), nameIt: (n) => nomiIt.get(n), position: (k) => records.get(k), tree: (id) => alberiPerId.get(id), opening: (id) => apertureId.get(id), history: (k) => storia.get(k) };
   const daSpiegare = new Map<string, { pos: string; uci: string; level: Level }>();
   for (const { level, file } of [...repertori].sort((a, b) => Number(b.level === 2) - Number(a.level === 2) || a.level - b.level)) {
     for (const t of file.trees) for (const m of mosseDellAlbero(t)) if (!daSpiegare.has(`${m.pos}|${m.uci}`)) daSpiegare.set(`${m.pos}|${m.uci}`, { ...m, level });
@@ -194,6 +200,12 @@ async function main(): Promise<void> {
     const rec = records.get(m.pos)!;
     rec.explanations = { ...(rec.explanations ?? {}), [m.uci]: r.spiegazione };
   }
+
+  const coach = pubblicaCoach(leggiSpiegazioniCoach(join(RADICE, 'data', 'manual', 'spiegazioni')), records, data, lessico, { sources: registryFrom(registro) });
+  for (const c of coach.cadute) console.log(`Testo del coach caduto, resta l'automatico: ${c.file}#${c.n} (${c.mossa}): ${c.motivo}`);
+
+  const conSpiegazioni = (m: Iterable<PositionRecord>): number => [...m].reduce((n, r) => n + Object.keys(r.explanations ?? {}).length, 0);
+  controllaCalo('spiegazioni', conSpiegazioni(leggiPosizioni(PUBBLICI).values()), conSpiegazioni(records.values()), accettaCalo);
 
   // Secchi: scrittura dei nuovi e rimozione di quelli che non servono più.
   const secchi = new Map<string, PositionRecord[]>();
@@ -239,6 +251,7 @@ async function main(): Promise<void> {
       secchi: nuovi.size, byte, secchioMassimo: maxByte,
       mosseDaSpiegare: totale, spiegazioni: disponibili, analisiNonDisponibile: assenti.length,
       quotaDisponibili: totale > 0 ? Math.round((disponibili / totale) * 10000) / 10000 : null,
+      coach,
       perTipo: Object.fromEntries(Object.entries(conta).sort(([a], [b]) => ordina(a, b))),
       conFattoMateriale: conMateriale,
       frasiRifiutateDallaVerifica: frasiRifiutate,
@@ -247,6 +260,6 @@ async function main(): Promise<void> {
       nonFatte: ['minacce (nessuna analisi «threat»)'],
     },
   });
-  console.log(`Posizioni ${records.size} in ${nuovi.size} secchi (${byte} byte); spiegazioni ${disponibili} su ${totale} mosse (${assenti.length} analisi non disponibile)`);
+  console.log(`Posizioni ${records.size} in ${nuovi.size} secchi (${byte} byte); spiegazioni ${disponibili} su ${totale} mosse (${assenti.length} analisi non disponibile); testi del coach ${coach.pubblicate}, caduti ${coach.cadute.length}`);
 }
 main().catch((e: unknown) => { console.error(`ERRORE: ${e instanceof Error ? e.message : String(e)}`); process.exit(1); });

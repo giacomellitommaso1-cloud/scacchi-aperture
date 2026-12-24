@@ -9,6 +9,7 @@ import { SRS } from '../core/params';
 import { candidatesWithinTolerance, clampToleranceCp, INITIAL_FEN, usableEval } from '../core/repertoire';
 import { createFsrsScheduler, extendPlan, GRADE_RATING, gradeFor } from '../core/srs';
 import type { Grade, Plan, Scheduler } from '../core/srs';
+import { localDay } from '../core/srs/day';
 import { DatiError } from '../data';
 import type { Dati } from '../data';
 import type { Motore } from '../engine';
@@ -27,6 +28,8 @@ import type { Modo, OggiPreparato } from './piano';
 const ERRORI_RIEPILOGO = 3;
 /** Quanto una risposta aspetta i dati della posizione prima di essere salvata senza giudizio. */
 const ATTESA_DATI_MS = 1500;
+/** Giorno locale dell'ultima deviazione fuori repertorio: vale anche dopo una ricarica. */
+export const CHIAVE_DEVIAZIONE = 'scacchi-aperture:deviazione';
 
 export interface Progresso { fatte: number; totale: number }
 
@@ -111,6 +114,8 @@ export interface OpzioniSessione {
   scheduler?: Scheduler;
   /** Predefinito: `ATTESA_DATI_MS`. */
   attesaDatiMs?: number;
+  /** Dove si ricorda il giorno dell'ultima deviazione fuori repertorio. Predefinito: `localStorage`. */
+  memoria?: Pick<globalThis.Storage, 'getItem' | 'setItem'>;
 }
 
 export interface SessioneAllenamento {
@@ -124,7 +129,7 @@ export interface SessioneAllenamento {
   salta(): void;
   /**
    * Solo dopo una risposta giusta: l'avversario esce dal repertorio con una mossa giocata alla fascia ma non preparata, con la
-   * probabilità che ha nei dati (`sempre`: ogni volta che ce n'è una). `null` = si resta nel repertorio. Non salva nulla, quindi
+   * probabilità che ha nei dati, al massimo una volta per sessione (`sempre`, per le prove: ogni volta che ce n'è una). `null` = si resta nel repertorio. Non salva nulla, quindi
    * non c'è penalità; `avanti()` chiude la deviazione e riprende la sessione (con la scacchiera da ripristinare).
    */
   uscita(o?: { sempre?: boolean }): FuoriRepertorio | null;
@@ -198,6 +203,12 @@ export function creaSessione(o: OpzioniSessione): SessioneAllenamento {
   let analisi: Promise<void> = Promise.resolve();
   let inAnalisi = false;
   let deviazione: FuoriRepertorio | null = null;
+  /** Una sola deviazione per sessione e per giornata: a fine linea quasi ogni mossa esce dal repertorio e la stima dei minuti salterebbe. */
+  let deviato = false;
+  const oggiLocale = (): string => localDay(now().getTime(), o.timeZone);
+  const giaDeviato = (): boolean => {
+    try { return (o.memoria ?? globalThis.localStorage).getItem(CHIAVE_DEVIAZIONE) === oggiLocale(); } catch { return false; }
+  };
 
   const emetti = (s: StatoSessione): void => {
     stato = s;
@@ -219,7 +230,9 @@ export function creaSessione(o: OpzioniSessione): SessioneAllenamento {
     emetti({
       fase: 'fine', motivo, puoAncora: puoAncora(),
       riepilogo: {
-        posizioni: risposte.size, totale: tutte.size, giusteAlPrimoColpo: primoColpo.size, daRivedere: fallite.size, saltate: saltate.size,
+        // Ogni posizione in una sola voce: posizioni = giuste al primo colpo + da rivedere; le saltate senza risposta a parte.
+        posizioni: risposte.size, totale: tutte.size, giusteAlPrimoColpo: primoColpo.size, daRivedere: risposte.size - primoColpo.size,
+        saltate: [...saltate].filter((id) => !risposte.has(id)).length,
         errori: [...errori.values()].sort((a, b) => b.volte - a.volte || (a.cardId < b.cardId ? -1 : 1)).slice(0, ERRORI_RIEPILOGO),
       },
     });
@@ -434,10 +447,12 @@ export function creaSessione(o: OpzioniSessione): SessioneAllenamento {
       prossima();
     },
     uscita(opz = {}) {
-      if (stato.fase !== 'giusta' || !linea || deviazione) return null;
+      if (stato.fase !== 'giusta' || !linea || deviazione || ((deviato || giaDeviato()) && !opz.sempre)) return null;
       const scelta = scegliUscita(linea.albero, linea.fenDopoMia, rnd, opz.sempre);
       if (!scelta) return null;
       linea.pulita = false;
+      deviato = true;
+      try { (o.memoria ?? globalThis.localStorage).setItem(CHIAVE_DEVIAZIONE, oggiLocale()); } catch { /* vale solo per questa sessione */ }
       deviazione = creaFuoriRepertorio({
         mosse: [...percorso(linea.albero, linea.nodo), indice.get(stato.passo.cardId)!.uci, scelta], colore: stato.passo.color,
         level: linea.albero.level, dati: o.dati, motore: o.motore, rnd,

@@ -7,7 +7,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "Anche il secondo cavallo entra in gioco: da c3 protegge il pedone in e4 e guarda la casa d5 [[f:1]][[f:2]][[f:3]]. Nasce così la «Partita dei Tre Cavalli» («Three Knights Opening») [[f:7]].",
-   "deep": "Il cavallo esce in c3, protegge e4 e controlla d5 [[f:1]][[f:2]][[f:3]]. Il Nero risponde più spesso con [[l:Q:g8f6]], in più di una partita su due [[f:4]]. Anche quel cavallo controlla il centro [[f:5]]. Se il Nero gioca [[l:Q:g8f6]], la tua mossa è [[l:Q:g8f6 d2d4]], che apre il gioco [[f:6]].",
+   "deep": "Il cavallo esce in c3, protegge e4 e controlla d5 [[f:1]][[f:2]][[f:3]]. Il Nero risponde più spesso con [[l:Q:g8f6]] [[f:4]]. Anche quel cavallo controlla il centro [[f:5]]. Se il Nero gioca [[l:Q:g8f6]], la tua mossa è [[l:Q:g8f6 d2d4]], che apre il gioco [[f:6]].",
    "facts": [
     {
      "type": "effetto",
@@ -94,7 +94,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "Il Nero sviluppa il cavallo in f6 e controlla d5 ed e4 [[f:1]][[f:2]]. La tua risposta è [[l:Q:d2d4]], che sfida subito il pedone in e5 [[f:3]].",
-   "deep": "Il cavallo nero entra in gioco e controlla d5 ed e4 [[f:1]][[f:2]]. La mossa dell'analisi è [[l:Q:d2d4]]: il pedone sfida quello in e5 [[f:4]][[f:3]]. Lasciando d2, apre anche la strada all'alfiere in c1 e alla donna in d1 [[f:5]]. Molti giocano invece [[l:Q:f1c4]] o [[l:Q:f1b5]], ma il repertorio apre il centro [[f:6]][[f:7]][[f:3]].",
+   "deep": "Il cavallo nero entra in gioco e controlla d5 ed e4 [[f:1]][[f:2]]. La tua risposta è [[l:Q:d2d4]]: il pedone sfida quello in e5 [[f:4]][[f:3]]. Lasciando d2, apre anche la strada all'alfiere in c1 e alla donna in d1 [[f:5]]. Molti giocano invece [[l:Q:f1c4]] o [[l:Q:f1b5]], ma il repertorio apre il centro [[f:6]][[f:7]][[f:3]].",
    "facts": [
     {
      "type": "effetto",
@@ -253,7 +253,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "Il Nero prende in d4 e il suo pedone attacca il cavallo in c3 [[f:1]][[f:2]]. Non preoccuparti: con [[l:Q:f3d4]] ti riprendi il pedone [[f:3]].",
-   "deep": "Il pedone nero si installa in d4 e da lì punta il cavallo in c3 [[f:1]][[f:2]]. La risposta che si vede in più di nove partite su dieci è [[l:Q:f3d4]] [[f:4]]. Il cavallo si prende il pedone e il materiale torna uguale [[f:3]]. Dopo la tua [[l:Q:f3d4]], tieni d'occhio [[l:Q:f3d4 f8b4]], che inchioda il tuo cavallo in c3 al re [[f:5]].",
+   "deep": "Il pedone nero si installa in d4 e da lì punta il cavallo in c3 [[f:1]][[f:2]]. La risposta che arriva quasi sempre è [[l:Q:f3d4]] [[f:4]]. Il cavallo si prende il pedone e il materiale torna uguale [[f:3]]. Dopo la tua [[l:Q:f3d4]], tieni d'occhio [[l:Q:f3d4 f8b4]], che inchioda il tuo cavallo in c3 al re [[f:5]].",
    "facts": [
     {
      "type": "effetto",
@@ -563,8 +563,8 @@
    "move": "d7d6",
    "type": "mossa",
    "author": "coach",
-   "base": "Il Nero avanza con calma: il pedone in d6 controlla la casa e5 [[f:1]]. La tua risposta è [[l:Q:f2f3]] [[f:2]].",
-   "deep": "Il pedone in d6 guarda la casa e5 [[f:1]]. L'analisi suggerisce [[l:Q:f2f3]] [[f:2]]. Lasciando f2, quel pedone apre la strada alla donna in d4 [[f:3]]. La mossa più frequente qui è però [[l:Q:c1g5]] [[f:4]].",
+   "base": "Il Nero spinge un pedone: da d6 controlla la casa e5 [[f:1]]. La tua risposta è [[l:Q:f2f3]] [[f:2]].",
+   "deep": "Il Nero spinge un pedone in d6 [[f:1]]. Da lì controlla la casa e5 [[f:1]]. Una possibile continuazione è [[l:Q:f2f3]] [[f:2]]. Lasciando f2, quel pedone apre la strada alla donna in d4 [[f:3]].",
    "facts": [
     {
      "type": "effetto",
@@ -590,18 +590,9 @@
      "params": {
       "pezzi": "qd4"
      }
-    },
-    {
-     "type": "frequenza",
-     "pos": "r1bqkb1r/ppp2ppp/3p1n2/8/3QP3/2N5/PPP2PPP/R1B1KB1R w KQkq -",
-     "level": 2,
-     "uci": "c1g5",
-     "percent": 35.810442767099836,
-     "top": true
     }
    ],
    "src": [
-    "explorer-l2",
     "lichess-eval-archive",
     "team-text"
    ]
@@ -612,7 +603,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "Lasciando f2, il pedone in f3 apre alla donna in d4 una nuova strada [[f:1]]. È una mossa che si vede di rado, ma l'analisi la mette al primo posto [[f:2]][[f:3]].",
-   "deep": "Qui si gioca quasi sempre altro, ma l'analisi preferisce [[l:P:f2f3]] [[f:3]][[f:2]]. La risposta più frequente è [[l:Q:f8e7]], che sviluppa l'alfiere [[f:4]]. Così si libera anche la strada all'arrocco corto del Nero [[f:5]]. Se il Nero gioca [[l:Q:f8e7]], la tua mossa è [[l:Q:f8e7 c1f4]]: fuori l'alfiere [[f:6]].",
+   "deep": "Qui si gioca quasi sempre altro, ma l'analisi preferisce [[l:P:f2f3]] [[f:3]][[f:2]]. Il Nero può sviluppare l'alfiere con [[l:Q:f8e7]]. Così si libera anche la strada all'arrocco corto del Nero [[f:4]]. Se il Nero gioca [[l:Q:f8e7]], la tua mossa è [[l:Q:f8e7 c1f4]]: fuori l'alfiere [[f:5]].",
    "facts": [
     {
      "type": "effetto",
@@ -634,14 +625,6 @@
      "type": "migliore",
      "pos": "r1bqkb1r/ppp2ppp/3p1n2/8/3QP3/2N5/PPP2PPP/R1B1KB1R w KQkq -",
      "uci": "f2f3"
-    },
-    {
-     "type": "frequenza",
-     "pos": "r1bqkb1r/ppp2ppp/3p1n2/8/3QP3/2N2P2/PPP3PP/R1B1KB1R b KQkq -",
-     "level": 2,
-     "uci": "f8e7",
-     "percent": 36.92528735632184,
-     "top": true
     },
     {
      "type": "effetto",
@@ -677,7 +660,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "L'alfiere esce in f4, guarda la casa e5 e libera la strada all'arrocco lungo [[f:1]][[f:2]][[f:3]]. Un pezzo che esce e fa subito tre cose [[f:1]][[f:2]][[f:3]].",
-   "deep": "L'alfiere si sviluppa in f4, da dove controlla la casa e5 [[f:1]][[f:2]]. Dalla parte della donna la strada per l'arrocco lungo è libera [[f:3]]. L'analisi si aspetta qui [[l:Q:c8e6]], che sviluppa l'alfiere [[f:4]][[f:5]]. Puoi trovare anche l'arrocco, [[l:Q:e8g8]] [[f:6]]. Se il Nero gioca [[l:Q:e8g8]], la tua mossa è [[l:Q:e8g8 g2g4]] [[f:7]].",
+   "deep": "L'alfiere si sviluppa in f4, da dove controlla la casa e5 [[f:1]][[f:2]]. Dalla parte della donna la strada per l'arrocco lungo è libera [[f:3]]. Una possibile continuazione per il Nero è [[l:Q:c8e6]], che sviluppa l'alfiere [[f:4]][[f:5]]. Puoi trovare anche l'arrocco, [[l:Q:e8g8]] [[f:6]]. Se il Nero gioca [[l:Q:e8g8]], la tua mossa è [[l:Q:e8g8 g2g4]] [[f:7]].",
    "facts": [
     {
      "type": "effetto",
@@ -744,7 +727,6 @@
     }
    ],
    "src": [
-    "explorer-l2",
     "lichess-cloud-eval",
     "team-text"
    ]
@@ -755,7 +737,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "Con l'arrocco il re nero si ritrova in g8 e la torre gli sta accanto in f8 [[f:1]]. La risposta del repertorio è [[l:Q:g2g4]], la spinta proprio da quella parte [[f:2]].",
-   "deep": "Il re nero ora è in g8, con la torre in f8 [[f:1]]. L'analisi propone [[l:Q:g2g4]] [[f:2]]. Lasciando g2, quel pedone apre la strada all'alfiere in f1 [[f:3]]. Un'alternativa è l'arrocco lungo, [[l:Q:e1c1]], ma nel repertorio c'è la spinta [[f:4]][[f:2]].",
+   "deep": "Il re nero ora è in g8, con la torre in f8 [[f:1]]. La tua risposta è [[l:Q:g2g4]] [[f:2]]. Lasciando g2, quel pedone apre la strada all'alfiere in f1 [[f:3]]. Un'alternativa è l'arrocco lungo, [[l:Q:e1c1]], ma nel repertorio c'è la spinta [[f:4]][[f:2]].",
    "facts": [
     {
      "type": "effetto",
@@ -795,7 +777,6 @@
     }
    ],
    "src": [
-    "explorer-l2",
     "lichess-cloud-eval",
     "team-text"
    ]
@@ -806,7 +787,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "L'alfiere nero esce in e7 e libera la strada all'arrocco corto [[f:1]][[f:2]]. Tu continui a sviluppare con [[l:Q:c1f4]] [[f:3]].",
-   "deep": "Il Nero sviluppa l'alfiere in e7: tra il re e la torre non restano pezzi [[f:1]][[f:2]]. La mossa del repertorio è [[l:Q:c1f4]], che fa uscire l'alfiere e controlla la casa e5 [[f:3]][[f:4]]. Con quella mossa si libera anche la strada per l'arrocco lungo [[f:5]]. La scelta più frequente qui è però [[l:Q:c1e3]], che esce con lo stesso alfiere su un'altra casa [[f:6]][[f:7]].",
+   "deep": "Il Nero sviluppa l'alfiere in e7: tra il re e la torre non restano pezzi [[f:1]][[f:2]]. La mossa del repertorio è [[l:Q:c1f4]] [[f:3]]. Così esce l'alfiere, che controlla la casa e5 [[f:3]][[f:4]]. Con quella mossa si libera anche la strada per l'arrocco lungo [[f:5]].",
    "facts": [
     {
      "type": "effetto",
@@ -857,25 +838,6 @@
      "kind": "libera-arrocco",
      "params": {
       "lato": "lungo"
-     }
-    },
-    {
-     "type": "frequenza",
-     "pos": "r1bqk2r/ppp1bppp/3p1n2/8/3QP3/2N2P2/PPP3PP/R1B1KB1R w KQkq -",
-     "level": 2,
-     "uci": "c1e3",
-     "percent": 20.070422535211268,
-     "top": true
-    },
-    {
-     "type": "effetto",
-     "pos": "r1bqk2r/ppp1bppp/3p1n2/8/3QP3/2N2P2/PPP3PP/R1B1KB1R w KQkq -",
-     "uci": "c1e3",
-     "kind": "sviluppa",
-     "params": {
-      "pezzo": "b",
-      "da": "c1",
-      "a": "e3"
      }
     }
    ],
@@ -936,7 +898,6 @@
     }
    ],
    "src": [
-    "explorer-l2",
     "lichess-cloud-eval",
     "team-text"
    ]

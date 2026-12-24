@@ -25,3 +25,30 @@ test('testo raddoppiato su ogni sezione', async ({ page }, info) => {
     }
   }
 });
+
+test('testo raddoppiato su PC: le voci del menu non si spezzano', async ({ page }, info) => {
+  test.skip(info.project.name !== 'pc', 'una sola volta');
+  await page.goto('/scacchi-aperture/#/esplora');
+  await expect(page.locator('#titolo-pagina')).toBeVisible();
+  await testoDoppio(page);
+  await senzaScorrimentoDiLato(page);
+  const spezzate = await page.locator('.nav-laterale .nav-etichetta').evaluateAll((l) => l
+    .filter((e) => e.getBoundingClientRect().height > parseFloat(getComputedStyle(e).lineHeight) * 1.5 || e.scrollWidth > e.clientWidth + 1)
+    .map((e) => e.textContent));
+  expect(spezzate).toEqual([]);
+});
+
+test('testo raddoppiato: il segnaposto della ricerca si legge tutto', async ({ page }, info) => {
+  test.skip(info.project.name !== 'telefono-piccolo' && info.project.name !== 'pc', 'telefono e PC');
+  await page.goto('/scacchi-aperture/#/esplora');
+  const campo = page.getByRole('searchbox', { name: "Cerca un'apertura" });
+  await expect(campo).toBeVisible();
+  await testoDoppio(page);
+  const tagliato = await campo.evaluate((e: HTMLInputElement) => {
+    const s = getComputedStyle(e);
+    const tela = document.createElement('canvas').getContext('2d')!;
+    tela.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+    return tela.measureText(e.placeholder).width - (e.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight));
+  });
+  expect(tagliato).toBeLessThanOrEqual(0);
+});

@@ -77,6 +77,10 @@ interface Config {
   tagli: (number | undefined)[];
   /** Il server non conosce If-Range: manda il 206 anche se l'etag è cambiato (il client deve accorgersene). */
   ignoraIfRange?: boolean;
+  /** Il 206 arriva senza Content-Range. */
+  senzaContentRange?: boolean;
+  /** A ogni richiesta con Range risponde 416. */
+  rifiutaRange?: boolean;
 }
 let server: Server;
 let base = '';
@@ -94,6 +98,11 @@ function gestisci(req: IncomingMessage, res: ServerResponse): void {
     const ifRange = req.headers['if-range'];
     if (ifRange !== undefined && ifRange !== cfg.etag && !cfg.ignoraIfRange) da = 0; // file cambiato: si manda tutto con 200
   }
+  if (cfg.rifiutaRange && m) {
+    res.statusCode = 416;
+    res.end();
+    return;
+  }
   const parziale = m !== null && da > 0;
   const corpo = cfg.archivio.subarray(da);
   res.setHeader('etag', cfg.etag);
@@ -101,7 +110,7 @@ function gestisci(req: IncomingMessage, res: ServerResponse): void {
   res.setHeader('content-length', String(corpo.length));
   if (parziale && m) {
     res.statusCode = 206;
-    res.setHeader('content-range', `bytes ${da}-${cfg.archivio.length - 1}/${cfg.archivio.length}`);
+    if (!cfg.senzaContentRange) res.setHeader('content-range', `bytes ${da}-${cfg.archivio.length - 1}/${cfg.archivio.length}`);
   }
   const taglio = cfg.tagli[n];
   if (taglio !== undefined) {
@@ -298,6 +307,58 @@ describe('lettura ripartibile dell\'archivio pzstd', () => {
     expect(richiesteViste[1]!.range).toBeUndefined();
     expect(q.log.join('\n')).toMatch(/archivio è cambiato/);
     expect(raccogli(q)).toEqual(atteso);
+  });
+
+  it.each([
+    ['416 sulla ripresa', { rifiutaRange: true }, /\(416\)/],
+    ['206 senza Content-Range', { senzaContentRange: true }, /Content-Range inatteso/],
+  ] as const)('%s: riparte dall\'inizio e finisce', async (_nome, difetto, avviso) => {
+    const p = prepara();
+    cfg.tagli = [Math.floor(ARCHIVIO.length * 0.5), 10, 10];
+    await leggiArchivio(opzioni(p, null, { tentativiMax: 1 }));
+    const salvato = p.ultimo!;
+    cfg = { archivio: ARCHIVIO, etag: '"v1"', range: true, tagli: [], ...difetto };
+    const q = prepara();
+    const r = await leggiArchivio(opzioni(q, salvato));
+    expect(r.completo).toBe(true);
+    expect(r.ripartenzeDaCapo).toBe(1);
+    expect(q.log.join('\n')).toMatch(avviso);
+    expect(raccogli(q)).toEqual(atteso);
+  });
+
+  it('etag debole: niente If-Range', async () => {
+    const p = prepara();
+    cfg.etag = 'W/"v1"';
+    cfg.tagli = [Math.floor(ARCHIVIO.length * 0.5)];
+    const r = await leggiArchivio(opzioni(p, null));
+    expect(r.completo).toBe(true);
+    expect(richiesteViste.length).toBeGreaterThan(1);
+    expect(richiesteViste.map((x) => x.ifRange)).toEqual(richiesteViste.map(() => undefined));
+    expect(richiesteViste[1]!.range).toBeDefined();
+  });
+
+  it('un frame che finisce con un carattere non ASCII non rovina le righe', async () => {
+    const testo = `${'è'.repeat(1)}\n${testoArchivio}`;
+    // Righe accentate (non cercate) prima di ogni riga vera: i tagli dei frame cadono dentro caratteri di più byte.
+    const accentato = testo.split('\n').join(`\n${'é€'.repeat(40)}\n`);
+    cfg.archivio = costruisciArchivio(accentato);
+    const p = prepara();
+    cfg.tagli = [Math.floor(cfg.archivio.length * 0.4)];
+    const r = await leggiArchivio(opzioni(p, null));
+    expect(r.completo).toBe(true);
+    expect(raccogli(p)).toEqual(atteso);
+  });
+
+  it('dopo una caduta anche le chiavi «solo sotto la profondità» tornano al punto sicuro', () => {
+    const chiave = [...CERCATE][0]!;
+    const bassa = JSON.stringify({ fen: chiave, evals: [{ pvs: [{ cp: 1, line: 'a2a3' }], knodes: 1, depth: 2 }] });
+    const filtro = new FiltroArchivio(CERCATE);
+    filtro.segnaSicuro();
+    const sicure = { ...filtro.stat };
+    filtro.riga(bassa);
+    filtro.ripristina(sicure);
+    filtro.riga(bassa);
+    expect(filtro.stat.soloSottoProfondita).toBe(1);
   });
 
   it('stop richiesto (Ctrl+C): salva con motivo "fine", non è completo, e si può riprendere', async () => {

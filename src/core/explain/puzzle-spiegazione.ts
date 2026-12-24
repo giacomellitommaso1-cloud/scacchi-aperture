@@ -15,13 +15,16 @@ export function datiPuzzle(p: Puzzle): ExplainData {
 }
 
 /** Fatti della soluzione di un puzzle, o `null` se la soluzione dell'archivio non è legale. */
-export function fattiDelPuzzle(p: Puzzle): FattiSpiegazione | null {
+export function fattiDelPuzzle(p: Puzzle, temaLezione?: string): FattiSpiegazione | null {
   const s = soluzioneDelPuzzle(p);
   if ('error' in s) return null;
   const fin = playLine(s.fen, s.line);
   if ('error' in fin) return null;
   const fatti: FattiSpiegazione = { soluzione: { type: 'soluzione', puzzleId: p.id, line: s.line, src: p.src } };
-  const tema = p.themes.find((t) => Object.hasOwn(THEME_IT, t));
+  // Da una lezione si nomina il suo tema, se il puzzle ce l'ha. Se i modelli non hanno il nome di quel tema (i matti) non se ne
+  // nomina un altro: la frase sul matto viene già dal fatto `matto`.
+  const scelto = temaLezione !== undefined && p.themes.includes(temaLezione) ? temaLezione : undefined;
+  const tema = (scelto !== undefined ? [scelto] : p.themes).find((t) => Object.hasOwn(THEME_IT, t));
   if (tema) fatti.tema = { type: 'tema', puzzleId: p.id, theme: tema };
   if (s.line.length % 2 === 1 && caricaPosizione(fin.fen).isCheckmate()) {
     fatti.matto = { type: 'matto', base: s.key, side: s.side, inN: (s.line.length + 1) / 2, puzzleId: p.id };
@@ -34,8 +37,8 @@ export function fattiDelPuzzle(p: Puzzle): FattiSpiegazione | null {
 }
 
 /** La spiegazione della soluzione, o `null` ("analisi non disponibile") se i fatti non bastano o la verifica la rifiuta. */
-export function spiegaPuzzle(p: Puzzle, lessico: Lexicon): Explanation | null {
-  const fatti = fattiDelPuzzle(p);
+export function spiegaPuzzle(p: Puzzle, lessico: Lexicon, temaLezione?: string): Explanation | null {
+  const fatti = fattiDelPuzzle(p, temaLezione);
   const s = soluzioneDelPuzzle(p);
   if (!fatti || 'error' in s) return null;
   const r = generaSpiegazione('puzzle', fatti, { pos: positionKey(s.fen), move: s.line[0]!, data: datiPuzzle(p), lexicon: lessico, src: [p.src] });

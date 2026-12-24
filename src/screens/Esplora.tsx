@@ -36,7 +36,8 @@ function sottoPagina(): Sotto {
 }
 
 const titolo = () => document.getElementById('titolo-pagina');
-/** Un secondo tocco entro questo tempo è un doppio tocco, non una seconda scelta. */
+/** Un secondo tocco entro questo tempo è un doppio tocco, non una seconda scelta. Si contano gli istanti dei tocchi
+ * (`timeStamp`), non quelli in cui vengono elaborati: su un telefono carico il secondo può aspettare il disegno del primo. */
 const DOPPIO_TOCCO_MS = 400;
 
 export function Esplora() {
@@ -95,7 +96,7 @@ function Elenco({ indice }: { indice: VoceIndice[] }) {
   const notazione = impostazioni.value.notazione;
   const livello = impostazioni.value.livello;
 
-  const trovate = useMemo(() => raggruppa(cercaAperture(indice, ricerca, prima)), [indice, ricerca, prima]);
+  const trovate = useMemo(() => raggruppa(cercaAperture(indice, ricerca, prima, livello)), [indice, ricerca, prima, livello]);
   const visibili = trovate.slice(0, mostrate);
   const aVista = visibili.flatMap((g) => (espansi.has(g.apertura.id) ? [g.apertura, ...g.altre] : [g.apertura]));
   const anteprima = aVista.find((a) => a.id === scelta) ?? aVista[0];
@@ -190,7 +191,7 @@ function Elenco({ indice }: { indice: VoceIndice[] }) {
       </div>
       <Intro pagina="esplora" />
       <div class="espl-filtri">
-        <CampoRicerca valore={ricerca} onCambia={cambiaRicerca} etichetta="Cerca un'apertura" segnaposto="Nome o codice ECO" />
+        <CampoRicerca valore={ricerca} onCambia={cambiaRicerca} etichetta="Cerca un'apertura" segnaposto="Nome o ECO" />
         <div class="espl-chip" role="group" aria-label="Prima mossa">
           {PRIME_MOSSE.map((uci) => {
             const san = giocaMosse([uci])[0]!.san;

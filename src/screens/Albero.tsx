@@ -23,6 +23,7 @@ import { alternativeAlla, chiaviApertura, consigliata, diverse, rami, statiSched
 import { clicSemplice, fraseErrore, nomeDi, useTitolo } from './esplora-comune';
 import { alternative, datoValutazione, lineeConcrete, spiegazionePerLivello } from './posizione-dati';
 import { AVVISI, cambiaMossa, leggiScelti, nomeAlbero, notaConsigliate, ripristinaConsigliate, type Scelto } from './repertorio-dati';
+import { erroreLieve } from '../ui/spiegazioni';
 import './albero.css';
 
 const FOGLIE: Record<LeafReason, string> = {
@@ -310,7 +311,7 @@ export function Albero({ albero, scelto, aperture, onCambia }: PropsAlbero) {
     const etichetta = [
       `${m.numero} ${descriviSan(m.san)}`,
       m.mia ? 'tua mossa' : `avversario, ${percento(m.freq!)} alla fascia`,
-      m.errore && 'errore',
+      m.errore && 'errore dell’avversario',
       cambiataIn(x.i) && 'scelta da te',
       st && STATI[st],
       m.variante?.nome,
@@ -349,7 +350,7 @@ export function Albero({ albero, scelto, aperture, onCambia }: PropsAlbero) {
               <span class="alb-numero">{m.numero}</span> <MossaSan san={m.san} notazione={imp.notazione} />
             </span>
             {m.freq !== undefined && <span class="alb-freq">{percento(m.freq)}</span>}
-            {m.errore && <span class="alb-segno">errore</span>}
+            {m.errore && <span class="alb-segno">errore dell’avversario</span>}
             {cambiataIn(x.i) && <span class="alb-segno">scelta da te</span>}
             {st && <span class={`alb-stato alb-${st}`}><span class="alb-pallino" />{st === 'imparata' && <Icona nome="spunta" dimensione={16} />}{STATI[st]}</span>}
             {m.variante && (
@@ -555,7 +556,7 @@ function Spiegata({ albero, m, chiave, chiavePrima, latoMassimo }: { albero: Rep
         <>
           <p class="alb-nota" data-testid="alb-valutazione">{etichettaValutazione(valutazione)}</p>
           <PannelloSpiegazioni
-            titolo={spiegazione?.type === 'errore-avversario' ? 'Perché non funziona' : 'Perché questa mossa'}
+            titolo={spiegazione?.type === 'errore-avversario' ? (erroreLieve(spiegazione) ? 'Spiegazione' : 'Perché non funziona') : 'Perché questa mossa'}
             spiegazione={spiegazione}
             conValutazione={valutazione !== null}
             notazione={imp.notazione}

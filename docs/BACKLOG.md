@@ -504,7 +504,7 @@ Formato di ogni compito:
   Criteri di accettazione:
   - Albero indentato con lo stato di ogni nodo (nuova, in studio, imparata), frequenze e motivo delle foglie; "Cambia mossa" mostra solo le mosse entro la tolleranza e ricalcola l'albero.
 
-- [~] V1-043 Allenamento — responsabile: frontend-dev — dipende da: V1-032, V1-033, V1-035
+- [x] V1-043 Allenamento — responsabile: frontend-dev — dipende da: V1-032, V1-033, V1-035
   Criteri di accettazione:
   - Flussi: mossa giusta; errore (mossa annullata, confutazione con frecce rosse tratteggiate animata, "Perché non funziona", "Vedi la mossa giusta", freccia verde, "Perché sì"); suggerimento; salta; avversario fuori repertorio; fine sessione con riepilogo; barra di navigazione nascosta e "Esci".
   - Test e2e su tre viewport con risposte giuste e sbagliate apposta e ricarica a metà sessione.
@@ -512,7 +512,7 @@ Formato di ogni compito:
   - Da V1-052 (DESIGN.md, «Layout generale della scacchiera»): con il telefono in orizzontale (altezza ≤ 500 px) la scacchiera sta a sinistra e la colonna a destra, il pulsante principale è sempre visibile e la pagina non scorre. Serve un e2e a 740x360.
   - Da V1-032 (decisione del director): in «Impara» una posizione nuova si **mostra** prima (mossa giusta animata e il suo perché), poi si chiede; il primo tentativo dopo la presentazione è quello che conta.
 
-- [~] V1-044 Oggi e Statistiche — responsabile: frontend-dev — dipende da: V1-043, V1-031
+- [x] V1-044 Oggi e Statistiche — responsabile: frontend-dev — dipende da: V1-043, V1-031
   Criteri di accettazione:
   - Oggi: "piano di oggi" proposto dall'app (ripassi e posizioni nuove, con stima dei minuti) e libertà di farne solo una parte o di continuare ("Ancora 5 minuti"); "Inizia ripasso", "Impara nuove linee", progressi, promemoria del backup, stati "nessun repertorio" e "Hai finito per oggi".
   - Statistiche: tre numeri, grafico delle 4 settimane con tabella per i lettori di schermo, errori frequenti con "Allena questa", filtro per colore.
@@ -527,8 +527,8 @@ Formato di ogni compito:
 
 - [~] V1-046 Spiegazioni: proposte del livello 1 — responsabile: coach-writer — dipende da: V1-025, V1-045
 - [~] V1-047 Spiegazioni: proposte del livello 2 — responsabile: coach-writer — dipende da: V1-046
-- [ ] V1-048 Spiegazioni: proposte del livello 3 — responsabile: coach-writer — dipende da: V1-047
-- [ ] V1-049 Spiegazioni: linee principali delle 10 famiglie più giocate ai livelli 2-3 — responsabile: coach-writer — dipende da: V1-048
+- [~] V1-048 Spiegazioni: proposte del livello 3 — responsabile: coach-writer — dipende da: V1-047
+- [~] V1-049 Spiegazioni: linee principali delle 10 famiglie più giocate ai livelli 2-3 — responsabile: coach-writer — dipende da: V1-048
   Criteri di accettazione (V1-046 → V1-049):
   - Linea principale di un albero = il percorso che segue sempre la mossa dell'avversario con `reach` più alto, fino alla foglia. Spiegazione del coach per ogni mossa della linea principale e per ogni errore dell'avversario incluso come "utile" lungo quella linea.
   - Base 2-4 frasi, approfondita 4-8; solo fatti della scheda; ogni mossa citata in `[[l:...]]` e ogni giudizio con `[[f:n]]`; nessun nome di fonte.
@@ -592,7 +592,7 @@ Formato di ogni compito:
     - `expect` è l'elenco **completo** delle mosse accettate: V9 controlla che coincida esattamente con le mosse legali che soddisfano il `check`;
     - V9 controlla anche che la posizione sia legale: un re per colore, il lato che non muove non è sotto scacco, nessun pedone sulla prima o sull'ottava traversa, arrocco ed en passant coerenti. chess.js da solo non lo controlla.
 
-- [~] V1-057 Corso: modulo e schermata — responsabile: puzzle-dev — dipende da: V1-053, V1-035, V1-030, V1-052
+- [x] V1-057 Corso: modulo e schermata — responsabile: puzzle-dev — dipende da: V1-053, V1-035, V1-030, V1-052
   Criteri di accettazione:
   - Indice dei 3 moduli con avanzamento; lezione a passi (concetto, esempio interattivo con "Riprova", esercizi); progressi salvati; con `VITE_CORSO_BOZZE=1` si vedono anche le bozze.
   - Nell'esempio interattivo è giusta ogni mossa di `expect`, che è l'elenco completo (DECISIONS V1-053); ogni altra mossa vale «Riprova».
@@ -601,7 +601,7 @@ Formato di ogni compito:
 
 ### K. Rifinitura e pubblicazione
 
-- [~] V1-058 Prestazioni e budget — responsabile: frontend-dev — dipende da: V1-044, V1-052, V1-057
+- [x] V1-058 Prestazioni e budget — responsabile: frontend-dev — dipende da: V1-044, V1-052, V1-057
   Criteri di accettazione:
   - `npm run lighthouse`: prestazioni e accessibilità ≥ 90 su mobile.
   - Avvio a caldo ≤ 1,5 s e apertura di una posizione ≤ 300 ms con CPU rallentata 4 volte (test e2e); test di dimensione della build verde.
@@ -613,7 +613,7 @@ Formato di ogni compito:
   - Da V1-040: allineare SPEC 3.10.5 (il motore completo si avvia aprendo «Posizione», ma la schermata non lo usa) e decidere con l'ux-designer il tablet verticale (una colonna contro DESIGN con pannello a destra).
   - Dal collaudo di V1-040: i caratteri sono in px e ignorano la dimensione del testo impostata nel browser (tutta l'app). Passare a `rem`, con prova a testo raddoppiato su tutte le schermate (DESIGN 8, bloccante).
 
-- [~] V1-059 Revisione del design — responsabile: ux-designer — dipende da: V1-058
+- [x] V1-059 Revisione del design — responsabile: ux-designer — dipende da: V1-058
   Criteri di accettazione:
   - Confronto degli screenshot di tutte le schermate con i controlli di DESIGN 8; differenze importanti corrette dal frontend-dev e ricontrollate.
 

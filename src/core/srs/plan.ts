@@ -1,6 +1,6 @@
 // Piano di oggi (SPEC 3.13): una proposta, mai un limite. Funzioni pure: il tempo e il fuso entrano come parametri.
 import type { Card } from '../model/types';
-import { DAILY_NEW, DAILY_REVIEWS, EXTRA_MINUTES, SRS, TIME_PER_CARD } from '../params';
+import { DAILY_NEW, DAILY_REVIEWS, EXTRA_MINUTES, OUT_OF_BOOK_MAX_MY_MOVES, SRS, TIME_PER_CARD } from '../params';
 import { endOfLocalDay } from './day';
 
 export interface PlanInput {
@@ -60,6 +60,17 @@ export function timePerCard(reviewMs: readonly number[], newMs: readonly number[
 /** Minuti stimati, arrotondati per eccesso. */
 export function estimateMinutes(nReviews: number, nNew: number, t: TimePerCard): number {
   return Math.ceil((nReviews * t.review + nNew * t.new) / 60);
+}
+
+/**
+ * Stima mostrata all'utente, voce per voce: il totale è la somma delle voci. `fuori` è l'unica deviazione dell'avversario
+ * che una sessione può avere (al massimo `OUT_OF_BOOK_MAX_MY_MOVES` mie mosse, al ritmo di un ripasso).
+ */
+export function minutiPiano(nReviews: number, nNew: number, t: TimePerCard): { ripassi: number; nuove: number; fuori: number; totale: number } {
+  const ripassi = estimateMinutes(nReviews, 0, t);
+  const nuove = estimateMinutes(0, nNew, t);
+  const fuori = nReviews + nNew > 0 ? estimateMinutes(OUT_OF_BOOK_MAX_MY_MOVES, 0, t) : 0;
+  return { ripassi, nuove, fuori, totale: ripassi + nuove + fuori };
 }
 
 /** "Ancora 5 minuti": aggiunge schede fino al tempo stimato, prima i ripassi rimasti fuori, poi le nuove, oltre i limiti. Si può ripetere. */

@@ -3,6 +3,7 @@ import { useState } from 'preact/hooks';
 import { cambia, impostazioni, impostazioniPronte, promemoriaBackup } from '../app/impostazioni';
 import { apriStorage } from '../app/motore-completo';
 import { DAILY_NEW, DAILY_REVIEWS } from '../core/params';
+import { minutiPiano } from '../core/srs';
 import { dati } from '../data';
 import { Pulsante, Scheda, SchedaLink, StatoCaricamento, StatoErrore, Stepper } from '../ui/Componenti';
 import { Casella } from '../ui/Controlli';
@@ -71,7 +72,7 @@ export function Oggi() {
         {d.backup && promemoriaBackup.value && dopo !== oggiLocale() && (
           <Scheda titolo="Metti al sicuro i progressi" livello={2}>
             <div data-testid="oggi-backup" class="pro-colonna">
-              <p>È da almeno una settimana che non salvi una copia dei tuoi progressi.</p>
+              <p>{d.maiSalvato ? 'Non hai ancora salvato una copia dei tuoi progressi.' : 'È da almeno una settimana che non salvi una copia dei tuoi progressi.'}</p>
               <div class="pro-azioni">
                 <Pulsante href="#/impostazioni">Vai al backup</Pulsante>
                 <Pulsante variante="testuale" onClick={chiudiBackup}>Più tardi</Pulsante>
@@ -102,7 +103,7 @@ function Piano({ d, onCambia }: { d: DatiOggi; onCambia: () => void }) {
     <Casella selezionata={scelti[quale]} disabilitata={n === 0} onCambia={(v: boolean) => setSel({ ...sel, [quale]: v })}>
       <span class="pro-riga">
         <span>{testo}: <strong>{n}</strong></span>
-        {n > 0 && <span class="pro-nota">circa {minutiScelti(d, { ripassi: quale === 'ripassi', nuove: quale === 'nuove' })} min</span>}
+        {n > 0 && <span class="pro-nota">circa {minutiPiano(d.ripassi, d.nuove, d.tempi)[quale]} min</span>}
       </span>
     </Casella>
   );
@@ -114,6 +115,11 @@ function Piano({ d, onCambia }: { d: DatiOggi; onCambia: () => void }) {
       </p>
       {parte('ripassi', 'Ripassi in scadenza', d.ripassi)}
       {parte('nuove', 'Posizioni nuove', d.nuove)}
+      {(scelti.ripassi || scelti.nuove) && (
+        <p class="pro-nota" data-testid="oggi-fuori">
+          Una possibile mossa dell’avversario fuori repertorio: circa {minutiPiano(d.ripassi, d.nuove, d.tempi).fuori} min
+        </p>
+      )}
       <p class="pro-nota" data-testid="oggi-stima">
         {stimaPersonale(d.tempi) ? 'I minuti sono stimati sui tuoi tempi.' : 'I minuti sono una stima indicativa: si adatta ai tuoi tempi mentre ti alleni.'}
       </p>

@@ -310,7 +310,7 @@ describe('metriche d’albero e pro/contro (da V1-016)', () => {
   it('un pro con testo di confronto e fatto metrica passa; senza il fatto no', () => {
     const f: Fact = { type: 'metrica', treeId: 't1', metric: 'theoryLoad', value: 42 };
     const pos = P;
-    const okx: Explanation = { pos, type: 'pro', author: 'auto', base: 'Ci sono 42 posizioni da imparare, meno di altre scelte [[f:1]].', deep: 'Ci sono 42 posizioni da imparare, meno di altre scelte [[f:1]]. Il carico di teoria è contenuto.', facts: [f], src: ['team-text'], template: 'pro@1' };
+    const okx: Explanation = { pos, type: 'pro', author: 'auto', base: 'Ci sono 42 posizioni da imparare [[f:1]].', deep: 'Ci sono 42 posizioni da imparare [[f:1]]. Il carico di teoria è contenuto.', facts: [f], src: ['team-text'], template: 'pro@1' };
     expect(reasons(verifyExplanation(okx, DATA, LEX))).toBe('');
     expect(verifyFact({ ...f, value: 43 }, DATA).ok).toBe(false);
   });

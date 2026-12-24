@@ -1,0 +1,111 @@
+{
+  "famiglie": [
+    {
+      "nome": "King's Pawn Game",
+      "colore": "w",
+      "partiteOgni": 13428,
+      "alberi": [
+        "w2-king-s-pawn-game",
+        "w3-king-s-pawn-game"
+      ]
+    },
+    {
+      "nome": "King's Knight Opening",
+      "colore": "w",
+      "partiteOgni": 4846,
+      "alberi": [
+        "w2-king-s-knight-opening",
+        "w3-king-s-knight-opening"
+      ]
+    },
+    {
+      "nome": "Queen's Pawn Game",
+      "colore": "w",
+      "partiteOgni": 4477,
+      "alberi": [
+        "w2-queen-s-pawn-game",
+        "w3-queen-s-pawn-game"
+      ]
+    },
+    {
+      "nome": "Italian Game",
+      "colore": "w",
+      "partiteOgni": 1526,
+      "alberi": [
+        "w2-italian-game",
+        "w3-italian-game"
+      ]
+    },
+    {
+      "nome": "French Defense",
+      "colore": "b",
+      "partiteOgni": 1036,
+      "alberi": [
+        "b2-french-defense-e2e4",
+        "b3-french-defense-e2e4"
+      ]
+    },
+    {
+      "nome": "Caro-Kann Defense",
+      "colore": "b",
+      "partiteOgni": 1004,
+      "alberi": [
+        "b2-caro-kann-defense-e2e4",
+        "b3-caro-kann-defense-e2e4"
+      ]
+    },
+    {
+      "nome": "Bishop's Opening",
+      "colore": "w",
+      "partiteOgni": 821,
+      "alberi": [
+        "w2-bishop-s-opening",
+        "w3-bishop-s-opening"
+      ]
+    },
+    {
+      "nome": "Ruy Lopez",
+      "colore": "w",
+      "partiteOgni": 569,
+      "alberi": [
+        "w2-ruy-lopez",
+        "w3-ruy-lopez"
+      ]
+    },
+    {
+      "nome": "Pirc Defense",
+      "colore": "b",
+      "partiteOgni": 467,
+      "alberi": [
+        "b2-pirc-defense-e2e4",
+        "b3-pirc-defense-e2e4"
+      ]
+    },
+    {
+      "nome": "King's Indian Defense",
+      "colore": "w",
+      "partiteOgni": 42,
+      "alberi": [
+        "w3-king-s-indian-defense"
+      ]
+    }
+  ],
+  "mosse": {
+    "V1-046": {
+      "daSpiegare": 60,
+      "conTestoDelCoach": 60
+    },
+    "V1-047": {
+      "daSpiegare": 76,
+      "conTestoDelCoach": 76
+    },
+    "V1-048": {
+      "daSpiegare": 101,
+      "conTestoDelCoach": 101
+    },
+    "V1-049": {
+      "daSpiegare": 177,
+      "conTestoDelCoach": 177
+    }
+  }
+}

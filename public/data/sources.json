@@ -112,7 +112,7 @@
       "params": {
         "maxPerEsecuzione": 500,
         "multiPv": 5,
-        "scaricateAl": "2026-12-23T17:50:42Z"
+        "scaricateAl": "2026-12-24T04:11:48Z"
       },
       "retrievedAt": "2026-12-22T19:30:10Z",
       "url": "https://lichess.org/api/cloud-eval",
@@ -237,6 +237,91 @@
         ]
       },
       "retrievedAt": "2026-12-18T01:37:51.196Z",
+      "url": "scripts/data-repertori.ts",
+      "version": "data:repertori formato 1"
+    },
+    {
+      "id": "repertori-l3",
+      "kind": "derived",
+      "license": "derivato dai dati citati in params (le licenze sono quelle delle fonti)",
+      "params": {
+        "alberi": 36,
+        "alberiCompleti": 17,
+        "aperture": "chess-openings",
+        "chiaviPerGruppo": 12,
+        "finestraA": 202611,
+        "finestraDa": 202512,
+        "frequenze": "explorer-l3",
+        "livello": 3,
+        "maxChiaviPerIdentita": 3,
+        "maxMosseUgualiTraProposte": 0.5,
+        "mieMosseIdentitaBianco": 3,
+        "mieMosseIdentitaNero": 1,
+        "minProfonditaValutazione": 18,
+        "nota": "alberi e alberiCompleti contano anche gli alberi non pubblicati (nel file entrano solo i completi)",
+        "valutazioni": [
+          "lichess-cloud-eval",
+          "lichess-eval-archive",
+          "stockfish-pipeline"
+        ]
+      },
+      "retrievedAt": "2026-12-18T02:22:19.131Z",
+      "url": "scripts/data-repertori.ts",
+      "version": "data:repertori formato 1"
+    },
+    {
+      "id": "repertori-l4",
+      "kind": "derived",
+      "license": "derivato dai dati citati in params (le licenze sono quelle delle fonti)",
+      "params": {
+        "alberi": 36,
+        "alberiCompleti": 16,
+        "aperture": "chess-openings",
+        "chiaviPerGruppo": 12,
+        "finestraA": 202611,
+        "finestraDa": 202512,
+        "frequenze": "explorer-l4",
+        "livello": 4,
+        "maxChiaviPerIdentita": 3,
+        "maxMosseUgualiTraProposte": 0.5,
+        "mieMosseIdentitaBianco": 3,
+        "mieMosseIdentitaNero": 1,
+        "minProfonditaValutazione": 18,
+        "nota": "alberi e alberiCompleti contano anche gli alberi non pubblicati (nel file entrano solo i completi)",
+        "valutazioni": [
+          "lichess-cloud-eval",
+          "lichess-eval-archive"
+        ]
+      },
+      "retrievedAt": "2026-12-18T02:24:01.409Z",
+      "url": "scripts/data-repertori.ts",
+      "version": "data:repertori formato 1"
+    },
+    {
+      "id": "repertori-l5",
+      "kind": "derived",
+      "license": "derivato dai dati citati in params (le licenze sono quelle delle fonti)",
+      "params": {
+        "alberi": 36,
+        "alberiCompleti": 17,
+        "aperture": "chess-openings",
+        "chiaviPerGruppo": 12,
+        "finestraA": 202611,
+        "finestraDa": 202512,
+        "frequenze": "explorer-l5",
+        "livello": 5,
+        "maxChiaviPerIdentita": 3,
+        "maxMosseUgualiTraProposte": 0.5,
+        "mieMosseIdentitaBianco": 3,
+        "mieMosseIdentitaNero": 1,
+        "minProfonditaValutazione": 18,
+        "nota": "alberi e alberiCompleti contano anche gli alberi non pubblicati (nel file entrano solo i completi)",
+        "valutazioni": [
+          "lichess-cloud-eval",
+          "lichess-eval-archive"
+        ]
+      },
+      "retrievedAt": "2026-12-18T02:24:52.458Z",
       "url": "scripts/data-repertori.ts",
       "version": "data:repertori formato 1"
     },

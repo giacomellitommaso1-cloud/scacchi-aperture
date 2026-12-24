@@ -1,4 +1,4 @@
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { allaDomanda, all, ascolta, BASE, giusta, muovi, scegliRepertorio, senzaScorrimentoDiLato, testoDoppio } from './allenare';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 
@@ -44,6 +44,10 @@ test('piano di oggi: scelta delle parti, «Cambia piano», avvio', async ({ page
   expect(n).toBeGreaterThan(0);
   await expect(page.getByTestId('oggi-sintesi')).toContainText(/circa [1-9]\d* min/);
   await expect(page.getByTestId('oggi-stima')).toContainText('stima');
+  // Il totale è la somma delle voci mostrate (parti spuntate e deviazione).
+  const minuti = async (dove: Locator) => Number(/circa (\d+) min/.exec((await dove.textContent())!)![1]);
+  expect(await minuti(page.getByTestId('oggi-sintesi')))
+    .toBe(await minuti(page.getByRole('checkbox', { name: /Posizioni nuove/ }).locator('xpath=ancestor::label')) + await minuti(page.getByTestId('oggi-fuori')));
   // Senza ripassi si avviano le sole nuove; togliendo la spunta non parte nulla e lo si dice.
   await expect(piano(page).getByRole('link', { name: 'Inizia le nuove' })).toBeVisible();
   await expect(page.getByRole('checkbox', { name: /Ripassi in scadenza: 0/ })).toBeDisabled();
@@ -109,9 +113,16 @@ test('cambio di giorno con l’app aperta: il piano si rifà', async ({ page }) 
 
 test('promemoria del backup: compare dopo un ripasso e «Più tardi» lo toglie per oggi', async ({ page }, info) => {
   const errori = ascolta(page);
+  await page.clock.install({ time: new Date('2026-03-10T10:00:00') });
+  await page.clock.resume();
   await unaRisposta(page);
   await apri(page);
-  await expect(page.getByTestId('oggi-backup')).toBeVisible();
+  // Il primo giorno di uso non si chiede la copia.
+  await expect(piano(page)).toBeVisible();
+  await expect(page.getByTestId('oggi-backup')).toHaveCount(0);
+  await page.clock.setSystemTime(new Date('2026-03-11T10:00:00'));
+  await page.reload();
+  await expect(page.getByTestId('oggi-backup')).toContainText('Non hai ancora salvato una copia dei tuoi progressi.');
   await foto(page, info, 'backup');
   await page.getByRole('button', { name: 'Più tardi' }).click();
   await expect(page.getByTestId('oggi-backup')).toHaveCount(0);

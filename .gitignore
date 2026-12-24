@@ -9,5 +9,6 @@ node_modules/
 test-results/
 playwright-report/
 .lighthouseci/
+*.tmp-[0-9]*
 qa/
 public/engine/

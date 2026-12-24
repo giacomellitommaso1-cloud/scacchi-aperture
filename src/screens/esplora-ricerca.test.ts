@@ -18,7 +18,7 @@ const INDICE = preparaIndice([
   ap('n', 'A04', 'Zeta Opening', ['g1f3']),
   ap('h', 'A00', 'Other Opening', ['g2g3']),
 ]);
-const ids = (q: string, prima: Parameters<typeof cercaAperture>[2] = null) => cercaAperture(INDICE, q, prima).map((a) => a.id);
+const ids = (q: string, prima: Parameters<typeof cercaAperture>[2] = null) => cercaAperture(INDICE, q, prima, 2).map((a) => a.id);
 
 describe('normalizza', () => {
   it('toglie accenti, maiuscole, apostrofi e segni', () => {
@@ -69,10 +69,11 @@ describe('giocaMosse', () => {
   });
 });
 
+const APERTURE = (JSON.parse(gunzipSync(readFileSync('public/data/openings.json.gz')).toString()) as { openings: Opening[] }).openings;
+const VERO = preparaIndice(APERTURE);
+
 describe('sui dati veri (openings.json.gz)', () => {
-  const APERTURE = (JSON.parse(gunzipSync(readFileSync('public/data/openings.json.gz')).toString()) as { openings: Opening[] }).openings;
-  const VERO = preparaIndice(APERTURE);
-  const cerca = (q: string) => raggruppa(cercaAperture(VERO, q, null));
+  const cerca = (q: string) => raggruppa(cercaAperture(VERO, q, null, 2));
   const primo = (q: string) => cerca(q)[0]!.apertura;
   const dellaFamiglia = (famiglia: string) => APERTURE.filter((a) => a.name === famiglia);
 
@@ -94,31 +95,32 @@ describe('sui dati veri (openings.json.gz)', () => {
     expect(a.uci.length).toBe(Math.min(...dellaFamiglia(famiglia).map((x) => x.uci.length)));
   });
 
-  it('dopo la famiglia, le varianti dalla linea più corta', () => {
-    const varianti = cercaAperture(VERO, 'siciliana', null).filter((a) => a.family === 'Sicilian Defense');
+  it('dopo la famiglia, le varianti dalla più giocata; a parità la linea più corta', () => {
+    const varianti = cercaAperture(VERO, 'siciliana', null, 2).filter((a) => a.family === 'Sicilian Defense');
     const radici = dellaFamiglia('Sicilian Defense').length;
     expect(varianti.slice(0, radici).every((a) => a.name === a.family)).toBe(true);
-    const lunghezze = varianti.slice(radici).map((a) => a.uci.length);
-    expect(lunghezze).toEqual([...lunghezze].sort((a, b) => a - b));
+    const resto = varianti.slice(radici);
+    expect([...resto].sort((a, b) => (b.pop?.[1] ?? 0) - (a.pop?.[1] ?? 0) || a.uci.length - b.uci.length).map((a) => [a.pop?.[1] ?? 0, a.uci.length]))
+      .toEqual(resto.map((a) => [a.pop?.[1] ?? 0, a.uci.length]));
   });
 
   it('solo articoli e preposizioni: la ricerca non si svuota', () => {
-    for (const testo of ['di', 'la', 'della']) expect(cercaAperture(VERO, testo, null).length).toBeLessThan(APERTURE.length);
+    for (const testo of ['di', 'la', 'della']) expect(cercaAperture(VERO, testo, null, 2).length).toBeLessThan(APERTURE.length);
   });
 
   it('parola corta: intera, o inizio solo mentre si scrive l’ultima', () => {
     const nomi = (a: Opening) => normalizza(`${a.nameIt ?? ''} ${a.name}`).split(' ');
-    const finita = cercaAperture(VERO, 'gambetto re ', null);
+    const finita = cercaAperture(VERO, 'gambetto re ', null, 2);
     expect(finita.length).toBeGreaterThan(0);
     expect(finita.every((a) => nomi(a).includes('re') || normalizza(a.family) === 'kings gambit')).toBe(true);
     // Con una parola intera trovata, l'inizio di parola non si usa (collaudo di V1-040).
-    expect(cercaAperture(VERO, 'gambetto re', null)).toEqual(finita);
+    expect(cercaAperture(VERO, 'gambetto re', null, 2)).toEqual(finita);
     expect(primo('gambetto di r').nameIt).toContain('Gambetto');
   });
 
   it('una riga per nome, con la linea più corta; le altre restano raggiungibili', () => {
     for (const testo of ['', 'siciliana chiusa']) {
-      const trovate = cercaAperture(VERO, testo, null);
+      const trovate = cercaAperture(VERO, testo, null, 2);
       const gruppi = raggruppa(trovate);
       const chiavi = gruppi.map((g) => `${g.apertura.nameIt ?? ''}|${g.apertura.name}`);
       expect(new Set(chiavi).size).toBe(chiavi.length);
@@ -128,5 +130,34 @@ describe('sui dati veri (openings.json.gz)', () => {
     const chiusa = cerca('siciliana chiusa').filter((g) => g.apertura.nameIt === 'Siciliana chiusa');
     expect(chiusa).toHaveLength(1);
     expect(chiusa[0]!.altre.length).toBeGreaterThan(0);
+  });
+});
+
+describe('ordine per popolarità alla fascia dell’utente', () => {
+  const giocate = (a: Opening, livello: 1 | 2 | 3 | 4 | 5) => a.pop?.[livello - 1] ?? 0;
+
+  it('senza ricerca, per ogni livello le più giocate stanno in cima', () => {
+    for (const livello of [1, 2, 3, 4, 5] as const) {
+      for (const prima of [null, 'e2e4', 'altre'] as const) {
+        const numeri = cercaAperture(VERO, '', prima, livello).map((a) => giocate(a, livello));
+        expect(numeri).toEqual([...numeri].sort((a, b) => b - a));
+      }
+      const [cima] = cercaAperture(VERO, '', null, livello);
+      expect(giocate(cima!, livello)).toBe(Math.max(...APERTURE.map((a) => giocate(a, livello))));
+    }
+  });
+
+  it('nella ricerca, a parità di risultato la più giocata viene prima (anche se più lunga)', () => {
+    const riga = (id: string, name: string, uci: string[], pop?: number[]): Opening =>
+      ({ id, eco: 'A00', name, family: 'Prova', uci, key: id, firstMove: uci[0]!, src: 's', ...(pop ? { pop } : {}) });
+    const indice = preparaIndice([
+      riga('nessuna', 'Prova: alfa', ['e2e4']),
+      riga('poca', 'Prova: beta', ['e2e4'], [9, 1, 0, 0, 0]),
+      riga('molta', 'Prova: gamma', ['e2e4', 'e7e5'], [1, 9, 0, 0, 0]),
+    ]);
+    const ids = (livello: 1 | 2) => cercaAperture(indice, 'prova', null, livello).map((a) => a.id);
+    expect(ids(2)).toEqual(['molta', 'poca', 'nessuna']);
+    expect(ids(1)).toEqual(['poca', 'molta', 'nessuna']);
+    expect(cercaAperture(indice, '', null, 2).map((a) => a.id)).toEqual(['molta', 'poca', 'nessuna']);
   });
 });

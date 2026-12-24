@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TIME_PER_CARD } from '../core/params';
+import { minutiPiano } from '../core/srs';
 import { giornoEsteso, minutiScelti, modoScelto, msAlCambioGiorno, stimaPersonale, totali } from './progressi-dati';
 
 const tempi = { review: TIME_PER_CARD.reviewSeconds, new: TIME_PER_CARD.newSeconds };
@@ -12,6 +13,13 @@ describe('scelta del piano', () => {
     expect(modoScelto({ ripassi: 3, nuove: 2 }, { ripassi: false, nuove: true })).toBe('impara');
     expect(modoScelto({ ripassi: 3, nuove: 2 }, { ripassi: false, nuove: false })).toBeNull();
     expect(minutiScelti({ ripassi: 3, nuove: 2, tempi }, { ripassi: false, nuove: false })).toBe(0);
+  });
+  it('il totale dei minuti è la somma delle voci, deviazione compresa', () => {
+    const d = { ripassi: 10, nuove: 10, tempi };
+    const m = minutiPiano(d.ripassi, d.nuove, tempi);
+    expect(m).toEqual({ ripassi: 4, nuove: 8, fuori: 1, totale: 13 });
+    expect(minutiScelti(d, { ripassi: true, nuove: true })).toBe(m.ripassi + m.nuove + m.fuori);
+    expect(minutiScelti(d, { ripassi: true, nuove: false })).toBe(m.ripassi + m.fuori);
   });
   it('dice se la stima usa i tempi dell’utente', () => {
     expect(stimaPersonale(tempi)).toBe(false);

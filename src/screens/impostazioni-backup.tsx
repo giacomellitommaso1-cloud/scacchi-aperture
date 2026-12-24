@@ -133,6 +133,7 @@ export function SezioneBackup() {
         <div class="impo-riga">
           <div class="impo-riga-testo">
             <span class="impo-riga-nome">Conserva i progressi</span>
+            <span class="scheda-desc">Evita che il browser cancelli i tuoi progressi se manca spazio.</span>
             <span class="scheda-desc" data-testid="impo-persistenza" role="status">
               {persistenza === 'verifica' && 'Controllo lo stato\u2026'}
               {persistenza === 'attiva' && 'Attivo: il browser conserverà i tuoi progressi.'}
@@ -141,7 +142,7 @@ export function SezioneBackup() {
               {persistenza === 'non-supportata' && 'Questo browser non offre questa opzione.'}
             </span>
           </div>
-          {(persistenza === 'non-attiva' || persistenza === 'rifiutata') && <Pulsante variante="secondario" onClick={() => { void richiedi(); }}>Richiedi</Pulsante>}
+          {(persistenza === 'non-attiva' || persistenza === 'rifiutata') && <Pulsante variante="secondario" onClick={() => { void richiedi(); }}>Proteggi i progressi</Pulsante>}
         </div>
       </Scheda>
       <Dialogo

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
@@ -6,7 +8,7 @@ import type { Dati } from '../data';
 import { applicaUci, positionKey } from '../core/chess';
 import { FEN_INIZIALE } from './esplora-ricerca';
 import { openStorage, type Storage } from '../storage';
-import { alberoPerApertura, allinea, leggiScelti, nomeAlbero, scegli, togli } from './repertorio-dati';
+import { alberiPerPosizione, alberoPerApertura, allinea, leggiScelti, nomeAlbero, scegli, togli } from './repertorio-dati';
 
 // Alberi finti: contano solo colore, prima mossa del Bianco e nome.
 const albero = (id: string, color: 'w' | 'b', key: string, firstMove?: string): RepertoireTree =>
@@ -39,6 +41,34 @@ describe('albero di un’apertura', () => {
     expect(alberoPerApertura([con], apertura('Uno: variante'))?.id).toBe('a');
     expect(alberoPerApertura([con], apertura('Uno: variante', 'fuori'))).toBeUndefined();
     expect(alberoPerApertura([con], apertura('Unomas'))).toBeUndefined();
+  });
+});
+
+describe('«Aggiungi al repertorio» in Posizione, sui dati pubblicati', () => {
+  const leggi = <T>(f: string): T => JSON.parse(gunzipSync(readFileSync(`public/data/${f}`)).toString()) as T;
+  const aperture = leggi<{ openings: Opening[] }>('openings.json.gz').openings;
+  const italiana = aperture.find((a) => a.name === 'Italian Game')!;
+  const vista = (...mosse: string[]) => ({
+    key: positionKey(mosse.reduce((f, u) => applicaUci(f, u), FEN_INIZIALE)), turno: mosse.length % 2 === 0 ? 'w' as const : 'b' as const, iniziale: mosse.length === 0,
+  });
+  const italiane = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4'];
+
+  it.each([1, 2, 3, 4, 5])('livello %i: solo repertori che contengono la posizione', (livello) => {
+    const { trees } = leggi<{ trees: RepertoireTree[] }>(`rep/${livello}.json.gz`);
+    for (const fuori of ['a7a5', 'h7h5', 'h7h6', 'g7g5']) {
+      expect(alberiPerPosizione(trees, vista('e2e4', fuori), [italiana])).toEqual([]);
+    }
+    expect(alberiPerPosizione(trees, vista(), [italiana])).toEqual([]);
+    const trovati = alberiPerPosizione(trees, vista(...italiane), [italiana]);
+    // Muove il Nero: prima la sua risposta, poi il repertorio con il Bianco.
+    expect(trovati.map((t) => t.color)).toEqual(['b', 'w'].filter((c) => trees.some((t) => t.color === c && t.nodes.some((n) => n.key === vista(...italiane).key))));
+    for (const t of trovati) expect(t.nodes.some((n) => n.key === vista(...italiane).key)).toBe(true);
+  });
+
+  it('più repertori dello stesso colore e nessuno dell’apertura: non se ne sceglie uno a caso', () => {
+    const { trees } = leggi<{ trees: RepertoireTree[] }>('rep/2.json.gz');
+    const dopoE4 = alberiPerPosizione(trees, vista('e2e4'), [italiana]);
+    expect(dopoE4.map((t) => t.key)).toEqual(['Italian Game']);
   });
 });
 

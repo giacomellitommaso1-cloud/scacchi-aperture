@@ -141,8 +141,8 @@ export function PrimoAvvio({ onFine }: { onFine: () => void }) {
   const numero = passi.indexOf(passo) + 1;
   // Funzioni (non componenti): così il titolo non si ricrea a ogni disegno e il focus resta dove deve.
   const intestazione = (testo: string) => <h1 id="titolo-pagina" tabIndex={-1} ref={titolo}>{testo}</h1>;
-  const piuTardi = (onClick: () => void = avanti) => (
-    <Pulsante variante="testuale" class="pa-piu-tardi" onClick={() => { window.clearTimeout(timerAvanti.current); onClick(); }}>Più tardi</Pulsante>
+  const piuTardi = (onClick: () => void = avanti, testo = 'Più tardi') => (
+    <Pulsante variante="testuale" class="pa-piu-tardi" onClick={() => { window.clearTimeout(timerAvanti.current); onClick(); }}>{testo}</Pulsante>
   );
 
   return (
@@ -160,7 +160,7 @@ export function PrimoAvvio({ onFine }: { onFine: () => void }) {
             <p class="pa-testo">Impara le aperture degli scacchi una mossa alla volta, con una spiegazione per ogni scelta.</p>
             <div class="pa-azioni">
               <Pulsante variante="primario" onClick={avanti}>Inizia</Pulsante>
-              {piuTardi(onFine)}
+              {piuTardi(onFine, 'Salta')}
             </div>
           </section>
         )}
@@ -255,7 +255,7 @@ export function PrimoAvvio({ onFine }: { onFine: () => void }) {
         {passo === 'persistenza' && (
           <section class="pa-passo">
             {intestazione('Conserva i tuoi progressi')}
-            <p class="pa-testo">Chiedi al browser di non cancellare i tuoi progressi.</p>
+            <p class="pa-testo">Evita che il browser cancelli i tuoi progressi se manca spazio.</p>
             <p class="pa-dettaglio" role="status" data-testid="pa-persistenza">
               {persistenza === 'verifica' && 'Controllo lo stato\u2026'}
               {persistenza === 'attiva' && 'Fatto: il browser conserverà i tuoi progressi.'}
@@ -266,7 +266,7 @@ export function PrimoAvvio({ onFine }: { onFine: () => void }) {
             <div class="pa-azioni">
               {persistenza === 'non-attiva' ? (
                 <>
-                  <Pulsante variante="primario" onClick={() => { void consenti(); }}>Consenti</Pulsante>
+                  <Pulsante variante="primario" onClick={() => { void consenti(); }}>Proteggi i progressi</Pulsante>
                   {piuTardi(onFine)}
                 </>
               ) : (

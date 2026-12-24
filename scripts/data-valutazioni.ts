@@ -13,12 +13,12 @@
 //   --max-cloud=N (<= 500)  --max-stockfish=N  --pool=N (predefinito 3: un core resta libero)
 //   --ogni-minuti=N              checkpoint periodico durante la lettura dell'archivio (predefinito 5)
 //   --ritenta-fallite            riprova anche le posizioni e le minacce che Stockfish non aveva portato alla profondità minima
-// Ctrl+C / SIGTERM: si finisce il lavoro in corso (o si chiude la lettura dell'archivio, che allora non vale come passaggio),
-// si salva e si esce; un secondo segnale esce subito.
 //   --solo-pendenti              solo le posizioni che servono agli alberi (da pendenti.json.gz)
 //   --gruppi=C2,C4               solo le posizioni di questi gruppi
 //   --minacce=FILE               elenco JSON di chiavi di cui calcolare `threat` (SPEC 4.5.4)
 //   --insieme=FILE --pendenti=FILE --checkpoint=FILE --cache=CARTELLA   percorsi diversi dai predefiniti
+// Ctrl+C / SIGTERM: si finisce il lavoro in corso (o si chiude la lettura dell'archivio, che allora non vale come passaggio),
+// si salva e si esce; un secondo segnale esce subito.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
@@ -63,6 +63,7 @@ const soloCache = bandiera('solo-cache');
 const usaArchivio = !bandiera('senza-archivio') && !soloCache;
 const usaCloud = !bandiera('senza-cloud') && !soloCache;
 const usaStockfish = !bandiera('senza-stockfish');
+if (!usaStockfish && valore('minacce') !== undefined) console.log('[avviso] --minacce ignorato: le minacce si calcolano con Stockfish, che --senza-stockfish esclude');
 const conFigli = !bandiera('senza-figli');
 const gruppiScelti = valore('gruppi')?.split(',');
 if (gruppiScelti?.some((g) => !['C1', 'C2', 'C3', 'C4'].includes(g))) throw new Error('--gruppi: valori ammessi C1, C2, C3, C4');
@@ -240,7 +241,7 @@ async function main(): Promise<void> {
     try {
       const restanti = daValutare(lavoro, v).filter((x) => ritenta || !v.fallite.has(x.chiave));
       const n = maxStockfish === undefined ? restanti.length : Math.min(maxStockfish, restanti.length);
-      console.log(`Stockfish: ${restanti.length} posizioni da calcolare (${n} in questa esecuzione), pool di ${dimensionePool} processi; stima ${(n * 3.1 / 3600 * (3 / dimensionePool)).toFixed(1)} h`);
+      console.log(`Stockfish: ${restanti.length} posizioni da calcolare (${n} in questa esecuzione), pool di ${dimensionePool} processi; stima ${(n * 3.1 / 3600 * (PIPELINE_ENGINE.pool / dimensionePool)).toFixed(1)} h`);
       const comuni = { v, salva, fermo: () => fermo, ogniN: 100, ogniMs: 300_000, log: console.log };
       const e = await stadioStockfish({ ...comuni, voci: lavoro, motore, concorrenza: dimensionePool, nodiNormali: PIPELINE_ENGINE.nodes, nodiConfutazione: PIPELINE_ENGINE.refutationNodes, raddoppi: PIPELINE_ENGINE.maxDoublings, ritenta, ...(maxStockfish !== undefined ? { max: maxStockfish } : {}) });
       riepilogoEsecuzione['stockfish'] = e;
@@ -269,7 +270,7 @@ async function main(): Promise<void> {
     passo: 'valutazioni', fonti: fontiUsate,
     dati: {
       ...dati,
-      regole: 'archivio (CC0, in streaming, mai salvato; chiavi dell\'insieme e dei loro figli) -> cloud eval (al massimo 500 posizioni per esecuzione) -> Stockfish in Node; profondita >= 18; almeno 3 linee dove muovo io (o tutte le mosse legali); una linea per C4 e per le posizioni dell\'avversario',
+      regole: 'archivio (CC0, in streaming, mai salvato; chiavi dell\'insieme e dei loro figli) -> cloud eval (al massimo 500 posizioni per esecuzione) -> Stockfish in Node; profondita >= ' + String(MIN_EVAL_DEPTH) + '; almeno ' + String(MIN_PVS_MY_POSITION) + ' linee dove muovo io (o tutte le mosse legali); una linea per C4 e per le posizioni dell\'avversario',
       stato: prova ? 'PROVA (non riflette l\'esecuzione completa)' : 'checkpoint in data/checkpoint/valutazioni.json.gz',
     },
   }, USCITA_RIEPILOGO);

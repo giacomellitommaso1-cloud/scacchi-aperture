@@ -19,10 +19,9 @@
 .all > :not(.all-pannello) { flex: none; }
 .contenuto > .all, .contenuto > .all-fine { max-width: 720px; }
 .all-testa-riga { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spazio-2); min-height: 40px; }
-.all-nome { display: flex; flex: 1 1 12rem; gap: var(--spazio-2); min-width: 0; font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; color: var(--colore-testo-secondario); }
+.all-nome { display: flex; flex: 1 1 100%; gap: var(--spazio-2); min-width: 0; font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; color: var(--colore-testo-secondario); }
 /* Il nome va a capo intero (mai tagliato): un corpo più piccolo lo tiene in due righe, dentro l’altezza della testata. */
 .all-apertura { min-width: 0; overflow-wrap: anywhere; font-size: 0.75rem; line-height: 1rem; align-self: center; }
-.all-ferma { margin: 0; min-height: 44px; white-space: nowrap; }
 .all-barra { height: 4px; border-radius: var(--raggio-pillola); background: var(--colore-bordo); overflow: hidden; }
 .all-barra div { height: 100%; background: var(--colore-primario); transition: width var(--durata-lenta) var(--curva-esce); }
 .all-riga { display: flex; align-items: center; justify-content: space-between; gap: var(--spazio-2); }
@@ -35,12 +34,15 @@
 .all-messaggio-fuori { padding: 0 var(--spazio-3); border: 1px solid var(--colore-info); border-left-width: 4px; border-radius: var(--raggio-pulsante); color: var(--colore-testo); }
 .all-etichetta { margin-left: var(--spazio-2); padding: 0 var(--spazio-2); border: 1px solid var(--colore-bordo-controlli); border-radius: var(--raggio-pillola); font-size: 0.75rem; color: var(--colore-testo-secondario); }
 .all-campo { display: flex; flex-direction: column; gap: var(--spazio-1); min-width: 0; }
+/* La testata dell'app resta in cima: riportata in vista, la scacchiera non le finisce sotto. */
+.all-campo .scacchiera-radice { scroll-margin-top: 3.5rem; }
 .all-valutazione { min-height: 20px; }
 .all-azioni { display: flex; flex-wrap: wrap; gap: var(--spazio-2); }
 .all-azioni .pulsante { flex: 1 1 auto; width: auto; min-width: 0; min-height: 48px; margin: 0; padding-inline: var(--spazio-3); }
 .all-azioni .pulsante-primario { flex-grow: 2; }
 .all-pannello { position: relative; flex: 1 1 0; min-height: 96px; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: var(--spazio-2); }
 .all-pannello > * { flex: none; }
+.all-pannello[data-altro='si']::after { content: ''; flex: none; position: sticky; bottom: 0; height: 32px; margin-top: calc(-32px - var(--spazio-2)); background: linear-gradient(transparent, var(--colore-sfondo)); pointer-events: none; }
 .all-pannello .pannello-colonna { max-height: none; position: static; }
 .all-pannello .pannello-testata { padding: var(--spazio-2) var(--spazio-3) 0; }
 .all-pannello .pannello-titolo { font-size: 1rem; }
@@ -71,6 +73,10 @@
   /* Con il carattere del telefono più largo del previsto testata e messaggio vanno a capo: la differenza la assorbe il pannello. */
   .all-pannello { min-height: 4.5rem; }
   .all-ferma { padding-inline: var(--spazio-2); }
+}
+
+/* Telefono, in verticale e in orizzontale: nella spiegazione viene prima il testo. */
+@media (max-width: 599px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px) {
   .all-pannello .pannello-titolo { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* Prima il testo, poi «Base / Approfondita»: a 360x740 la prima frase si legge senza scorrere. */
   .all-pannello .pannello-colonna { display: flex; flex-direction: column; }
@@ -80,8 +86,13 @@
   .all-pannello .pannello-testata { order: 1; padding-bottom: var(--spazio-2); }
 }
 
-/* Tablet e PC: scacchiera a sinistra, colonna a destra. */
-@media (min-width: 700px) {
+/* Tablet in verticale: come il telefono, con la scacchiera fino a 640 px al centro. */
+@media (min-width: 600px) and (max-width: 1023px) and (orientation: portrait) {
+  .all-campo .scacchiera-radice { max-width: 640px; margin-inline: auto; }
+}
+
+/* PC e tablet in orizzontale: scacchiera a sinistra, colonna a destra. Il tablet in verticale ha l'ordine del telefono. */
+@media (min-width: 1024px), (min-width: 700px) and (orientation: landscape) {
   .contenuto > .all { max-width: 1100px; }
   .all {
     display: grid;
@@ -127,7 +138,7 @@
   .all-azioni { grid-area: azioni; align-self: end; }
 }
 
-/* In orizzontale l'azione principale è in fondo e «Fermati qui» in cima: l'avviso breve sta sopra la riga del messaggio,
+/* In orizzontale l'azione principale è in fondo: l'avviso breve sta sopra la riga del messaggio,
    che non ha comandi. In verticale resta in basso, sotto i pulsanti. */
 @media (orientation: landscape) and (max-height: 500px) {
   :root body:has(.all) .toast-area {

@@ -1,0 +1,1206 @@
+{
+ "formatVersion": 1,
+ "explanations": [
+  {
+   "pos": "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq -",
+   "move": "g1f3",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il cavallo esce in f3 e controlla la casa e5 [[f:1]][[f:2]]. La posizione è in equilibrio [[f:3]].",
+   "deep": "Il Bianco sviluppa il cavallo in f3 [[f:1]]. Da lì sorveglia e5 [[f:2]]. L'analisi preferisce [[l:P:c2c4]], con una differenza minima [[f:4]][[f:5]]. La posizione è in equilibrio [[f:3]]. Una possibile continuazione per il Nero è [[l:Q:e7e6]] [[f:6]]. Lasciando e7, quella mossa apre le linee dell'alfiere in f8 e della donna in d8 [[f:7]].",
+   "facts": [
+    {
+     "kind": "sviluppa",
+     "params": {
+      "a": "f3",
+      "da": "g1",
+      "pezzo": "n"
+     },
+     "pos": "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "g1f3"
+    },
+    {
+     "kind": "controlla-centro",
+     "params": {
+      "case": "e5",
+      "da": "f3",
+      "pezzo": "n"
+     },
+     "pos": "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "g1f3"
+    },
+    {
+     "pos": "rnbqkbnr/ppp1pppp/8/3p4/3P4/5N2/PPP1PPPP/RNBQKB1R b KQkq -",
+     "scale": "equilibrio",
+     "side": "w",
+     "type": "valutazione"
+    },
+    {
+     "pos": "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq -",
+     "type": "migliore",
+     "uci": "c2c4"
+    },
+    {
+     "a": "c2c4",
+     "b": "g1f3",
+     "distacco": "minimo",
+     "pos": "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "rnbqkbnr/ppp1pppp/8/3p4/3P4/5N2/PPP1PPPP/RNBQKB1R b KQkq -",
+     "type": "migliore",
+     "uci": "e7e6"
+    },
+    {
+     "kind": "apre",
+     "params": {
+      "pezzi": "bf8 qd8"
+     },
+     "pos": "rnbqkbnr/ppp1pppp/8/3p4/3P4/5N2/PPP1PPPP/RNBQKB1R b KQkq -",
+     "type": "effetto",
+     "uci": "e7e6"
+    }
+   ],
+   "src": [
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "rnbqkbnr/ppp1pppp/8/3p4/3P4/5N2/PPP1PPPP/RNBQKB1R b KQkq -",
+   "move": "b8c6",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il cavallo esce in c6 e controlla le case d4 ed e5 [[f:1]][[f:2]]. Il Bianco ha un leggero vantaggio [[f:3]].",
+   "deep": "Il Nero sviluppa il cavallo di b8 in c6 [[f:1]]. Da lì guarda d4 ed e5 [[f:2]]. L'analisi preferisce [[l:P:e7e6]], e questa mossa resta poco indietro [[f:4]][[f:5]]. Il Bianco ha un leggero vantaggio [[f:3]]. Una possibile continuazione per il Bianco è [[l:Q:c2c4]], che sfida il pedone in d5 [[f:6]][[f:7]].",
+   "facts": [
+    {
+     "kind": "sviluppa",
+     "params": {
+      "a": "c6",
+      "da": "b8",
+      "pezzo": "n"
+     },
+     "pos": "rnbqkbnr/ppp1pppp/8/3p4/3P4/5N2/PPP1PPPP/RNBQKB1R b KQkq -",
+     "type": "effetto",
+     "uci": "b8c6"
+    },
+    {
+     "kind": "controlla-centro",
+     "params": {
+      "case": "d4 e5",
+      "da": "c6",
+      "pezzo": "n"
+     },
+     "pos": "rnbqkbnr/ppp1pppp/8/3p4/3P4/5N2/PPP1PPPP/RNBQKB1R b KQkq -",
+     "type": "effetto",
+     "uci": "b8c6"
+    },
+    {
+     "pos": "r1bqkbnr/ppp1pppp/2n5/3p4/3P4/5N2/PPP1PPPP/RNBQKB1R w KQkq -",
+     "scale": "leggero-vantaggio",
+     "side": "w",
+     "type": "valutazione"
+    },
+    {
+     "pos": "rnbqkbnr/ppp1pppp/8/3p4/3P4/5N2/PPP1PPPP/RNBQKB1R b KQkq -",
+     "type": "migliore",
+     "uci": "e7e6"
+    },
+    {
+     "a": "e7e6",
+     "b": "b8c6",
+     "distacco": "piccolo",
+     "pos": "rnbqkbnr/ppp1pppp/8/3p4/3P4/5N2/PPP1PPPP/RNBQKB1R b KQkq -",
+     "secondo": false,
+     "type": "confronto"
+    },
+    {
+     "pos": "r1bqkbnr/ppp1pppp/2n5/3p4/3P4/5N2/PPP1PPPP/RNBQKB1R w KQkq -",
+     "type": "migliore",
+     "uci": "c2c4"
+    },
+    {
+     "kind": "sfida-centro",
+     "params": {
+      "casa": "d5",
+      "da": "c4"
+     },
+     "pos": "r1bqkbnr/ppp1pppp/2n5/3p4/3P4/5N2/PPP1PPPP/RNBQKB1R w KQkq -",
+     "type": "effetto",
+     "uci": "c2c4"
+    }
+   ],
+   "src": [
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "r1bqkbnr/ppp1pppp/2n5/3p4/3P4/5N2/PPP1PPPP/RNBQKB1R w KQkq -",
+   "move": "c2c4",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il pedone in c4 sfida il pedone in d5 [[f:1]]. In c4 però non ha difensori [[f:2]].",
+   "deep": "Il pedone in c4 sfida quello in d5 [[f:1]]. Lasciando c2, apre la strada alla donna in d1 [[f:3]]. Il pedone in c4 per ora è senza difensori [[f:2]]. L'analisi la sceglie per prima, con [[l:P:e2e3]] quasi allo stesso livello [[f:4]][[f:5]]. Il Bianco ha un leggero vantaggio [[f:6]]. Una possibile continuazione per il Nero è [[l:Q:e7e6]], con un pedone che difende quello in d5 [[f:7]][[f:8]].",
+   "facts": [
+    {
+     "kind": "sfida-centro",
+     "params": {
+      "casa": "d5",
+      "da": "c4"
+     },
+     "pos": "r1bqkbnr/ppp1pppp/2n5/3p4/3P4/5N2/PPP1PPPP/RNBQKB1R w KQkq -",
+     "type": "effetto",
+     "uci": "c2c4"
+    },
+    {
+     "kind": "indifeso",
+     "params": {
+      "casa": "c4"
+     },
+     "pos": "r1bqkbnr/ppp1pppp/2n5/3p4/2PP4/5N2/PP2PPPP/RNBQKB1R b KQkq -",
+     "type": "statico"
+    },
+    {
+     "kind": "apre",
+     "params": {
+      "pezzi": "qd1"
+     },
+     "pos": "r1bqkbnr/ppp1pppp/2n5/3p4/3P4/5N2/PPP1PPPP/RNBQKB1R w KQkq -",
+     "type": "effetto",
+     "uci": "c2c4"
+    },
+    {
+     "pos": "r1bqkbnr/ppp1pppp/2n5/3p4/3P4/5N2/PPP1PPPP/RNBQKB1R w KQkq -",
+     "type": "migliore",
+     "uci": "c2c4"
+    },
+    {
+     "a": "c2c4",
+     "b": "e2e3",
+     "distacco": "minimo",
+     "pos": "r1bqkbnr/ppp1pppp/2n5/3p4/3P4/5N2/PPP1PPPP/RNBQKB1R w KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "r1bqkbnr/ppp1pppp/2n5/3p4/2PP4/5N2/PP2PPPP/RNBQKB1R b KQkq -",
+     "scale": "leggero-vantaggio",
+     "side": "w",
+     "type": "valutazione"
+    },
+    {
+     "pos": "r1bqkbnr/ppp1pppp/2n5/3p4/2PP4/5N2/PP2PPPP/RNBQKB1R b KQkq -",
+     "type": "migliore",
+     "uci": "e7e6"
+    },
+    {
+     "kind": "difende",
+     "params": {
+      "attaccante": "c4",
+      "casa": "d5",
+      "chi": "p",
+      "con": "p",
+      "da": "e6",
+      "pezzo": "p",
+      "stato": "attaccato"
+     },
+     "pos": "r1bqkbnr/ppp1pppp/2n5/3p4/2PP4/5N2/PP2PPPP/RNBQKB1R b KQkq -",
+     "type": "effetto",
+     "uci": "e7e6"
+    }
+   ],
+   "src": [
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "r1bqkbnr/ppp1pppp/2n5/3p4/2PP4/5N2/PP2PPPP/RNBQKB1R b KQkq -",
+   "move": "d5c4",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il pedone in d5 prende il pedone in c4 [[f:1]]. Il Bianco ha un leggero vantaggio [[f:2]].",
+   "deep": "Il Nero prende il pedone in c4 [[f:1]]. Lasciando d5, apre la linea della donna in d8 [[f:3]]. L'analisi preferisce [[l:P:e7e6]], con una differenza minima [[f:4]][[f:5]]. Il Bianco ha un leggero vantaggio [[f:2]]. Una possibile continuazione è [[l:Q:d4d5]], con il pedone che attacca il cavallo in c6 [[f:6]][[f:7]].",
+   "facts": [
+    {
+     "kind": "cattura",
+     "params": {
+      "casa": "c4",
+      "conto": "",
+      "pezzo": "p",
+      "preso": "p",
+      "riprende": "no"
+     },
+     "pos": "r1bqkbnr/ppp1pppp/2n5/3p4/2PP4/5N2/PP2PPPP/RNBQKB1R b KQkq -",
+     "type": "effetto",
+     "uci": "d5c4"
+    },
+    {
+     "pos": "r1bqkbnr/ppp1pppp/2n5/8/2pP4/5N2/PP2PPPP/RNBQKB1R w KQkq -",
+     "scale": "leggero-vantaggio",
+     "side": "w",
+     "type": "valutazione"
+    },
+    {
+     "kind": "apre",
+     "params": {
+      "pezzi": "qd8"
+     },
+     "pos": "r1bqkbnr/ppp1pppp/2n5/3p4/2PP4/5N2/PP2PPPP/RNBQKB1R b KQkq -",
+     "type": "effetto",
+     "uci": "d5c4"
+    },
+    {
+     "pos": "r1bqkbnr/ppp1pppp/2n5/3p4/2PP4/5N2/PP2PPPP/RNBQKB1R b KQkq -",
+     "type": "migliore",
+     "uci": "e7e6"
+    },
+    {
+     "a": "e7e6",
+     "b": "d5c4",
+     "distacco": "minimo",
+     "pos": "r1bqkbnr/ppp1pppp/2n5/3p4/2PP4/5N2/PP2PPPP/RNBQKB1R b KQkq -",
+     "secondo": false,
+     "type": "confronto"
+    },
+    {
+     "pos": "r1bqkbnr/ppp1pppp/2n5/8/2pP4/5N2/PP2PPPP/RNBQKB1R w KQkq -",
+     "type": "migliore",
+     "uci": "d4d5"
+    },
+    {
+     "kind": "attacca",
+     "params": {
+      "casa": "c6",
+      "con": "p",
+      "da": "d5",
+      "perche": "vale-di-piu",
+      "pezzo": "n"
+     },
+     "pos": "r1bqkbnr/ppp1pppp/2n5/8/2pP4/5N2/PP2PPPP/RNBQKB1R w KQkq -",
+     "type": "effetto",
+     "uci": "d4d5"
+    }
+   ],
+   "src": [
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "r1bqkbnr/ppp1pppp/2n5/3p4/2PP4/5N2/PP2PPPP/RNBQKB1R b KQkq -",
+   "move": "g8f6",
+   "type": "errore-avversario",
+   "author": "coach",
+   "base": "Il cavallo in f6 è un errore [[f:1]]. Con [[l:Q:c4d5]] il Bianco prende il pedone in d5, e il Nero può riprendere [[f:2]][[f:3]].",
+   "deep": "Il Nero sviluppa il cavallo in f6, ma l'analisi la considera un errore [[f:1]]. La risposta è [[l:Q:c4d5]] [[f:2]]. Il pedone in c4 prende il pedone in d5, e il Nero può riprendere [[f:3]]. Il Bianco ha un vantaggio chiaro [[f:4]].",
+   "facts": [
+    {
+     "minCp": 96,
+     "pos": "r1bqkbnr/ppp1pppp/2n5/3p4/2PP4/5N2/PP2PPPP/RNBQKB1R b KQkq -",
+     "type": "perdita",
+     "uci": "g8f6"
+    },
+    {
+     "pos": "r1bqkb1r/ppp1pppp/2n2n2/3p4/2PP4/5N2/PP2PPPP/RNBQKB1R w KQkq -",
+     "type": "migliore",
+     "uci": "c4d5"
+    },
+    {
+     "kind": "cattura",
+     "params": {
+      "casa": "d5",
+      "conto": "",
+      "pezzo": "p",
+      "preso": "p",
+      "riprende": "si"
+     },
+     "pos": "r1bqkb1r/ppp1pppp/2n2n2/3p4/2PP4/5N2/PP2PPPP/RNBQKB1R w KQkq -",
+     "type": "effetto",
+     "uci": "c4d5"
+    },
+    {
+     "pos": "r1bqkb1r/ppp1pppp/2n2n2/3p4/2PP4/5N2/PP2PPPP/RNBQKB1R w KQkq -",
+     "scale": "vantaggio-chiaro",
+     "side": "w",
+     "type": "valutazione"
+    }
+   ],
+   "src": [
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "r1bqkbnr/ppp1pppp/2n5/8/2pP4/5N2/PP2PPPP/RNBQKB1R w KQkq -",
+   "move": "d4d5",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il pedone in d5 attacca il cavallo in c6, che vale più del pedone [[f:1]]. Il Bianco ha un leggero vantaggio [[f:2]].",
+   "deep": "Il pedone in d5 attacca il cavallo in c6 [[f:1]]. Controlla anche e6, una delle case dell'alfiere in c8 [[f:3]]. L'analisi la mette al primo posto, con [[l:P:e2e3]] quasi allo stesso livello [[f:4]][[f:5]]. Il Bianco ha un leggero vantaggio [[f:2]]. Una possibile continuazione per il Nero è [[l:Q:c6b8]], con il cavallo che si mette in salvo [[f:6]][[f:7]].",
+   "facts": [
+    {
+     "kind": "attacca",
+     "params": {
+      "casa": "c6",
+      "con": "p",
+      "da": "d5",
+      "perche": "vale-di-piu",
+      "pezzo": "n"
+     },
+     "pos": "r1bqkbnr/ppp1pppp/2n5/8/2pP4/5N2/PP2PPPP/RNBQKB1R w KQkq -",
+     "type": "effetto",
+     "uci": "d4d5"
+    },
+    {
+     "pos": "r1bqkbnr/ppp1pppp/2n5/3P4/2p5/5N2/PP2PPPP/RNBQKB1R b KQkq -",
+     "scale": "leggero-vantaggio",
+     "side": "w",
+     "type": "valutazione"
+    },
+    {
+     "kind": "controlla-casa",
+     "params": {
+      "casa": "e6",
+      "chi": "c8",
+      "da": "d5",
+      "pezzo": "b"
+     },
+     "pos": "r1bqkbnr/ppp1pppp/2n5/8/2pP4/5N2/PP2PPPP/RNBQKB1R w KQkq -",
+     "type": "effetto",
+     "uci": "d4d5"
+    },
+    {
+     "pos": "r1bqkbnr/ppp1pppp/2n5/8/2pP4/5N2/PP2PPPP/RNBQKB1R w KQkq -",
+     "type": "migliore",
+     "uci": "d4d5"
+    },
+    {
+     "a": "d4d5",
+     "b": "e2e3",
+     "distacco": "minimo",
+     "pos": "r1bqkbnr/ppp1pppp/2n5/8/2pP4/5N2/PP2PPPP/RNBQKB1R w KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "r1bqkbnr/ppp1pppp/2n5/3P4/2p5/5N2/PP2PPPP/RNBQKB1R b KQkq -",
+     "type": "migliore",
+     "uci": "c6b8"
+    },
+    {
+     "kind": "mette-in-salvo",
+     "params": {
+      "a": "b8",
+      "attaccante": "d5",
+      "con": "p",
+      "da": "c6",
+      "pezzo": "n"
+     },
+     "pos": "r1bqkbnr/ppp1pppp/2n5/3P4/2p5/5N2/PP2PPPP/RNBQKB1R b KQkq -",
+     "type": "effetto",
+     "uci": "c6b8"
+    }
+   ],
+   "src": [
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "r1bqkbnr/ppp1pppp/2n5/3P4/2p5/5N2/PP2PPPP/RNBQKB1R b KQkq -",
+   "move": "c6b4",
+   "type": "errore-avversario",
+   "author": "coach",
+   "base": "Il cavallo in b4 è un errore [[f:1]]. Con [[l:Q:d1a4]] la donna dà scacco e attacca il cavallo in b4 [[f:2]][[f:3]].",
+   "deep": "Il Nero salta in b4, ma l'analisi la considera un errore [[f:1]]. La risposta è [[l:Q:d1a4]] [[f:2]]. È un doppio attacco: scacco al re e cavallo in b4 sotto tiro [[f:3]]. Nella linea che segue il Bianco guadagna materiale [[f:4]]. Il Bianco ha un vantaggio chiaro [[f:5]].",
+   "facts": [
+    {
+     "minCp": 229,
+     "pos": "r1bqkbnr/ppp1pppp/2n5/3P4/2p5/5N2/PP2PPPP/RNBQKB1R b KQkq -",
+     "type": "perdita",
+     "uci": "c6b4"
+    },
+    {
+     "pos": "r1bqkbnr/ppp1pppp/8/3P4/1np5/5N2/PP2PPPP/RNBQKB1R w KQkq -",
+     "type": "migliore",
+     "uci": "d1a4"
+    },
+    {
+     "kind": "doppio-attacco",
+     "params": {
+      "casa1": "b4",
+      "casa2": "",
+      "chi": "a4",
+      "chiPezzo": "q",
+      "con": "q",
+      "da": "a4",
+      "perche1": "senza-difesa",
+      "perche2": "",
+      "pezzo1": "n",
+      "pezzo2": "",
+      "scacco": "si"
+     },
+     "pos": "r1bqkbnr/ppp1pppp/8/3P4/1np5/5N2/PP2PPPP/RNBQKB1R w KQkq -",
+     "type": "effetto",
+     "uci": "d1a4"
+    },
+    {
+     "base": "r1bqkbnr/ppp1pppp/8/3P4/1np5/5N2/PP2PPPP/RNBQKB1R w KQkq -",
+     "line": [
+      "d1a4",
+      "c7c6",
+      "a4b4"
+     ],
+     "minimo": true,
+     "points": 2,
+     "side": "w",
+     "type": "materiale"
+    },
+    {
+     "pos": "r1bqkbnr/ppp1pppp/8/3P4/1np5/5N2/PP2PPPP/RNBQKB1R w KQkq -",
+     "scale": "vantaggio-chiaro",
+     "side": "w",
+     "type": "valutazione"
+    }
+   ],
+   "src": [
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "r1bqkbnr/ppp1pppp/2n5/3P4/2p5/5N2/PP2PPPP/RNBQKB1R b KQkq -",
+   "move": "c6a5",
+   "type": "errore-avversario",
+   "author": "coach",
+   "base": "Il cavallo in a5 è un errore [[f:1]]. Con [[l:Q:d1a4]] la donna dà scacco e attacca il cavallo in a5 [[f:2]][[f:3]].",
+   "deep": "Il Nero porta il cavallo sul bordo, in a5, ma l'analisi la considera un errore [[f:1]]. La risposta è [[l:Q:d1a4]] [[f:2]]. È un doppio attacco: scacco al re e cavallo in a5 sotto tiro [[f:3]]. Il Bianco ha un vantaggio chiaro [[f:4]].",
+   "facts": [
+    {
+     "minCp": 111,
+     "pos": "r1bqkbnr/ppp1pppp/2n5/3P4/2p5/5N2/PP2PPPP/RNBQKB1R b KQkq -",
+     "type": "perdita",
+     "uci": "c6a5"
+    },
+    {
+     "pos": "r1bqkbnr/ppp1pppp/8/n2P4/2p5/5N2/PP2PPPP/RNBQKB1R w KQkq -",
+     "type": "migliore",
+     "uci": "d1a4"
+    },
+    {
+     "kind": "doppio-attacco",
+     "params": {
+      "casa1": "a5",
+      "casa2": "",
+      "chi": "a4",
+      "chiPezzo": "q",
+      "con": "q",
+      "da": "a4",
+      "perche1": "senza-difesa",
+      "perche2": "",
+      "pezzo1": "n",
+      "pezzo2": "",
+      "scacco": "si"
+     },
+     "pos": "r1bqkbnr/ppp1pppp/8/n2P4/2p5/5N2/PP2PPPP/RNBQKB1R w KQkq -",
+     "type": "effetto",
+     "uci": "d1a4"
+    },
+    {
+     "pos": "r1bqkbnr/ppp1pppp/8/n2P4/2p5/5N2/PP2PPPP/RNBQKB1R w KQkq -",
+     "scale": "vantaggio-chiaro",
+     "side": "w",
+     "type": "valutazione"
+    }
+   ],
+   "src": [
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "r1bqkbnr/ppp1pppp/8/3P4/1np5/5N2/PP2PPPP/RNBQKB1R w KQkq -",
+   "move": "d1a4",
+   "type": "mossa",
+   "author": "coach",
+   "base": "La donna in a4 dà scacco e attacca il cavallo in b4 [[f:1]]. Il Bianco ha un vantaggio chiaro [[f:2]].",
+   "deep": "La donna esce in a4 con un doppio attacco: scacco al re e cavallo in b4 sotto tiro [[f:1]]. Nella linea che segue il Bianco guadagna materiale [[f:3]]. L'analisi la sceglie per prima: [[l:P:e2e4]] resta più indietro [[f:4]][[f:5]]. Il Bianco ha un vantaggio chiaro [[f:2]]. Una possibile continuazione per il Nero è [[l:Q:c7c6]], che sfida il pedone in d5 [[f:6]][[f:7]].",
+   "facts": [
+    {
+     "kind": "doppio-attacco",
+     "params": {
+      "casa1": "b4",
+      "casa2": "",
+      "chi": "a4",
+      "chiPezzo": "q",
+      "con": "q",
+      "da": "a4",
+      "perche1": "senza-difesa",
+      "perche2": "",
+      "pezzo1": "n",
+      "pezzo2": "",
+      "scacco": "si"
+     },
+     "pos": "r1bqkbnr/ppp1pppp/8/3P4/1np5/5N2/PP2PPPP/RNBQKB1R w KQkq -",
+     "type": "effetto",
+     "uci": "d1a4"
+    },
+    {
+     "pos": "r1bqkbnr/ppp1pppp/8/3P4/Qnp5/5N2/PP2PPPP/RNB1KB1R b KQkq -",
+     "scale": "vantaggio-chiaro",
+     "side": "w",
+     "type": "valutazione"
+    },
+    {
+     "base": "r1bqkbnr/ppp1pppp/8/3P4/1np5/5N2/PP2PPPP/RNBQKB1R w KQkq -",
+     "line": [
+      "d1a4",
+      "c7c6",
+      "a4b4"
+     ],
+     "minimo": true,
+     "points": 2,
+     "side": "w",
+     "type": "materiale"
+    },
+    {
+     "pos": "r1bqkbnr/ppp1pppp/8/3P4/1np5/5N2/PP2PPPP/RNBQKB1R w KQkq -",
+     "type": "migliore",
+     "uci": "d1a4"
+    },
+    {
+     "a": "d1a4",
+     "b": "e2e4",
+     "distacco": "sensibile",
+     "pos": "r1bqkbnr/ppp1pppp/8/3P4/1np5/5N2/PP2PPPP/RNBQKB1R w KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "r1bqkbnr/ppp1pppp/8/3P4/Qnp5/5N2/PP2PPPP/RNB1KB1R b KQkq -",
+     "type": "migliore",
+     "uci": "c7c6"
+    },
+    {
+     "kind": "sfida-centro",
+     "params": {
+      "casa": "d5",
+      "da": "c6"
+     },
+     "pos": "r1bqkbnr/ppp1pppp/8/3P4/Qnp5/5N2/PP2PPPP/RNB1KB1R b KQkq -",
+     "type": "effetto",
+     "uci": "c7c6"
+    }
+   ],
+   "src": [
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "r1bqkbnr/ppp1pppp/8/3P4/Qnp5/5N2/PP2PPPP/RNB1KB1R b KQkq -",
+   "move": "c8d7",
+   "type": "errore-avversario",
+   "author": "coach",
+   "base": "L'alfiere in d7 è un errore [[f:1]]. Con [[l:Q:a4b4]] la donna prende il cavallo in b4 [[f:2]][[f:3]].",
+   "deep": "Il Nero para lo scacco con l'alfiere in d7, ma l'analisi la considera un errore [[f:1]]. La risposta è [[l:Q:a4b4]] [[f:2]]. La donna prende il cavallo in b4, e il Nero non può riprendere subito [[f:3]]. Il cavallo in b4 non ha difensori [[f:4]]. Nella linea il Bianco guadagna materiale [[f:5]]. Il Bianco ha un vantaggio decisivo [[f:6]].",
+   "facts": [
+    {
+     "minCp": 65,
+     "pos": "r1bqkbnr/ppp1pppp/8/3P4/Qnp5/5N2/PP2PPPP/RNB1KB1R b KQkq -",
+     "type": "perdita",
+     "uci": "c8d7"
+    },
+    {
+     "pos": "r2qkbnr/pppbpppp/8/3P4/Qnp5/5N2/PP2PPPP/RNB1KB1R w KQkq -",
+     "type": "migliore",
+     "uci": "a4b4"
+    },
+    {
+     "kind": "cattura",
+     "params": {
+      "casa": "b4",
+      "conto": "",
+      "pezzo": "q",
+      "preso": "n",
+      "riprende": "no"
+     },
+     "pos": "r2qkbnr/pppbpppp/8/3P4/Qnp5/5N2/PP2PPPP/RNB1KB1R w KQkq -",
+     "type": "effetto",
+     "uci": "a4b4"
+    },
+    {
+     "kind": "indifeso",
+     "params": {
+      "casa": "b4"
+     },
+     "pos": "r2qkbnr/pppbpppp/8/3P4/Qnp5/5N2/PP2PPPP/RNB1KB1R w KQkq -",
+     "type": "statico"
+    },
+    {
+     "base": "r2qkbnr/pppbpppp/8/3P4/Qnp5/5N2/PP2PPPP/RNB1KB1R w KQkq -",
+     "line": [
+      "a4b4"
+     ],
+     "points": 3,
+     "side": "w",
+     "type": "materiale"
+    },
+    {
+     "pos": "r2qkbnr/pppbpppp/8/3P4/Qnp5/5N2/PP2PPPP/RNB1KB1R w KQkq -",
+     "scale": "vantaggio-decisivo",
+     "side": "w",
+     "type": "valutazione"
+    }
+   ],
+   "src": [
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "r2qkbnr/pppbpppp/8/3P4/Qnp5/5N2/PP2PPPP/RNB1KB1R w KQkq -",
+   "move": "a4b4",
+   "type": "mossa",
+   "author": "coach",
+   "base": "La donna prende il cavallo in b4 [[f:1]]. Poi guarda i pedoni in b7 e c4 [[f:2]].",
+   "deep": "La donna in a4 prende il cavallo in b4 [[f:1]]. Da b4 punta insieme il pedone in b7 e il pedone in c4, senza difensori [[f:2]]. Intanto è al sicuro dall'alfiere in d7 [[f:3]]. L'analisi la mette al primo posto: [[l:P:a4d1]] resta più indietro [[f:4]][[f:5]]. Il Bianco ha un vantaggio decisivo [[f:6]]. Una possibile continuazione per il Nero è [[l:Q:b7b5]], che mette al sicuro il pedone [[f:7]][[f:8]].",
+   "facts": [
+    {
+     "kind": "cattura",
+     "params": {
+      "casa": "b4",
+      "conto": "",
+      "pezzo": "q",
+      "preso": "n",
+      "riprende": "no"
+     },
+     "pos": "r2qkbnr/pppbpppp/8/3P4/Qnp5/5N2/PP2PPPP/RNB1KB1R w KQkq -",
+     "type": "effetto",
+     "uci": "a4b4"
+    },
+    {
+     "kind": "doppio-attacco",
+     "params": {
+      "casa1": "b7",
+      "casa2": "c4",
+      "chi": "",
+      "chiPezzo": "",
+      "con": "q",
+      "da": "b4",
+      "perche1": "senza-difesa",
+      "perche2": "senza-difesa",
+      "pezzo1": "p",
+      "pezzo2": "p",
+      "scacco": "no"
+     },
+     "pos": "r2qkbnr/pppbpppp/8/3P4/Qnp5/5N2/PP2PPPP/RNB1KB1R w KQkq -",
+     "type": "effetto",
+     "uci": "a4b4"
+    },
+    {
+     "kind": "mette-in-salvo",
+     "params": {
+      "a": "b4",
+      "attaccante": "d7",
+      "con": "b",
+      "da": "a4",
+      "pezzo": "q"
+     },
+     "pos": "r2qkbnr/pppbpppp/8/3P4/Qnp5/5N2/PP2PPPP/RNB1KB1R w KQkq -",
+     "type": "effetto",
+     "uci": "a4b4"
+    },
+    {
+     "pos": "r2qkbnr/pppbpppp/8/3P4/Qnp5/5N2/PP2PPPP/RNB1KB1R w KQkq -",
+     "type": "migliore",
+     "uci": "a4b4"
+    },
+    {
+     "a": "a4b4",
+     "b": "a4d1",
+     "distacco": "sensibile",
+     "pos": "r2qkbnr/pppbpppp/8/3P4/Qnp5/5N2/PP2PPPP/RNB1KB1R w KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "r2qkbnr/pppbpppp/8/3P4/1Qp5/5N2/PP2PPPP/RNB1KB1R b KQkq -",
+     "scale": "vantaggio-decisivo",
+     "side": "w",
+     "type": "valutazione"
+    },
+    {
+     "pos": "r2qkbnr/pppbpppp/8/3P4/1Qp5/5N2/PP2PPPP/RNB1KB1R b KQkq -",
+     "type": "migliore",
+     "uci": "b7b5"
+    },
+    {
+     "kind": "mette-in-salvo",
+     "params": {
+      "a": "b5",
+      "attaccante": "b4",
+      "con": "q",
+      "da": "b7",
+      "pezzo": "p"
+     },
+     "pos": "r2qkbnr/pppbpppp/8/3P4/1Qp5/5N2/PP2PPPP/RNB1KB1R b KQkq -",
+     "type": "effetto",
+     "uci": "b7b5"
+    }
+   ],
+   "src": [
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "r2qkbnr/pppbpppp/8/3P4/1Qp5/5N2/PP2PPPP/RNB1KB1R b KQkq -",
+   "move": "e7e6",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il pedone in e6 sfida il pedone in d5 [[f:1]]. Il Bianco ha un vantaggio decisivo [[f:2]].",
+   "deep": "Il pedone in e6 sfida quello in d5 [[f:1]]. Lasciando e7, apre le linee dell'alfiere in f8 e della donna in d8 [[f:3]]. L'analisi preferisce [[l:P:b7b5]], e questa mossa resta poco indietro [[f:4]][[f:5]]. Il Bianco ha un vantaggio decisivo [[f:2]]. Una possibile continuazione per il Bianco è [[l:Q:b4c4]] [[f:6]].",
+   "facts": [
+    {
+     "kind": "sfida-centro",
+     "params": {
+      "casa": "d5",
+      "da": "e6"
+     },
+     "pos": "r2qkbnr/pppbpppp/8/3P4/1Qp5/5N2/PP2PPPP/RNB1KB1R b KQkq -",
+     "type": "effetto",
+     "uci": "e7e6"
+    },
+    {
+     "pos": "r2qkbnr/pppb1ppp/4p3/3P4/1Qp5/5N2/PP2PPPP/RNB1KB1R w KQkq -",
+     "scale": "vantaggio-decisivo",
+     "side": "w",
+     "type": "valutazione"
+    },
+    {
+     "kind": "apre",
+     "params": {
+      "pezzi": "bf8 qd8"
+     },
+     "pos": "r2qkbnr/pppbpppp/8/3P4/1Qp5/5N2/PP2PPPP/RNB1KB1R b KQkq -",
+     "type": "effetto",
+     "uci": "e7e6"
+    },
+    {
+     "pos": "r2qkbnr/pppbpppp/8/3P4/1Qp5/5N2/PP2PPPP/RNB1KB1R b KQkq -",
+     "type": "migliore",
+     "uci": "b7b5"
+    },
+    {
+     "a": "b7b5",
+     "b": "e7e6",
+     "distacco": "piccolo",
+     "pos": "r2qkbnr/pppbpppp/8/3P4/1Qp5/5N2/PP2PPPP/RNB1KB1R b KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "r2qkbnr/pppb1ppp/4p3/3P4/1Qp5/5N2/PP2PPPP/RNB1KB1R w KQkq -",
+     "type": "migliore",
+     "uci": "b4c4"
+    }
+   ],
+   "src": [
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "r2qkbnr/pppb1ppp/4p3/3P4/1Qp5/5N2/PP2PPPP/RNB1KB1R w KQkq -",
+   "move": "b4c4",
+   "type": "mossa",
+   "author": "coach",
+   "base": "La donna prende il pedone in c4 [[f:1]]. Si mette al sicuro dall'alfiere in f8 [[f:2]].",
+   "deep": "La donna in b4 prende il pedone in c4 [[f:1]]. Con la stessa mossa si toglie dall'attacco dell'alfiere in f8 [[f:2]]. Difende anche il pedone in d5, attaccato dal pedone in e6 [[f:3]]. Controlla le case d4 ed e4 [[f:4]]. L'analisi la mette al primo posto: [[l:P:b4d2]] resta più indietro [[f:5]][[f:6]]. Il Bianco ha un vantaggio decisivo [[f:7]].",
+   "facts": [
+    {
+     "kind": "cattura",
+     "params": {
+      "casa": "c4",
+      "conto": "",
+      "pezzo": "q",
+      "preso": "p",
+      "riprende": "no"
+     },
+     "pos": "r2qkbnr/pppb1ppp/4p3/3P4/1Qp5/5N2/PP2PPPP/RNB1KB1R w KQkq -",
+     "type": "effetto",
+     "uci": "b4c4"
+    },
+    {
+     "kind": "mette-in-salvo",
+     "params": {
+      "a": "c4",
+      "attaccante": "f8",
+      "con": "b",
+      "da": "b4",
+      "pezzo": "q"
+     },
+     "pos": "r2qkbnr/pppb1ppp/4p3/3P4/1Qp5/5N2/PP2PPPP/RNB1KB1R w KQkq -",
+     "type": "effetto",
+     "uci": "b4c4"
+    },
+    {
+     "kind": "difende",
+     "params": {
+      "attaccante": "e6",
+      "casa": "d5",
+      "chi": "p",
+      "con": "q",
+      "da": "c4",
+      "pezzo": "p",
+      "stato": "attaccato"
+     },
+     "pos": "r2qkbnr/pppb1ppp/4p3/3P4/1Qp5/5N2/PP2PPPP/RNB1KB1R w KQkq -",
+     "type": "effetto",
+     "uci": "b4c4"
+    },
+    {
+     "kind": "controlla-centro",
+     "params": {
+      "case": "d4 e4",
+      "da": "c4",
+      "pezzo": "q"
+     },
+     "pos": "r2qkbnr/pppb1ppp/4p3/3P4/1Qp5/5N2/PP2PPPP/RNB1KB1R w KQkq -",
+     "type": "effetto",
+     "uci": "b4c4"
+    },
+    {
+     "pos": "r2qkbnr/pppb1ppp/4p3/3P4/1Qp5/5N2/PP2PPPP/RNB1KB1R w KQkq -",
+     "type": "migliore",
+     "uci": "b4c4"
+    },
+    {
+     "a": "b4c4",
+     "b": "b4d2",
+     "distacco": "sensibile",
+     "pos": "r2qkbnr/pppb1ppp/4p3/3P4/1Qp5/5N2/PP2PPPP/RNB1KB1R w KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "r2qkbnr/pppb1ppp/4p3/3P4/2Q5/5N2/PP2PPPP/RNB1KB1R b KQkq -",
+     "scale": "vantaggio-decisivo",
+     "side": "w",
+     "type": "valutazione"
+    }
+   ],
+   "src": [
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "r2qkbnr/pppb1ppp/4p3/3P4/2Q5/5N2/PP2PPPP/RNB1KB1R b KQkq -",
+   "move": "e6d5",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il pedone in e6 prende il pedone in d5, e il Bianco può riprendere [[f:1]]. Il Bianco ha un vantaggio decisivo [[f:2]].",
+   "deep": "Il Nero prende il pedone in d5 [[f:1]]. Lasciando e6, apre la linea dell'alfiere in d7 [[f:3]]. L'analisi preferisce [[l:P:b7b5]], con una differenza minima [[f:4]][[f:5]]. Il Bianco ha un vantaggio decisivo [[f:2]]. Una possibile continuazione per il Bianco è [[l:Q:c4d5]] [[f:6]].",
+   "facts": [
+    {
+     "kind": "cattura",
+     "params": {
+      "casa": "d5",
+      "conto": "",
+      "pezzo": "p",
+      "preso": "p",
+      "riprende": "si"
+     },
+     "pos": "r2qkbnr/pppb1ppp/4p3/3P4/2Q5/5N2/PP2PPPP/RNB1KB1R b KQkq -",
+     "type": "effetto",
+     "uci": "e6d5"
+    },
+    {
+     "pos": "r2qkbnr/pppb1ppp/8/3p4/2Q5/5N2/PP2PPPP/RNB1KB1R w KQkq -",
+     "scale": "vantaggio-decisivo",
+     "side": "w",
+     "type": "valutazione"
+    },
+    {
+     "kind": "apre",
+     "params": {
+      "pezzi": "bd7"
+     },
+     "pos": "r2qkbnr/pppb1ppp/4p3/3P4/2Q5/5N2/PP2PPPP/RNB1KB1R b KQkq -",
+     "type": "effetto",
+     "uci": "e6d5"
+    },
+    {
+     "pos": "r2qkbnr/pppb1ppp/4p3/3P4/2Q5/5N2/PP2PPPP/RNB1KB1R b KQkq -",
+     "type": "migliore",
+     "uci": "b7b5"
+    },
+    {
+     "a": "b7b5",
+     "b": "e6d5",
+     "distacco": "minimo",
+     "pos": "r2qkbnr/pppb1ppp/4p3/3P4/2Q5/5N2/PP2PPPP/RNB1KB1R b KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "r2qkbnr/pppb1ppp/8/3p4/2Q5/5N2/PP2PPPP/RNB1KB1R w KQkq -",
+     "type": "migliore",
+     "uci": "c4d5"
+    }
+   ],
+   "src": [
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "r2qkbnr/pppb1ppp/8/3p4/2Q5/5N2/PP2PPPP/RNB1KB1R w KQkq -",
+   "move": "c4d5",
+   "type": "mossa",
+   "author": "coach",
+   "base": "La donna prende il pedone in d5 [[f:1]]. Attacca anche il pedone in b7 [[f:2]].",
+   "deep": "La donna in c4 prende il pedone in d5 [[f:1]]. Dal centro punta il pedone in b7 [[f:2]]. Controlla anche e5 [[f:3]]. L'analisi la sceglie per prima: [[l:P:c4c2]] resta più indietro [[f:4]][[f:5]]. Il Bianco ha un vantaggio decisivo [[f:6]]. Una possibile continuazione per il Nero è [[l:Q:g8f6]], con il cavallo che attacca la donna [[f:7]][[f:8]].",
+   "facts": [
+    {
+     "kind": "cattura",
+     "params": {
+      "casa": "d5",
+      "conto": "",
+      "pezzo": "q",
+      "preso": "p",
+      "riprende": "no"
+     },
+     "pos": "r2qkbnr/pppb1ppp/8/3p4/2Q5/5N2/PP2PPPP/RNB1KB1R w KQkq -",
+     "type": "effetto",
+     "uci": "c4d5"
+    },
+    {
+     "kind": "attacca",
+     "params": {
+      "casa": "b7",
+      "con": "q",
+      "da": "d5",
+      "difensori": "nessuno",
+      "motivo": "",
+      "perche": "senza-difesa",
+      "pezzo": "p"
+     },
+     "pos": "r2qkbnr/pppb1ppp/8/3p4/2Q5/5N2/PP2PPPP/RNB1KB1R w KQkq -",
+     "type": "effetto",
+     "uci": "c4d5"
+    },
+    {
+     "kind": "controlla-centro",
+     "params": {
+      "case": "e5",
+      "da": "d5",
+      "pezzo": "q"
+     },
+     "pos": "r2qkbnr/pppb1ppp/8/3p4/2Q5/5N2/PP2PPPP/RNB1KB1R w KQkq -",
+     "type": "effetto",
+     "uci": "c4d5"
+    },
+    {
+     "pos": "r2qkbnr/pppb1ppp/8/3p4/2Q5/5N2/PP2PPPP/RNB1KB1R w KQkq -",
+     "type": "migliore",
+     "uci": "c4d5"
+    },
+    {
+     "a": "c4d5",
+     "b": "c4c2",
+     "distacco": "sensibile",
+     "pos": "r2qkbnr/pppb1ppp/8/3p4/2Q5/5N2/PP2PPPP/RNB1KB1R w KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "r2qkbnr/pppb1ppp/8/3Q4/8/5N2/PP2PPPP/RNB1KB1R b KQkq -",
+     "scale": "vantaggio-decisivo",
+     "side": "w",
+     "type": "valutazione"
+    },
+    {
+     "pos": "r2qkbnr/pppb1ppp/8/3Q4/8/5N2/PP2PPPP/RNB1KB1R b KQkq -",
+     "type": "migliore",
+     "uci": "g8f6"
+    },
+    {
+     "kind": "attacca",
+     "params": {
+      "casa": "d5",
+      "con": "n",
+      "da": "f6",
+      "perche": "vale-di-piu",
+      "pezzo": "q"
+     },
+     "pos": "r2qkbnr/pppb1ppp/8/3Q4/8/5N2/PP2PPPP/RNB1KB1R b KQkq -",
+     "type": "effetto",
+     "uci": "g8f6"
+    }
+   ],
+   "src": [
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "r2qkbnr/pppb1ppp/8/3Q4/8/5N2/PP2PPPP/RNB1KB1R b KQkq -",
+   "move": "f8b4",
+   "type": "mossa",
+   "author": "coach",
+   "base": "L'alfiere in b4 sviluppa un pezzo e dà scacco [[f:1]][[f:2]]. Il Bianco ha comunque un vantaggio decisivo [[f:3]].",
+   "deep": "L'alfiere di f8 esce in b4 [[f:1]]. La mossa arriva con lo scacco al re bianco [[f:2]]. L'analisi preferisce [[l:P:g8f6]], con una differenza minima [[f:4]][[f:5]]. Il Bianco ha un vantaggio decisivo [[f:3]]. Una possibile continuazione è [[l:Q:c1d2]], con l'alfiere che attacca quello in b4 [[f:6]][[f:7]].",
+   "facts": [
+    {
+     "kind": "sviluppa",
+     "params": {
+      "a": "b4",
+      "da": "f8",
+      "pezzo": "b"
+     },
+     "pos": "r2qkbnr/pppb1ppp/8/3Q4/8/5N2/PP2PPPP/RNB1KB1R b KQkq -",
+     "type": "effetto",
+     "uci": "f8b4"
+    },
+    {
+     "kind": "scacco",
+     "params": {
+      "da": "b4",
+      "pezzo": "b"
+     },
+     "pos": "r2qkbnr/pppb1ppp/8/3Q4/8/5N2/PP2PPPP/RNB1KB1R b KQkq -",
+     "type": "effetto",
+     "uci": "f8b4"
+    },
+    {
+     "pos": "r2qk1nr/pppb1ppp/8/3Q4/1b6/5N2/PP2PPPP/RNB1KB1R w KQkq -",
+     "scale": "vantaggio-decisivo",
+     "side": "w",
+     "type": "valutazione"
+    },
+    {
+     "pos": "r2qkbnr/pppb1ppp/8/3Q4/8/5N2/PP2PPPP/RNB1KB1R b KQkq -",
+     "type": "migliore",
+     "uci": "g8f6"
+    },
+    {
+     "a": "g8f6",
+     "b": "f8b4",
+     "distacco": "minimo",
+     "pos": "r2qkbnr/pppb1ppp/8/3Q4/8/5N2/PP2PPPP/RNB1KB1R b KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "r2qk1nr/pppb1ppp/8/3Q4/1b6/5N2/PP2PPPP/RNB1KB1R w KQkq -",
+     "type": "migliore",
+     "uci": "c1d2"
+    },
+    {
+     "kind": "attacca",
+     "params": {
+      "casa": "b4",
+      "con": "b",
+      "da": "d2",
+      "difensori": "nessuno",
+      "motivo": "",
+      "perche": "senza-difesa",
+      "pezzo": "b"
+     },
+     "pos": "r2qk1nr/pppb1ppp/8/3Q4/1b6/5N2/PP2PPPP/RNB1KB1R w KQkq -",
+     "type": "effetto",
+     "uci": "c1d2"
+    }
+   ],
+   "src": [
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "r2qk1nr/pppb1ppp/8/3Q4/1b6/5N2/PP2PPPP/RNB1KB1R w KQkq -",
+   "move": "c1d2",
+   "type": "mossa",
+   "author": "coach",
+   "base": "L'alfiere in d2 para lo scacco e attacca l'alfiere in b4 [[f:1]][[f:2]]. Il Bianco ha un vantaggio decisivo [[f:3]].",
+   "deep": "L'alfiere esce in d2 [[f:4]]. Si mette in mezzo e para lo scacco [[f:1]]. E attacca l'alfiere in b4 [[f:2]]. L'analisi la mette al primo posto, con [[l:P:b1c3]] quasi allo stesso livello [[f:5]][[f:6]]. Il Bianco ha un vantaggio decisivo [[f:3]]. Una possibile continuazione per il Nero è [[l:Q:g8f6]] [[f:7]].",
+   "facts": [
+    {
+     "kind": "para-scacco",
+     "params": {
+      "a": "d2",
+      "modo": "in-mezzo",
+      "pezzo": "b"
+     },
+     "pos": "r2qk1nr/pppb1ppp/8/3Q4/1b6/5N2/PP2PPPP/RNB1KB1R w KQkq -",
+     "type": "effetto",
+     "uci": "c1d2"
+    },
+    {
+     "kind": "attacca",
+     "params": {
+      "casa": "b4",
+      "con": "b",
+      "da": "d2",
+      "difensori": "nessuno",
+      "motivo": "",
+      "perche": "senza-difesa",
+      "pezzo": "b"
+     },
+     "pos": "r2qk1nr/pppb1ppp/8/3Q4/1b6/5N2/PP2PPPP/RNB1KB1R w KQkq -",
+     "type": "effetto",
+     "uci": "c1d2"
+    },
+    {
+     "pos": "r2qk1nr/pppb1ppp/8/3Q4/1b6/5N2/PP1BPPPP/RN2KB1R b KQkq -",
+     "scale": "vantaggio-decisivo",
+     "side": "w",
+     "type": "valutazione"
+    },
+    {
+     "kind": "sviluppa",
+     "params": {
+      "a": "d2",
+      "da": "c1",
+      "pezzo": "b"
+     },
+     "pos": "r2qk1nr/pppb1ppp/8/3Q4/1b6/5N2/PP2PPPP/RNB1KB1R w KQkq -",
+     "type": "effetto",
+     "uci": "c1d2"
+    },
+    {
+     "pos": "r2qk1nr/pppb1ppp/8/3Q4/1b6/5N2/PP2PPPP/RNB1KB1R w KQkq -",
+     "type": "migliore",
+     "uci": "c1d2"
+    },
+    {
+     "a": "c1d2",
+     "b": "b1c3",
+     "distacco": "minimo",
+     "pos": "r2qk1nr/pppb1ppp/8/3Q4/1b6/5N2/PP2PPPP/RNB1KB1R w KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "r2qk1nr/pppb1ppp/8/3Q4/1b6/5N2/PP1BPPPP/RN2KB1R b KQkq -",
+     "type": "migliore",
+     "uci": "g8f6"
+    }
+   ],
+   "src": [
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  }
+ ]
+}

@@ -29,6 +29,10 @@ export class ErroreHttp extends Error {
     this.name = 'ErroreHttp';
   }
 }
+/** Il flusso non dà byte da troppo tempo. */
+export class ErroreFlussoFermo extends ErroreHttp {}
+/** Tutti i tentativi di una richiesta sono falliti. */
+export class ErroreTentativi extends ErroreHttp {}
 export class ErroreCacheAssente extends Error {
   constructor(readonly url: string) {
     super(`--solo-cache: risposta non presente in cache per ${url}`);
@@ -226,7 +230,7 @@ export class ClientHttp {
           risultato = { v: await uso(corpo, res.headers, res.status) };
         } catch (e) {
           // Flusso fermo: errore di rete non ritentabile (gli effetti di `uso` sono già avvenuti).
-          if (stato.fermo) throw new ErroreHttp(`Flusso fermo: nessun byte per ${Math.round(this.inattivitaMs / 1000)} s da ${url}`);
+          if (stato.fermo) throw new ErroreFlussoFermo(`Flusso fermo: nessun byte per ${Math.round(this.inattivitaMs / 1000)} s da ${url}`);
           throw new ErroreConsumatore(e);
         } finally {
           // Se `uso` non ha letto tutto il corpo, si chiude la richiesta (se il corpo è ancora bloccato da un lettore, si interrompe).
@@ -327,7 +331,7 @@ export class ClientHttp {
       await this.attendi(attesa);
       attesa = Math.min(attesa * 2, this.attesaMax);
     }
-    throw new ErroreHttp(`Richiesta fallita dopo ${this.tentativi} tentativi per ${url}: ${ultimoErrore}`);
+    throw new ErroreTentativi(`Richiesta fallita dopo ${this.tentativi} tentativi per ${url}: ${ultimoErrore}`);
   }
 }
 

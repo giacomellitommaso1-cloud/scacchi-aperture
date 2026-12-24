@@ -58,6 +58,11 @@
   .alb-elenco { grid-column: 1; grid-row: 2; }
   .alb-riga { scroll-margin-block: var(--spazio-4); }
 }
+/* Telefono: l'intestazione dell'app è fissa in alto, la scacchiera si ancora sotto, intera. */
+@media (max-width: 599px) {
+  .alb-lato { top: var(--altezza-testata); }
+  .alb-riga { scroll-margin-top: calc(var(--altezza-testata) + min(45vh, 260px)); }
+}
 /* Telefono in orizzontale: posizione a sinistra, albero a destra. */
 @media (orientation: landscape) and (max-height: 500px) {
   .alb { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); align-items: start; }

@@ -1,0 +1,108 @@
+// Testi del coach (SPEC 3.8): regole di scrittura e pubblicazione. Un testo sostituisce quello automatico solo se passa i
+// controlli con i dati del momento; altrimenti resta l'automatico e si dice quale è caduto e perché. Nessun testo si modifica qui.
+//  1. «Tu» solo per mosse del colore del repertorio; una linea che comincia con una mossa avversaria è introdotta da «Se il ... gioca».
+//  2. Niente intenzioni, superlativi o frequenze senza fatto.
+//  3. «Analisi» solo per la prima mossa di una linea; oltre, «una possibile continuazione è».
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { verifyExplanation } from '../../src/core/explain';
+import type { ExplainData, Lexicon } from '../../src/core/explain';
+import { validateExplanation } from '../../src/core/model';
+import type { Explanation, Fact, PositionRecord, SourceCtx } from '../../src/core/model';
+import { controllaEffetti } from './validate/effetti-indipendente';
+import { fontiNelTesto } from './validate/v6-spiegazioni';
+
+export type Colore = 'w' | 'b';
+const NOME = { w: 'Bianco', b: 'Nero' } as const;
+const altro = (c: Colore): Colore => (c === 'w' ? 'b' : 'w');
+
+const LINEA = /\[\[l:([^:\]]+):([^\]]+)\]\]/g;
+const frasi = (testo: string): string[] => testo.split(/(?<=[.?!])\s+(?=[\p{Lu}«[])/u);
+const senzaMarkup = (frase: string): string => frase.replace(/\[\[[^\]]*\]\]/g, ' ');
+/** Colore che muove per primo in una linea: P = posizione spiegata, Q = dopo la mossa spiegata. */
+const primoColore = (x: Explanation, base: string): Colore => {
+  const lato = x.pos.split(' ')[1] as Colore;
+  return base === 'P' ? lato : altro(lato);
+};
+
+const VIETATE = /\bpian[oi]\b|\bidea\b|\bprepar\p{L}*|\bvuole\b|\bvogliono\b|\bdeve\b|\bdevono\b|\bdevi\b|\bdovr\p{L}*|quasi tutti|poco conosciut|di gran lunga|più aggressiv|il massimo|meno battut|da conoscere bene/iu;
+/** Introduce una mossa del repertorio: la linea che segue la contiene. */
+const TUA = /(?:\btua (?:mossa|risposta)(?: ora| dopo)? è(?: lo scambio)?|\b[Tt]u (?:rispondi|giochi|fermi lo scacco)(?: con)?) \[\[l:([^:\]]+):([^\]]+)\]\]/gu;
+
+export function controllaRegole(x: Explanation, repertorio: Colore): string[] {
+  const errori: string[] = [];
+  for (const testo of [x.base, x.deep]) {
+    for (const frase of frasi(testo)) {
+      const pulita = senzaMarkup(frase);
+      const linee = [...frase.matchAll(LINEA)].map((m) => ({ base: m[1]!, mosse: m[2]!.split(' ') }));
+      const fatti = [...frase.matchAll(/\[\[f:(\d+)\]\]/g)].map((m) => x.facts[Number(m[1]) - 1]).filter((f): f is Fact => f !== undefined);
+      const err = (regola: number, motivo: string): void => void errori.push(`regola ${regola}: ${motivo} — ${pulita.trim()}`);
+
+      for (const l of linee) {
+        const primo = primoColore(x, l.base);
+        if (l.mosse.length < 2 || primo === repertorio) continue;
+        const introdotta = new RegExp(`Se il ${NOME[primo]} [^\\[]*\\[\\[l:${l.base}:${l.mosse[0]}\\]\\]`, 'u');
+        if (!introdotta.test(frase)) err(1, `linea che comincia con una mossa avversaria senza «Se il ${NOME[primo]} gioca»`);
+      }
+      for (const m of frase.matchAll(TUA)) {
+        const primo = primoColore(x, m[1]!);
+        const mosse = m[2]!.split(' ');
+        const tua = primo === repertorio || mosse.length > 1;
+        if (!tua) err(1, '«tu» per una mossa dell\'avversario');
+      }
+
+      const vietata = VIETATE.exec(pulita);
+      if (vietata) err(2, `«${vietata[0]}»`);
+      if (/di solito|solitamente/iu.test(pulita) && !fatti.some((f) => f.type === 'frequenza' && f.percent > 50)) err(2, '«di solito» senza una frequenza sopra il 50%');
+      if (/(?:mossa|scelta) giusta/iu.test(pulita) && !fatti.some((f) => f.type === 'migliore')) err(2, '«mossa giusta» senza il fatto «migliore»');
+
+      if (/analisi/iu.test(pulita) && linee.some((l) => l.mosse.length > 1) && !/una possibile continuazione/iu.test(pulita)) err(3, '«analisi» per una linea di più mosse');
+    }
+  }
+  return errori;
+}
+
+export interface VoceCoach { file: string; n: number; x: Explanation; repertorio: Colore }
+
+/** Tutte le spiegazioni di `data/manual/spiegazioni/*.json`, in ordine di file. Il nome comincia con il colore del repertorio. */
+export function leggiSpiegazioniCoach(cartella: string): VoceCoach[] {
+  if (!existsSync(cartella)) return [];
+  return readdirSync(cartella).filter((f) => f.endsWith('.json')).sort().flatMap((file) => {
+    const { explanations } = JSON.parse(readFileSync(join(cartella, file), 'utf8')) as { explanations: Explanation[] };
+    return explanations.map((x, n) => ({ file, n, x, repertorio: file[0] as Colore }));
+  });
+}
+
+export interface EsitoCoach { pubblicate: number; cadute: { file: string; n: number; pos: string; mossa: string; motivo: string }[] }
+
+/** Perché il testo non si può pubblicare; lista vuota se si può. */
+export function motiviCoach(v: VoceCoach, data: ExplainData, lessico: Lexicon, ctx: SourceCtx): string[] {
+  const schema = validateExplanation(v.x, ctx);
+  if (schema.length > 0) return schema.map((e) => `${e.path}: ${e.reason}`);
+  if (v.x.author !== 'coach' || v.x.move === undefined) return ['serve una spiegazione del coach con la sua mossa'];
+  return [
+    ...verifyExplanation(v.x, data, lessico).issues.map((e) => `${e.path}: ${e.reason}`),
+    ...controllaEffetti(v.x),
+    ...controllaRegole(v.x, v.repertorio),
+    ...fontiNelTesto(v.x).map((w) => `nome di fonte nel testo: ${w}`),
+  ];
+}
+
+/** Mette nei record i testi del coach che passano i controlli, al posto di quelli automatici. */
+export function pubblicaCoach(voci: readonly VoceCoach[], records: ReadonlyMap<string, PositionRecord>, data: ExplainData, lessico: Lexicon, ctx: SourceCtx): EsitoCoach {
+  const esito: EsitoCoach = { pubblicate: 0, cadute: [] };
+  const viste = new Set<string>();
+  for (const v of voci) {
+    const id = `${v.x.pos} ${v.x.move}`;
+    const rec = records.get(v.x.pos);
+    const motivi = !rec ? ['la posizione non è tra quelle pubblicate'] : viste.has(id) ? ['due testi per la stessa mossa: vale il primo'] : motiviCoach(v, data, lessico, ctx);
+    if (!rec || motivi.length > 0) {
+      esito.cadute.push({ file: v.file, n: v.n, pos: v.x.pos, mossa: v.x.move ?? '', motivo: motivi.slice(0, 3).join('; ') });
+      continue;
+    }
+    viste.add(id);
+    rec.explanations = { ...(rec.explanations ?? {}), [v.x.move!]: v.x };
+    esito.pubblicate++;
+  }
+  return esito;
+}

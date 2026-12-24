@@ -21,6 +21,7 @@ import type { EsitoVisita } from './lib/frequenze';
 import { jsonStabile, oscura, scriviSicuro } from './lib/segreti';
 import { ErroreTokenMancante, RADICE, leggiToken, richiediToken } from './lib/token';
 import { acquisisciBlocco } from './lib/blocco-frequenze';
+import { sorveglia } from './lib/sentinella';
 import { FILE_PENDENTI_GRAFO, leggiElencoPendenti, scaricaPendenti, separaOpzioniPendenti } from './lib/frequenze-pendenti';
 
 const FEN_INIZIALE = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -59,7 +60,14 @@ async function pendentiConBlocco(opz: ReturnType<typeof leggiOpzioniFrequenze>, 
   const lista = leggiElencoPendenti(elenco);
   const livelli = opz.livelli.filter((l) => lista[l] !== undefined);
   console.log(`Pendenti da ${elenco.replace(`${RADICE}/`, '')}: ${livelli.map((l) => `L${l} ${lista[l]!.length}`).join(', ') || 'nessuno'}${opz.soloCache ? ' (solo cache: nessuna richiesta)' : ''}`);
-  const client = new ClientHttp({ soloCache: opz.soloCache, pausaMs: opz.pausaMs, log: (m) => console.log(`  [avviso] ${oscura(m)}`) });
+  const client = new ClientHttp({
+    soloCache: opz.soloCache, pausaMs: opz.pausaMs, log: (m) => console.log(`  [avviso] ${oscura(m)}`),
+    attendi: async (ms) => {
+      sentinella.segno(ms);
+      await new Promise<void>((ok) => setTimeout(ok, ms));
+    },
+  });
+  const sentinella = sorveglia(client);
   const migrate = migraCacheVecchia(client, CACHE_EXPLORER);
   if (migrate > 0) console.log(`Cache: ${migrate} risposte vecchie copiate sotto l'indirizzo attuale (nessuna richiesta rifatta)`);
   const esito = await scaricaPendenti({ client, elenco: lista, livelli, limiteRete: opz.limite, fermare: () => fermare, log: (m) => console.log(m) });
@@ -119,6 +127,7 @@ async function main(): Promise<number> {
       const era429 = è429;
       è429 = false;
       const t = Date.now();
+      sentinella.segno(ms); // attesa voluta: non conta come blocco
       await new Promise<void>((ok) => setTimeout(ok, ms));
       if (era429) {
         attesa.conteggio++;
@@ -126,6 +135,7 @@ async function main(): Promise<number> {
       }
     },
   });
+  const sentinella = sorveglia(client);
   const migrate = migraCacheVecchia(client, CACHE_EXPLORER);
   if (migrate > 0) console.log(`Cache: ${migrate} risposte vecchie copiate sotto l'indirizzo attuale (nessuna richiesta rifatta)`);
 
@@ -236,7 +246,10 @@ async function main(): Promise<number> {
       });
     } catch (e) {
       // Errore a metà livello (rete, token...): si salva quello che c'è e si ferma; la cache resta.
-      try { salvaIndice(false); salvaCheckpoint(false); scriviCorsa('errore'); } catch { /* l'errore originale conta di più */ }
+      // Prima il checkpoint (nel repository); ogni scrittura per conto suo: un errore non salta le altre.
+      for (const salva of [() => salvaCheckpoint(false), () => salvaIndice(false), () => scriviCorsa('errore')]) {
+        try { salva(); } catch { /* l'errore originale conta di più */ }
+      }
       throw e;
     }
     const radice = fonte.visteConDati(l).get(grafo.radice);

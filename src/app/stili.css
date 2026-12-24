@@ -41,6 +41,7 @@
   --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --altezza-barra: 4rem;
   --larghezza-laterale: 88px;
+  --altezza-testata: 3rem;
   --area-sicura-sotto: env(safe-area-inset-bottom, 0px);
 
   color-scheme: light;
@@ -143,7 +144,7 @@ kbd { font: inherit; }
   z-index: 10;
   display: flex;
   align-items: center;
-  min-height: 3rem;
+  min-height: var(--altezza-testata);
   padding: 0 var(--spazio-4);
   background: var(--colore-sfondo);
   border-bottom: 1px solid var(--colore-bordo);
@@ -156,6 +157,7 @@ kbd { font: inherit; }
   color: var(--colore-primario);
 }
 .testata-marchio span { color: var(--colore-testo); }
+.testata .testata-ferma { margin: 0 0 0 auto; min-height: 44px; width: auto; white-space: nowrap; }
 .marchio { flex: none; color: var(--colore-primario); }
 
 .contenuto {
@@ -272,7 +274,8 @@ kbd { font: inherit; }
 
 /* PC: barra laterale larga con scorciatoie */
 @media (min-width: 1024px) {
-  :root { --larghezza-laterale: 232px; }
+  /* In rem: con il testo ingrandito la barra si allarga, così le voci non si spezzano dentro le parole. */
+  :root { --larghezza-laterale: min(14.5rem, max(232px, 32vw)); }
   body { font-size: 1.0625rem; line-height: 1.625rem; }
   .nav-laterale { padding: var(--spazio-5) var(--spazio-3); }
   .nav-laterale ul { padding: 0; gap: var(--spazio-1); }

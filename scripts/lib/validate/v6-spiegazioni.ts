@@ -44,6 +44,8 @@ function spiegazioniDi(ctx: Contesto): Sorgente[] {
         lista(pr['pros']).forEach((x, j) => out.push({ file: rel, id: `${id} pro ${j + 1}`, x }));
         lista(pr['cons']).forEach((x, j) => out.push({ file: rel, id: `${id} contro ${j + 1}`, x }));
       });
+    } else if (tipo.nome === 'spiegazioni-coach') {
+      vociDi(tipo, l.valore).forEach((x, i) => out.push({ file: rel, id: `#${i}`, x }));
     } else if (tipo.nome === 'piani') {
       const file = isObj(l.valore) ? l.valore : {};
       lista(file['plans']).forEach((pl, i) => {

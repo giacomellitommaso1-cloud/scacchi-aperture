@@ -1,14 +1,14 @@
 // Allenamento (V1-043, DESIGN 3.7). La sessione è di `trainer`; qui c'è solo la presentazione. Nessun testo scacchistico:
 // mosse, nomi, spiegazioni, confutazioni e valutazioni arrivano dai dati; ciò che manca è «non disponibile».
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { impostazioni, impostazioniPronte } from '../app/impostazioni';
 import { apriStorage, motoreAutomatico } from '../app/motore-completo';
 import { creaSuoni } from '../board/suoni';
-import { schermoIntero } from '../app/schermo-intero';
+import { fermatiQui, schermoIntero } from '../app/schermo-intero';
 import { applicaUci, arroccoUciStandard } from '../core/chess';
 import { findLine } from '../core/repertoire';
-import { estimateMinutes } from '../core/srs';
+import { minutiPiano } from '../core/srs';
 import { dati, DatiError } from '../data';
 import {
   creaSessione, fenDopo, type FuoriRepertorio, type SessioneAllenamento, type SpiegazioneMossa, type StatoFuori, type StatoSessione,
@@ -40,8 +40,8 @@ import './allenamento.css';
 const ARMA_MS = 350;
 /** Quanto resta «Giusto!» prima di andare avanti da soli. */
 const AVANZA_MS = 900;
-/** Semimosse della punizione animate (la linea intera sta nel chip). */
-const PUNIZIONE_MAX = 6;
+/** Dopo un errore si anima solo la risposta dell'avversario: il resto della linea sta nel chip e si vede toccandolo. */
+const PUNIZIONE_MAX = 1;
 const CHIAVE_SPIEGA = 'scacchi-aperture:spiega-sempre';
 
 const Titolo = ({ visibile = true }: { visibile?: boolean }) => (
@@ -136,8 +136,9 @@ function Corsa({ parametri }: { parametri: ReturnType<typeof leggiParametri> }) 
         <Titolo />
         <section class="all-scelta" aria-label="Cosa vuoi fare" data-testid="all-scelta">
           <p class="all-scelta-nome">{parametri.repertorio ? nomi.join(', ') : `${nomi.length === 1 ? nomi[0] : 'Tutto il repertorio'}`}</p>
-          <p data-testid="all-conteggio">Posizioni da ripassare: {n.ripassi}. Posizioni nuove: {n.nuove}. Circa {Math.max(1, estimateMinutes(n.ripassi, n.nuove, esito.oggi.tempi))} min.</p>
+          <p data-testid="all-conteggio">Posizioni da ripassare: {n.ripassi}. Posizioni nuove: {n.nuove}. Circa {Math.max(1, minutiPiano(n.ripassi, n.nuove, esito.oggi.tempi).totale)} min.</p>
           {esito.avviso && <p class="all-nota" role="status">{esito.avviso}</p>}
+          {esito.giaOggi > 0 && <Ripresa n={esito.giaOggi} />}
           <div class="all-scelta-azioni">
             <Pulsante variante="primario" onClick={() => inizia('piano')} data-testid="all-inizia">Inizia</Pulsante>
             {n.ripassi > 0 && n.nuove > 0 && <Pulsante onClick={() => inizia('ripassa')} data-testid="all-ripassa">Solo ripasso</Pulsante>}
@@ -177,6 +178,13 @@ function PrimaFrase({ x, notazione, children }: { x: SpiegazioneMossa; notazione
   );
 }
 
+/** Il contatore conta solo ciò che resta da fare: chi riprende lo deve sapere. */
+const Ripresa = ({ n }: { n: number }) => (
+  <p class="all-nota" role="status" data-testid="all-ripresa">
+    Riprendi: oggi hai già fatto {n === 1 ? '1 posizione' : `${n} posizioni`}. Il contatore conta quelle che restano.
+  </p>
+);
+
 /** Vibrazione leggera su errore e fine sessione (DESIGN 5): tace con «Riduci animazioni» o con i suoni spenti. */
 function vibra(): void {
   if (movimentoRidotto() || !impostazioni.value.suoni || navigator.userActivation?.hasBeenActive === false) return;
@@ -186,7 +194,8 @@ function vibra(): void {
 function ancheTelefono(): number {
   if (typeof window.matchMedia !== 'function') return 640;
   if (inOrizzontale()) return latoEntro(window.innerHeight - 60);
-  if (window.matchMedia('(min-width: 700px)').matches) return latoEntro(window.innerHeight - 160);
+  // Due colonne solo su PC e sui tablet in orizzontale (come in allenamento.css).
+  if (window.matchMedia('(min-width: 1024px), (min-width: 700px) and (orientation: landscape)').matches) return latoEntro(window.innerHeight - 160);
   // Telefono in verticale: tutta la larghezza, lasciando posto a testata, messaggio, comandi e spiegazione.
   return latoEntro(window.innerHeight - 340);
 }
@@ -305,6 +314,9 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
     }
   }
 
+  /** Con il testo molto grande scorre la pagina: tornando alla posizione la scacchiera si riporta tutta in vista. */
+  const scacchieraInVista = () => document.querySelector('.all-campo .scacchiera-radice')?.scrollIntoView?.({ block: 'nearest' });
+
   /** Porta la scacchiera alla posizione da giocare, mostrando le ultime mosse; restituisce i passi. */
   function versoLaDomanda(passo: ConPasso['passo']) {
     const continua = passo.continua && regia.attuale().fen === passo.fenPartenza;
@@ -322,11 +334,11 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
   function mostraPunizione(n: Extract<StatoSessione, { fase: 'errore' }>): void {
     if (n.confutazione.stato !== 'pronta') return;
     const da = applicaUci(n.passo.fen, n.mossaGiocata);
-    const linea = n.confutazione.linea.slice(0, movimentoRidotto() ? 1 : PUNIZIONE_MAX);
+    const linea = n.confutazione.linea.slice(0, PUNIZIONE_MAX);
     regia.cambia({ fen: da, ultima: n.mossaGiocata, frecce: [], cerchi: [], bloccata: true });
     regia.avvia([
       { dopo: 300, fai: () => regia.cambia({ frecce: [freccia(linea[0]!, 'errore')] }) },
-      ...regia.mosse(da, linea, 400, 400, (uci) => regia.cambia({ frecce: [freccia(uci, 'errore')] })),
+      ...regia.mosse(da, linea, 400, 400),
     ]);
   }
 
@@ -373,6 +385,7 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
     setAnteprima(false);
     salvata.current = null;
     riarma();
+    if (n.fase === 'domanda' || n.fase === 'presentazione') scacchieraInVista();
 
     switch (n.fase) {
       case 'domanda':
@@ -518,6 +531,7 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
     const n = stato.current;
     if (!n || !('mossaGiusta' in n)) return;
     cambiaVista('soluzione');
+    scacchieraInVista();
     setNota(null);
     setAnteprima(false);
     salvata.current = null;
@@ -529,6 +543,7 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
     const n = stato.current;
     if (!n || !('passo' in n)) return;
     cambiaVista('prova');
+    scacchieraInVista();
     setNota(null);
     setAnteprima(false);
     salvata.current = null;
@@ -565,6 +580,8 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
     if (salvata.current) regia.cambia(salvata.current);
     salvata.current = null;
     setAnteprima(false);
+    scacchieraInVista();
+    document.querySelector<HTMLElement>('.all [data-primario]')?.focus({ preventScroll: true });
   };
 
   // ---- Indietro, «Esci», tastiera, fuoco ------------------------------------------------------------
@@ -572,7 +589,7 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
   const avviso = s?.fase === 'domanda' || s?.fase === 'fine' ? s.avviso : undefined;
   esci.current = () => { if (nonSalvata.current || avviso) setConferma(true); else lascia(uscita); };
   // «Indietro» consuma lo strato dell'avviso: si riapre quando il dialogo si chiude, altrimenti la volta dopo si uscirebbe senza conferma.
-  useEffect(() => (avviso && !conferma ? apriStrato(() => setConferma(true)) : undefined), [avviso !== undefined, conferma]);
+  useLayoutEffect(() => (avviso && !conferma ? apriStrato(() => setConferma(true)) : undefined), [avviso !== undefined, conferma]);
 
   const tasti = useRef<(e: KeyboardEvent) => void>(() => {});
   tasti.current = (e) => {
@@ -591,6 +608,30 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
     window.addEventListener('keydown', giu);
     return () => window.removeEventListener('keydown', giu);
   }, []);
+
+  // «Fermati qui» vive nella testata dell'app finché c'è una sessione in corso.
+  const inCorso = s !== null && s.fase !== 'fine';
+  useLayoutEffect(() => {
+    fermatiQui.value = inCorso ? fermati : null;
+    return () => { fermatiQui.value = null; };
+  }, [inCorso]);
+
+  // La sfumatura in fondo al pannello dice che sotto c'è dell'altro.
+  const pannelloRef = useRef<HTMLDivElement>(null);
+  const segnaAltro = () => {
+    const x = pannelloRef.current;
+    if (x) x.dataset['altro'] = x.scrollHeight - x.scrollTop - x.clientHeight > 4 ? 'si' : 'no';
+  };
+  useEffect(() => {
+    const x = pannelloRef.current;
+    if (!x || typeof MutationObserver === 'undefined') return;
+    const cambi = new MutationObserver(segnaAltro);
+    cambi.observe(x, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['open', 'hidden', 'class'] });
+    const misure = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(segnaAltro);
+    misure?.observe(x);
+    segnaAltro();
+    return () => { cambi.disconnect(); misure?.disconnect(); };
+  }, [inCorso]);
 
   // Il pulsante premuto può sparire: il fuoco va all'azione principale (mai via dalla scacchiera se si sta ancora giocando).
   const passo = s && 'passo' in s ? s.passo : null;
@@ -691,6 +732,12 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
   const nome = pronto.nomi.get(p.alberoId);
   const ultimaAvversario = p.mosse.length ? { fen: fenDopo(p.mosse.slice(0, -1), p.fenPartenza), uci: p.mosse.at(-1)! } : null;
 
+  // Perdita piccola: non si dice che la mossa non funziona, solo che il repertorio ne ha un'altra.
+  const lieve = s.fase === 'errore' && s.confutazione.stato === 'pronta' && !s.confutazione.grave;
+
+  // Finché la confutazione è in arrivo non si sa quanto pesa l'errore: messaggio neutro, che non cambia tono due volte.
+  const inSospeso = s.fase === 'errore' && s.confutazione.stato === 'in-arrivo';
+
   // Messaggio: una sola frase, annunciata dal lettore di schermo.
   let tono: 'info' | 'giusto' | 'errore' = 'info';
   let messaggio: ComponentChildren = null;
@@ -736,10 +783,10 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
   } else if (vista === 'soluzione') {
     messaggio = <>La mossa giusta è <Mossa fen={p.fen} uci={s.mossaGiusta} notazione={notazione} />.</>;
   } else if (s.fase === 'errore') {
-    tono = 'errore';
+    tono = lieve || inSospeso ? 'info' : 'errore';
     messaggio = (
       <>
-        Non è questa.
+        {inSospeso ? 'Non è la mossa del repertorio.' : lieve ? 'Nel repertorio c’è un’altra mossa.' : 'Non è questa.'}
         <span class="solo-lettori">
           {' '}Hai giocato {descriviSan(san(p.fen, s.mossaGiocata))}.
           {s.confutazione.stato === 'pronta' ? ` Risposta dell'avversario: ${descriviSan(san(s.confutazione.fenDopo, s.confutazione.linea[0]!))}.` : ''}
@@ -768,8 +815,6 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
         modoIniziale={modoSpiegazione}
         onModo={setModoSpiegazione}
         onLinea={mostraLinea}
-        lineaAttiva={anteprima}
-        onRipristina={ripristina}
         forma="colonna"
         scorciatoie
       />
@@ -790,7 +835,7 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
               )}
             </p>
           )}
-          <Comprimibile titolo="Principi da seguire" apertaIniziale>
+          <Comprimibile titolo="Principi da seguire">
             <ul class="all-principi">
               {fuori.principi.map((x) => <li key={x.id}><span>{x.testo}</span><span class="all-nota">{valorePrincipio(x)}</span></li>)}
             </ul>
@@ -803,8 +848,7 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
   } else if (s.fase === 'giusta') {
     spiegazione = spiega ? pannello('Perché questa mossa', s.spiegazione) : <PrimaFrase x={s.spiegazione} notazione={notazione} />;
   } else if (s.fase === 'domanda') {
-    if (anteprima) spiegazione = <Pulsante variante="testuale" onClick={ripristina}>Torna alla posizione</Pulsante>;
-    else if (precedente && !s.suggerimento && !risposta) {
+    if (precedente && !anteprima && !s.suggerimento && !risposta) {
       // Si va avanti senza aspettare: la frase della mossa appena giocata resta leggibile sotto la domanda nuova.
       spiegazione = (
         <PrimaFrase x={precedente.spiegazione} notazione={notazione}>
@@ -826,20 +870,18 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
         <>
           <div class="all-linea">
             <span>La risposta:</span>
-            <Chip class="chip-linea" etichetta={`Rivedi la risposta: ${etichettaMosse(sans, notazione)}`} onClick={() => mostraPunizioneDaCapo()}>
+            <Chip class="chip-linea" etichetta={`Guarda la linea: ${etichettaMosse(sans, notazione)}`} onClick={() => mostraLinea({ fen: c.fenDopo, mosse: c.linea })}>
               {sans.map((x, i) => <span key={i}>{i > 0 && ' '}<MossaSan san={x} notazione={notazione} /></span>)}
             </Chip>
           </div>
           <PannelloSpiegazioni
-            titolo="Perché non funziona"
+            titolo={c.grave ? 'Perché non funziona' : 'Nel repertorio c’è un’altra mossa'}
             spiegazione={c.spiegazione}
             conValutazione
             notazione={notazione}
             modoIniziale={modoSpiegazione}
             onModo={setModoSpiegazione}
             onLinea={mostraLinea}
-            lineaAttiva={anteprima}
-            onRipristina={ripristina}
             forma="colonna"
             scorciatoie
           />
@@ -912,7 +954,6 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
             <span data-testid="all-progresso">{fatte}/{totale}</span>
             {nome && <span class="all-apertura">{nome.nome}{nome.originale && <span lang="en"> ({nome.originale})</span>}</span>}
           </p>
-          <button type="button" class="pulsante pulsante-testuale all-ferma" onClick={fermati} data-testid="all-ferma">Fermati qui</button>
         </div>
         <div class="all-barra" role="progressbar" aria-label="Posizioni fatte" aria-valuemin={0} aria-valuemax={totale} aria-valuenow={fatte}>
           <div style={{ width: `${totale ? Math.round((fatte / totale) * 100) : 0}%` }} />
@@ -921,7 +962,9 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
       <div class="all-riga">
         <p class={`all-messaggio all-messaggio-${fuori ? 'fuori' : tono}`} role="status" aria-atomic="true" data-testid="all-messaggio"><span>{messaggio}</span></p>
         {/* Pausa e ripeti della risposta animata (DESIGN 5): accanto al messaggio, dove non tolgono righe alla spiegazione. */}
-        {!fuori && s.fase === 'errore' && vista === 'esito' && s.confutazione.stato === 'pronta' && (
+        {/* Una mossa toccata nella spiegazione è sulla scacchiera: «Ripristina» sta qui, sempre in vista. */}
+        {anteprima && <Pulsante variante="testuale" onClick={ripristina} data-testid="all-ripristina">Ripristina</Pulsante>}
+        {!anteprima && !fuori && s.fase === 'errore' && vista === 'esito' && s.confutazione.stato === 'pronta' && (
           <Pulsante
             variante="testuale"
             data-testid="all-pausa"
@@ -952,8 +995,9 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
         />
       </div>
       <div class="all-azioni">{azioni}</div>
-      <div class="all-pannello">
+      <div class="all-pannello" ref={pannelloRef} onScroll={segnaAltro}>
         {pronto.avviso && s.fase === 'domanda' && !precedente && <p class="all-nota">{pronto.avviso}</p>}
+        {pronto.giaOggi > 0 && s.progresso.fatte === 0 && (s.fase === 'domanda' || s.fase === 'presentazione') && <Ripresa n={pronto.giaOggi} />}
         {spiegazione}
         {!fuori && (s.fase === 'giusta' || s.fase === 'presentazione') && (
           <label class="all-sempre">

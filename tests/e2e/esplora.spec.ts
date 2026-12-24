@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { expect, test, type Page, type Locator } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 
 const BASE = '/scacchi-aperture/';
-interface Apertura { id: string; eco: string; name: string; nameIt?: string; family: string; key: string; firstMove: string }
+interface Apertura { id: string; eco: string; name: string; nameIt?: string; family: string; key: string; firstMove: string; uci: string[]; pop?: number[] }
 // I dati si rigenerano: tutto ciò che il test si aspetta si ricava dagli stessi file che l'app legge.
 const leggi = <T>(file: string): T => JSON.parse(gunzipSync(readFileSync(`public/data/${file}`)).toString()) as T;
 const APERTURE = leggi<{ openings: Apertura[] }>('openings.json.gz').openings;
@@ -42,6 +42,19 @@ async function apri(page: Page, id: string) {
   if (!page.url().includes(id)) await page.getByTestId('espl-apri').click();
   await expect(page).toHaveURL(new RegExp(`#/esplora/${id}$`));
 }
+/** Il riquadro dopo lo scorrimento, quando non si muove più: le voci entrate nello schermo prendono l'altezza vera. */
+async function riquadroFermo(b: Locator) {
+  let prima = '';
+  await expect.poll(async () => {
+    await b.scrollIntoViewIfNeeded();
+    await b.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const ora = JSON.stringify(await b.boundingBox());
+    const fermo = ora === prima;
+    prima = ora;
+    return fermo;
+  }).toBe(true);
+  return (await b.boundingBox())!;
+}
 const contoAtteso = (n: number) => (n === 1 ? '1 apertura' : `${n} aperture`);
 
 test('elenco a pagine da 30, «Mostra altre» con il fuoco sulla prima voce nuova', async ({ page }) => {
@@ -55,6 +68,15 @@ test('elenco a pagine da 30, «Mostra altre» con il fuoco sulla prima voce nuov
   await senzaScorrimento(page);
   for (const box of [await voci(page).first().boundingBox(), await page.getByTestId('espl-altre').boundingBox()]) expect(box!.height).toBeGreaterThanOrEqual(44);
   expect(errori).toEqual([]);
+});
+
+test('senza ricerca in cima ci sono le aperture più giocate alla fascia dell’utente', async ({ page }) => {
+  // Senza profilo vale il livello predefinito (2). La riga di un nome porta alla sua linea più corta.
+  const piuGiocata = APERTURE.reduce((m, a) => ((a.pop?.[1] ?? 0) > (m.pop?.[1] ?? 0) ? a : m));
+  const corta = APERTURE.filter((a) => chiave(a) === chiave(piuGiocata)).sort((a, b) => a.uci.length - b.uci.length)[0]!;
+  await vaiAElenco(page);
+  await expect(voci(page).first()).toHaveAttribute('data-id', corta.id);
+  await expect(page.getByRole('link', { name: /Amar Opening|Amsterdam Attack/ })).toHaveCount(0);
 });
 
 test('ricerca: italiano, inglese, ECO, maiuscole e accenti; stato vuoto', async ({ page }) => {
@@ -199,20 +221,6 @@ test('«+N linee» apre le altre linee con lo stesso nome, anche tornando indiet
   await expect(page.locator(`.espl-voce[data-id="${id}"]`)).toBeFocused();
   expect(errori).toEqual([]);
 });
-
-/** Il riquadro dopo lo scorrimento, quando non si muove più: le voci entrate nello schermo prendono l'altezza vera. */
-async function riquadroFermo(b: Locator) {
-  let prima = '';
-  await expect.poll(async () => {
-    await b.scrollIntoViewIfNeeded();
-    await b.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-    const ora = JSON.stringify(await b.boundingBox());
-    const fermo = ora === prima;
-    prima = ora;
-    return fermo;
-  }).toBe(true);
-  return (await b.boundingBox())!;
-}
 
 test('doppio tocco su «Mostra altre»: non apre una scheda', async ({ page }) => {
   await vaiAElenco(page);

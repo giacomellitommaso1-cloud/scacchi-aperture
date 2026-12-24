@@ -207,3 +207,24 @@ export function alberoPerApertura(alberi: readonly RepertoireTree[], apertura: O
     .filter((t) => t.key && (apertura.name.startsWith(`${t.key}:`) || apertura.name.startsWith(`${t.key},`)) && t.nodes.some((n) => n.key === apertura.key))
     .sort((a, b) => b.key!.length - a.key!.length)[0];
 }
+
+/** La posizione che si sta guardando. */
+export interface PosizioneVista { key: string; turno: Color; iniziale: boolean }
+
+/**
+ * I repertori a cui appartiene davvero la posizione mostrata: l'albero la contiene. Al massimo uno per colore, prima quello di chi
+ * ha la mossa (è «la tua risposta»). Con più alberi dello stesso colore vale solo quello dell'apertura che si sta guardando:
+ * senza, non si sceglie a caso. Nella posizione iniziale, comune a tutti, nessuno.
+ */
+export function alberiPerPosizione(alberi: readonly RepertoireTree[], posizione: PosizioneVista, candidate: readonly Opening[]): RepertoireTree[] {
+  if (posizione.iniziale) return [];
+  const colori: Color[] = posizione.turno === 'w' ? ['w', 'b'] : ['b', 'w'];
+  return colori.flatMap((colore) => {
+    const suoi = alberi.filter((t) => t.color === colore && t.nodes.some((n) => n.key === posizione.key));
+    for (const a of candidate) {
+      const trovato = alberoPerApertura(suoi, a);
+      if (trovato) return [trovato];
+    }
+    return suoi.length === 1 ? suoi : [];
+  });
+}

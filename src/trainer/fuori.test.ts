@@ -1,7 +1,7 @@
 // Fuori repertorio con dati FINTI (frequenze e valutazioni inventate per la prova, non contenuti).
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { applicaUci, positionKey } from '../core/chess';
 import type { Evaluation, PositionRecord, RepertoireTree } from '../core/model/types';
 import { OUT_OF_BOOK_MAX_MY_MOVES } from '../core/params';
@@ -184,6 +184,8 @@ describe('deviazione', () => {
 });
 
 describe('deviazione dentro la sessione', () => {
+  beforeEach(() => localStorage.clear()); // il giorno della deviazione si ricorda lì
+
   async function sessione() {
     const storage = await openStorage({ factory: new IDBFactory() });
     const now = () => new Date('2026-03-10T09:00:00Z');
@@ -206,6 +208,47 @@ describe('deviazione dentro la sessione', () => {
     s.avanti();
     s.avanti(); // presentazione successiva
     expect(s.stato()).toMatchObject({ fase: 'domanda', progresso: { fatte: 1, totale: 2 } });
+  });
+
+  it('al massimo una deviazione per sessione, anche se quasi ogni mossa uscirebbe', async () => {
+    // A ogni mia mossa l'avversario esce di sicuro (frequenza 1).
+    const sempre: RepertoireTree = {
+      ...albero,
+      nodes: [
+        albero.nodes[0]!,
+        { ...albero.nodes[1]!, excluded: [{ uci: 'd7d5', freq: 1, reason: 'rara' }] },
+        albero.nodes[2]!,
+        { key: key('e2e4', 'e7e5', 'g1f3'), ply: 3, reach: 0.7, parent: 2, via: 'g1f3', excluded: [{ uci: 'd7d6', freq: 1, reason: 'rara' }] },
+      ],
+    };
+    const storage = await openStorage({ factory: new IDBFactory() });
+    const now = () => new Date('2026-03-10T09:00:00Z');
+    const oggi = await preparaPiano({ storage, alberi: [sempre], now: now(), timeZone: 'UTC' });
+    const s = creaSessione({ storage, alberi: [sempre], oggi, modo: 'impara', dati: { ...dati(), confutazioni: async () => null }, motore: null, timeZone: 'UTC', now, seme: 1 });
+    s.avanti();
+    await s.rispondi('e2e4');
+    expect(s.uscita()).not.toBeNull();
+    s.avanti(); // fuori dalla deviazione
+    s.avanti(); // presentazione successiva
+    await s.rispondi('g1f3');
+    expect(s.stato().fase).toBe('giusta');
+    expect(s.uscita()).toBeNull();
+  });
+
+  it('dopo una ricarica la deviazione di oggi si ricorda; domani si può uscire di nuovo', async () => {
+    const sempre: RepertoireTree = { ...albero, nodes: albero.nodes.map((n, i) => (i === 1 ? { ...n, excluded: [{ uci: 'd7d5', freq: 1, reason: 'rara' as const }] } : n)) };
+    const prima = async (giorno: string) => {
+      const storage = await openStorage({ factory: new IDBFactory() });
+      const now = () => new Date(`${giorno}T09:00:00Z`);
+      const oggi = await preparaPiano({ storage, alberi: [sempre], now: now(), timeZone: 'UTC' });
+      const s = creaSessione({ storage, alberi: [sempre], oggi, modo: 'impara', dati: { ...dati(), confutazioni: async () => null }, motore: null, timeZone: 'UTC', now, seme: 1 });
+      s.avanti();
+      await s.rispondi('e2e4');
+      return s;
+    };
+    expect((await prima('2026-03-10')).uscita()).not.toBeNull();
+    expect((await prima('2026-03-10')).uscita()).toBeNull(); // sessione nuova, come dopo la ricarica
+    expect((await prima('2026-03-11')).uscita()).not.toBeNull();
   });
 
   it('il passo successivo non continua la scacchiera', async () => {

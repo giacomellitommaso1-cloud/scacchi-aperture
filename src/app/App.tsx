@@ -11,7 +11,7 @@ import { Navigazione } from './Navigazione';
 import { dimenticaPasso, primoAvvioFatto, segnaPrimoAvvioFatto } from './primo-avvio';
 import { TITOLI } from './navigazione';
 import { avviaRouter, eraAutomatica, rottaCorrente, vai } from './router';
-import { schermoIntero } from './schermo-intero';
+import { fermatiQui, schermoIntero } from './schermo-intero';
 import { avviaTema } from './tema';
 
 const SCORCIATOIE: Record<string, 'oggi' | 'esplora' | 'repertorio' | 'puzzle' | 'statistiche'> = {
@@ -148,6 +148,9 @@ export function App() {
             <Marchio dimensione={28} />
             <span>Scacchi Aperture</span>
           </span>
+        )}
+        {inAllenamento && fermatiQui.value && (
+          <button type="button" class="pulsante pulsante-testuale testata-ferma" onClick={fermatiQui.value} data-testid="all-ferma">Fermati qui</button>
         )}
       </header>}
       {fatto && (

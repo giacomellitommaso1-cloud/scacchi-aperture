@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { applicaUci, positionKey } from '../../src/core/chess';
 import type { Explanation, PositionRecord, Proposal, RepertoireTree, SourceRef } from '../../src/core/model';
-import { nomeFileScheda, scheda } from './schede';
+import { lineaPrincipale, nomeFileScheda, scheda } from './schede';
 
 const INIZIO = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -';
 const E4 = positionKey(applicaUci(`${INIZIO} 0 1`, 'e2e4'));
@@ -47,5 +47,21 @@ describe('scheda', () => {
   });
   it('nome del file senza caratteri strani', () => {
     expect(nomeFileScheda(proposta)).toBe('prop-w2-di-prova.md');
+  });
+});
+
+describe('linea principale (V1-046)', () => {
+  it('segue la mossa con reach più alto e tiene gli errori utili lungo la linea', () => {
+    const t = {
+      nodes: [
+        { key: 'a', opp: [{ uci: 'x1', cls: 'solida' }, { uci: 'x2', cls: 'errore-utile' }, { uci: 'x3', cls: 'solida' }] },
+        { key: 'b', parent: 0, via: 'x1', reach: 0.8, my: { uci: 'm1' } },
+        { key: 'c', parent: 0, via: 'x2', reach: 0.1, my: { uci: 'm2' } },
+        { key: 'd', parent: 0, via: 'x3', reach: 0.1, my: { uci: 'm3' } },
+      ],
+    } as unknown as RepertoireTree;
+    const l = lineaPrincipale(t);
+    expect([...l.mosse].sort()).toEqual(['a|x1', 'a|x2', 'b|m1']);
+    expect([...l.nodi].sort()).toEqual([0, 1, 2]);
   });
 });

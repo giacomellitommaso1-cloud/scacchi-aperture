@@ -4,7 +4,7 @@
 //  - ogni mossa sta in `[[l:...]]`; ogni giudizio ha il suo `[[f:n]]` (lessico dei giudizi);
 //  - il risultato passa SEMPRE da `verifyExplanation`: le frasi rifiutate si tolgono, e se non resta abbastanza è "analisi non disponibile".
 // Le varianti equivalenti di una frase si scelgono con un hash deterministico di `pos + move` (più l'identificativo della frase).
-import { applicaUci, caricaPosizione, positionKey } from '../chess';
+import { applicaUci, caricaPosizione, positionKey, uciToSan } from '../chess';
 import type { Color, Explanation, ExplanationType, Fact } from '../model';
 import { COVERAGE_AT_MOVE, ERROR_MIN_ADVANTAGE_CP, EXPLANATION_SENTENCES, FORBIDDEN_TEXT_WORDS, MATERIAL_VALUES, SOUND_LOSS_CP, SYSTEM_INDEX_PLIES_MY_MOVES } from '../params';
 import { differenzaConta } from '../repertoire/metrics';
@@ -19,7 +19,7 @@ import { countSentences } from './markup';
 import { verifyExplanation } from './verify';
 
 /** Versione dei modelli: sale quando cambia il testo di una frase o una condizione. */
-export const TEMPLATE_VERSION = 12;
+export const TEMPLATE_VERSION = 13;
 /** Il solo messaggio quando i fatti non bastano. Mai un testo di riempimento. */
 export const ANALISI_NON_DISPONIBILE = 'Analisi non disponibile';
 
@@ -629,10 +629,12 @@ function uDistacco(c: Ctx, x: FattiSpiegazione, ordine: number, base?: number): 
   if (!k || !ammesso(c, 'confronto') || k.pos !== c.pos || k.b !== c.move) return undefined;
   const a = `[[l:P:${k.a}]]`;
   const chi = k.a === x.mossaRepertorio ? "la mossa del repertorio" : "la prima scelta dell'analisi";
+  // «ed e5»: la mossa di un pedone della colonna e comincia con la stessa vocale.
+  const e = k.a.startsWith('e') && uciToSan(`${c.pos} 0 1`, k.a).startsWith('e') ? 'ed' : 'e';
   const testi: Record<F<'confronto'>['distacco'], string[]> = {
-    minimo: [`La tua mossa è quasi allo stesso livello di ${a}, ${chi} {F0}.`, `Tra la tua mossa e ${a}, ${chi}, è quasi la stessa cosa {F0}.`],
-    piccolo: [`La differenza tra la tua mossa e ${a}, ${chi}, è piccola {F0}.`, `Rispetto a ${a}, ${chi}, la tua mossa resta di poco indietro {F0}.`],
-    sensibile: [`La differenza tra la tua mossa e ${a}, ${chi}, è sensibile {F0}.`, `Rispetto a ${a}, ${chi}, la tua mossa resta più indietro {F0}.`],
+    minimo: [`La tua mossa è quasi allo stesso livello di ${a}, ${chi} {F0}.`, `Tra la tua mossa ${e} ${a}, ${chi}, è quasi la stessa cosa {F0}.`],
+    piccolo: [`La differenza tra la tua mossa ${e} ${a}, ${chi}, è piccola {F0}.`, `Rispetto a ${a}, ${chi}, la tua mossa resta di poco indietro {F0}.`],
+    sensibile: [`La differenza tra la tua mossa ${e} ${a}, ${chi}, è sensibile {F0}.`, `Rispetto a ${a}, ${chi}, la tua mossa resta più indietro {F0}.`],
   };
   const u: Unit = { id: 'distacco', ordine, core: true, facts: [k], varianti: testi[k.distacco] };
   if (base !== undefined) u.base = base;
@@ -744,7 +746,8 @@ interface TestiMetrica {
 
 /** Percentuale come la mostra la schermata (intera; sotto l'1% «meno dell'1%»), con l'articolo richiesto. */
 function quota(q: number, prefisso: 'il' | 'del' | 'nel'): string {
-  if (q > 0 && q < 0.01) return `meno ${conArticolo('del', '1')}`.replace(/^/, prefisso === 'nel' ? 'in ' : '');
+  // «una frequenza inferiore all'1%», ma «meno dell'1% delle partite» e «in meno dell'1% delle linee».
+  if (q > 0 && q < 0.01) return prefisso === 'del' ? "inferiore all'1%" : `${prefisso === 'nel' ? 'in ' : ''}meno ${conArticolo('del', '1')}`;
   return conArticolo(prefisso, String(Math.round(q * 100)));
 }
 /** Con il Nero la copertura conta tutte le partite, anche quelle in cui il Bianco comincia in un altro modo: va detto. */

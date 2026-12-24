@@ -1,0 +1,896 @@
+{
+ "formatVersion": 1,
+ "explanations": [
+  {
+   "pos": "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq -",
+   "move": "c2c4",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il pedone bianco in c4 sfida il tuo pedone in d5 [[f:1]]. La tua risposta è [[l:Q:c7c6]], che dà sostegno al centro [[f:2]].",
+   "deep": "Il Bianco attacca il centro dal fianco: il pedone in c4 sfida quello in d5 [[f:1]]. La casa c2 si libera e la donna bianca in d1 ha strada [[f:3]]. Questo è il «Gambetto di Donna» («Queen's Gambit») [[f:4]]. La tua mossa è [[l:Q:c7c6]], e così il pedone in d5 è difeso [[f:2]].",
+   "facts": [
+    {
+     "kind": "sfida-centro",
+     "params": {
+      "casa": "d5",
+      "da": "c4"
+     },
+     "pos": "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "c2c4"
+    },
+    {
+     "kind": "difende",
+     "params": {
+      "attaccante": "c4",
+      "casa": "d5",
+      "chi": "p",
+      "con": "p",
+      "da": "c6",
+      "pezzo": "p",
+      "stato": "attaccato"
+     },
+     "pos": "rnbqkbnr/ppp1pppp/8/3p4/2PP4/8/PP2PPPP/RNBQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "c7c6"
+    },
+    {
+     "kind": "apre",
+     "params": {
+      "pezzi": "qd1"
+     },
+     "pos": "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "c2c4"
+    },
+    {
+     "openingId": "834d23e5e0",
+     "pos": "rnbqkbnr/ppp1pppp/8/3p4/2PP4/8/PP2PPPP/RNBQKBNR b KQkq -",
+     "type": "nome"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "rnbqkbnr/ppp1pppp/8/3p4/2PP4/8/PP2PPPP/RNBQKBNR b KQkq -",
+   "move": "c7c6",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il pedone in c6 difende il tuo pedone in d5, attaccato dal pedone in c4 [[f:1]]. È la porta della «Difesa Slava» («Slav Defense») [[f:2]].",
+   "deep": "Sostegno prima di tutto: il pedone in d5 era attaccato, e il pedone in c6 lo difende [[f:1]]. La casa c7 si libera e si apre la strada alla donna in d8 [[f:3]]. La posizione si chiama «Difesa Slava» [[f:2]]. Il Bianco può rispondere con [[l:Q:b1c3]] [[f:4]].",
+   "facts": [
+    {
+     "kind": "difende",
+     "params": {
+      "attaccante": "c4",
+      "casa": "d5",
+      "chi": "p",
+      "con": "p",
+      "da": "c6",
+      "pezzo": "p",
+      "stato": "attaccato"
+     },
+     "pos": "rnbqkbnr/ppp1pppp/8/3p4/2PP4/8/PP2PPPP/RNBQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "c7c6"
+    },
+    {
+     "openingId": "9a02478e7c",
+     "pos": "rnbqkbnr/pp2pppp/2p5/3p4/2PP4/8/PP2PPPP/RNBQKBNR w KQkq -",
+     "type": "nome"
+    },
+    {
+     "kind": "apre",
+     "params": {
+      "pezzi": "qd8"
+     },
+     "pos": "rnbqkbnr/ppp1pppp/8/3p4/2PP4/8/PP2PPPP/RNBQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "c7c6"
+    },
+    {
+     "pos": "rnbqkbnr/pp2pppp/2p5/3p4/2PP4/8/PP2PPPP/RNBQKBNR w KQkq -",
+     "type": "migliore",
+     "uci": "b1c3"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "rnbqkbnr/pp2pppp/2p5/3p4/2PP4/8/PP2PPPP/RNBQKBNR w KQkq -",
+   "move": "b1c3",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il cavallo bianco esce in c3 e da lì controlla le case d5 ed e4 [[f:1]][[f:2]]. La tua risposta nel repertorio è [[l:Q:d5c4]] [[f:3]].",
+   "deep": "Un cavallo in campo che guarda il centro [[f:1]][[f:2]]. La tua mossa è [[l:Q:d5c4]]: il pedone lascia il centro e prende quello in c4 [[f:3]]. Così il pedone bianco in c4 sparisce e al suo posto c'è il tuo [[f:3]]. Per l'analisi il Bianco aveva anche [[l:P:g1f3]], quasi allo stesso livello [[f:4]][[f:5]].",
+   "facts": [
+    {
+     "kind": "sviluppa",
+     "params": {
+      "a": "c3",
+      "da": "b1",
+      "pezzo": "n"
+     },
+     "pos": "rnbqkbnr/pp2pppp/2p5/3p4/2PP4/8/PP2PPPP/RNBQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "b1c3"
+    },
+    {
+     "kind": "controlla-centro",
+     "params": {
+      "case": "d5 e4",
+      "da": "c3",
+      "pezzo": "n"
+     },
+     "pos": "rnbqkbnr/pp2pppp/2p5/3p4/2PP4/8/PP2PPPP/RNBQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "b1c3"
+    },
+    {
+     "kind": "cattura",
+     "params": {
+      "casa": "c4",
+      "conto": "",
+      "pezzo": "p",
+      "preso": "p",
+      "riprende": "no"
+     },
+     "pos": "rnbqkbnr/pp2pppp/2p5/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "d5c4"
+    },
+    {
+     "pos": "rnbqkbnr/pp2pppp/2p5/3p4/2PP4/8/PP2PPPP/RNBQKBNR w KQkq -",
+     "type": "migliore",
+     "uci": "b1c3"
+    },
+    {
+     "a": "b1c3",
+     "b": "g1f3",
+     "distacco": "minimo",
+     "pos": "rnbqkbnr/pp2pppp/2p5/3p4/2PP4/8/PP2PPPP/RNBQKBNR w KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "rnbqkbnr/pp2pppp/2p5/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR b KQkq -",
+   "move": "d5c4",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il tuo pedone prende il pedone in c4 [[f:1]]. Accetti quello che il Bianco ha messo sul piatto, e l'analisi è d'accordo [[f:2]].",
+   "deep": "Il pedone in d5 lascia il centro e prende quello in c4 [[f:1]]. Lasciando d5, apri anche la strada alla donna in d8 [[f:3]]. Resta sul tavolo anche [[l:P:g8f6]], quasi allo stesso livello [[f:2]][[f:4]]. Se il Bianco gioca [[l:Q:e2e3]], il pedone in e3 difende la casa d4 [[f:5]][[f:6]].",
+   "facts": [
+    {
+     "kind": "cattura",
+     "params": {
+      "casa": "c4",
+      "conto": "",
+      "pezzo": "p",
+      "preso": "p",
+      "riprende": "no"
+     },
+     "pos": "rnbqkbnr/pp2pppp/2p5/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "d5c4"
+    },
+    {
+     "pos": "rnbqkbnr/pp2pppp/2p5/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR b KQkq -",
+     "type": "migliore",
+     "uci": "d5c4"
+    },
+    {
+     "kind": "apre",
+     "params": {
+      "pezzi": "qd8"
+     },
+     "pos": "rnbqkbnr/pp2pppp/2p5/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "d5c4"
+    },
+    {
+     "a": "d5c4",
+     "b": "g8f6",
+     "distacco": "minimo",
+     "pos": "rnbqkbnr/pp2pppp/2p5/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR b KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "rnbqkbnr/pp2pppp/2p5/8/2pP4/2N5/PP2PPPP/R1BQKBNR w KQkq -",
+     "type": "migliore",
+     "uci": "e2e3"
+    },
+    {
+     "kind": "difende",
+     "params": {
+      "attaccante": "d8",
+      "casa": "d4",
+      "chi": "q",
+      "con": "p",
+      "da": "e3",
+      "pezzo": "p",
+      "stato": "attaccato"
+     },
+     "pos": "rnbqkbnr/pp2pppp/2p5/8/2pP4/2N5/PP2PPPP/R1BQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "e2e3"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "rnbqkbnr/pp2pppp/2p5/8/2pP4/2N5/PP2PPPP/R1BQKBNR w KQkq -",
+   "move": "e2e4",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il pedone bianco in e4 occupa il centro [[f:1]]. La tua risposta è [[l:Q:b7b5]], che difende il pedone in c4 [[f:2]][[f:3]].",
+   "deep": "Il Bianco costruisce un centro grande, con il pedone in e4 che guarda d5 [[f:1]][[f:4]]. La tua mossa è [[l:Q:b7b5]], un pedone che va in soccorso di quello in c4 [[f:3]]. La casa e2 si libera e il Bianco ha più spazio per l'alfiere in f1 e la donna in d1 [[f:5]]. Se il tuo alfiere in c8 si mette in f5, può essere preso [[f:6]].",
+   "facts": [
+    {
+     "kind": "occupa-centro",
+     "params": {
+      "casa": "e4",
+      "pezzo": "p"
+     },
+     "pos": "rnbqkbnr/pp2pppp/2p5/8/2pP4/2N5/PP2PPPP/R1BQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "e2e4"
+    },
+    {
+     "level": 3,
+     "percent": 57.36255602615239,
+     "pos": "rnbqkbnr/pp2pppp/2p5/8/2pPP3/2N5/PP3PPP/R1BQKBNR b KQkq -",
+     "top": true,
+     "type": "frequenza",
+     "uci": "b7b5"
+    },
+    {
+     "kind": "difende",
+     "params": {
+      "attaccante": "f1",
+      "casa": "c4",
+      "chi": "b",
+      "con": "p",
+      "da": "b5",
+      "pezzo": "p",
+      "stato": "attaccato"
+     },
+     "pos": "rnbqkbnr/pp2pppp/2p5/8/2pPP3/2N5/PP3PPP/R1BQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "b7b5"
+    },
+    {
+     "kind": "controlla-centro",
+     "params": {
+      "case": "d5",
+      "da": "e4",
+      "pezzo": "p"
+     },
+     "pos": "rnbqkbnr/pp2pppp/2p5/8/2pP4/2N5/PP2PPPP/R1BQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "e2e4"
+    },
+    {
+     "kind": "apre",
+     "params": {
+      "pezzi": "bf1 qd1"
+     },
+     "pos": "rnbqkbnr/pp2pppp/2p5/8/2pP4/2N5/PP2PPPP/R1BQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "e2e4"
+    },
+    {
+     "kind": "controlla-casa",
+     "params": {
+      "casa": "f5",
+      "chi": "c8",
+      "da": "e4",
+      "pezzo": "b"
+     },
+     "pos": "rnbqkbnr/pp2pppp/2p5/8/2pP4/2N5/PP2PPPP/R1BQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "e2e4"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "explorer-l3",
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "rnbqkbnr/pp2pppp/2p5/8/2pPP3/2N5/PP3PPP/R1BQKBNR b KQkq -",
+   "move": "b7b5",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il pedone in b5 difende il tuo pedone in c4, attaccato dall'alfiere in f1 [[f:1]]. Lasciando b7, apre anche la strada all'alfiere in c8 [[f:2]].",
+   "deep": "Il pedone in c4 era nel mirino dell'alfiere, e ora ha il suo difensore [[f:1]]. Intanto la casa b7 si libera per l'alfiere in c8 [[f:2]]. Il pedone in b5 controlla anche la casa a4: se il cavallo in c3 va lì, può essere preso [[f:3]]. Il Bianco può continuare con [[l:Q:a2a4]] [[f:4]].",
+   "facts": [
+    {
+     "kind": "difende",
+     "params": {
+      "attaccante": "f1",
+      "casa": "c4",
+      "chi": "b",
+      "con": "p",
+      "da": "b5",
+      "pezzo": "p",
+      "stato": "attaccato"
+     },
+     "pos": "rnbqkbnr/pp2pppp/2p5/8/2pPP3/2N5/PP3PPP/R1BQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "b7b5"
+    },
+    {
+     "kind": "apre",
+     "params": {
+      "pezzi": "bc8"
+     },
+     "pos": "rnbqkbnr/pp2pppp/2p5/8/2pPP3/2N5/PP3PPP/R1BQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "b7b5"
+    },
+    {
+     "kind": "controlla-casa",
+     "params": {
+      "casa": "a4",
+      "chi": "c3",
+      "da": "b5",
+      "pezzo": "n"
+     },
+     "pos": "rnbqkbnr/pp2pppp/2p5/8/2pPP3/2N5/PP3PPP/R1BQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "b7b5"
+    },
+    {
+     "pos": "rnbqkbnr/p3pppp/2p5/1p6/2pPP3/2N5/PP3PPP/R1BQKBNR w KQkq -",
+     "type": "migliore",
+     "uci": "a2a4"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "rnbqkbnr/p3pppp/2p5/1p6/2pPP3/2N5/PP3PPP/R1BQKBNR w KQkq -",
+   "move": "a2a4",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il Bianco spinge sul lato, in a4, contro il tuo pedone in b5. La tua risposta è [[l:Q:b5b4]], che attacca il cavallo in c3 [[f:1]].",
+   "deep": "Il pedone bianco in a4 va a stuzzicare i tuoi pedoni sul lato. La tua mossa è [[l:Q:b5b4]]: invece di difendere, il pedone avanza e attacca il cavallo in c3 [[f:1]]. Il cavallo vale più di un pedone, quindi il Bianco ha un pezzo sotto tiro [[f:1]]. Per l'analisi il Bianco aveva anche [[l:P:g1f3]], poco indietro rispetto ad a4 [[f:2]][[f:3]].",
+   "facts": [
+    {
+     "kind": "attacca",
+     "params": {
+      "casa": "c3",
+      "con": "p",
+      "da": "b4",
+      "perche": "vale-di-piu",
+      "pezzo": "n"
+     },
+     "pos": "rnbqkbnr/p3pppp/2p5/1p6/P1pPP3/2N5/1P3PPP/R1BQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "b5b4"
+    },
+    {
+     "pos": "rnbqkbnr/p3pppp/2p5/1p6/2pPP3/2N5/PP3PPP/R1BQKBNR w KQkq -",
+     "type": "migliore",
+     "uci": "a2a4"
+    },
+    {
+     "a": "a2a4",
+     "b": "g1f3",
+     "distacco": "piccolo",
+     "pos": "rnbqkbnr/p3pppp/2p5/1p6/2pPP3/2N5/PP3PPP/R1BQKBNR w KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "rnbqkbnr/p3pppp/2p5/1p6/P1pPP3/2N5/1P3PPP/R1BQKBNR b KQkq -",
+   "move": "b5b4",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il pedone in b4 attacca il cavallo in c3, che vale più di un pedone [[f:1]]. Il cavallo è sotto tiro e il Bianco è obbligato a tenerne conto [[f:1]].",
+   "deep": "Invece di difendere, spingi avanti. Il pedone in b4 attacca il cavallo [[f:1]]. L'alternativa [[l:P:a7a6]] resta poco indietro [[f:2]][[f:3]]. Il Bianco può salvare il cavallo con [[l:Q:c3b1]] [[f:4]][[f:5]].",
+   "facts": [
+    {
+     "kind": "attacca",
+     "params": {
+      "casa": "c3",
+      "con": "p",
+      "da": "b4",
+      "perche": "vale-di-piu",
+      "pezzo": "n"
+     },
+     "pos": "rnbqkbnr/p3pppp/2p5/1p6/P1pPP3/2N5/1P3PPP/R1BQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "b5b4"
+    },
+    {
+     "pos": "rnbqkbnr/p3pppp/2p5/1p6/P1pPP3/2N5/1P3PPP/R1BQKBNR b KQkq -",
+     "type": "migliore",
+     "uci": "b5b4"
+    },
+    {
+     "a": "b5b4",
+     "b": "a7a6",
+     "distacco": "piccolo",
+     "pos": "rnbqkbnr/p3pppp/2p5/1p6/P1pPP3/2N5/1P3PPP/R1BQKBNR b KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "rnbqkbnr/p3pppp/2p5/8/PppPP3/2N5/1P3PPP/R1BQKBNR w KQkq -",
+     "type": "migliore",
+     "uci": "c3b1"
+    },
+    {
+     "kind": "mette-in-salvo",
+     "params": {
+      "a": "b1",
+      "attaccante": "b4",
+      "con": "p",
+      "da": "c3",
+      "pezzo": "n"
+     },
+     "pos": "rnbqkbnr/p3pppp/2p5/8/PppPP3/2N5/1P3PPP/R1BQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "c3b1"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "rnbqkbnr/p3pppp/2p5/8/PppPP3/2N5/1P3PPP/R1BQKBNR w KQkq -",
+   "move": "c3a2",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il cavallo bianco si ritrova in a2, al riparo dal pedone, e a sua volta attacca il pedone in b4 [[f:1]][[f:2]]. La tua risposta è [[l:Q:g8f6]] [[f:3]][[f:4]].",
+   "deep": "Il cavallo scappa sul bordo, ma non si limita a fuggire [[f:1]]. Da a2 punta il pedone in b4, che non ha difensori [[f:2]]. La tua mossa è [[l:Q:g8f6]]: esce un cavallo e attacca il pedone in e4 [[f:3]][[f:4]]. Per l'analisi il Bianco aveva anche [[l:P:c3b1]], appena davanti [[f:5]][[f:6]].",
+   "facts": [
+    {
+     "kind": "mette-in-salvo",
+     "params": {
+      "a": "a2",
+      "attaccante": "b4",
+      "con": "p",
+      "da": "c3",
+      "pezzo": "n"
+     },
+     "pos": "rnbqkbnr/p3pppp/2p5/8/PppPP3/2N5/1P3PPP/R1BQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "c3a2"
+    },
+    {
+     "kind": "attacca",
+     "params": {
+      "casa": "b4",
+      "con": "n",
+      "da": "a2",
+      "difensori": "nessuno",
+      "motivo": "",
+      "perche": "senza-difesa",
+      "pezzo": "p"
+     },
+     "pos": "rnbqkbnr/p3pppp/2p5/8/PppPP3/2N5/1P3PPP/R1BQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "c3a2"
+    },
+    {
+     "pos": "rnbqkbnr/p3pppp/2p5/8/PppPP3/8/NP3PPP/R1BQKBNR b KQkq -",
+     "type": "migliore",
+     "uci": "g8f6"
+    },
+    {
+     "kind": "attacca",
+     "params": {
+      "casa": "e4",
+      "con": "n",
+      "da": "f6",
+      "difensori": "nessuno",
+      "motivo": "",
+      "perche": "senza-difesa",
+      "pezzo": "p"
+     },
+     "pos": "rnbqkbnr/p3pppp/2p5/8/PppPP3/8/NP3PPP/R1BQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "g8f6"
+    },
+    {
+     "pos": "rnbqkbnr/p3pppp/2p5/8/PppPP3/2N5/1P3PPP/R1BQKBNR w KQkq -",
+     "type": "migliore",
+     "uci": "c3b1"
+    },
+    {
+     "a": "c3b1",
+     "b": "c3a2",
+     "distacco": "minimo",
+     "pos": "rnbqkbnr/p3pppp/2p5/8/PppPP3/2N5/1P3PPP/R1BQKBNR w KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-cloud-eval",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "rnbqkbnr/p3pppp/2p5/8/PppPP3/8/NP3PPP/R1BQKBNR b KQkq -",
+   "move": "g8f6",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il tuo cavallo esce in f6 e attacca il pedone in e4, che non ha difensori [[f:1]][[f:2]]. Sviluppo e pressione insieme.",
+   "deep": "Lasci per un momento il pedone in b4 e guardi al centro: il cavallo in f6 punta il pedone in e4 [[f:1]]. Da f6 controlla le case d5 ed e4 [[f:2]][[f:3]]. Si può giocare anche [[l:P:a7a5]]: per l'analisi la differenza è minima [[f:4]][[f:5]]. Il Bianco può rispondere spingendo il pedone, con [[l:Q:e4e5]] [[f:6]].",
+   "facts": [
+    {
+     "kind": "attacca",
+     "params": {
+      "casa": "e4",
+      "con": "n",
+      "da": "f6",
+      "difensori": "nessuno",
+      "motivo": "",
+      "perche": "senza-difesa",
+      "pezzo": "p"
+     },
+     "pos": "rnbqkbnr/p3pppp/2p5/8/PppPP3/8/NP3PPP/R1BQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "g8f6"
+    },
+    {
+     "kind": "sviluppa",
+     "params": {
+      "a": "f6",
+      "da": "g8",
+      "pezzo": "n"
+     },
+     "pos": "rnbqkbnr/p3pppp/2p5/8/PppPP3/8/NP3PPP/R1BQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "g8f6"
+    },
+    {
+     "kind": "controlla-centro",
+     "params": {
+      "case": "d5 e4",
+      "da": "f6",
+      "pezzo": "n"
+     },
+     "pos": "rnbqkbnr/p3pppp/2p5/8/PppPP3/8/NP3PPP/R1BQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "g8f6"
+    },
+    {
+     "pos": "rnbqkbnr/p3pppp/2p5/8/PppPP3/8/NP3PPP/R1BQKBNR b KQkq -",
+     "type": "migliore",
+     "uci": "g8f6"
+    },
+    {
+     "a": "g8f6",
+     "b": "a7a5",
+     "distacco": "minimo",
+     "pos": "rnbqkbnr/p3pppp/2p5/8/PppPP3/8/NP3PPP/R1BQKBNR b KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "rnbqkb1r/p3pppp/2p2n2/8/PppPP3/8/NP3PPP/R1BQKBNR w KQkq -",
+     "type": "migliore",
+     "uci": "e4e5"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-cloud-eval",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "rnbqkb1r/p3pppp/2p2n2/8/PppPP3/8/NP3PPP/R1BQKBNR w KQkq -",
+   "move": "e4e5",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il pedone bianco avanza per salvarsi e attacca il tuo cavallo in f6 [[f:1]][[f:2]]. La tua risposta è [[l:Q:f6d5]] [[f:3]].",
+   "deep": "Il pedone in e4 era attaccato: ora è al sicuro in e5 [[f:1]]. Da lì punta il tuo cavallo in f6, che vale più di un pedone [[f:2]]. La tua mossa è [[l:Q:f6d5]], con il cavallo che si sposta al centro [[f:3]]. Per l'analisi il Bianco aveva anche [[l:P:f1c4]], poco indietro rispetto alla spinta [[f:4]][[f:5]].",
+   "facts": [
+    {
+     "kind": "mette-in-salvo",
+     "params": {
+      "a": "e5",
+      "attaccante": "f6",
+      "con": "n",
+      "da": "e4",
+      "pezzo": "p"
+     },
+     "pos": "rnbqkb1r/p3pppp/2p2n2/8/PppPP3/8/NP3PPP/R1BQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "e4e5"
+    },
+    {
+     "kind": "attacca",
+     "params": {
+      "casa": "f6",
+      "con": "p",
+      "da": "e5",
+      "perche": "vale-di-piu",
+      "pezzo": "n"
+     },
+     "pos": "rnbqkb1r/p3pppp/2p2n2/8/PppPP3/8/NP3PPP/R1BQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "e4e5"
+    },
+    {
+     "pos": "rnbqkb1r/p3pppp/2p2n2/4P3/PppP4/8/NP3PPP/R1BQKBNR b KQkq -",
+     "type": "migliore",
+     "uci": "f6d5"
+    },
+    {
+     "pos": "rnbqkb1r/p3pppp/2p2n2/8/PppPP3/8/NP3PPP/R1BQKBNR w KQkq -",
+     "type": "migliore",
+     "uci": "e4e5"
+    },
+    {
+     "a": "e4e5",
+     "b": "f1c4",
+     "distacco": "piccolo",
+     "pos": "rnbqkb1r/p3pppp/2p2n2/8/PppPP3/8/NP3PPP/R1BQKBNR w KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-cloud-eval",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "rnbqkb1r/p3pppp/2p2n2/4P3/PppP4/8/NP3PPP/R1BQKBNR b KQkq -",
+   "move": "f6d5",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il tuo cavallo si mette in d5, al centro, e si salva dal pedone in e5 [[f:1]][[f:2]]. Da lì difende anche il pedone in b4 [[f:3]].",
+   "deep": "Il cavallo era attaccato e trova una casa comoda al centro [[f:1]][[f:2]]. Da d5 protegge il pedone in b4, che il cavallo in a2 stava guardando [[f:3]]. L'analisi la preferisce a [[l:P:f6d7]], che resta più indietro [[f:4]][[f:5]]. Il Bianco può rispondere con [[l:Q:f1c4]] [[f:6]].",
+   "facts": [
+    {
+     "kind": "mette-in-salvo",
+     "params": {
+      "a": "d5",
+      "attaccante": "e5",
+      "con": "p",
+      "da": "f6",
+      "pezzo": "n"
+     },
+     "pos": "rnbqkb1r/p3pppp/2p2n2/4P3/PppP4/8/NP3PPP/R1BQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "f6d5"
+    },
+    {
+     "kind": "occupa-centro",
+     "params": {
+      "casa": "d5",
+      "pezzo": "n"
+     },
+     "pos": "rnbqkb1r/p3pppp/2p2n2/4P3/PppP4/8/NP3PPP/R1BQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "f6d5"
+    },
+    {
+     "kind": "difende",
+     "params": {
+      "attaccante": "a2",
+      "casa": "b4",
+      "chi": "n",
+      "con": "n",
+      "da": "d5",
+      "pezzo": "p",
+      "stato": "attaccato"
+     },
+     "pos": "rnbqkb1r/p3pppp/2p2n2/4P3/PppP4/8/NP3PPP/R1BQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "f6d5"
+    },
+    {
+     "pos": "rnbqkb1r/p3pppp/2p2n2/4P3/PppP4/8/NP3PPP/R1BQKBNR b KQkq -",
+     "type": "migliore",
+     "uci": "f6d5"
+    },
+    {
+     "a": "f6d5",
+     "b": "f6d7",
+     "distacco": "sensibile",
+     "pos": "rnbqkb1r/p3pppp/2p2n2/4P3/PppP4/8/NP3PPP/R1BQKBNR b KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "rnbqkb1r/p3pppp/2p5/3nP3/PppP4/8/NP3PPP/R1BQKBNR w KQkq -",
+     "type": "migliore",
+     "uci": "f1c4"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-cloud-eval",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "rnbqkb1r/p3pppp/2p5/3nP3/PppP4/8/NP3PPP/R1BQKBNR w KQkq -",
+   "move": "f1c4",
+   "type": "mossa",
+   "author": "coach",
+   "base": "L'alfiere bianco prende il pedone in c4 e il materiale torna uguale [[f:1]]. La tua risposta nel repertorio è [[l:Q:a7a5]] [[f:2]][[f:3]].",
+   "deep": "Il Bianco recupera il pedone in c4, e con la stessa mossa l'alfiere entra in gioco [[f:1]][[f:4]]. Da c4 l'alfiere controlla la casa d5, dove sta il tuo cavallo [[f:5]]. Nel repertorio la tua mossa è [[l:Q:a7a5]], che difende il pedone in b4 [[f:2]][[f:3]]. L'alternativa bianca [[l:P:c1e3]] resta più indietro [[f:6]][[f:7]].",
+   "facts": [
+    {
+     "kind": "cattura",
+     "params": {
+      "casa": "c4",
+      "conto": "uguale",
+      "pezzo": "b",
+      "preso": "p",
+      "riprende": "no"
+     },
+     "pos": "rnbqkb1r/p3pppp/2p5/3nP3/PppP4/8/NP3PPP/R1BQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "f1c4"
+    },
+    {
+     "pos": "rnbqkb1r/p3pppp/2p5/3nP3/PpBP4/8/NP3PPP/R1BQK1NR b KQkq -",
+     "type": "migliore",
+     "uci": "a7a5"
+    },
+    {
+     "kind": "difende",
+     "params": {
+      "attaccante": "a2",
+      "casa": "b4",
+      "chi": "n",
+      "con": "p",
+      "da": "a5",
+      "pezzo": "p",
+      "stato": "attaccato"
+     },
+     "pos": "rnbqkb1r/p3pppp/2p5/3nP3/PpBP4/8/NP3PPP/R1BQK1NR b KQkq -",
+     "type": "effetto",
+     "uci": "a7a5"
+    },
+    {
+     "kind": "sviluppa",
+     "params": {
+      "a": "c4",
+      "da": "f1",
+      "pezzo": "b"
+     },
+     "pos": "rnbqkb1r/p3pppp/2p5/3nP3/PppP4/8/NP3PPP/R1BQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "f1c4"
+    },
+    {
+     "kind": "controlla-centro",
+     "params": {
+      "case": "d5",
+      "da": "c4",
+      "pezzo": "b"
+     },
+     "pos": "rnbqkb1r/p3pppp/2p5/3nP3/PppP4/8/NP3PPP/R1BQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "f1c4"
+    },
+    {
+     "pos": "rnbqkb1r/p3pppp/2p5/3nP3/PppP4/8/NP3PPP/R1BQKBNR w KQkq -",
+     "type": "migliore",
+     "uci": "f1c4"
+    },
+    {
+     "a": "f1c4",
+     "b": "c1e3",
+     "distacco": "sensibile",
+     "pos": "rnbqkb1r/p3pppp/2p5/3nP3/PppP4/8/NP3PPP/R1BQKBNR w KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-cloud-eval",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "rnbqkb1r/p3pppp/2p5/3nP3/PpBP4/8/NP3PPP/R1BQK1NR b KQkq -",
+   "move": "a7a5",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il pedone in a5 difende il tuo pedone in b4, attaccato dal cavallo in a2 [[f:1]]. Una mossa semplice che tiene il pedone avanzato.",
+   "deep": "Il pedone in b4 ha bisogno di un sostegno, e il pedone in a5 glielo dà [[f:1]]. Il cavallo in a2 lo stava guardando, ora ha un difensore [[f:1]]. C'è anche [[l:P:e7e6]], che per l'analisi vale quasi lo stesso [[f:2]][[f:3]]. Il Bianco può continuare con [[l:Q:g1f3]], che porta in gioco un cavallo [[f:4]][[f:5]].",
+   "facts": [
+    {
+     "kind": "difende",
+     "params": {
+      "attaccante": "a2",
+      "casa": "b4",
+      "chi": "n",
+      "con": "p",
+      "da": "a5",
+      "pezzo": "p",
+      "stato": "attaccato"
+     },
+     "pos": "rnbqkb1r/p3pppp/2p5/3nP3/PpBP4/8/NP3PPP/R1BQK1NR b KQkq -",
+     "type": "effetto",
+     "uci": "a7a5"
+    },
+    {
+     "pos": "rnbqkb1r/p3pppp/2p5/3nP3/PpBP4/8/NP3PPP/R1BQK1NR b KQkq -",
+     "type": "migliore",
+     "uci": "a7a5"
+    },
+    {
+     "a": "a7a5",
+     "b": "e7e6",
+     "distacco": "minimo",
+     "pos": "rnbqkb1r/p3pppp/2p5/3nP3/PpBP4/8/NP3PPP/R1BQK1NR b KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "rnbqkb1r/4pppp/2p5/p2nP3/PpBP4/8/NP3PPP/R1BQK1NR w KQkq -",
+     "type": "migliore",
+     "uci": "g1f3"
+    },
+    {
+     "kind": "sviluppa",
+     "params": {
+      "a": "f3",
+      "da": "g1",
+      "pezzo": "n"
+     },
+     "pos": "rnbqkb1r/4pppp/2p5/p2nP3/PpBP4/8/NP3PPP/R1BQK1NR w KQkq -",
+     "type": "effetto",
+     "uci": "g1f3"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-cloud-eval",
+    "team-text"
+   ]
+  }
+ ]
+}
