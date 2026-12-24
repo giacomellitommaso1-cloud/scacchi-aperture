@@ -419,7 +419,7 @@
    "type": "errore-avversario",
    "author": "coach",
    "base": "Il Nero scambia i cavalli, ma è un errore [[f:1]]. Con [[l:Q:d1d4]] la tua donna si installa in d4 [[f:2]]. Il Bianco ha un leggero vantaggio [[f:3]].",
-   "deep": "Lo scambio sembra innocuo, ma l'analisi lo considera un errore [[f:1]]. Riprendi con [[l:Q:d1d4]]: la donna si piazza al centro e il materiale torna uguale [[f:2]]. Da lì controlla le case d5 ed e5 e difende e4 dal cavallo in f6 [[f:4]][[f:5]]. Il Bianco ha un leggero vantaggio [[f:3]]. La risposta più frequente del Nero è [[l:Q:d1d4 d7d6]], e la tua mossa dopo è [[l:Q:d1d4 d7d6 f2f3]] [[f:6]].",
+   "deep": "Lo scambio sembra innocuo, ma l'analisi lo considera un errore [[f:1]]. Riprendi con [[l:Q:d1d4]]: la donna si piazza al centro e il materiale torna uguale [[f:2]]. Da lì controlla le case d5 ed e5 e difende e4 dal cavallo in f6 [[f:4]][[f:5]]. Il Bianco ha un leggero vantaggio [[f:3]]. La risposta più frequente del Nero è [[l:Q:d1d4 d7d6]], e a quel punto continui con [[l:Q:d1d4 d7d6 f2f3]] [[f:6]].",
    "facts": [
     {
      "minCp": 74,
