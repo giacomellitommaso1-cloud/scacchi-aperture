@@ -8,7 +8,14 @@ Generata da `npm run data:schede`: non si modifica a mano. Il testo per il coach
 
 ## Obiettivo e piani
 
-Scheda non ancora disponibile per questa apertura.
+- Linea più giocata dai Maestri: c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6 Be3 e5 Nb3
+- Spinte di pedone: d2d4 26%, c5d4 26%, d7d5 17%
+- Arrocco: dato non disponibile
+- Case dei pezzi leggeri: Bianco Nf3 60%, Nero Nc6 30%, Bianco Nd4 25%, Nero Nf6 20%, Bianco Nc3 18%, Bianco Bb5 13%
+- Struttura alla fine della linea: {"centralPawns":3,"doubled":[],"halfOpenFiles":["b:c","w:d"],"isolated":[],"openFiles":[],"passed":[]}
+  - Base (piano): Una linea possibile da questa posizione è [[l:P:c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 a7a6 c1e3 e7e5 d4b3]]. Qui le due parti sono in equilibrio [[f:1]].
+  - Approfondita: Una linea possibile da questa posizione è [[l:P:c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 a7a6 c1e3 e7e5 d4b3]]. Qui le due parti sono in equilibrio [[f:1]]. Alla fine di questa linea la posizione è in equilibrio [[f:2]].
+  - Fatti: [1] {"pos":"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -","scale":"equilibrio","side":"w","type":"valutazione"} [2] {"pos":"rnbqkb1r/1p3ppp/p2p1n2/4p3/4P3/1NN1B3/PPP2PPP/R2QKB1R b KQkq -","scale":"equilibrio","side":"w","type":"valutazione"}
 
 ## Fonti
 
@@ -16,6 +23,7 @@ Scheda non ancora disponibile per questa apertura.
 - `explorer-l2`: https://explorer.lichess.ovh/lichess, scaricata il 2026-12-18T01:37:51.196Z, versione finestra 2025-12..2026-11
 - `lichess-cloud-eval`: https://lichess.org/api/cloud-eval, scaricata il 2026-12-22T19:30:10Z, versione API cloud-eval (risposte salvate in cache)
 - `lichess-eval-archive`: https://database.lichess.org/lichess_db_eval.jsonl.zst, scaricata il 2026-12-22T19:26:17Z, versione etag "6b0fc34a-54046f32a"; last-modified Wed, 02 Dec 2026 07:05:46 GMT
+- `lichess-masters`: https://explorer.lichess.ovh/masters, scaricata il 2026-12-22T16:29:51.217Z, versione Opening Explorer, /masters (archivio dei Maestri)
 
 ## Posizione 0: posizione iniziale
 

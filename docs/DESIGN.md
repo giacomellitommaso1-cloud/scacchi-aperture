@@ -110,6 +110,8 @@ Proposta al primo avvio (P1, passo 4). Chi ha detto «Più tardi», o ha annulla
 
 ### 3.4 Scheda apertura
 Nome (italiano + inglese), ECO, miniatura, «Obiettivo e piani» [dati dei Maestri], mosse chiave, «Esplora le mosse» (primario) e «Aggiungi al repertorio». Se manca: «Scheda non ancora disponibile per questa apertura».
+- **Fatti sotto il testo** (componente unico `screens/fatti-piano.tsx`, anche nel dettaglio del Repertorio), titolo «Nelle partite dei maestri, dopo questa apertura»; solo dati del record, nessun consiglio: **Arrocco** per colore, solo a parole e senza percentuali (i rami che arrivano in fondo possono essere pochi), dopo la frase «Nelle linee più giocate, dopo altre 6 mosse per parte il re è già arroccato:» (corto e lungo non si distinguono; se manca, «Arrocco: dato non disponibile»); **Cavalli e alfieri** e **Spinte e catture di pedone**, separati per Bianco e Nero, al massimo 3 per colore, in ordine di frequenza e senza percentuali; **Pedoni alla fine della linea più giocata** (colonne aperte e semiaperte, isolati, doppiati, passati), con una riga che spiega il termine. I gruppi vuoti non si vedono. Case e spinte sono chip da 44 px: toccandone una si accende (cerchio o freccia «alternativa») sulla scacchiera, un secondo tocco la spegne.
+- **Chi è «tu»:** in Esplora, e nell'albero quando il colore è diverso, sopra il testo del coach: «In questo testo «tu» è chi gioca il Bianco/Nero.»
 
 ### 3.5 Posizione (Esplora)
 - **Scopo:** vedere cosa si gioca, e perché.

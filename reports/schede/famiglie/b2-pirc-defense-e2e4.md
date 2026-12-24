@@ -8,7 +8,14 @@ Generata da `npm run data:schede`: non si modifica a mano. Il testo per il coach
 
 ## Obiettivo e piani
 
-Scheda non ancora disponibile per questa apertura.
+- Linea più giocata dai Maestri: d4 Nf6 Nc3 g6 f4 Bg7 Nf3 O-O Bd3 Na6 O-O c5
+- Spinte di pedone: e7e5 24%
+- Arrocco: dato non disponibile
+- Case dei pezzi leggeri: Bianco Nc3 81%, Nero Nf6 79%, Bianco Nf3 34%, Nero Bg7 23%, Nero Nd7 16%, Bianco Bc4 13%
+- Struttura alla fine della linea: {"centralPawns":4,"doubled":[],"halfOpenFiles":[],"isolated":[],"openFiles":[],"passed":[]}
+  - Base (piano): Una linea possibile da questa posizione è [[l:P:d2d4 g8f6 b1c3 g7g6 f2f4 f8g7 g1f3 e8g8 f1d3 b8a6 e1g1 c7c5]]. Qui il Bianco ha un leggero vantaggio [[f:1]].
+  - Approfondita: Una linea possibile da questa posizione è [[l:P:d2d4 g8f6 b1c3 g7g6 f2f4 f8g7 g1f3 e8g8 f1d3 b8a6 e1g1 c7c5]]. Qui il Bianco ha un leggero vantaggio [[f:1]]. Alla fine di questa linea il vantaggio è del Bianco, ma è leggero [[f:2]].
+  - Fatti: [1] {"pos":"rnbqkbnr/ppp1pppp/3p4/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -","scale":"leggero-vantaggio","side":"w","type":"valutazione"} [2] {"pos":"r1bq1rk1/pp2ppbp/n2p1np1/2p5/3PPP2/2NB1N2/PPP3PP/R1BQ1RK1 w - -","scale":"leggero-vantaggio","side":"w","type":"valutazione"}
 
 ## Fonti
 
@@ -16,6 +23,8 @@ Scheda non ancora disponibile per questa apertura.
 - `explorer-l2`: https://explorer.lichess.ovh/lichess, scaricata il 2026-12-18T01:37:51.196Z, versione finestra 2025-12..2026-11
 - `lichess-cloud-eval`: https://lichess.org/api/cloud-eval, scaricata il 2026-12-22T19:30:10Z, versione API cloud-eval (risposte salvate in cache)
 - `lichess-eval-archive`: https://database.lichess.org/lichess_db_eval.jsonl.zst, scaricata il 2026-12-22T19:26:17Z, versione etag "6b0fc34a-54046f32a"; last-modified Wed, 02 Dec 2026 07:05:46 GMT
+- `lichess-masters`: https://explorer.lichess.ovh/masters, scaricata il 2026-12-22T16:29:51.217Z, versione Opening Explorer, /masters (archivio dei Maestri)
+- `stockfish-pipeline`: https://www.npmjs.com/package/stockfish, scaricata il 2026-12-22T19:32:22Z, versione 19.0.2 (variante full single-thread)
 
 ## Posizione 0: posizione iniziale
 

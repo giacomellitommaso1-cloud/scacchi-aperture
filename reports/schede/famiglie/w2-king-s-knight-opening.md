@@ -11,7 +11,7 @@ Generata da `npm run data:schede`: non si modifica a mano. Il testo per il coach
 - Linea più giocata dai Maestri: Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 d6 c3
 - Spinte di pedone: d2d4 8%, e5d4 8%
 - Arrocco corto o lungo entro 12 semimosse: Bianco 100%, Nero 0%
-- Case dei pezzi leggeri: Nc6 86%, Nf6 63%, Bb5 56%, Ba4 37%, Be7 21%, Bb3 18%
+- Case dei pezzi leggeri: Nero Nc6 86%, Nero Nf6 63%, Bianco Bb5 56%, Bianco Ba4 37%, Nero Be7 21%, Bianco Bb3 18%
 - Struttura alla fine della linea: {"centralPawns":4,"doubled":[],"halfOpenFiles":[],"isolated":[],"openFiles":[],"passed":[]}
   - Base (piano): Da qui si può continuare con [[l:P:b8c6 f1b5 a7a6 b5a4 g8f6 e1g1 f8e7 f1e1 b7b5 a4b3 d7d6 c2c3]]. Qui le due parti sono in equilibrio [[f:1]].
   - Approfondita: Da qui si può continuare con [[l:P:b8c6 f1b5 a7a6 b5a4 g8f6 e1g1 f8e7 f1e1 b7b5 a4b3 d7d6 c2c3]]. Qui le due parti sono in equilibrio [[f:1]]. Alla fine di questa linea il vantaggio è del Bianco, ma è leggero [[f:2]].

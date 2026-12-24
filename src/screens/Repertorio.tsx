@@ -29,7 +29,7 @@ import { AVVISI, haMosseCambiate, leggiScelti, lineaDiPartenza, notaConsigliate,
 import { Albero } from './Albero';
 import { INTRO, TestaInAttesa } from './intro';
 import { lineeCorte, pedoni, testiProposta, testoCopertura, testoPopolarita, testoRipiego, testoSolidita } from './repertorio-testi';
-import { NotaArrocco } from './nota-arrocco';
+import { FattiPiano, type Evidenza } from './fatti-piano';
 import './repertorio.css';
 
 interface Contenuto {
@@ -676,6 +676,7 @@ function Obiettivo({ albero, aperture, planId }: { albero: RepertoireTree; apert
   const base = piano.stato === 'pronto' && piano.piano ? fenDaChiave(piano.piano.key) : fenLinea ?? FEN_INIZIALE;
   const anteprima = useAnteprimaLinea(base);
   const tavola = useRef<HTMLDivElement>(null);
+  const [evidenza, setEvidenza] = useState<Evidenza | null>(null);
 
   useEffect(() => {
     let vivo = true;
@@ -693,6 +694,8 @@ function Obiettivo({ albero, aperture, planId }: { albero: RepertoireTree; apert
         <div class="rep-tavola" ref={tavola}>
           <Scacchiera
             {...anteprima.proprieta}
+            cerchi={evidenza?.cerchi}
+            frecce={evidenza?.frecce}
             orientamento={albero.color === 'b' ? 'nero' : 'bianco'}
             bloccata
             tastiera={false}
@@ -713,14 +716,24 @@ function Obiettivo({ albero, aperture, planId }: { albero: RepertoireTree; apert
           <PannelloSpiegazioni
             titolo="Obiettivo e piani"
             spiegazione={piano.piano.explanation}
+            contestoColore={albero.color}
             notazione={imp.notazione}
             modoIniziale={imp.spiegazione}
             forma="colonna"
-            onLinea={(l) => { tavola.current?.scrollIntoView?.({ block: 'nearest' }); anteprima.mostra(l); }}
+            onLinea={(l) => { setEvidenza(null); tavola.current?.scrollIntoView?.({ block: 'nearest' }); anteprima.mostra(l); }}
             lineaAttiva={anteprima.attiva}
             onRipristina={anteprima.ripristina}
           />
-          <NotaArrocco piano={piano.piano} />
+          <FattiPiano
+            piano={piano.piano}
+            notazione={imp.notazione}
+            evidenza={evidenza}
+            onEvidenzia={(e) => {
+              anteprima.ripristina();
+              setEvidenza(e);
+              if (e) tavola.current?.scrollIntoView?.({ block: 'nearest' });
+            }}
+          />
         </div>
       ) : (
         <div>

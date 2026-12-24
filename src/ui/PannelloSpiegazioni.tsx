@@ -39,6 +39,17 @@ interface Props {
   scorciatoie?: boolean;
   /** Contenuto mostrato in più nel modo Approfondita (es. «Alternative» e «Linee concrete»): lo prepara chi usa il pannello, con dati veri. */
   approfondimento?: ComponentChildren;
+  /**
+   * Colore che l'utente sta studiando in questa schermata (`null`: nessuno, come in Esplora). Se il testo dice «tu» a un
+   * colore diverso si scrive quale. Assente: la nota non serve.
+   */
+  contestoColore?: 'w' | 'b' | null;
+}
+
+/** La riga che dice chi è «tu», quando il testo parla a un colore diverso da quello che si studia (`null`: nessuno). */
+export function NotaTu({ you, colore }: { you: 'w' | 'b' | undefined; colore: 'w' | 'b' | null }) {
+  if (!you || you === colore) return null;
+  return <p class="pannello-tu" data-testid="pannello-tu">In questo testo «tu» è chi gioca il {you === 'w' ? 'Bianco' : 'Nero'}.</p>;
 }
 
 /** Vero sotto i 600 px (telefono): la forma `auto` diventa scheda dal basso. */
@@ -105,6 +116,7 @@ function Testo({ paragrafi, notazione, onLinea }: { paragrafi: Paragrafo[]; nota
 export function PannelloSpiegazioni({
   titolo, spiegazione, conValutazione = false, notazione = 'simboli', modoIniziale = 'base', onModo,
   onLinea, lineaAttiva = false, onRipristina, forma = 'auto', scorciatoie = false, approfondimento,
+  contestoColore,
 }: Props) {
   const [modo, setModo] = useState<ModoSpiegazione>(modoIniziale);
   const [aperta, setAperta] = useState(true); // solo per la scheda (telefono)
@@ -169,6 +181,7 @@ export function PannelloSpiegazioni({
         <Segmentato opzioni={OPZIONI} valore={modo} onCambia={cambia} etichetta="Livello della spiegazione" />
       </header>
       <div class="pannello-corpo" id={idCorpo} data-testid="pannello-corpo">
+        {paragrafi && contestoColore !== undefined && <NotaTu you={spiegazione?.you} colore={contestoColore} />}
         {paragrafi ? (
           <Testo paragrafi={paragrafi} notazione={notazione} onLinea={onLinea} />
         ) : (

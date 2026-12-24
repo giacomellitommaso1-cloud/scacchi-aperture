@@ -80,6 +80,7 @@ export function motiviCoach(v: VoceCoach, data: ExplainData, lessico: Lexicon, c
   const schema = validateExplanation(v.x, ctx);
   if (schema.length > 0) return schema.map((e) => `${e.path}: ${e.reason}`);
   if (v.x.author !== 'coach' || v.x.move === undefined) return ['serve una spiegazione del coach con la sua mossa'];
+  if (v.x.you !== undefined) return ['`you` non si scrive nel file: lo mette la pubblicazione dal nome del file'];
   return [
     ...verifyExplanation(v.x, data, lessico).issues.map((e) => `${e.path}: ${e.reason}`),
     ...controllaEffetti(v.x),
@@ -101,7 +102,9 @@ export function pubblicaCoach(voci: readonly VoceCoach[], records: ReadonlyMap<s
       continue;
     }
     viste.add(id);
-    rec.explanations = { ...(rec.explanations ?? {}), [v.x.move!]: v.x };
+    // Il colore del «tu» si perderebbe qui: lo si scrive dal nome del file d'origine (solo le spiegazioni di una mossa).
+    const x: Explanation = v.x.type === 'mossa' ? { ...v.x, you: v.repertorio } : v.x;
+    rec.explanations = { ...(rec.explanations ?? {}), [v.x.move!]: x };
     esito.pubblicate++;
   }
   return esito;

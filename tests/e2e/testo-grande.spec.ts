@@ -26,6 +26,27 @@ test('testo raddoppiato su ogni sezione', async ({ page }, info) => {
   }
 });
 
+// La riga «Senza internet» cambia frase mentre la pagina è aperta: si provano tutti gli stati, imposti dal gancio di prova.
+const OFFLINE = [
+  ['in-preparazione', /^In preparazione/], ['pronta', /^Pronta/], ['non-riuscita', /^Non riuscita/], ['non-disponibile', null],
+] as const;
+
+test('testo raddoppiato in Impostazioni: ogni stato di «Senza internet»', async ({ page }, info) => {
+  test.skip(info.project.name !== 'telefono-piccolo', 'una sola volta');
+  for (const [width, height] of [[360, 740], [740, 360]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/scacchi-aperture/#/impostazioni');
+    await expect(page.getByTestId('versione')).toBeVisible();
+    await testoDoppio(page);
+    for (const [stato, frase] of OFFLINE) {
+      await page.evaluate((s) => window.__pwaProva!.impostaOffline(s), stato);
+      const riga = page.getByTestId('impo-offline');
+      await (frase ? expect(riga).toHaveText(frase) : expect(riga).toHaveCount(0));
+      await senzaScorrimentoDiLato(page);
+    }
+  }
+});
+
 test('testo raddoppiato su PC: le voci del menu non si spezzano', async ({ page }, info) => {
   test.skip(info.project.name !== 'pc', 'una sola volta');
   await page.goto('/scacchi-aperture/#/esplora');

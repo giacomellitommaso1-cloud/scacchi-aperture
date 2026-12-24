@@ -8,7 +8,14 @@ Generata da `npm run data:schede`: non si modifica a mano. Il testo per il coach
 
 ## Obiettivo e piani
 
-Scheda non ancora disponibile per questa apertura.
+- Linea più giocata dai Maestri: Nf6 d3 c6 Nf3 d5 Bb3 Bd6 Nc3 dxe4 Ng5 O-O Ncxe4
+- Spinte di pedone: d7d5 20%
+- Arrocco: dato non disponibile
+- Case dei pezzi leggeri: Nero Nf6 83%, Bianco Nf3 57%, Nero Nc6 43%, Bianco Bb3 19%, Nero Bc5 17%, Bianco Nc3 16%
+- Struttura alla fine della linea: {"centralPawns":2,"doubled":[],"halfOpenFiles":["b:d","w:e"],"isolated":[],"openFiles":[],"passed":[]}
+  - Base (piano): Da qui si può continuare con [[l:P:g8f6 d2d3 c7c6 g1f3 d7d5 c4b3 f8d6 b1c3 d5e4 f3g5 e8g8 c3e4]]. Qui le due parti sono in equilibrio [[f:1]].
+  - Approfondita: Da qui si può continuare con [[l:P:g8f6 d2d3 c7c6 g1f3 d7d5 c4b3 f8d6 b1c3 d5e4 f3g5 e8g8 c3e4]]. Qui le due parti sono in equilibrio [[f:1]]. Alla fine di questa linea la posizione è in equilibrio [[f:2]].
+  - Fatti: [1] {"pos":"rnbqkbnr/pppp1ppp/8/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR b KQkq -","scale":"equilibrio","side":"w","type":"valutazione"} [2] {"pos":"rnbq1rk1/pp3ppp/2pb1n2/4p1N1/4N3/1B1P4/PPP2PPP/R1BQK2R b KQ -","scale":"equilibrio","side":"w","type":"valutazione"}
 
 ## Fonti
 
@@ -16,6 +23,8 @@ Scheda non ancora disponibile per questa apertura.
 - `explorer-l3`: https://explorer.lichess.ovh/lichess, scaricata il 2026-12-18T02:22:19.131Z, versione finestra 2025-12..2026-11
 - `lichess-cloud-eval`: https://lichess.org/api/cloud-eval, scaricata il 2026-12-22T19:30:10Z, versione API cloud-eval (risposte salvate in cache)
 - `lichess-eval-archive`: https://database.lichess.org/lichess_db_eval.jsonl.zst, scaricata il 2026-12-22T19:26:17Z, versione etag "6b0fc34a-54046f32a"; last-modified Wed, 02 Dec 2026 07:05:46 GMT
+- `lichess-masters`: https://explorer.lichess.ovh/masters, scaricata il 2026-12-22T16:29:51.217Z, versione Opening Explorer, /masters (archivio dei Maestri)
+- `stockfish-pipeline`: https://www.npmjs.com/package/stockfish, scaricata il 2026-12-22T19:32:22Z, versione 19.0.2 (variante full single-thread)
 
 ## Posizione 0: posizione iniziale
 

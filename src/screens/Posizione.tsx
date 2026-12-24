@@ -332,6 +332,7 @@ export function Posizione({ apertura, indice }: { apertura: Opening; indice: Voc
               <PannelloSpiegazioni
                 titolo={spiegazione?.type === 'errore-avversario' ? (erroreLieve(spiegazione) ? 'Spiegazione' : 'Perché non funziona') : ultima ? 'Perché questa mossa' : 'Spiegazione'}
                 spiegazione={spiegazione}
+                contestoColore={null}
                 conValutazione={valutazione !== null}
                 notazione={notazione}
                 modoIniziale={modoScelto ?? imp.spiegazione}

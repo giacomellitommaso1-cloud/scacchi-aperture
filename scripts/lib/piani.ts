@@ -9,7 +9,7 @@ import { generaSpiegazione, wordScaleOf } from '../../src/core/explain';
 import type { ExplainData, Lexicon } from '../../src/core/explain';
 import type { Evaluation, Fact, Level, PlanRecord, PlansFile, PositionRecord, SourceRef } from '../../src/core/model';
 import { FORMAT_VERSION, registryFrom, validatePlansFile, validateSourceRef } from '../../src/core/model';
-import { EXPLORER_MOVES_REQUESTED } from '../../src/core/params';
+import { EXPLORER_MOVES_REQUESTED, PIPELINE_ENGINE } from '../../src/core/params';
 import { calcolaFattiPiano } from '../../src/core/plans';
 import type { EsitoFattiPiano, FattiPiano, FornitoreMaestri, PosizioneMaestri } from '../../src/core/plans';
 import { lineScore, povScore, usableEval } from '../../src/core/repertoire';
@@ -20,6 +20,7 @@ import type { ClientHttp } from './http';
 import { ErroreCacheAssente } from './http';
 import { jsonStabile } from './segreti';
 import { ErroreTokenMancante, RADICE } from './token';
+import type { VoceInsieme } from './valutazioni';
 
 export const BASE_MASTERS = 'https://explorer.lichess.ovh/masters';
 export const ID_FONTE_MASTERS = 'lichess-masters';
@@ -294,6 +295,16 @@ export async function posizioniDeiPiani(f: FileMastersPiani): Promise<{ key: str
     out.set(e.fatti.mainLineEnd, fenDaChiave(e.fatti.mainLineEnd));
   }
   return [...out].sort(([a], [b]) => ordina(a, b)).map(([key, fen]) => ({ key, fen }));
+}
+
+/**
+ * Posizioni delle schede complete senza una valutazione usabile (la chiave e la fine della linea più giocata), in ordine di
+ * chiave: con `data:piani --calcola` le analizza Stockfish con le stesse linee delle posizioni dove muovo io.
+ */
+export function vociDaValutare(completi: readonly EsitoChiavePiano[], valutazioni: ReadonlyMap<string, Evaluation>): VoceInsieme[] {
+  const chiavi = new Set(completi.flatMap((e) => (e.esito.stato === 'completo' ? [e.chiave.key, e.esito.fatti.mainLineEnd] : [])));
+  return [...chiavi].filter((k) => !usableEval(valutazioni.get(k))).sort(ordina)
+    .map((chiave) => ({ chiave, gruppi: ['piani'], linee: PIPELINE_ENGINE.multipvMine, pesoC4: null }));
 }
 
 // ---- Scheda per l'app (public/data/piani.json.gz) -------------------------------------------------------------------------

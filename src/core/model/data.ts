@@ -101,6 +101,7 @@ export function validatePositionRecord(v: unknown, ctx: SourceCtx, p = 'position
       if (!isUci(mv)) add(e, xp, 'la chiave deve essere una mossa UCI');
       pushAll(e, validateExplanation(x, ctx, xp));
       if (isRec(x)) {
+        if (x['author'] === 'coach' && x['type'] === 'mossa' && x['you'] === undefined) add(e, at(xp, 'you'), 'obbligatorio nelle spiegazioni del coach di tipo mossa');
         if (key !== undefined && x['pos'] !== key) add(e, at(xp, 'pos'), 'deve coincidere con la chiave della posizione');
         if (x['move'] !== undefined && x['move'] !== mv) add(e, at(xp, 'move'), 'deve coincidere con la mossa che indicizza la spiegazione');
       }
@@ -251,8 +252,9 @@ export function validatePlanRecord(v: unknown, ctx: SourceCtx, p = 'plan'): Erro
     const xp = idx(at(p, 'pieceSquares'), i);
     const xo = obj(x, xp, e);
     if (!xo) return;
-    only(xo, xp, e, ['piece', 'square', 'weight']);
+    only(xo, xp, e, ['piece', 'color', 'square', 'weight']);
     fEnum(xo, xp, 'piece', e, ['N', 'B']);
+    fEnum(xo, xp, 'color', e, ['w', 'b']);
     fMatch(xo, xp, 'square', e, (q) => /^[a-h][1-8]$/.test(q), 'casa (es. f3)');
     fNum(xo, xp, 'weight', e, 0, 1);
   });

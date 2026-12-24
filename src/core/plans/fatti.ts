@@ -12,7 +12,7 @@
 //    pedone mosso attacca un pedone nemico; vale se è uno spigolo dell'albero (il figlio c'è); peso = reach del figlio, sommato per mossa;
 //  - arrocco: sui nodi a esattamente maxPlies semimosse, quota (pesata con reach) con il re in g1/c1 (g8/c8) e nessun diritto d'arrocco;
 //    se non ci sono nodi a quella profondità la quota non esiste (`arrocco: null`: non si inventa uno zero);
-//  - case dei pezzi leggeri: case di arrivo di cavalli e alfieri sugli spigoli dell'albero, peso = reach del figlio, sommato per (pezzo, casa);
+//  - case dei pezzi leggeri: case di arrivo di cavalli e alfieri sugli spigoli dell'albero, peso = reach del figlio, sommato per (colore, pezzo, casa);
 //  - struttura: `strutturaPedoni` (V1-067) sulla posizione alla fine della linea più giocata.
 // Pesi sommati su più spigoli: si limitano a 1 (un peso è una quota di partite).
 import { applicaUci, caricaPosizione, positionKey, strutturaPedoni } from '../chess';
@@ -62,7 +62,7 @@ export interface FattiPiano {
   /** Nodi a maxPlies semimosse e loro reach totale: su cosa poggia `castling`. */
   castlingHorizon: { nodes: number; reach: number };
   structure: StrutturaPiano;
-  pieceSquares: { piece: 'N' | 'B'; square: string; weight: number }[];
+  pieceSquares: { piece: 'N' | 'B'; color: 'w' | 'b'; square: string; weight: number }[];
   /** Posizioni (chiavi) di cui si sono usati i conteggi, in ordine: servono a ricalcolare e a salvare solo quelle. */
   posizioni: string[];
 }
@@ -79,11 +79,11 @@ const ordina = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const COLONNE = 'abcdefgh';
 
 /** Mossa di pedone che cattura un pedone o, dopo averla giocata, attacca un pedone nemico. `legale` = la mossa è nella posizione. */
-function spintaDiPedone(fen: string, uci: string): { legale: boolean; spinta: boolean; pezzo?: 'n' | 'b' } {
+function spintaDiPedone(fen: string, uci: string): { legale: boolean; spinta: boolean; pezzo?: 'n' | 'b'; colore?: 'w' | 'b' } {
   const g = caricaPosizione(fen);
   const m = g.moves({ verbose: true }).find((x) => `${x.from}${x.to}${x.promotion ?? ''}` === uci);
   if (!m) return { legale: false, spinta: false };
-  if (m.piece === 'n' || m.piece === 'b') return { legale: true, spinta: false, pezzo: m.piece };
+  if (m.piece === 'n' || m.piece === 'b') return { legale: true, spinta: false, pezzo: m.piece, colore: m.color };
   if (m.piece !== 'p') return { legale: true, spinta: false };
   if (m.captured === 'p') return { legale: true, spinta: true };
   const col = COLONNE.indexOf(m.to[0]!);
@@ -174,7 +174,7 @@ export async function calcolaFattiPiano(fenChiave: string, fornitore: FornitoreM
 
   // ---- Albero delle continuazioni (reach >= 5%, al massimo 12 semimosse) ----------------------------
   const spinte = new Map<string, number>();
-  const case_ = new Map<string, number>(); // `N:f3`
+  const case_ = new Map<string, number>(); // `w:N:f3`
   let orizzonteNodi = 0, orizzonteReach = 0, arrW = 0, arrB = 0;
   const visita = async (nodoFen: string, reach: number, ply: number): Promise<void> => {
     if (ply >= parametri.maxPlies) {
@@ -194,7 +194,7 @@ export async function calcolaFattiPiano(fenChiave: string, fornitore: FornitoreM
       if (!info.legale) throw new Error(`Mossa dei conteggi non legale nella posizione: ${m.uci} in "${positionKey(nodoFen)}"`);
       if (info.spinta) spinte.set(m.uci, (spinte.get(m.uci) ?? 0) + r);
       if (info.pezzo) {
-        const k = `${info.pezzo.toUpperCase()}:${m.uci.slice(2, 4)}`;
+        const k = `${info.colore}:${info.pezzo.toUpperCase()}:${m.uci.slice(2, 4)}`;
         case_.set(k, (case_.get(k) ?? 0) + r);
       }
       await visita(applicaUci(nodoFen, m.uci), r, ply + 1);
@@ -205,8 +205,8 @@ export async function calcolaFattiPiano(fenChiave: string, fornitore: FornitoreM
   if (mancanti.size > 0) return { stato: 'incompleto', mancanti: [...mancanti].sort(ordina) };
 
   const pawnPushes = [...spinte].map(([uci, w]) => ({ uci, weight: arrotonda(w) })).sort((a, b) => b.weight - a.weight || ordina(a.uci, b.uci));
-  const pieceSquares = [...case_].map(([k, w]) => ({ piece: k[0] as 'N' | 'B', square: k.slice(2), weight: arrotonda(w) }))
-    .sort((a, b) => b.weight - a.weight || ordina(a.piece, b.piece) || ordina(a.square, b.square));
+  const pieceSquares = [...case_].map(([k, w]) => ({ piece: k[2] as 'N' | 'B', color: k[0] as 'w' | 'b', square: k.slice(4), weight: arrotonda(w) }))
+    .sort((a, b) => b.weight - a.weight || ordina(a.color, b.color) || ordina(a.piece, b.piece) || ordina(a.square, b.square));
   return {
     stato: 'completo',
     fatti: {

@@ -558,6 +558,7 @@ function Spiegata({ albero, m, chiave, chiavePrima, latoMassimo }: { albero: Rep
           <PannelloSpiegazioni
             titolo={spiegazione?.type === 'errore-avversario' ? (erroreLieve(spiegazione) ? 'Spiegazione' : 'Perché non funziona') : 'Perché questa mossa'}
             spiegazione={spiegazione}
+            contestoColore={albero.color}
             conValutazione={valutazione !== null}
             notazione={imp.notazione}
             modoIniziale={imp.spiegazione}

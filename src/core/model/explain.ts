@@ -170,7 +170,7 @@ export function validateExplanation(v: unknown, ctx: SourceCtx, p = 'explanation
   const e: Errors = [];
   const o = obj(v, p, e);
   if (!o) return e;
-  only(o, p, e, ['pos', 'move', 'type', 'author', 'base', 'deep', 'facts', 'src', 'template']);
+  only(o, p, e, ['pos', 'move', 'type', 'author', 'you', 'base', 'deep', 'facts', 'src', 'template']);
   fKey(o, p, 'pos', e);
   const type = fEnum(o, p, 'type', e, EXPLANATION_TYPES);
   const move = fUci(o, p, 'move', e, true);
@@ -179,6 +179,11 @@ export function validateExplanation(v: unknown, ctx: SourceCtx, p = 'explanation
   }
   if ((type === 'piano' || type === 'pro' || type === 'contro') && o['move'] !== undefined) add(e, at(p, 'move'), `non ammessa per le spiegazioni di tipo ${type}`);
   const author = fEnum(o, p, 'author', e, ['auto', 'coach']);
+  // `you` (colore del «tu»): solo testi del coach su una mossa. Che ci sia sempre nei pubblicati lo controlla la posizione (data.ts).
+  if (o['you'] !== undefined) {
+    fEnum(o, p, 'you', e, ['w', 'b']);
+    if (author !== 'coach' || type !== 'mossa') add(e, at(p, 'you'), 'ammesso solo per le spiegazioni del coach di tipo mossa');
+  }
   const facts = fArr(o, p, 'facts', e);
   facts?.forEach((f, i) => pushAll(e, validateFact(f, idx(at(p, 'facts'), i))));
   const n = facts?.length ?? 0;

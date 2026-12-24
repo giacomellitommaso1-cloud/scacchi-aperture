@@ -471,3 +471,16 @@ test('screenshot per la revisione', async ({ page }, info) => {
     await foto(`vuota-${tema}`);
   }
 });
+
+test('testo del coach: sopra si legge chi è «tu»', async ({ page }) => {
+  const errori = ascolta(page);
+  const spiega = (a: Apertura) => prima(a)?.explanations?.[a.uci.at(-1)!] as { you?: 'w' | 'b' } | undefined;
+  for (const [you, colore] of [['w', 'Bianco'], ['b', 'Nero']] as const) {
+    const a = APERTURE.find((x) => x.uci.length > 0 && spiega(x)?.you === you);
+    expect(a, `nessun testo con «tu» ${colore} nei dati`).toBeDefined();
+    await apriPosizione(page, a!);
+    await expect(page.getByTestId('pannello-tu')).toHaveText(`In questo testo «tu» è chi gioca il ${colore}.`);
+    await senzaScorrimento(page);
+  }
+  expect(errori).toEqual([]);
+});

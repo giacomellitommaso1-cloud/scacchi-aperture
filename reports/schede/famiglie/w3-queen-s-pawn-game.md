@@ -8,7 +8,14 @@ Generata da `npm run data:schede`: non si modifica a mano. Il testo per il coach
 
 ## Obiettivo e piani
 
-Scheda non ancora disponibile per questa apertura.
+- Linea più giocata dai Maestri: Nf6 c4 e6 Nf3 d5 Nc3 Be7 Bg5 h6 Bh4 O-O e3
+- Spinte di pedone: c2c4 20%
+- Arrocco: dato non disponibile
+- Case dei pezzi leggeri: Nero Nf6 67%, Bianco Nf3 30%, Bianco Nc3 21%, Nero Bb4 8%, Nero Bg7 7%
+- Struttura alla fine della linea: {"centralPawns":4,"doubled":[],"halfOpenFiles":[],"isolated":[],"openFiles":[],"passed":[]}
+  - Base (piano): Da qui si può continuare con [[l:P:g8f6 c2c4 e7e6 g1f3 d7d5 b1c3 f8e7 c1g5 h7h6 g5h4 e8g8 e2e3]]. Qui la posizione è in equilibrio [[f:1]].
+  - Approfondita: Da qui si può continuare con [[l:P:g8f6 c2c4 e7e6 g1f3 d7d5 b1c3 f8e7 c1g5 h7h6 g5h4 e8g8 e2e3]]. Qui la posizione è in equilibrio [[f:1]]. Alla fine di questa linea la posizione è in equilibrio [[f:2]].
+  - Fatti: [1] {"pos":"rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq -","scale":"equilibrio","side":"w","type":"valutazione"} [2] {"pos":"rnbq1rk1/ppp1bpp1/4pn1p/3p4/2PP3B/2N1PN2/PP3PPP/R2QKB1R b KQ -","scale":"equilibrio","side":"w","type":"valutazione"}
 
 ## Fonti
 
@@ -16,6 +23,7 @@ Scheda non ancora disponibile per questa apertura.
 - `explorer-l3`: https://explorer.lichess.ovh/lichess, scaricata il 2026-12-18T02:22:19.131Z, versione finestra 2025-12..2026-11
 - `lichess-cloud-eval`: https://lichess.org/api/cloud-eval, scaricata il 2026-12-22T19:30:10Z, versione API cloud-eval (risposte salvate in cache)
 - `lichess-eval-archive`: https://database.lichess.org/lichess_db_eval.jsonl.zst, scaricata il 2026-12-22T19:26:17Z, versione etag "6b0fc34a-54046f32a"; last-modified Wed, 02 Dec 2026 07:05:46 GMT
+- `lichess-masters`: https://explorer.lichess.ovh/masters, scaricata il 2026-12-22T16:29:51.217Z, versione Opening Explorer, /masters (archivio dei Maestri)
 
 ## Posizione 0: posizione iniziale
 

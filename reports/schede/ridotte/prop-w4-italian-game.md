@@ -16,7 +16,14 @@ Generata da `npm run data:schede`: non si modifica a mano. Il testo per il coach
 
 ## Obiettivo e piani
 
-Scheda non ancora disponibile per questa apertura.
+- Linea più giocata dai Maestri: Bc5 c3 Nf6 d3 d6 O-O O-O Re1 a5 h3 h6 Nbd2
+- Spinte di pedone: d7d5 7%, e4d5 7%, d2d4 6%, e5d4 6%, c7c6 5%, b7c6 5%
+- Arrocco: dato non disponibile
+- Case dei pezzi leggeri: Nero Nf6 89%, Nero Bc5 67%, Nero Be7 12%, Bianco Ng5 7%, Nero Na5 6%, Bianco Bb5 6%
+- Struttura alla fine della linea: {"centralPawns":4,"doubled":[],"halfOpenFiles":[],"isolated":[],"openFiles":[],"passed":[]}
+  - Base (piano): Da qui si può continuare con [[l:P:f8c5 c2c3 g8f6 d2d3 d7d6 e1g1 e8g8 f1e1 a7a5 h2h3 h7h6 b1d2]]. Qui la posizione è in equilibrio [[f:1]].
+  - Approfondita: Da qui si può continuare con [[l:P:f8c5 c2c3 g8f6 d2d3 d7d6 e1g1 e8g8 f1e1 a7a5 h2h3 h7h6 b1d2]]. Qui la posizione è in equilibrio [[f:1]]. Alla fine di questa linea le due parti sono in equilibrio [[f:2]].
+  - Fatti: [1] {"pos":"r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq -","scale":"equilibrio","side":"w","type":"valutazione"} [2] {"pos":"r1bq1rk1/1pp2pp1/2np1n1p/p1b1p3/2B1P3/2PP1N1P/PP1N1PP1/R1BQR1K1 b - -","scale":"equilibrio","side":"w","type":"valutazione"}
 
 ## Fonti
 
@@ -24,6 +31,7 @@ Scheda non ancora disponibile per questa apertura.
 - `explorer-l4`: https://explorer.lichess.ovh/lichess, scaricata il 2026-12-18T02:24:01.409Z, versione finestra 2025-12..2026-11
 - `lichess-cloud-eval`: https://lichess.org/api/cloud-eval, scaricata il 2026-12-22T19:30:10Z, versione API cloud-eval (risposte salvate in cache)
 - `lichess-eval-archive`: https://database.lichess.org/lichess_db_eval.jsonl.zst, scaricata il 2026-12-22T19:26:17Z, versione etag "6b0fc34a-54046f32a"; last-modified Wed, 02 Dec 2026 07:05:46 GMT
+- `lichess-masters`: https://explorer.lichess.ovh/masters, scaricata il 2026-12-22T16:29:51.217Z, versione Opening Explorer, /masters (archivio dei Maestri)
 - `repertori-l4`: scripts/data-repertori.ts, scaricata il 2026-12-18T02:24:01.409Z, versione data:repertori formato 1
 
 ## Posizione 0: posizione iniziale

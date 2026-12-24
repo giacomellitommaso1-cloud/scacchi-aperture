@@ -1,0 +1,13 @@
+/* Fatti della scheda «Obiettivo e piani»: sotto il testo, nella stessa colonna. */
+.fatti-piano { display: flex; flex-direction: column; gap: var(--spazio-4); min-width: 0; margin-top: var(--spazio-4); overflow-wrap: anywhere; }
+.fatti-piano h2 { margin: 0; font-size: 1.125rem; line-height: 1.5rem; }
+.fatti-piano h3 { margin: 0 0 var(--spazio-1, 4px); font-size: 1rem; line-height: 1.5rem; }
+.fatti-piano p, .fatti-piano ul, .fatti-piano dl, .fatti-piano dd { margin: 0; }
+.fatti-nota { font-size: 0.875rem; line-height: 1.25rem; color: var(--colore-testo-secondario); }
+.fatti-elenco { padding-left: 1.25rem; }
+.fatti-riga { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spazio-2); }
+.fatti-colore { min-width: 4rem; font-weight: 700; }
+.fatti-piano .fatti-voci { display: flex; flex-wrap: wrap; gap: var(--spazio-2); padding: 0; list-style: none; }
+.fatti-struttura { display: flex; flex-direction: column; gap: var(--spazio-2); }
+.fatti-struttura dt { font-weight: 700; }
+.fatti-struttura dt span { font-weight: 400; }

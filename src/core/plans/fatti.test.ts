@@ -59,10 +59,11 @@ describe('calcolaFattiPiano: fatti dai soli conteggi', () => {
   it('case dei pezzi leggeri: cavalli e alfieri, pesi sommati per casa', async () => {
     const r = await calcolaFattiPiano(INIZIALE, daMappa(FIXTURE()));
     if (r.stato !== 'completo') throw new Error('atteso completo');
-    const q = (piece: string, sq: string): number | undefined => r.fatti.pieceSquares.find((p) => p.piece === piece && p.square === sq)?.weight;
+    const q = (piece: string, sq: string, color = 'w'): number | undefined => r.fatti.pieceSquares.find((p) => p.piece === piece && p.color === color && p.square === sq)?.weight;
     const rE4E5 = 0.7 * 0.5;
     expect(q('N', 'f3')).toBeCloseTo(5000 / 100000 + rE4E5 * (30000 / 35000), 6); // 1.Cf3 (esattamente 5%: soglia inclusiva) e 1.e4 e5 2.Cf3
-    expect(q('N', 'c6')).toBeCloseTo(rE4E5 * (30000 / 35000) * (24000 / 30000), 6);
+    expect(q('N', 'c6')).toBeUndefined(); // il cavallo in c6 è del Nero
+    expect(q('N', 'c6', 'b')).toBeCloseTo(rE4E5 * (30000 / 35000) * (24000 / 30000), 6);
     expect(q('B', 'b5')).toBeCloseTo(rE4E5 * (30000 / 35000) * (24000 / 30000) * (12000 / 24000), 6);
     expect(q('B', 'c4')).toBeCloseTo(rE4E5 * (30000 / 35000) * (24000 / 30000) * (8000 / 24000), 6);
     expect(q('N', 'g1')).toBeUndefined();

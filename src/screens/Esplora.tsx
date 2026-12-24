@@ -19,7 +19,7 @@ import { Scacchiera } from '../ui/Scacchiera';
 import { StatoVuoto } from '../ui/StatoVuoto';
 import { AggiungiRepertorio } from './AggiungiRepertorio';
 import { clicSemplice, fraseErrore, MosseCompatte, mosseDi, nomeDi, passaggio, tornaSu, useTitolo } from './esplora-comune';
-import { NotaArrocco } from './nota-arrocco';
+import { FattiPiano, type Evidenza } from './fatti-piano';
 import { cercaAperture, FEN_INIZIALE, giocaMosse, PASSO_ELENCO, preparaIndice, PRIME_MOSSE, raggruppa } from './esplora-ricerca';
 import type { FiltroPrimaMossa, VoceIndice } from './esplora-ricerca';
 import { Posizione } from './Posizione';
@@ -313,6 +313,7 @@ function Scheda({ apertura }: { apertura: Opening }) {
   const [corrente, setCorrente] = useState(mosse.length - 1);
   const [piano, setPiano] = useState<Piano>({ stato: 'carico' });
   const [tentativo, setTentativo] = useState(0);
+  const [evidenza, setEvidenza] = useState<Evidenza | null>(null);
   const imp = impostazioni.value;
   const anteprima = useAnteprimaLinea(mosse[corrente]?.fen ?? FEN_INIZIALE);
   const scacchiera = useRef<HTMLDivElement>(null);
@@ -351,6 +352,8 @@ function Scheda({ apertura }: { apertura: Opening }) {
       <div class="espl-scheda-scacchiera" ref={scacchiera}>
         <Scacchiera
           {...anteprima.proprieta}
+          cerchi={evidenza?.cerchi}
+          frecce={evidenza?.frecce}
           bloccata
           tastiera={false}
           stile={imp.stile}
@@ -377,7 +380,7 @@ function Scheda({ apertura }: { apertura: Opening }) {
             mosse={mosse.map((m) => m.san)}
             notazione={imp.notazione}
             corrente={anteprima.attiva ? -1 : corrente}
-            onScegli={(i) => { anteprima.ripristina(); setCorrente(i); }}
+            onScegli={(i) => { anteprima.ripristina(); setEvidenza(null); setCorrente(i); }}
           />
         </section>
         <div data-testid="espl-piano">
@@ -386,15 +389,27 @@ function Scheda({ apertura }: { apertura: Opening }) {
               <PannelloSpiegazioni
                 titolo="Obiettivo e piani"
                 spiegazione={piano.piano.explanation}
+                contestoColore={null}
                 notazione={imp.notazione}
                 modoIniziale={imp.spiegazione}
                 forma="colonna"
                 scorciatoie
-                onLinea={(l) => { scacchiera.current?.scrollIntoView?.({ block: 'nearest' }); anteprima.mostra(l); }}
+                onLinea={(l) => { setEvidenza(null); scacchiera.current?.scrollIntoView?.({ block: 'nearest' }); anteprima.mostra(l); }}
                 lineaAttiva={anteprima.attiva}
                 onRipristina={anteprima.ripristina}
               />
-              <NotaArrocco piano={piano.piano} />
+              <FattiPiano
+                piano={piano.piano}
+                notazione={imp.notazione}
+                evidenza={evidenza}
+                onEvidenzia={(e) => {
+                  // Le case si riferiscono alla posizione dell'apertura: si torna a quella.
+                  anteprima.ripristina();
+                  setCorrente(mosse.length - 1);
+                  setEvidenza(e);
+                  if (e) scacchiera.current?.scrollIntoView?.({ block: 'nearest' });
+                }}
+              />
             </>
           ) : (
             <section aria-labelledby="espl-piano-t">

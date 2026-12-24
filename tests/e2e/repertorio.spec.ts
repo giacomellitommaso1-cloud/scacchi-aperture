@@ -195,6 +195,7 @@ test('dettaglio: obiettivo e piani, scegli, Indietro torna all’elenco', async 
   await expect(page.locator('#titolo-pagina')).toContainText(nome(t));
   const piano = page.getByTestId('rep-piano');
   await expect(piano.locator('.pannello, .non-disponibile')).toBeVisible();
+  await expect(piano.getByTestId('piano-fatti')).toBeVisible();
   await expect(piano.locator('.scacchiera-radice[data-pronta="si"]')).toBeVisible();
   await senzaScorrimento(page);
   await foto(page, 'dettaglio');

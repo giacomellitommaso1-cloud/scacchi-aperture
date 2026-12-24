@@ -66,7 +66,7 @@ passo('data-repertori', L, '--pubblica', ...calo);
 // I piani si riscrivono per intero: anche i livelli già pubblicati, o le loro schede sparirebbero (in --elenco: quelli di ora).
 // Con --solo-cache i conteggi dei Maestri mancanti non si possono scaricare: il rifiuto (uscita 3) lascia le schede di prima.
 // Con la rete un rifiuto è un errore e ferma la corsa.
-esegui('data-piani', [`--livelli=${livelliPerPiani(livelli, join(RADICE, 'public', 'data', 'rep')).join(',')}`, ...rete, '--pubblica', ...calo], soloCache ? 3 : undefined);
+esegui('data-piani', [`--livelli=${livelliPerPiani(livelli, join(RADICE, 'public', 'data', 'rep')).join(',')}`, ...rete, '--calcola', '--pubblica', ...calo], soloCache ? 3 : undefined);
 // Stockfish è locale: calcola anche con --solo-cache.
 passo('data-spiegazioni', '--calcola=1000', ...calo);
 passo('data-confutazioni', '--calcola', ...calo);

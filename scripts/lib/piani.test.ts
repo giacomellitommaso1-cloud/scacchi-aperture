@@ -18,7 +18,7 @@ import type { ChiaveCandidata } from './grafo';
 import { ClientHttp } from './http';
 import {
   FonteMasters, SCHEDA_NON_DISPONIBILE, calcolaChiave, chiaviPerPiani, controllaFileMasters, costruisciFileMasters, costruisciFilePiani, costruisciScheda,
-  attesaInterrompibile, codiceUscitaErrore, decidiPubblicazione, erroriFormatoPiani, posizioniDeiPiani, escludiIdDoppi, fonteMasters, posizioniDelCorso, fornitoreDaFile, leggiFileMasters, posizioneDaRisposta, scriviMastersGz, urlMasters,
+  attesaInterrompibile, codiceUscitaErrore, decidiPubblicazione, erroriFormatoPiani, posizioniDeiPiani, escludiIdDoppi, fonteMasters, posizioniDelCorso, fornitoreDaFile, leggiFileMasters, posizioneDaRisposta, scriviMastersGz, urlMasters, vociDaValutare,
 } from './piani';
 import type { ChiavePiano } from './piani';
 import type { EsitoChiave } from './repertori';
@@ -427,5 +427,15 @@ describe('V1-023: conteggi salvati come riserva', () => {
     expect(con.retrievedAt).toBe('2026-12-01T00:00:00.000Z');
     expect(await con.stats(chiave(['e2e4']))).toBeUndefined();
     expect(chiamate).toHaveLength(0);
+  });
+});
+
+describe('vociDaValutare (data:piani --calcola)', () => {
+  it('la chiave e la fine della linea senza valutazione usabile, senza ripetizioni, con 3 linee', () => {
+    const esito = (key: string, mainLineEnd: string) => ({ chiave: { key }, esito: { stato: 'completo', fatti: { mainLineEnd } } }) as unknown as Parameters<typeof vociDaValutare>[0][number];
+    const note = new Map([['a w - -', { src: 'S', depth: 30, multipv: 1, pvs: [{ cp: 1, moves: ['e2e4'] }] } as Evaluation]]);
+    expect(vociDaValutare([esito('a w - -', 'c w - -'), esito('b w - -', 'c w - -')], note)).toEqual([
+      { chiave: 'b w - -', gruppi: ['piani'], linee: 3, pesoC4: null }, { chiave: 'c w - -', gruppi: ['piani'], linee: 3, pesoC4: null },
+    ]);
   });
 });

@@ -4,7 +4,9 @@
 // Per ogni chiave chiede a /masters, con `moves=20&topGames=0`, solo le posizioni che servono ai fatti (una richiesta alla volta, cache su
 // disco, su 429 attesa di almeno 60 s, si riparte dalla cache). Solo conteggi: mai partite. Il token (LICHESS_TOKEN o .env) non si stampa.
 // Uso: NODE_USE_ENV_PROXY=1 npx tsx scripts/data-piani.ts [--livelli=2] [--limite=N] [--solo-cache] [--pausa=MS] [--pubblica [--accetta-calo]]
-//        [--solo-completi] [--famiglie] [--valutazioni=CARTELLA]
+//        [--solo-completi] [--famiglie] [--valutazioni=CARTELLA] [--calcola]
+// --calcola: le valutazioni mancanti delle schede (posizione della chiave e fine della linea) si calcolano con Stockfish in locale
+// (stessi parametri della pipeline, 3 linee) e si salvano in data/checkpoint/valutazioni.json.gz. Non usa la rete.
 // Scrive: data/riferimento/masters-piani.json.gz (conteggi usati, con fonte) e reports/data/piani.json (riepilogo).
 // public/data/piani.json.gz esce SOLO con --pubblica (e registra la fonte `lichess-masters`). Dove mancano i dati: «Scheda non ancora disponibile».
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -25,14 +27,15 @@ import { LIVELLI_TUTTI, chiaviCandidate, leggiValutazioniNote, nomiPerPosizione 
 import { ClientHttp } from './lib/http';
 import {
   FILE_MASTERS_PIANI, FILE_PIANI, FonteMasters, ID_FONTE_MASTERS, SCHEDA_NON_DISPONIBILE, attesaInterrompibile, calcolaChiave, chiaviPerPiani, codiceUscitaErrore,
-  costruisciFileMasters, costruisciFilePiani, costruisciScheda, decidiPubblicazione, erroriFormatoPiani, escludiIdDoppi, fonteMasters, leggiFileMasters, posizioniDelCorso, schedePubblicate, scriviMastersGz,
+  costruisciFileMasters, costruisciFilePiani, costruisciScheda, decidiPubblicazione, erroriFormatoPiani, escludiIdDoppi, fonteMasters, leggiFileMasters, posizioniDelCorso, schedePubblicate, scriviMastersGz, vociDaValutare,
 } from './lib/piani';
 import type { EsitoChiaveFile } from './lib/piani';
 import type { PlanRecord } from '../src/core/model';
 import { costruisciAlberiLivello, creaFornitoreLivello, richiediSupplemento } from './lib/repertori';
 import type { EsitoChiave } from './lib/repertori';
 import { jsonStabile, oscura, scriviSicuro } from './lib/segreti';
-import { leggiFileValutazioni } from './lib/valutazioni';
+import { calcolaMancanti } from './lib/motore-mancanti';
+import { ID_FONTE, leggiFileValutazioni, scriviFileValutazioni } from './lib/valutazioni';
 import { RADICE, richiediToken } from './lib/token';
 
 /** Stima della SPEC (4.3 A) per le richieste a /masters: circa 40 posizioni per chiave. Non è una misura. */
@@ -41,10 +44,10 @@ const arrotonda = (x: number, d = 1): number => Math.round(x * 10 ** d) / 10 ** 
 const ordina = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 interface Opzioni {
-  livelli: Level[]; limite?: number; pausaMs?: number; soloCache: boolean; pubblica: boolean; accettaCalo: boolean; soloCompleti: boolean; famiglie: boolean; valutazioni?: string;
+  livelli: Level[]; limite?: number; pausaMs?: number; soloCache: boolean; pubblica: boolean; accettaCalo: boolean; soloCompleti: boolean; famiglie: boolean; calcola: boolean; valutazioni?: string;
 }
 function leggiOpzioni(argv: readonly string[]): Opzioni {
-  const noti = new Set(['--solo-cache', '--pubblica', '--accetta-calo', '--solo-completi', '--famiglie']);
+  const noti = new Set(['--solo-cache', '--pubblica', '--accetta-calo', '--solo-completi', '--famiglie', '--calcola']);
   for (const a of argv) if (!noti.has(a) && !/^--(livelli|limite|pausa|valutazioni)=/.test(a)) throw new Error(`Opzione sconosciuta: ${a}`);
   const val = (n: string): string | undefined => argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3);
   const intPos = (n: string): number | undefined => {
@@ -62,7 +65,7 @@ function leggiOpzioni(argv: readonly string[]): Opzioni {
   const valutazioni = val('valutazioni');
   return {
     livelli: LIVELLI_TUTTI.filter((l) => richiesti.includes(l)), ...(limite !== undefined ? { limite } : {}), ...(pausaMs !== undefined ? { pausaMs } : {}),
-    soloCache: argv.includes('--solo-cache'), pubblica: argv.includes('--pubblica'), accettaCalo: argv.includes('--accetta-calo'), soloCompleti: argv.includes('--solo-completi'), famiglie: argv.includes('--famiglie'),
+    soloCache: argv.includes('--solo-cache'), pubblica: argv.includes('--pubblica'), accettaCalo: argv.includes('--accetta-calo'), soloCompleti: argv.includes('--solo-completi'), famiglie: argv.includes('--famiglie'), calcola: argv.includes('--calcola'),
     ...(valutazioni !== undefined ? { valutazioni } : {}),
   };
 }
@@ -154,10 +157,26 @@ async function esegui(opz: Opzioni, inizio: number): Promise<number> {
     fileMasters = { percorso: 'data/riferimento/masters-piani.json.gz', byte: buf.length, sha256: sha256(buf) };
   }
 
+  // ---- Valutazioni mancanti delle schede (--calcola) -----------------------------------------------------------------------------
+  const checkpointEval = join(RADICE, 'data', 'checkpoint', 'valutazioni.json.gz');
+  if (opz.calcola) {
+    const v = leggiFileValutazioni(checkpointEval);
+    const voci = vociDaValutare(completi, evals);
+    console.log(`Valutazioni delle schede da calcolare con Stockfish: ${voci.length}`);
+    if (voci.length > 0) {
+      if (!v.fonti[ID_FONTE.stockfish]) throw new Error(`Nel checkpoint manca la fonte ${ID_FONTE.stockfish}: lancia prima data:valutazioni`);
+      await calcolaMancanti(v, checkpointEval, voci);
+      scriviFileValutazioni(checkpointEval, v);
+      for (const { chiave } of voci) {
+        const e = v.evals.get(chiave);
+        if (e) evals.set(chiave, e);
+      }
+    }
+  }
+
   // ---- Schede (solo per l'app con --pubblica) ---------------------------------------------------------------------------------------
   const fonteTesti = fonteTeamText();
   // Le fonti delle valutazioni stanno nel checkpoint del repository: da un clone pulito il registro di lavoro non le ha ancora.
-  const checkpointEval = join(RADICE, 'data', 'checkpoint', 'valutazioni.json.gz');
   const fontiEval = existsSync(checkpointEval) ? Object.values(leggiFileValutazioni(checkpointEval).fonti) : [];
   const note = new Set(fontiEval.map((f) => f.id));
   const registroBase = [...leggiFonti().sources.filter((s) => s.id !== fonteTesti.id && s.id !== ID_FONTE_MASTERS && !note.has(s.id)), ...fontiEval];

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { senzaScorrimentoDiLato, testoDoppio } from './allenare';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 
 const BASE = '/scacchi-aperture/';
@@ -404,4 +405,50 @@ test('filtro attivo e zero risultati: lo dice e offre di togliere il filtro', as
   await page.getByRole('button', { name: 'Togli il filtro' }).click();
   await expect(voci(page).first().locator('.espl-eco')).toHaveText(conE4.eco);
   await expect(campo(page)).toHaveValue(conE4.eco);
+});
+
+// ---- Fatti della scheda sotto il testo ---------------------------------------------------------------
+interface Scheda { key: string; castlingReach?: number; castling: { w: number; b: number } | null; pieceSquares: { color: 'w' | 'b'; piece: string; square: string; weight: number }[]; pawnPushes: unknown[] }
+const COMPLETE = leggi<{ plans: Scheda[] }>('piani.json.gz').plans;
+const apertureCon = (p: (s: Scheda) => boolean) => COMPLETE.filter(p).map((s) => APERTURE.find((a) => a.key === s.key)!).filter(Boolean);
+
+test('scheda: i fatti sotto il testo, e toccando una voce la casa si accende', async ({ page }, info) => {
+  const errori = ascolta(page);
+  const [con] = apertureCon((s) => s.castling !== null && s.pieceSquares.some((x) => x.color === 'b') && s.pawnPushes.length > 0);
+  expect(con, 'nessuna scheda con case e spinte nei dati').toBeDefined();
+  await page.goto(`${BASE}#/esplora/${con!.id}`);
+  const fatti = page.getByTestId('piano-fatti');
+  await expect(fatti.getByRole('heading', { name: 'Nelle partite dei maestri, dopo questa apertura' })).toBeVisible();
+  // La quota si mostra solo se il record dice che poggia su abbastanza partite (`PLAN_CARD.minCastlingReach`).
+  const scheda0 = COMPLETE.find((s) => s.key === con!.key)!;
+  if ((scheda0.castlingReach ?? 0) >= 0.2) {
+    await expect(page.getByTestId('fatti-arrocco')).toContainText('Bianco:');
+    await expect(page.getByTestId('fatti-arrocco')).toContainText('partite su 100');
+  } else await expect(page.getByTestId('piano-senza-arrocco')).toHaveText('Arrocco: dato non disponibile');
+  await expect(fatti).not.toContainText(/lichess/i);
+  await scacchieraPronta(page);
+  const scheda = page.locator('.espl-scheda');
+  const cerchi = scheda.locator('.scacchiera-segni .segno-cerchio');
+  await expect(cerchi).toHaveCount(0);
+  const voce = page.getByTestId('fatti-pezzi').getByRole('button').first();
+  expect((await voce.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await voce.focus();
+  await page.keyboard.press('Enter');
+  await expect(voce).toHaveAttribute('aria-pressed', 'true');
+  await expect(cerchi).toHaveCount(1);
+  await page.keyboard.press('Enter');
+  await expect(voce).toHaveAttribute('aria-pressed', 'false');
+  await expect(cerchi).toHaveCount(0);
+  await page.getByTestId('fatti-pedoni').getByRole('button').first().click();
+  await expect(scheda.locator('.scacchiera-segni .segno-freccia')).toHaveCount(1);
+  await senzaScorrimento(page);
+  if (info.project.name === 'telefono') {
+    await page.screenshot({ path: `${info.outputDir}/scheda-fatti-390.png`, fullPage: true });
+  }
+  if (info.project.name === 'telefono-piccolo') {
+    await testoDoppio(page);
+    await senzaScorrimentoDiLato(page);
+    await page.screenshot({ path: `${info.outputDir}/scheda-fatti-360-200.png`, fullPage: true });
+  }
+  expect(errori).toEqual([]);
 });

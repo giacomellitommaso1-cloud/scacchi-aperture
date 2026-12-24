@@ -90,6 +90,25 @@ describe('V6: lessico, posizioni e storia', () => {
   });
 });
 
+describe('V6: colore del «tu» nei testi del coach', () => {
+  const coach = (you?: string): Record<string, unknown> => spiegazione({ author: 'coach', template: undefined, ...(you ? { you } : {}) });
+  const conOrigine = (file: string, x: Record<string, unknown>) => v6Spiegazioni.esegui(ctxProva({
+    'public/data/pos/00.json.gz': pos({ e2e4: x }),
+    [`data/manual/spiegazioni/${file}`]: { formatVersion: 1, explanations: [coach()] },
+    'data/manual/lessico-giudizi.json': LEGGERA,
+  })).scarti.filter((s) => s.file.startsWith('public/')).map((s) => s.motivo);
+
+  it('coincide con l\'iniziale del file d\'origine: nessuno scarto sul colore', () => {
+    expect(conOrigine('w1-prova.json', coach('w')).filter((m) => /you|«tu»/.test(m))).toEqual([]);
+  });
+  it('colore diverso dal file d\'origine: scarto', () => {
+    expect(conOrigine('b1-prova.json', coach('w')).some((m) => /non coincide/.test(m))).toBe(true);
+  });
+  it('testo del coach che non è nei file d\'origine: scarto', () => {
+    expect(conOrigine('w1-prova.json', { ...coach('w'), base: 'Altro testo.' }).some((m) => /non verificabile/.test(m))).toBe(true);
+  });
+});
+
 // Garanzia che la linea di test sia davvero legale (altrimenti il test di "valida" direbbe il falso).
 it('la linea di prova è legale dalla posizione iniziale', () => {
   expect(positionKey(applicaUci(`${INIT} 0 1`, 'e2e4'))).not.toBe(INIT);

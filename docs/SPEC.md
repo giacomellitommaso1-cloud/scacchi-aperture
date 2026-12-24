@@ -347,8 +347,8 @@ L'app ricalcola un albero con lo stesso codice (`core/repertoire`) solo quando l
 - **spinte di pedone**: mosse di pedone che catturano o attaccano un pedone nemico, nell'albero delle continuazioni con `reach` >= 5% entro 12 semimosse, con la loro frequenza pesata;
 - **arrocco**: quota pesata delle posizioni a 12 semimosse con re in g1/c1 (g8/c8) e diritto d'arrocco perso, per lato;
 - **struttura** alla fine della linea più giocata: pedoni centrali, colonne aperte e semiaperte, pedoni isolati, doppiati, passati (calcolati sulla FEN);
-- **case dei pezzi leggeri**: case di arrivo più frequenti di cavalli e alfieri nello stesso albero;
-- **valutazione** della posizione della chiave e della fine della linea.
+- **case dei pezzi leggeri**: case di arrivo più frequenti di cavalli e alfieri nello stesso albero, separate per colore (`color`): i due colori non si sommano mai;
+- **valutazione** della posizione della chiave e della fine della linea (se manca, `data:piani --calcola` la calcola con Stockfish in locale e la salva nel checkpoint).
 
 Testo: modello di frase automatico con questi fatti; per le proposte, versione del coach-writer con gli stessi fatti. Senza dati sufficienti: "Scheda non ancora disponibile per questa apertura" (DESIGN 3.4).
 
@@ -360,6 +360,7 @@ interface Explanation {
   move?: string;                     // mossa spiegata (assente per piani e pro/contro)
   type: 'mossa' | 'errore-avversario' | 'confutazione' | 'piano' | 'pro' | 'contro' | 'puzzle' | 'fuori-repertorio';
   author: 'auto' | 'coach';
+  you?: 'w' | 'b';                   // colore del «tu»: in tutte e sole le spiegazioni pubblicate coach di tipo mossa (dal file d'origine)
   base: string;                      // coach 2-4 frasi (automatiche 1-4), con markup
   deep: string;                      // coach 4-8 frasi (automatiche 2-8), con markup
   facts: Fact[];                     // ogni affermazione verificabile

@@ -7,6 +7,7 @@ import { apriStorage, motoreAutomatico } from '../app/motore-completo';
 import { creaSuoni } from '../board/suoni';
 import { fermatiQui, schermoIntero } from '../app/schermo-intero';
 import { applicaUci, arroccoUciStandard } from '../core/chess';
+import type { Color } from '../core/model/types';
 import { findLine } from '../core/repertoire';
 import { minutiPiano } from '../core/srs';
 import { dati, DatiError } from '../data';
@@ -22,7 +23,7 @@ import { Mossa, sanDi as san } from '../ui/Mossa';
 import { inOrizzontale, latoEntro } from '../ui/orizzontale';
 import { MossaSan } from '../ui/MossaSan';
 import { descriviSan, etichettaMosse, type Notazione } from '../ui/notazione';
-import { PannelloSpiegazioni, type ModoSpiegazione } from '../ui/PannelloSpiegazioni';
+import { NotaTu, PannelloSpiegazioni, type ModoSpiegazione } from '../ui/PannelloSpiegazioni';
 import { pannelloAperto } from '../ui/pila';
 import { Scacchiera } from '../ui/Scacchiera';
 import { primaFrase, segmentiDaMarkup } from '../ui/spiegazioni';
@@ -155,26 +156,30 @@ function Corsa({ parametri }: { parametri: ReturnType<typeof leggiParametri> }) 
 
 type Vista = 'esito' | 'soluzione' | 'prova' | 'prova-ok';
 type ConPasso = Extract<StatoSessione, { passo: unknown }>;
-interface Precedente { fen: string; mossa: string; spiegazione: SpiegazioneMossa }
+/** `colore`: quello della scheda della mossa, che in un piano misto può non essere quello della scheda sullo schermo. */
+interface Precedente { fen: string; mossa: string; colore: Color; spiegazione: SpiegazioneMossa }
 
 const freccia = (uci: string, tipo: 'giusta' | 'errore' | 'alternativa') => ({ da: uci.slice(0, 2), a: uci.slice(2, 4), tipo });
 
 /** La prima frase del perché, subito in vista: il resto si apre a richiesta (DESIGN 3.7). */
-function PrimaFrase({ x, notazione, children }: { x: SpiegazioneMossa; notazione: Notazione; children?: ComponentChildren }) {
+function PrimaFrase({ x, colore, notazione, children }: { x: SpiegazioneMossa; colore: Color; notazione: Notazione; children?: ComponentChildren }) {
   const paragrafi = x.tipo === 'ok' ? segmentiDaMarkup(x.spiegazione.base, x.spiegazione.pos, x.spiegazione.move) : null;
   return (
-    <p class="all-frase" data-testid="all-frase">
-      {children}
-      {paragrafi
-        ? primaFrase(paragrafi).map((s, i) => (s.tipo === 'testo' ? <span key={i}>{s.testo}</span> : (
-          <span key={i} class="all-mossa">
-            {s.mosse.map((m, j) => (
-              <span key={j}>{j > 0 && ' '}<span aria-hidden="true"><MossaSan san={m.san} notazione={notazione} /></span><span class="solo-lettori">{descriviSan(m.san)}</span></span>
-            ))}
-          </span>
-        )))
-        : 'Analisi non disponibile.'}
-    </p>
+    <>
+      {x.tipo === 'ok' && paragrafi && <NotaTu you={x.spiegazione.you} colore={colore} />}
+      <p class="all-frase" data-testid="all-frase">
+        {children}
+        {paragrafi
+          ? primaFrase(paragrafi).map((s, i) => (s.tipo === 'testo' ? <span key={i}>{s.testo}</span> : (
+            <span key={i} class="all-mossa">
+              {s.mosse.map((m, j) => (
+                <span key={j}>{j > 0 && ' '}<span aria-hidden="true"><MossaSan san={m.san} notazione={notazione} /></span><span class="solo-lettori">{descriviSan(m.san)}</span></span>
+              ))}
+            </span>
+          )))
+          : 'Analisi non disponibile.'}
+      </p>
+    </>
   );
 }
 
@@ -404,7 +409,7 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
       case 'giusta':
         suonaEsito('giusto');
         regia.cambia({ cerchi: [{ casa: n.mossa.slice(2, 4), tipo: 'giusta' }], frecce: [], bloccata: true });
-        setPrecedente({ fen: n.passo.fen, mossa: n.mossa, spiegazione: n.spiegazione });
+        setPrecedente({ fen: n.passo.fen, mossa: n.mossa, colore: n.passo.color, spiegazione: n.spiegazione });
         break; // si va avanti da soli: il conto parte a schermata disegnata (`protezione`)
       case 'alternativa':
       case 'non-giudicata':
@@ -805,12 +810,13 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
   }
 
   // Spiegazione sotto i comandi.
-  const pannello = (titolo: string, x: SpiegazioneMossa | { tipo: 'in-arrivo' }) => (x.tipo === 'in-arrivo'
+  const pannello = (titolo: string, x: SpiegazioneMossa | { tipo: 'in-arrivo' }, colore: Color = p.color) => (x.tipo === 'in-arrivo'
     ? <StatoCaricamento etichetta="Carico la spiegazione" />
     : (
       <PannelloSpiegazioni
         titolo={titolo}
         spiegazione={x.tipo === 'ok' ? x.spiegazione : null}
+        contestoColore={colore}
         notazione={notazione}
         modoIniziale={modoSpiegazione}
         onModo={setModoSpiegazione}
@@ -846,12 +852,12 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
   } else if (s.fase === 'presentazione') {
     spiegazione = pannello('Perché questa mossa', s.spiegazione);
   } else if (s.fase === 'giusta') {
-    spiegazione = spiega ? pannello('Perché questa mossa', s.spiegazione) : <PrimaFrase x={s.spiegazione} notazione={notazione} />;
+    spiegazione = spiega ? pannello('Perché questa mossa', s.spiegazione) : <PrimaFrase x={s.spiegazione} colore={p.color} notazione={notazione} />;
   } else if (s.fase === 'domanda') {
     if (precedente && !anteprima && !s.suggerimento && !risposta) {
       // Si va avanti senza aspettare: la frase della mossa appena giocata resta leggibile sotto la domanda nuova.
       spiegazione = (
-        <PrimaFrase x={precedente.spiegazione} notazione={notazione}>
+        <PrimaFrase x={precedente.spiegazione} colore={precedente.colore} notazione={notazione}>
           La mossa di prima, <Mossa fen={precedente.fen} uci={precedente.mossa} notazione={notazione} />:{' '}
         </PrimaFrase>
       );
@@ -877,6 +883,7 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
           <PannelloSpiegazioni
             titolo={c.grave ? 'Perché non funziona' : 'Nel repertorio c’è un’altra mossa'}
             spiegazione={c.spiegazione}
+            contestoColore={p.color}
             conValutazione
             notazione={notazione}
             modoIniziale={modoSpiegazione}
@@ -1009,7 +1016,7 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
         {precedente && (
           <>
             <p>Hai giocato <Mossa fen={precedente.fen} uci={precedente.mossa} notazione={notazione} />.</p>
-            {pannello('Perché questa mossa', precedente.spiegazione)}
+            {pannello('Perché questa mossa', precedente.spiegazione, precedente.colore)}
           </>
         )}
       </FoglioInferiore>

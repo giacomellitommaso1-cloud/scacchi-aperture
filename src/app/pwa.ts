@@ -11,14 +11,14 @@ export const statoOffline = signal<StatoOffline>('non-disponibile');
 
 let aggiorna: ((ricarica?: boolean) => Promise<void>) | null = null;
 
-// Gancio di prova (solo build con VITE_DEV_PAGES=1): simula l'evento e conta le attivazioni.
+// Gancio di prova (solo build con VITE_DEV_PAGES=1): simula l'evento, conta le attivazioni e impone lo stato offline.
 declare global {
   interface Window {
-    __pwaProva?: { segnalaAggiornamento(): void; attivazioni: number };
+    __pwaProva?: { segnalaAggiornamento(): void; attivazioni: number; impostaOffline(stato: StatoOffline): void };
   }
 }
 if (import.meta.env.VITE_DEV_PAGES === '1' && typeof window !== 'undefined') {
-  window.__pwaProva = { segnalaAggiornamento: () => { aggiornamentoPronto.value = true; }, attivazioni: 0 };
+  window.__pwaProva = { segnalaAggiornamento: () => { aggiornamentoPronto.value = true; }, attivazioni: 0, impostaOffline: (s) => { statoOffline.value = s; } };
 }
 
 export function applicaAggiornamento(): void {

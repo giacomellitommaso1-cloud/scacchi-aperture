@@ -25,6 +25,8 @@ export interface DatiSpiegazione {
   pos: string;
   /** Mossa spiegata (UCI), se c'è: serve alla base `Q`. */
   move?: string;
+  /** Colore a cui il testo dice «tu» (solo testi del coach su una mossa). */
+  you?: 'w' | 'b';
   base: string;
   deep: string;
 }

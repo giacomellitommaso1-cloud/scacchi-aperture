@@ -86,7 +86,7 @@ describe('pubblicazione dei testi del coach', () => {
     const records = auto();
     const e = pubblicaCoach([buona], records, dati, lessico, sctx);
     expect(e).toEqual({ pubblicate: 1, cadute: [] });
-    expect(records.get(buona.x.pos)!.explanations![buona.x.move!]).toEqual(buona.x);
+    expect(records.get(buona.x.pos)!.explanations![buona.x.move!]).toEqual({ ...buona.x, you: buona.repertorio }); // il colore del «tu» si pubblica
   });
   it('il testo che non passa cade, con il motivo, e l\'automatico resta', () => {
     const records = auto();

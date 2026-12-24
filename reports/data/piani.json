@@ -17,7 +17,7 @@
         "nomi": [
           "Lion Defense: Anti-Philidor"
         ],
-        "scheda": "Scheda non ancora disponibile: valutazione-fine-mancante"
+        "scheda": "ok"
       },
       {
         "key": "r1bqkb1r/pppp1ppp/2n2n2/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R w KQkq -",
@@ -117,7 +117,7 @@
         "nomi": [
           "Caro-Kann Defense"
         ],
-        "scheda": "Scheda non ancora disponibile: valutazione-fine-mancante"
+        "scheda": "ok"
       },
       {
         "key": "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -",
@@ -145,7 +145,7 @@
         "nomi": [
           "Pirc Defense"
         ],
-        "scheda": "Scheda non ancora disponibile: valutazione-fine-mancante"
+        "scheda": "ok"
       },
       {
         "key": "rnbqkbnr/ppp1pppp/8/3p4/2PP4/8/PP2PPPP/RNBQKBNR b KQkq -",
@@ -158,7 +158,7 @@
         "nomi": [
           "Queen's Gambit"
         ],
-        "scheda": "Scheda non ancora disponibile: valutazione-fine-mancante"
+        "scheda": "ok"
       },
       {
         "key": "rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq -",
@@ -170,7 +170,7 @@
         "nomi": [
           "Queen's Pawn Game: Accelerated London System"
         ],
-        "scheda": "Scheda non ancora disponibile: valutazione-fine-mancante"
+        "scheda": "ok"
       },
       {
         "key": "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq -",
@@ -184,7 +184,7 @@
         "nomi": [
           "Queen's Pawn Game"
         ],
-        "scheda": "Scheda non ancora disponibile: valutazione-fine-mancante"
+        "scheda": "ok"
       },
       {
         "key": "rnbqkbnr/pppp1ppp/4p3/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -",
@@ -211,7 +211,7 @@
         "nomi": [
           "Bishop's Opening"
         ],
-        "scheda": "Scheda non ancora disponibile: valutazione-fine-mancante"
+        "scheda": "ok"
       },
       {
         "key": "rnbqkbnr/pppp1ppp/8/4p3/4P3/2N5/PPPP1PPP/R1BQKBNR b KQkq -",
@@ -221,7 +221,7 @@
         "nomi": [
           "Vienna Game"
         ],
-        "scheda": "Scheda non ancora disponibile: valutazione-fine-mancante"
+        "scheda": "ok"
       },
       {
         "key": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq -",
@@ -297,10 +297,10 @@
         "sha256": "4d5007de392d56263db9b12429d95013a7146fa433f5224140443e1324a395e3"
       },
       "piani": {
-        "byte": 7353,
+        "byte": 11469,
         "percorso": "public/data/piani.json.gz",
-        "schede": 14,
-        "sha256": "53283bf0da61377d4583a9fcdfd1f8bf25b7c800402edfe3a2c90b561ccb3acc"
+        "schede": 22,
+        "sha256": "890c3002422031be949b77a553e88cec89df5844114a011e965ab5c822b1b536"
       }
     },
     "livelliElaborati": [
@@ -327,10 +327,8 @@
       "rete": 0
     },
     "schede": {
-      "nonDisponibili": {
-        "valutazione-fine-mancante": 8
-      },
-      "pubblicabili": 14
+      "nonDisponibili": {},
+      "pubblicabili": 22
     },
     "stato": "schede pubblicate in public/data/piani.json.gz (solo le complete)"
   },

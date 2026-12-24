@@ -225,6 +225,7 @@ button.scheda-link { width: 100%; font: inherit; font-weight: 600; text-align: l
 .pannello-corpo > * { max-width: min(70ch, 100%); }
 .pannello-corpo > .non-disponibile { align-self: stretch; }
 .pannello-paragrafo { line-height: 1.75rem; }
+.pannello-tu { margin: 0; font-size: 0.875rem; line-height: 1.25rem; color: var(--colore-testo-secondario); }
 /* Chip e segno che lo segue restano insieme: il chip si stringe (e va a capo dentro), il segno no. */
 .chip-con-segno { display: inline-flex; align-items: last baseline; max-width: 100%; }
 .chip-con-segno > .chip-linea { min-width: 0; max-width: none; }

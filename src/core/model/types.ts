@@ -204,7 +204,8 @@ export interface PlanRecord {
   pawnPushes: { uci: string; weight: number }[];
   castling: { w: number; b: number } | null; // quote 0..1; `null` = non calcolabile dai dati (mai uno zero)
   structure: { centralPawns: number; openFiles: string[]; halfOpenFiles: string[]; isolated: string[]; doubled: string[]; passed: string[] };
-  pieceSquares: { piece: 'N' | 'B'; square: string; weight: number }[];
+  /** Case di arrivo di cavalli e alfieri; `color` è il colore del pezzo (le due parti non si sommano mai). */
+  pieceSquares: { piece: 'N' | 'B'; color: 'w' | 'b'; square: string; weight: number }[];
   evalKey: Evaluation;
   evalEnd: Evaluation;
   explanation: Explanation;
@@ -257,6 +258,11 @@ export interface Explanation {
   move?: string;
   type: ExplanationType;
   author: 'auto' | 'coach';
+  /**
+   * Colore a cui il testo dice «tu»: c'è in tutte e sole le spiegazioni pubblicate con `author: 'coach'` e tipo `mossa`
+   * (lo mette la pubblicazione, dal file d'origine; i file in data/manual non lo contengono).
+   */
+  you?: 'w' | 'b';
   base: string;
   deep: string;
   facts: Fact[];

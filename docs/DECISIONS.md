@@ -1084,3 +1084,14 @@ L'utente vuole provare l'app sul telefono prima della fine della versione 1. Il 
 - **Scelta:** `timeout-minutes` del job `validate` da 30 a 120 (più del doppio di 56 min), nome «circa 60 minuti». Nessun controllo tolto, campionato o indebolito.
 - **Perché non ancora più veloce:** dividere le regole su 4 processi porterebbe il tempo a circa 20 min (lo fa solo V14, che non si divide senza toccare il controllo). Non è stato fatto: il limite di 40 minuti di lavoro è stato superato. Prossimo passo se serve: far girare le regole in processi separati in `scripts/lib/validate/esegui.ts`, e poi cercare il costo di V14 (`spiegaConfutazione` per ogni confutazione).
 - **Rigenerazione:** dopo `data:piani` è servito anche `data:spiegazioni` (le linee delle schede nuove devono avere valutazione e statistiche nei dati, o V8 le rifiuta): cambiano alcuni secchi `pos/` (9 posizioni nuove, 57 con statistiche complete) e `valutazioni-mosse.json.gz`. Nessuna richiesta in rete.
+
+## Fatti della scheda «Obiettivo e piani» e nota sul «tu» (frontend-dev, 2026-12-24) — DA RIVEDERE
+- **Sotto il testo:** arrocco, case di cavalli e alfieri, spinte e catture di pedone, struttura (DESIGN 3.4). Al massimo 3 voci per colore; case sotto il 10% di peso non mostrate (`PLAN_CARD`). Per case e spinte solo l'ordine: i pesi sono limiti inferiori.
+- **Arrocco a parole:** quasi sempre (da 95%), molto spesso (da 70%), più di una volta su due (oltre 50%), a volte (da 30%), di rado (da 5%), quasi mai. Nessuna percentuale in pagina: la quota vale solo sui rami dell'albero che arrivano a 12 semimosse, che possono essere pochi, e «100%» prometterebbe troppo.
+- **Evidenziazione:** con i cerchi e le frecce che la scacchiera ha già; le voci della struttura non si toccano (si riferiscono a un'altra posizione).
+- **«tu»:** la nota compare in Esplora e nell'albero se il colore del testo non è quello del repertorio; non in allenamento né nei puzzle.
+
+## Ultimi dati della versione 1: schede, colore dei pezzi e del «tu» (data-engineer, 2026-12-24) — DA RIVEDERE
+- **Schede:** `data:piani --calcola` (usato da `data:tutto`) analizza con Stockfish in locale le posizioni delle schede senza valutazione (3 linee, stessi nodi e stessa profondità minima della pipeline) e le salva in `data/checkpoint/valutazioni.json.gz`. La voce di fonte `stockfish-pipeline` resta una sola, con la data del primo calcolo (come per le altre analisi aggiunte dopo).
+- **Case dei pezzi:** `pieceSquares` ha il colore; cavalli e alfieri dei due colori non si sommano più sulla stessa casa.
+- **«Tu»:** le spiegazioni del coach di tipo mossa pubblicate hanno `you` (iniziale del file d'origine); V1 lo pretende, V6 lo confronta con il file. Le 21 spiegazioni del coach sugli errori dell'avversario non ce l'hanno.

@@ -126,7 +126,7 @@ export function scheda(d: DatiScheda): string {
       `- Spinte di pedone: ${d.piano.pawnPushes.slice(0, 6).map((x) => `${x.uci} ${(x.weight * 100).toFixed(0)}%`).join(', ') || 'nessuna'}`,
       d.piano.castling === null ? '- Arrocco: dato non disponibile'
         : `- Arrocco corto o lungo entro 12 semimosse: Bianco ${(d.piano.castling.w * 100).toFixed(0)}%, Nero ${(d.piano.castling.b * 100).toFixed(0)}%`,
-      `- Case dei pezzi leggeri: ${d.piano.pieceSquares.slice(0, 6).map((x) => `${x.piece}${x.square} ${(x.weight * 100).toFixed(0)}%`).join(', ') || 'nessuna'}`,
+      `- Case dei pezzi leggeri: ${d.piano.pieceSquares.slice(0, 6).map((x) => `${x.color === 'w' ? 'Bianco' : 'Nero'} ${x.piece}${x.square} ${(x.weight * 100).toFixed(0)}%`).join(', ') || 'nessuna'}`,
       `- Struttura alla fine della linea: ${JSON.stringify(d.piano.structure)}`, ...righeSpiegazione(d.piano.explanation));
   } else testa.push('', '## Obiettivo e piani', '', 'Scheda non ancora disponibile per questa apertura.');
   const fonti = [...usate].sort().map((id) => {

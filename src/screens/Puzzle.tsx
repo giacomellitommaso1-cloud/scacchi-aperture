@@ -565,6 +565,7 @@ export function GiocoPuzzle({ puzzle, numero, totale, onRegistra, onProssimo, no
           <PannelloSpiegazioni
             titolo="Perché"
             spiegazione={spiegazione}
+            contestoColore={iniziale.lato}
             notazione={imp.notazione}
             modoIniziale={imp.spiegazione}
             onLinea={mostraLinea}
