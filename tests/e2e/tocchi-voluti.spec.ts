@@ -1,7 +1,7 @@
 // Tocchi ripetuti voluti: la protezione dal doppio tocco (src/ui/tocco-ripetuto.ts) non li deve ingoiare.
 // I tocchi sono col dito, a 100 ms l'uno dall'altro, ben dentro la finestra della protezione.
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { BASE, scegliRepertorio } from './allenare';
+import { allaDomanda, BASE, muovi, sbagliata, scegliRepertorio } from './allenare';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 
 test.use({ serviceWorkers: 'block' });
@@ -137,4 +137,21 @@ test('casella di Oggi toccata due volte', async ({ page }) => {
     await expect(casella).toBeChecked();
     await page.waitForTimeout(800);
   }
+});
+
+test('«Ripeti», «Pausa» e «Riprendi» la risposta, uno dopo l’altro', async ({ page }) => {
+  const { albero, id } = await scegliRepertorio(page);
+  await page.goto(`${BASE}#/allenamento?repertorio=${id}&seme=1`);
+  await page.getByTestId('all-inizia').click();
+  await allaDomanda(page);
+  await muovi(page, await sbagliata(page, albero));
+  const comando = page.getByTestId('all-pausa');
+  await expect(comando).toHaveText('Ripeti', { timeout: 15_000 });
+  const p = await centroDi(comando);
+  await tocca(page, p);
+  await expect(comando).toHaveText('Pausa');
+  await tocca(page, p);
+  await expect(comando).toHaveText('Riprendi');
+  await tocca(page, p);
+  await expect(comando).not.toHaveText('Riprendi');
 });

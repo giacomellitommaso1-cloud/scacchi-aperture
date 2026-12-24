@@ -26,6 +26,8 @@ interface PropsPulsante {
   'aria-pressed'?: boolean;
   'aria-expanded'?: boolean;
   'data-testid'?: string;
+  /** La scritta cambia ma il comando è lo stesso: il tocco ripetuto vale (src/ui/tocco-ripetuto.ts). */
+  'data-stesso-comando'?: boolean;
 }
 
 /** Pulsante o collegamento con l'aspetto di un pulsante. Disabilitato = `aria-disabled` (resta nell'ordine del Tab), il clic non fa nulla. */

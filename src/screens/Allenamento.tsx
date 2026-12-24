@@ -976,6 +976,7 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
           <Pulsante
             variante="testuale"
             data-testid="all-pausa"
+            data-stesso-comando
             aria-label={copione === 'scorre' ? 'Pausa la risposta' : copione === 'pausa' ? 'Riprendi la risposta' : 'Ripeti la risposta'}
             onClick={() => (copione === 'scorre' ? regia.pausa() : copione === 'pausa' ? regia.riprendi() : mostraPunizioneDaCapo())}
           >

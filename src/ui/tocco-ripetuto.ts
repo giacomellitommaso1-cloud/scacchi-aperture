@@ -13,10 +13,12 @@ export const RIPETIZIONE_PX = 48;
 const COMANDI = 'button, a[href], label, input, select, summary, [role="button"], .alb-riga, .velo';
 /** Chi ha uno stato (interruttore, scelta, apri/chiudi) resta lo stesso comando quando lo stato cambia. */
 const CON_STATO = '[aria-expanded], [aria-pressed], [aria-checked]';
+/** Lo stesso comando anche se la scritta cambia (Pausa / Riprendi / Ripeti): lo dichiara chi lo disegna. */
+const STESSO = '[data-stesso-comando]';
 
 /** Che comando è: la scritta, senza i numeri («Mostra altri (6)» resta «Mostra altri»). */
 const nome = (c: Element): string =>
-  c.matches(CON_STATO) ? '' : (c.getAttribute('aria-label') ?? c.textContent ?? '').replace(/\d+/g, '');
+  c.matches(`${CON_STATO}, ${STESSO}`) ? '' : (c.getAttribute('aria-label') ?? c.textContent ?? '').replace(/\d+/g, '');
 
 interface Tocco { x: number; y: number; t: number; comando: Element; presenti: Map<Element, string> }
 
