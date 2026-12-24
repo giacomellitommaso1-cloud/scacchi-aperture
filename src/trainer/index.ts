@@ -1,0 +1,16 @@
+// Allenamento (V1-032, V1-033). La schermata usa: `dati()` per gli alberi, `preparaPiano` per la coda, `creaSessione` per giocare,
+// `sessione.uscita()` per l'avversario fuori repertorio; Oggi e Statistiche usano `calcolaStatistiche`.
+export { calcolaConfutazione, SPIEGAZIONE_NON_DISPONIBILE } from './confutazione';
+export type { Confutazione } from './confutazione';
+export { creaFuoriRepertorio, principiDellaPosizione, scegliUscita } from './fuori';
+export type { FuoriRepertorio, OpzioniFuori, PrincipioCalcolato, StatoFuori, Suggerimento } from './fuori';
+export { calcolaStatistiche } from './statistiche';
+export type { ErroreFrequente, GiornoGrafico, OpzioniStatistiche, Statistiche } from './statistiche';
+export { fenDopo, idScheda, indicizza } from './indice';
+export type { Indice, PosizioneRepertorio } from './indice';
+export { allineaSchede, preparaPiano } from './piano';
+export type { Modo, OggiPreparato, OpzioniPiano } from './piano';
+export { creaSessione } from './sessione';
+export type {
+  ErroreSessione, OpzioniSessione, Passo, Progresso, Riepilogo, SessioneAllenamento, SpiegazioneMossa, StatoSessione,
+} from './sessione';

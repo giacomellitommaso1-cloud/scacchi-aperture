@@ -1,0 +1,38 @@
+{
+  "formatVersion": 1,
+  "lessons": [
+    {
+      "id": "tattica-07-matto-in-due",
+      "module": "tattica",
+      "order": 7,
+      "title": "Il matto in due",
+      "status": "bozza",
+      "steps": [
+        {
+          "type": "concetto",
+          "text": "Un matto in due è una combinazione in cui, con la prima mossa, si prepara uno scacco matto da dare alla mossa dopo, qualunque sia la risposta dell'avversario. La prima mossa è spesso uno scacco, perché dopo uno scacco l'avversario ha poche risposte: spostare il re, catturare il pezzo che dà scacco o mettersi in mezzo. Per ognuna bisogna avere pronto il matto."
+        },
+        {
+          "type": "esempio",
+          "fen": "8/Rp4k1/8/3bN3/1P5P/6P1/1r3P2/6K1 b - - 0 37",
+          "prompt": "Muove il Nero, che può dare matto in due mosse. La prima mossa è uno scacco con la torre. Dai scacco.",
+          "expect": [
+            "b2b1"
+          ],
+          "check": "scacco",
+          "puzzleId": "zNaK0",
+          "src": "lichess-puzzles"
+        },
+        {
+          "type": "concetto",
+          "text": "Nell'esempio, dopo la torre in b1 il Bianco ha una sola risposta legale: il re in h2. Poi la torre nera va in h1 e dà scacco matto, perché l'alfiere in d5 protegge la casa h1."
+        },
+        {
+          "type": "esercizi",
+          "theme": "mateIn2",
+          "count": 5
+        }
+      ]
+    }
+  ]
+}

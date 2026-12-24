@@ -1,0 +1,38 @@
+{
+  "formatVersion": 1,
+  "lessons": [
+    {
+      "id": "tattica-01-pezzo-non-difeso",
+      "module": "tattica",
+      "order": 1,
+      "title": "Il pezzo non difeso",
+      "status": "bozza",
+      "steps": [
+        {
+          "type": "concetto",
+          "text": "Un pezzo è non difeso (o «appeso») quando nessun altro pezzo dello stesso colore può riprendere sulla sua casa. Se l'avversario lo cattura, non deve temere una ripresa. Prima di ogni mossa conviene guardare due cose: quali tuoi pezzi non hanno difesa e quali pezzi dell'avversario non ne hanno."
+        },
+        {
+          "type": "esempio",
+          "fen": "8/pr6/k7/1pQ5/3p4/P5q1/1PP5/2K1R3 b - - 0 44",
+          "prompt": "Muove il Nero. La torre bianca in e1 è attaccata dalla donna nera in g3 e nessun pezzo bianco può riprendere in e1. Cattura il pezzo di valore più alto che puoi: la presa dà anche scacco matto.",
+          "expect": [
+            "g3e1"
+          ],
+          "check": "materiale",
+          "puzzleId": "2KaXS",
+          "src": "lichess-puzzles"
+        },
+        {
+          "type": "concetto",
+          "text": "Se invece il pezzo è difeso, catturarlo permette all'avversario di riprendere: allora conviene confrontare i valori dei pezzi scambiati."
+        },
+        {
+          "type": "esercizi",
+          "theme": "hangingPiece",
+          "count": 5
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+/* Schermata Repertorio (DESIGN 3.6). Solo token di app/stili.css. */
+.rep { display: flex; flex-direction: column; gap: var(--spazio-4); min-width: 0; overflow-wrap: anywhere; }
+.rep h1, .rep h2, .rep h3, .rep h4 { margin: 0; }
+.rep h2 { font-size: 1.25rem; line-height: 1.75rem; }
+.rep h4 { font-size: 0.875rem; line-height: 1.25rem; }
+.rep-testa { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spazio-2); }
+.rep-fascia { color: var(--colore-testo); }
+.rep-sezione, .rep-gruppo { display: flex; flex-direction: column; gap: var(--spazio-3); min-width: 0; }
+.rep-contro { font-size: 1.125rem; line-height: 1.5rem; }
+.rep-lista { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--spazio-3); margin: 0; padding: 0; list-style: none; }
+.rep-carta { display: flex; flex-direction: column; gap: var(--spazio-2); min-width: 0; }
+/* Le schede fuori dallo schermo non si impaginano finché non ci si arriva: l'elenco è lungo e bloccava il telefono. */
+.rep-altro { content-visibility: auto; contain-intrinsic-size: auto 260px; }
+.rep-cima { display: flex; align-items: flex-start; gap: var(--spazio-3); min-width: 0; }
+.rep-cima .miniatura-posizione { width: 112px; }
+.rep-altro .rep-cima .miniatura-posizione { width: 88px; }
+.rep-cima-testo { display: flex; flex-direction: column; gap: var(--spazio-1); min-width: 0; }
+.rep-linea { display: flex; flex-wrap: wrap; column-gap: var(--spazio-2); margin: 0; font-size: 0.875rem; line-height: 1.375rem; font-variant-numeric: tabular-nums; }
+.rep-linea .espl-mosse { display: contents; }
+.rep-linea .espl-mossa { white-space: nowrap; }
+.rep-nome { display: flex; flex-direction: column; }
+.rep-originale, .rep-nota, .rep-categoria { font-size: 0.875rem; line-height: 1.25rem; font-weight: 400; color: var(--colore-testo-secondario); }
+.rep-categoria { font-weight: 600; }
+.rep-indicatori { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--spazio-1) var(--spazio-2); margin: 0; }
+.rep-altro .rep-indicatori { display: flex; flex-wrap: wrap; column-gap: var(--spazio-3); }
+.rep-altro .rep-indicatore { display: flex; gap: var(--spazio-1); }
+.rep-altro .rep-indicatore dt { font-weight: 400; color: var(--colore-testo-secondario); }
+.rep-indicatore dt { font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; }
+.rep-indicatore dd { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--spazio-2); margin: 0; font-size: 0.875rem; line-height: 1.25rem; }
+.rep-punti { display: inline-flex; gap: 4px; }
+.rep-punto { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--colore-primario); }
+.rep-pieno { background: var(--colore-primario); }
+.rep-aiuto { font-size: 0.875rem; line-height: 1.25rem; }
+.rep-aiuto summary { display: list-item; min-height: 44px; padding-block: 12px; font-weight: 600; cursor: pointer; }
+.rep-aiuto ul { display: flex; flex-direction: column; gap: var(--spazio-2); margin: 0; padding-left: var(--spazio-4); }
+.rep-procontro { display: flex; flex-direction: column; gap: var(--spazio-2); font-size: 0.875rem; line-height: 1.25rem; }
+.rep-procontro ul { display: flex; flex-direction: column; gap: var(--spazio-1); margin: var(--spazio-1) 0 0; padding-left: var(--spazio-4); }
+.rep-azioni { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spazio-2); }
+.rep-scelto { display: inline-flex; align-items: center; gap: var(--spazio-1); min-height: 44px; font-weight: 600; }
+.rep-mio-testa { display: flex; align-items: center; gap: var(--spazio-2); }
+.rep-mio-testa p { margin: 0; }
+.rep-cima p { margin: 0; }
+.rep-anello { flex: none; fill: none; stroke-width: 4; }
+.rep-anello-fondo { stroke: var(--colore-bordo); }
+.rep-anello-pieno { stroke: var(--colore-primario); }
+.rep-indietro { align-self: flex-start; }
+.rep-indietro .icona { transform: rotate(180deg); }
+.rep-piano { display: flex; flex-direction: column; gap: var(--spazio-3); min-width: 0; }
+.rep-piano .pannello-colonna { max-height: none; position: static; }
+.rep-tavola { display: flex; flex-direction: column; gap: var(--spazio-2); width: 100%; max-width: 400px; min-width: 0; }
+/* «Scegli» resta a portata di mano mentre si legge il dettaglio. */
+.rep-azione-fissa:not(:empty) { position: sticky; bottom: 0; padding-block: var(--spazio-2); background: var(--colore-sfondo); z-index: 3; }
+
+@media (max-width: 599px) {
+  .rep-azione-fissa:not(:empty) { bottom: calc(var(--altezza-barra) + var(--area-sicura-sotto)); }
+}
+@media (min-width: 900px) and (min-height: 501px) {
+  .contenuto > .rep { max-width: 960px; }
+  .rep-griglia { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .rep-piano { display: grid; grid-template-columns: minmax(0, 400px) minmax(320px, 1fr); align-items: start; }
+}
+/* Telefono orizzontale: il dettaglio con la scacchiera a sinistra, alta quanto la finestra. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .rep-griglia { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); align-items: start; }
+  .rep-piano { display: grid; grid-template-columns: minmax(240px, calc(100dvh - 80px)) minmax(0, 1fr); align-items: start; }
+  .rep-tavola { position: sticky; top: var(--spazio-2); }
+}

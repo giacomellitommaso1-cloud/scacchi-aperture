@@ -1,0 +1,43 @@
+{
+  "formatVersion": 1,
+  "lessons": [
+    {
+      "id": "basi-scacco",
+      "module": "basi",
+      "order": 5,
+      "title": "Lo scacco",
+      "status": "bozza",
+      "steps": [
+        {
+          "type": "concetto",
+          "text": "Si dice scacco quando un pezzo attacca il re avversario, cioè potrebbe catturarlo alla mossa successiva. Chi è sotto scacco deve rispondere subito, e di solito può farlo in tre modi: spostare il re su una casa non attaccata, catturare il pezzo che dà scacco, oppure mettere un pezzo in mezzo tra l'attaccante e il re. Se non c'è nessuna risposta, è scacco matto. Non si può mai fare una mossa che lascia il proprio re sotto scacco."
+        },
+        {
+          "type": "esempio",
+          "fen": "1k6/8/8/8/8/8/8/R6K w - - 0 1",
+          "prompt": "Il re nero è in b8. Muovi la torre in modo da dare scacco.",
+          "expect": [
+            "a1a8",
+            "a1b1"
+          ],
+          "check": "scacco",
+          "src": "team-chessjs"
+        },
+        {
+          "type": "concetto",
+          "text": "Non sempre i tre modi sono possibili. Se lo scacco è doppio (due pezzi attaccano il re insieme), si può solo muovere il re. Se a dare scacco è un cavallo, un pedone o un pezzo vicino al re, non ci si può mettere in mezzo (il cavallo salta, gli altri sono già accanto al re): restano il re che si sposta o la cattura del pezzo."
+        },
+        {
+          "type": "esempio",
+          "fen": "k7/8/8/8/2N5/8/8/7K w - - 0 1",
+          "prompt": "Muovi il cavallo in modo da dare scacco al re nero in a8.",
+          "expect": [
+            "c4b6"
+          ],
+          "check": "scacco",
+          "src": "team-chessjs"
+        }
+      ]
+    }
+  ]
+}

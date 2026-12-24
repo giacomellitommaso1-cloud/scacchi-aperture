@@ -1,0 +1,180 @@
+# Controlli e pubblicazione su GitHub Pages. Istruzioni per l'utente: docs/DEPLOY.md.
+#
+# - Pull request e push su qualunque ramo: controlli (typecheck, test, build), validazione dei contenuti e test e2e.
+# - Pubblicazione: SOLO con un push sul ramo main, cioè quando la pull request è stata unita.
+#   Nessun altro ramo e nessuna esecuzione manuale può pubblicare.
+# - Nessun segreto e nessuna rete verso Lichess: la build usa solo i file del repository.
+name: Controlli e pubblicazione
+
+on:
+  pull_request:
+  push:
+    branches: ['**']
+
+# Tutto in sola lettura, salvo il job di pubblicazione che sceglie i suoi permessi.
+permissions:
+  contents: read
+
+# Su un ramo di lavoro una nuova esecuzione annulla la precedente. Su main non si annulla mai una pubblicazione a metà.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  # Stessa versione di Node usata in sviluppo (Lighthouse richiede >= 22.19).
+  NODE_VERSION: '22.23.5'
+
+jobs:
+  controlli:
+    name: Controlli (typecheck, test, build)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Scarica il codice
+        uses: actions/checkout@v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Installa Node
+        uses: actions/setup-node@v4.4.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Installa le dipendenze
+        run: npm ci
+
+      - name: Controllo dei tipi
+        run: npm run typecheck
+
+      - name: Test automatici
+        run: npm test
+
+      - name: Build di produzione da zero
+        run: |
+          # Una build di prova non deve mai diventare la build pubblicabile.
+          if [ -n "${VITE_CORSO_BOZZE:-}" ] || [ -n "${VITE_DEV_PAGES:-}" ]; then
+            echo "VITE_CORSO_BOZZE o VITE_DEV_PAGES sono impostate: build vietata" >&2
+            exit 1
+          fi
+          rm -rf dist
+          npm run build
+
+      - name: Controllo della build
+        run: |
+          test -f dist/index.html
+          test -f dist/sw.js
+          test -f dist/manifest.webmanifest
+          grep -q '/scacchi-aperture/assets/' dist/index.html
+
+  validate:
+    name: Validazione dei contenuti (senza cache locale, circa 13 minuti)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Scarica il codice
+        uses: actions/checkout@v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Installa Node
+        uses: actions/setup-node@v4.4.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Installa le dipendenze
+        run: npm ci
+
+      # Nessuna .cache e nessun LICHESS_TOKEN: la prova finale è questa, senza opzioni (vedi docs/SPEC.md 6).
+      - name: Validazione dei contenuti
+        run: npm run validate
+
+  e2e:
+    name: Test e2e (${{ matrix.progetto }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    # Una macchina per dispositivo, con un solo worker: i tempi misurati non risentono degli altri test.
+    strategy:
+      fail-fast: false
+      matrix:
+        progetto: [telefono, telefono-piccolo, tablet, pc]
+    steps:
+      - name: Scarica il codice
+        uses: actions/checkout@v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Installa Node
+        uses: actions/setup-node@v4.4.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Installa le dipendenze
+        run: npm ci
+
+      - name: Installa Chromium per Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Indica a Playwright dove sta Chromium
+        run: echo "CHROMIUM_PATH=$(node -e "console.log(require('playwright-core').chromium.executablePath())")" >> "$GITHUB_ENV"
+
+      - name: Test e2e
+        run: npm run test:e2e -- --project=${{ matrix.progetto }} --workers=1 --trace off
+
+      - name: Risultati dei test (solo se falliscono)
+        if: failure()
+        uses: actions/upload-artifact@v4.4.3
+        with:
+          name: risultati-e2e-${{ matrix.progetto }}
+          path: test-results/
+          retention-days: 7
+
+  pubblica:
+    name: Pubblica su GitHub Pages (solo main)
+    # Solo push su main, e solo se controlli, validazione ed e2e sono passati.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [controlli, validate, e2e]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pubblicazione.outputs.page_url }}
+    steps:
+      - name: Scarica il codice
+        uses: actions/checkout@v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Installa Node
+        uses: actions/setup-node@v4.4.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Installa le dipendenze
+        run: npm ci
+
+      - name: Build di produzione da zero, per /scacchi-aperture/
+        run: |
+          if [ -n "${VITE_CORSO_BOZZE:-}" ] || [ -n "${VITE_DEV_PAGES:-}" ]; then
+            echo "VITE_CORSO_BOZZE o VITE_DEV_PAGES sono impostate: pubblicazione annullata" >&2
+            exit 1
+          fi
+          rm -rf dist
+          npm run build
+          test -f dist/index.html
+
+      - name: Prepara il sito per Pages
+        uses: actions/upload-pages-artifact@v3.0.1
+        with:
+          path: dist
+
+      - name: Pubblica
+        id: pubblicazione
+        uses: actions/deploy-pages@v4.0.5

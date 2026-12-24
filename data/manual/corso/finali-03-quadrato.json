@@ -1,0 +1,36 @@
+{
+  "formatVersion": 1,
+  "lessons": [
+    {
+      "id": "finali-03-quadrato",
+      "module": "principi",
+      "order": 10,
+      "title": "La regola del quadrato",
+      "status": "bozza",
+      "steps": [
+        {
+          "type": "concetto",
+          "text": "Un pedone corre verso la promozione, e l'unico che può fermarlo è il re avversario. Ce la fa? Non serve contare mossa per mossa: immagina un quadrato con un lato che va dal pedone alla casa di promozione, e disegnalo dalla parte dove sta il re avversario. Per un pedone in a4, con il re nero alla sua destra, gli angoli sono a4, a8, e8 ed e4. Quando tocca al re avversario: se è già dentro il quadrato, o ci può entrare con quella mossa, ferma il pedone."
+        },
+        {
+          "type": "esempio",
+          "fen": "8/8/8/5k2/P7/8/8/7K w - - 0 1",
+          "prompt": "Muove il Bianco. Il re nero in f5 è fuori dal quadrato del pedone e il re bianco è lontano. Spingi il pedone.",
+          "expect": [
+            "a4a5"
+          ],
+          "check": "mosse-legali",
+          "src": "team-chessjs"
+        },
+        {
+          "type": "concetto",
+          "text": "Dopo la spinta il quadrato si è ristretto: va da a5 a d8, e il re nero non può entrarci. Il pedone diventa donna. Se invece nella posizione di partenza toccasse al Nero, il re entrerebbe nel quadrato andando in e4, e5 o e6, e la partita sarebbe patta."
+        },
+        {
+          "type": "concetto",
+          "text": "La regola vale quando il re di chi ha il pedone non interviene e non ci sono altri pezzi di mezzo. Un'eccezione da ricordare: se il pedone è ancora sulla casa di partenza, può avanzare di due case, quindi disegna il quadrato come se fosse già una casa più avanti."
+        }
+      ]
+    }
+  ]
+}

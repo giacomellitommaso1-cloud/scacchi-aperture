@@ -1,0 +1,43 @@
+{
+  "formatVersion": 1,
+  "lessons": [
+    {
+      "id": "basi-stallo",
+      "module": "basi",
+      "order": 7,
+      "title": "Lo stallo",
+      "status": "bozza",
+      "steps": [
+        {
+          "type": "concetto",
+          "text": "Si ha stallo quando chi deve muovere non è sotto scacco ma non ha nessuna mossa legale. In questo caso la partita finisce subito in parità (patta): nessuno vince."
+        },
+        {
+          "type": "esempio",
+          "fen": "7k/8/5K2/8/8/8/8/6Q1 w - - 0 1",
+          "prompt": "Il re nero è in h8. Muovi la donna in modo da dare stallo: il re nero non è sotto scacco ma non ha più nessuna mossa.",
+          "expect": [
+            "g1g6"
+          ],
+          "check": "stallo",
+          "src": "team-chessjs"
+        },
+        {
+          "type": "concetto",
+          "text": "Nella stessa posizione di prima c'è anche una mossa che dà scacco matto, invece di stallo. La differenza sta tutta nello scacco: con lo scacco e senza mosse è matto, senza scacco e senza mosse è stallo.",
+          "mostra": "prima"
+        },
+        {
+          "type": "esempio",
+          "fen": "7k/8/5K2/8/8/8/8/6Q1 w - - 0 1",
+          "prompt": "Stessa posizione: questa volta muovi la donna per dare scacco matto.",
+          "expect": [
+            "g1g7"
+          ],
+          "check": "matto",
+          "src": "team-chessjs"
+        }
+      ]
+    }
+  ]
+}

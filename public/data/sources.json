@@ -1,0 +1,293 @@
+{
+  "formatVersion": 1,
+  "sources": [
+    {
+      "id": "chess-openings",
+      "kind": "chess-openings",
+      "license": "CC0-1.0",
+      "params": {
+        "commit": "48a8c0e733facfdc9a3723fe882e51ec28014074",
+        "files": [
+          "a.tsv",
+          "b.tsv",
+          "c.tsv",
+          "d.tsv",
+          "e.tsv"
+        ],
+        "righe": 3865
+      },
+      "retrievedAt": "2026-12-18T01:48:41.547Z",
+      "url": "https://github.com/lichess-org/chess-openings",
+      "version": "48a8c0e733facfdc9a3723fe882e51ec28014074"
+    },
+    {
+      "id": "explorer-l1",
+      "kind": "lichess-explorer",
+      "license": "non dichiarata (si salvano solo i conteggi)",
+      "params": {
+        "livello": 1,
+        "minGamesMove": 20,
+        "moves": 20,
+        "ratings": "0",
+        "since": "2025-12",
+        "speeds": "rapid,classical",
+        "until": "2026-11"
+      },
+      "retrievedAt": "2026-12-18T02:23:10.377Z",
+      "url": "https://explorer.lichess.ovh/lichess",
+      "version": "finestra 2025-12..2026-11"
+    },
+    {
+      "id": "explorer-l2",
+      "kind": "lichess-explorer",
+      "license": "non dichiarata (si salvano solo i conteggi)",
+      "params": {
+        "livello": 2,
+        "minGamesMove": 20,
+        "moves": 20,
+        "ratings": "1000,1200",
+        "since": "2025-12",
+        "speeds": "rapid,classical",
+        "until": "2026-11"
+      },
+      "retrievedAt": "2026-12-18T01:37:51.196Z",
+      "url": "https://explorer.lichess.ovh/lichess",
+      "version": "finestra 2025-12..2026-11"
+    },
+    {
+      "id": "explorer-l3",
+      "kind": "lichess-explorer",
+      "license": "non dichiarata (si salvano solo i conteggi)",
+      "params": {
+        "livello": 3,
+        "minGamesMove": 20,
+        "moves": 20,
+        "ratings": "1400,1600",
+        "since": "2025-12",
+        "speeds": "rapid,classical",
+        "until": "2026-11"
+      },
+      "retrievedAt": "2026-12-18T02:22:19.131Z",
+      "url": "https://explorer.lichess.ovh/lichess",
+      "version": "finestra 2025-12..2026-11"
+    },
+    {
+      "id": "explorer-l4",
+      "kind": "lichess-explorer",
+      "license": "non dichiarata (si salvano solo i conteggi)",
+      "params": {
+        "livello": 4,
+        "minGamesMove": 20,
+        "moves": 20,
+        "ratings": "1800,2000",
+        "since": "2025-12",
+        "speeds": "rapid,classical",
+        "until": "2026-11"
+      },
+      "retrievedAt": "2026-12-18T02:24:01.409Z",
+      "url": "https://explorer.lichess.ovh/lichess",
+      "version": "finestra 2025-12..2026-11"
+    },
+    {
+      "id": "explorer-l5",
+      "kind": "lichess-explorer",
+      "license": "non dichiarata (si salvano solo i conteggi)",
+      "params": {
+        "livello": 5,
+        "minGamesMove": 20,
+        "moves": 20,
+        "ratings": "2200,2500",
+        "since": "2025-12",
+        "speeds": "rapid,classical",
+        "until": "2026-11"
+      },
+      "retrievedAt": "2026-12-18T02:24:52.458Z",
+      "url": "https://explorer.lichess.ovh/lichess",
+      "version": "finestra 2025-12..2026-11"
+    },
+    {
+      "id": "lichess-cloud-eval",
+      "kind": "lichess-cloud-eval",
+      "license": "non dichiarata dalla fonte (si salvano valutazioni e linee, non il testo delle risposte)",
+      "params": {
+        "maxPerEsecuzione": 500,
+        "multiPv": 5,
+        "scaricateAl": "2026-12-23T17:50:42Z"
+      },
+      "retrievedAt": "2026-12-22T19:30:10Z",
+      "url": "https://lichess.org/api/cloud-eval",
+      "version": "API cloud-eval (risposte salvate in cache)"
+    },
+    {
+      "id": "lichess-eval-archive",
+      "kind": "lichess-eval-archive",
+      "license": "CC0-1.0",
+      "params": {
+        "byteArchivio": 22553228074,
+        "byteLetti": 22553228074,
+        "conFigli": "si",
+        "etag": "\"6b0fc34a-54046f32a\"",
+        "lastModified": "Wed, 02 Dec 2026 07:05:46 GMT",
+        "minDepth": 18,
+        "parziale": "no",
+        "righeLette": 418731891
+      },
+      "retrievedAt": "2026-12-22T19:26:17Z",
+      "url": "https://database.lichess.org/lichess_db_eval.jsonl.zst",
+      "version": "etag \"6b0fc34a-54046f32a\"; last-modified Wed, 02 Dec 2026 07:05:46 GMT"
+    },
+    {
+      "id": "lichess-masters",
+      "kind": "lichess-masters",
+      "license": "non dichiarata (si salvano solo i conteggi)",
+      "params": {
+        "moves": 20,
+        "since": "non impostato (tutto l'archivio)",
+        "topGames": 0,
+        "until": "non impostato (tutto l'archivio)"
+      },
+      "retrievedAt": "2026-12-22T16:29:51.217Z",
+      "url": "https://explorer.lichess.ovh/masters",
+      "version": "Opening Explorer, /masters (archivio dei Maestri)"
+    },
+    {
+      "id": "lichess-puzzles",
+      "kind": "lichess-puzzles",
+      "license": "CC0-1.0",
+      "params": {
+        "ampiezzaFascia": 100,
+        "byteArchivio": 311006374,
+        "byteCompressiLetti": 311006374,
+        "etag": "\"6b0f3441-128994a6\"",
+        "lastModified": "Tue, 01 Dec 2026 20:55:29 GMT",
+        "maxRd": 90,
+        "minPlays": 300,
+        "minPopularity": 80,
+        "mossaMaxTag": 20,
+        "perFascia": 10,
+        "ratingMax": 2900,
+        "ratingMaxCorso": 2000,
+        "ratingMin": 400,
+        "righeLette": 6217718,
+        "temiCorso": [
+          "hangingPiece",
+          "fork",
+          "pin",
+          "skewer",
+          "discoveredAttack",
+          "mateIn1",
+          "mateIn2",
+          "trappedPiece"
+        ]
+      },
+      "retrievedAt": "2026-12-18T08:44:32.315Z",
+      "url": "https://database.lichess.org/lichess_db_puzzle.csv.zst",
+      "version": "etag \"6b0f3441-128994a6\"; last-modified Tue, 01 Dec 2026 20:55:29 GMT"
+    },
+    {
+      "id": "repertori-l1",
+      "kind": "derived",
+      "license": "derivato dai dati citati in params (le licenze sono quelle delle fonti)",
+      "params": {
+        "alberi": 36,
+        "alberiCompleti": 16,
+        "aperture": "chess-openings",
+        "chiaviPerGruppo": 12,
+        "finestraA": 202611,
+        "finestraDa": 202512,
+        "frequenze": "explorer-l1",
+        "livello": 1,
+        "maxChiaviPerIdentita": 3,
+        "maxMosseUgualiTraProposte": 0.5,
+        "mieMosseIdentitaBianco": 3,
+        "mieMosseIdentitaNero": 1,
+        "minProfonditaValutazione": 18,
+        "nota": "alberi e alberiCompleti contano anche gli alberi non pubblicati (nel file entrano solo i completi)",
+        "valutazioni": [
+          "lichess-cloud-eval",
+          "lichess-eval-archive"
+        ]
+      },
+      "retrievedAt": "2026-12-18T02:23:10.377Z",
+      "url": "scripts/data-repertori.ts",
+      "version": "data:repertori formato 1"
+    },
+    {
+      "id": "repertori-l2",
+      "kind": "derived",
+      "license": "derivato dai dati citati in params (le licenze sono quelle delle fonti)",
+      "params": {
+        "alberi": 36,
+        "alberiCompleti": 17,
+        "aperture": "chess-openings",
+        "chiaviPerGruppo": 12,
+        "finestraA": 202611,
+        "finestraDa": 202512,
+        "frequenze": "explorer-l2",
+        "livello": 2,
+        "maxChiaviPerIdentita": 3,
+        "maxMosseUgualiTraProposte": 0.5,
+        "mieMosseIdentitaBianco": 3,
+        "mieMosseIdentitaNero": 1,
+        "minProfonditaValutazione": 18,
+        "nota": "alberi e alberiCompleti contano anche gli alberi non pubblicati (nel file entrano solo i completi)",
+        "valutazioni": [
+          "lichess-cloud-eval",
+          "lichess-eval-archive"
+        ]
+      },
+      "retrievedAt": "2026-12-18T01:37:51.196Z",
+      "url": "scripts/data-repertori.ts",
+      "version": "data:repertori formato 1"
+    },
+    {
+      "id": "stockfish-pipeline",
+      "kind": "stockfish-pipeline",
+      "license": "GPL-3.0-or-later (motore); le valutazioni sono calcolate dal team",
+      "params": {
+        "engine": "stockfish 19.0.2 full single",
+        "hash": 64,
+        "maxDoublings": 1,
+        "minDepth": 18,
+        "multipv": 3,
+        "nodes": 2000000,
+        "nodesRefutation": 1000000,
+        "threads": 1
+      },
+      "retrievedAt": "2026-12-22T19:32:22Z",
+      "url": "https://www.npmjs.com/package/stockfish",
+      "version": "19.0.2 (variante full single-thread)"
+    },
+    {
+      "id": "team-chessjs",
+      "kind": "team-text",
+      "license": "GPL-3.0-or-later",
+      "params": {
+        "author": "coach-writer",
+        "descrizione": "posizione costruita dal team, regola verificata con chess.js",
+        "libreria": "chess.js",
+        "versioneInstallata": "1.4.0",
+        "versionePrevista": "~1.4.0"
+      },
+      "retrievedAt": "2026-12-22T16:22:39.000Z",
+      "url": "https://www.npmjs.com/package/chess.js/v/1.4.0",
+      "version": "chess.js 1.4.0"
+    },
+    {
+      "id": "team-text",
+      "kind": "team-text",
+      "license": "GPL-3.0-or-later",
+      "params": {
+        "author": "coach-writer",
+        "file": [
+          "data/manual/lessico-giudizi.json",
+          "data/manual/nomi-it.tsv",
+          "data/manual/principi.json"
+        ]
+      },
+      "retrievedAt": "2026-12-18T00:00:00.000Z",
+      "url": "data/manual",
+      "version": "data/manual"
+    }
+  ]
+}

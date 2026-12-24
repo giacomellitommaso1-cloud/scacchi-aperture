@@ -1,0 +1,37 @@
+{
+  "dati": {
+    "gruppo": "C1",
+    "livelli": {
+      "2": {
+        "completo": false,
+        "conDati": 1883,
+        "daCache": 1894,
+        "daCheckpoint": 0,
+        "file": {
+          "byte": 130116,
+          "sha256": "cb065c2fd20d58ff00e76c937a1133b9562f149900d13a3ea4735cc340290159"
+        },
+        "fuoriGrafo": 0,
+        "mancanti": 6089,
+        "mosseSalvate": 14732,
+        "mosseViste": 32935,
+        "nelGrafo": 7983,
+        "partiteInAltre": 5116075,
+        "partiteRadice": 56666487,
+        "risposte404": 0,
+        "scaricatoIl": "2026-12-18T01:37:51.196Z",
+        "scartateMadre": 51,
+        "senzaPartite": 11,
+        "tenute": 1832
+      }
+    },
+    "posizioniC1": 7983,
+    "regole": "solo risposte salvate (cache e checkpoint di data-frequenze); trasposizioni unite per chiave; madre per livello (SPEC 4.3, opzione A: la mossa del padre allo stesso livello passa figlioAmmesso); mosse salvate con >= 1% e >= 5 partite; mosse verso posizioni tenute sempre salvate; posizione senza risposta o con 404 = mancante (mai 0 partite); solo 200 con 0 partite = zero vero",
+    "uscita": "prova in .cache/conteggio (non in public/data)"
+  },
+  "fonti": [
+    "explorer-l2"
+  ],
+  "formatVersion": 1,
+  "passo": "conteggio"
+}

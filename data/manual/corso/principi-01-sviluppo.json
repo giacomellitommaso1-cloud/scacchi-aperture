@@ -1,0 +1,41 @@
+{
+  "formatVersion": 1,
+  "lessons": [
+    {
+      "id": "principi-01-sviluppo",
+      "module": "principi",
+      "order": 1,
+      "title": "Portare fuori i pezzi",
+      "status": "bozza",
+      "steps": [
+        {
+          "type": "concetto",
+          "text": "All'inizio cavalli e alfieri stanno ancora a casa, e gli alfieri sono chiusi dietro i pedoni. Portarli fuori si chiama sviluppare. È una regola pratica: in genere conviene avere presto più pezzi pronti a lavorare. Qui contiamo come sviluppato un cavallo o un alfiere che non sta su b1, c1, f1 o g1 (per il Nero: b8, c8, f8 o g8)."
+        },
+        {
+          "type": "esempio",
+          "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+          "prompt": "Muove il Bianco. Il cavallo in f3 è già uscito; restano a casa il cavallo in b1 e gli alfieri in c1 e f1. Sviluppa un altro cavallo o alfiere senza rimetterci.",
+          "expect": [
+            "b1c3",
+            "f1e2",
+            "f1d3",
+            "f1c4",
+            "f1b5"
+          ],
+          "avoid": [
+            "b1a3",
+            "f1a6"
+          ],
+          "check": "principio",
+          "principle": "sviluppo",
+          "src": "chess-openings"
+        },
+        {
+          "type": "concetto",
+          "text": "L'alfiere in c1, per ora, non ha mosse: ha davanti i pedoni in b2 e d2. Attenzione: uscire non basta. L'alfiere in a6, per esempio, conta come sviluppato, ma il pedone in b7 può catturarlo e tu non puoi riprendere: hai perso un pezzo. Per questo qui quella mossa è sbagliata. Prima di uscire, guarda chi ti aspetta fuori."
+        }
+      ]
+    }
+  ]
+}

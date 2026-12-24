@@ -1,0 +1,38 @@
+{
+  "formatVersion": 1,
+  "lessons": [
+    {
+      "id": "tattica-05-attacco-di-scoperta",
+      "module": "tattica",
+      "order": 5,
+      "title": "L'attacco di scoperta",
+      "status": "bozza",
+      "steps": [
+        {
+          "type": "concetto",
+          "text": "Si ha un attacco di scoperta quando si muove un pezzo che sta davanti a un alfiere, una torre o una donna dello stesso colore: la linea si apre e il pezzo che stava dietro comincia ad attaccare. Così una sola mossa porta due minacce, quella del pezzo che si è mosso e quella del pezzo scoperto. Se il pezzo scoperto attacca il re si chiama scacco di scoperta."
+        },
+        {
+          "type": "esempio",
+          "fen": "8/2k5/5p2/4b1p1/P2pP1P1/8/1R2K3/8 b - - 0 56",
+          "prompt": "Muove il Nero. L'alfiere nero in e5 è chiuso dal pedone in d4, e se il pedone si sposta l'alfiere attacca la torre bianca in b2. Muovi il pedone in modo da dare anche scacco al re.",
+          "expect": [
+            "d4d3"
+          ],
+          "check": "scacco",
+          "puzzleId": "MZ2x1",
+          "src": "lichess-puzzles"
+        },
+        {
+          "type": "concetto",
+          "text": "Nell'esempio il pedone in d3 dà scacco, perciò il Bianco deve rispondere subito con una mossa del re: la torre in b2 non può rispondere allo scacco, e dopo ogni risposta l'alfiere può prendere la torre."
+        },
+        {
+          "type": "esercizi",
+          "theme": "discoveredAttack",
+          "count": 5
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "formatVersion": 1,
+  "lessons": [
+    {
+      "id": "basi-pedone",
+      "module": "basi",
+      "order": 4,
+      "title": "Il pedone",
+      "status": "bozza",
+      "steps": [
+        {
+          "type": "concetto",
+          "text": "Il pedone si muove in avanti, mai indietro. Dalla sua casa di partenza può avanzare di una o di due case; poi di una sola alla volta. Non cattura davanti a sé: se un pezzo gli sta di fronte, il pedone è bloccato."
+        },
+        {
+          "type": "esempio",
+          "fen": "k7/8/8/8/8/8/4P3/7K w - - 0 1",
+          "prompt": "Questo pedone bianco è ancora sulla sua casa di partenza. Prova ad avanzare di una o di due case.",
+          "expect": [
+            "e2e3",
+            "e2e4"
+          ],
+          "check": "mosse-legali",
+          "src": "team-chessjs"
+        },
+        {
+          "type": "concetto",
+          "text": "Il pedone cattura in modo diverso da come si muove: prende un pezzo avversario che si trova una casa in diagonale davanti a lui, e va a occupare quella casa."
+        },
+        {
+          "type": "esempio",
+          "fen": "k7/8/8/3ppp2/4P3/8/8/7K w - - 0 1",
+          "prompt": "Il pedone bianco in e4 è bloccato dal pedone nero davanti a lui, ma ne ha altri due in diagonale. Prova a catturarne uno.",
+          "expect": [
+            "e4d5",
+            "e4f5"
+          ],
+          "check": "mosse-legali",
+          "src": "team-chessjs"
+        }
+      ]
+    }
+  ]
+}

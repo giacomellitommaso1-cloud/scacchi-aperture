@@ -1,0 +1,284 @@
+{
+  "dati": {
+    "conteggi": {
+      "C1": 7983,
+      "C2": 2640,
+      "C3": 8061,
+      "C4": 3987,
+      "soloC4": 2864,
+      "totale": 20388
+    },
+    "livelliElaborati": [
+      4
+    ],
+    "livelliSaltati": [],
+    "pendenti": {
+      "file": "pendenti.json.gz in .cache/grafo-ondate (elenco chiavi)",
+      "frequenzeDaScaricare": {
+        "4": 224
+      },
+      "valutazioniPerGliAlberi": 146
+    },
+    "perGruppoELivello": {
+      "4": {
+        "C2": 2627,
+        "C4": 3987
+      }
+    },
+    "perLivello": {
+      "4": {
+        "alberi": 36,
+        "alberiNonCalcolabili": 0,
+        "alberiNonIdonei": 20,
+        "c2Distinte": 2627,
+        "c4Voci": 8148,
+        "chiaviScelte": [
+          {
+            "candidateConDati": 225,
+            "chiavi": [
+              {
+                "nome": "Queen's Pawn Game",
+                "popolarita": 0.415583
+              },
+              {
+                "nome": "Indian Defense",
+                "popolarita": 0.283056
+              },
+              {
+                "nome": "Horwitz Defense",
+                "popolarita": 0.077885
+              },
+              {
+                "nome": "Englund Gambit",
+                "popolarita": 0.042015
+              },
+              {
+                "nome": "Queen's Pawn Game: Modern Defense",
+                "popolarita": 0.035797
+              },
+              {
+                "nome": "Benoni Defense",
+                "popolarita": 0.030267
+              },
+              {
+                "nome": "Dutch Defense",
+                "popolarita": 0.028338
+              },
+              {
+                "nome": "English Defense",
+                "popolarita": 0.012455
+              },
+              {
+                "nome": "Mikenas Defense",
+                "popolarita": 0.0045
+              },
+              {
+                "nome": "Wade Defense",
+                "popolarita": 0.002218
+              },
+              {
+                "nome": "Polish Defense",
+                "popolarita": 0.001634
+              },
+              {
+                "nome": "Borg Defense",
+                "popolarita": 0.000255
+              }
+            ],
+            "colore": "b",
+            "maiGiocate": 1,
+            "primaMossa": "d2d4",
+            "senzaDati": 7
+          },
+          {
+            "candidateConDati": 210,
+            "chiavi": [
+              {
+                "nome": "King's Pawn Game",
+                "popolarita": 0.347908
+              },
+              {
+                "nome": "Sicilian Defense",
+                "popolarita": 0.244737
+              },
+              {
+                "nome": "French Defense",
+                "popolarita": 0.112741
+              },
+              {
+                "nome": "Caro-Kann Defense",
+                "popolarita": 0.108418
+              },
+              {
+                "nome": "Scandinavian Defense",
+                "popolarita": 0.072598
+              },
+              {
+                "nome": "Pirc Defense",
+                "popolarita": 0.044584
+              },
+              {
+                "nome": "Modern Defense",
+                "popolarita": 0.022706
+              },
+              {
+                "nome": "Owen Defense",
+                "popolarita": 0.013623
+              },
+              {
+                "nome": "Alekhine Defense",
+                "popolarita": 0.013192
+              },
+              {
+                "nome": "Nimzowitsch Defense",
+                "popolarita": 0.012997
+              },
+              {
+                "nome": "St. George Defense",
+                "popolarita": 0.002154
+              },
+              {
+                "nome": "Duras Gambit",
+                "popolarita": 0.001509
+              }
+            ],
+            "colore": "b",
+            "maiGiocate": 2,
+            "primaMossa": "e2e4",
+            "senzaDati": 11
+          },
+          {
+            "candidateConDati": 314,
+            "chiavi": [
+              {
+                "nome": "King's Pawn Game",
+                "popolarita": 0.608359
+              },
+              {
+                "nome": "King's Knight Opening",
+                "popolarita": 0.416988
+              },
+              {
+                "nome": "Queen's Pawn Game",
+                "popolarita": 0.27061
+              },
+              {
+                "nome": "Italian Game",
+                "popolarita": 0.177182
+              },
+              {
+                "nome": "Latvian Gambit Accepted: Main Line",
+                "popolarita": 0.126532
+              },
+              {
+                "nome": "Queen's Gambit",
+                "popolarita": 0.116128
+              },
+              {
+                "nome": "Latvian Gambit Accepted",
+                "popolarita": 0.107761
+              },
+              {
+                "nome": "Ruy Lopez",
+                "popolarita": 0.103891
+              },
+              {
+                "nome": "King's Indian Defense",
+                "popolarita": 0.097121
+              },
+              {
+                "nome": "Scotch Game",
+                "popolarita": 0.086559
+              },
+              {
+                "nome": "Lion Defense: Anti-Philidor",
+                "popolarita": 0.055933
+              },
+              {
+                "nome": "Bishop's Opening",
+                "popolarita": 0.054386
+              }
+            ],
+            "colore": "w",
+            "maiGiocate": 8,
+            "primaMossa": null,
+            "senzaDati": 26
+          }
+        ],
+        "foglie": {
+          "analisi-non-disponibile": 74,
+          "copertura": 457,
+          "dati-insufficienti": 196
+        },
+        "frequenzeMancanti": 224,
+        "mieSenzaMossaPerMancanzaDiValutazione": 67,
+        "nodiAlberi": 3384,
+        "posizioniDiAppoggioViste": 2858
+      }
+    },
+    "posizioniDeiPiani": 29,
+    "quotaC4": {
+      "nota": "denominatore su tutte le mie posizioni; le P con partite non note (checkpoint filtrato o nessuna frequenza) restano fuori e sono in posizioniSenzaDato",
+      "perLivello": {
+        "4": {
+          "partiteAltreMosse": 56755752,
+          "partiteCoperte": 53218247,
+          "posizioniConDati": 827,
+          "posizioniSenzaDato": 32,
+          "quota": 0.9376714275585671
+        }
+      },
+      "primaDelTetto": {
+        "perLivello": {
+          "4": {
+            "partiteAltreMosse": 56755752,
+            "partiteCoperte": 53218247,
+            "posizioniConDati": 827,
+            "posizioniSenzaDato": 32,
+            "quota": 0.9376714275585671
+          }
+        },
+        "tutti": {
+          "partiteAltreMosse": 56755752,
+          "partiteCoperte": 53218247,
+          "posizioniConDati": 827,
+          "posizioniSenzaDato": 32,
+          "quota": 0.9376714275585671
+        }
+      },
+      "tutti": {
+        "partiteAltreMosse": 56755752,
+        "partiteCoperte": 53218247,
+        "posizioniConDati": 827,
+        "posizioniSenzaDato": 32,
+        "quota": 0.9376714275585671
+      }
+    },
+    "regole": "C1 = posizioni delle linee di chess-openings; C2 = nodi degli alberi delle chiavi candidate (famiglie e varianti di primo livello, una per identita delle mie mosse, poi 12 per colore/livello/prima mossa per popolarita) con codice di core/repertoire, piu le posizioni P+m valutate per decidere; C3 = figli di C1 con mossa >= 10% e >= 50 partite (SPEC 4.4); C4 = posizioni dopo OGNI mossa della fascia diversa dalla mia con >= 1% e >= 10 partite nelle mie posizioni degli alberi (SPEC 3.10, nessun massimo per posizione). Tetto: prima si tolgono le posizioni solo C3 (peso piu basso), poi quelle solo C3/C4 per peso C4",
+    "riduzioni": {
+      "dopo": 20388,
+      "passi": [],
+      "prima": 20388
+    },
+    "stato": "livelli 4: 146 valutazioni da ottenere per alberi e schede (dove manca una valutazione l'albero si ferma)",
+    "tetto": 150000,
+    "uscita": {
+      "cartella": ".cache/grafo-ondate (dati di lavoro, non in public/data)",
+      "pendenti": {
+        "byte": 3530,
+        "sha256": "f642427e5279dcfd7d057f8983bdf1ea9d3ac3c0c973c9f0aaf3cd6e2c5dbe38"
+      },
+      "posizioni": {
+        "byte": 177033,
+        "sha256": "379e25f4fceb6a80ac3385a3fdadc4e7141e99f274fa8356932c5c2877850e23"
+      }
+    },
+    "valutazioniNote": 225271
+  },
+  "fonti": [
+    "chess-openings",
+    "explorer-l4"
+  ],
+  "formatVersion": 1,
+  "passo": "grafo"
+}

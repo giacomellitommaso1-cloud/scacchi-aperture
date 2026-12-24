@@ -1,0 +1,255 @@
+// Parametri del progetto: UNICA FONTE (SPEC 3.3, revisione 2, e gli altri valori nominati nella SPEC).
+// Pipeline, app e validatore leggono solo da qui. Per cambiare un valore serve una nuova versione dei dati.
+// Nota: la "finestra" dell'explorer si chiama `FINESTRA` perché il test dei confini vieta in `core` la
+// parola riservata del browser.
+import type { Level } from './model/types';
+
+export const LEVELS_LIST: readonly Level[] = [1, 2, 3, 4, 5];
+
+/** Fasce dell'Opening Explorer; una partita entra nella fascia della media dei due rating. */
+export const RATING_BANDS = [0, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2500] as const;
+
+export interface LevelParams {
+  label: string; // DESIGN 3.1
+  ratings: readonly number[]; // fasce dell'explorer
+  /** Copertura minima τ, come frazione (4% = 0.04). */
+  coverageMin: number;
+  /** Frequenza minima f_min, come frazione. */
+  freqMin: number;
+  defaultExplanation: 'base' | 'approfondita';
+  puzzleCenter: number;
+}
+export const LEVELS: Readonly<Record<Level, LevelParams>> = {
+  1: { label: 'Principiante (fino a 999)', ratings: [0], coverageMin: 0.04, freqMin: 0.1, defaultExplanation: 'base', puzzleCenter: 800 },
+  2: { label: 'Intermedio (1000-1399)', ratings: [1000, 1200], coverageMin: 0.02, freqMin: 0.07, defaultExplanation: 'base', puzzleCenter: 1200 },
+  3: { label: 'Avanzato (1400-1799)', ratings: [1400, 1600], coverageMin: 0.01, freqMin: 0.05, defaultExplanation: 'base', puzzleCenter: 1600 },
+  4: { label: 'Esperto (1800-2199)', ratings: [1800, 2000], coverageMin: 0.005, freqMin: 0.04, defaultExplanation: 'approfondita', puzzleCenter: 2000 },
+  5: { label: 'Maestro (2200 e oltre)', ratings: [2200, 2500], coverageMin: 0.0025, freqMin: 0.03, defaultExplanation: 'approfondita', puzzleCenter: 2400 },
+};
+/** Fasce in più da provare al livello 5 solo se l'API le accetta (IPOTESI, SPEC 3.3). */
+export const LEVEL5_EXTRA_RATINGS = [2800, 3200] as const;
+/** Ordine delle richieste all'explorer: il livello 2 è quello da cui parte l'utente (SPEC 4.3). */
+export const LEVEL_REQUEST_ORDER: readonly Level[] = [2, 3, 1, 4, 5];
+
+// ---- Frequenze (explorer) ----------------------------------------------------------------------
+export const SPEEDS = ['rapid', 'classical'] as const;
+/** Ultimi 12 mesi completi, fissati alla prima esecuzione e registrati nella fonte. */
+export const FINESTRA = { since: '2025-12', until: '2026-11', months: 12 } as const;
+export const MIN_GAMES_POSITION = 50;
+export const MIN_GAMES_MOVE = 20;
+export const EXPLORER_MOVES_REQUESTED = 20;
+export const STORED_MOVES = { minPercent: 1, minGames: 5, max: 20 } as const;
+export const EXPLORER_PAUSE_MS = 2000;
+/** Ogni quante richieste in rete lo script scrive il riepilogo della corsa (con la stima del tempo rimanente) e ogni quante stampa una riga. */
+export const EXPLORER_SUMMARY_EVERY = 1000;
+export const EXPLORER_PROGRESS_EVERY = 100;
+export const RATE_LIMIT_WAIT_MS = 60_000;
+export const RATE_LIMIT_WAIT_MAX_MS = 600_000;
+export const HTTP_MAX_ATTEMPTS = 5;
+export const HTTP_TIMEOUT_MS = 30_000;
+/** Potatura per campione piccolo (SPEC 4.3): usa MIN_GAMES_MOVE. */
+
+// ---- Regole del repertorio ---------------------------------------------------------------------
+export interface Adjustable {
+  default: number;
+  min: number;
+  max: number;
+  step: number;
+}
+/** Impostazioni dell'utente in "Avanzate". */
+export const TOLERANCE_CP: Adjustable = { default: 30, min: 10, max: 50, step: 5 };
+export const MAX_MOVES: Adjustable = { default: 20, min: 6, max: 20, step: 1 };
+export const MAX_PLIES_FROM_START = 40; // massimo 40 semimosse dalla posizione iniziale
+export const MAIN_LINE_MIN_MOVES = 10;
+/** Estremo basso dell'intervallo di toleranza: le confutazioni precalcolate valgono per ogni tolleranza. */
+export const MIN_TOLERANCE_CP = 10;
+export const SOUND_LOSS_CP = 50;
+/** Distacco «minimo» tra due mosse nel confronto delle spiegazioni (centesimi di pedone). Scelta del team. */
+export const GAP_MINIMAL_CP = 15;
+export const ERROR_MIN_ADVANTAGE_CP = 50;
+/** Scala a parole (SPEC 3.1): solo per i testi e per il fatto `valutazione`. */
+export const WORD_SCALE_CP = { balanced: 30, slight: 100, clear: 300 } as const;
+export const TACTIC_GAIN = { points: 2, plies: 6, mateMoves: 5 } as const;
+export const TRAP_LOSS_CP = 150;
+export const WRONG_MOVE_MIN_FREQ = { percent: 1, games: 10 } as const;
+/** Valore di un matto nel confronto (SPEC 3.1): ±(MATE_SCORE − 100·|mate|). */
+export const MATE_SCORE = 100_000;
+export const MATE_PLY_COST = 100;
+export const MATERIAL_VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9 } as const;
+/** Quanti candidati di mossa tiene l'analisi nelle mie posizioni. */
+export const MIN_PVS_MY_POSITION = 3;
+
+// ---- Metriche e proposte (SPEC 3.6.4) ----------------------------------------------------------
+/** Soglie delle scale a 5 punti: punteggio 5 se il valore raggiunge la prima soglia, 4 la seconda, ecc. */
+export const SCALES = {
+  solidity: { thresholds: [-10, -25, -50, -80], direction: 'higher-better' },
+  popularity: { thresholds: [0.2, 0.1, 0.05, 0.02], direction: 'higher-better' },
+  // Tarate sugli alberi veri (da circa 10 a 60 posizioni, V1-077): con 30/60/100/200 quasi tutti avevano 5 punti.
+  theoryLoad: { thresholds: [15, 20, 25, 40], direction: 'lower-better' },
+} as const;
+export const ELIGIBILITY = { minSolidityCp: -60, minPopularity: 0.01 } as const;
+export const SYSTEM_INDEX_MIN = 0.6;
+export const SYSTEM_INDEX_PLIES_MY_MOVES = 5;
+export const KEYS_PER_GROUP = 12;
+/**
+ * Identità di una chiave candidata (V1-073, DA RIVEDERE): le mie prime N mosse della sua linea, in qualunque ordine. Per ogni
+ * identità resta una sola chiave. Nero: 1 (la mia risposta alla prima mossa: oltre, le mosse dipendono già da ciò che fa il Bianco).
+ * Bianco: 3 (l'Italiana si distingue alla terza mia mossa, 1.d4 con Af4 alla seconda).
+ */
+export const IDENTITY_MY_MOVES = { w: 3, b: 1 } as const;
+/** Chiavi provate per ogni identità (la più popolare e le riserve), finché l'albero risulta non idoneo (V1-073). */
+export const IDENTITY_MAX_KEYS = 3;
+/**
+ * Due proposte dello stesso gruppo sono diverse solo se le posizioni in comune in cui gioco la stessa mossa (pesate con `reach`,
+ * dalla mia seconda mossa) sono al massimo questa quota del repertorio più piccolo. DA RIVEDERE.
+ */
+export const PROPOSALS_MAX_SHARED_MOVES = 0.5;
+export const FIRST_MOVE_MIN_SHARE = 0.1;
+export const MIN_PROPOSALS_PER_COLOR_LEVEL = 2;
+/** Copertura "alla mossa 5" (SPEC 3.6.4, tabella delle metriche): numero della mia mossa. */
+export const COVERAGE_AT_MOVE = 5;
+/**
+ * Pro e contro (SPEC 3.6.4): differenza minima tra due proposte perché diventi un pro o un contro; sotto, non si dice niente.
+ * Scelte del team per un giocatore di circa 1000, DA RIVEDERE (DECISIONS, V1-077):
+ *  - `solidity` 30 cp: è la soglia `WORD_SCALE_CP.balanced`, sotto la quale l'app stessa chiama una posizione «in equilibrio»;
+ *  - `popularity`, `coverage5`, `T` 5 punti percentuali: meno di una partita in venti di differenza non si nota;
+ *  - `theoryLoad` 10 posizioni: meno di così è la differenza di una sola sessione di studio;
+ *  - `S` 15 punti percentuali: è un indice grossolano (insiemi di prime mosse), differenze piccole non cambiano come si studia.
+ */
+export const PROS_CONS_MIN_DIFF = { solidity: WORD_SCALE_CP.balanced, popularity: 0.05, theoryLoad: 10, coverage5: 0.05, S: 0.15, T: 0.05 } as const;
+
+// ---- Obiettivo e piani (SPEC 3.7) --------------------------------------------------------------
+export const PLANS = { mainLineMinShare: 0.25, mainLineMinGames: 50, maxPlies: 12, pawnPushMinReach: 0.05 } as const;
+
+// ---- Valutazioni e motore (SPEC 3.5, 3.10, 4.5) ------------------------------------------------
+export const MIN_EVAL_DEPTH = 18;
+export const MAX_PV_PLIES = 12;
+export const PIPELINE_ENGINE = {
+  name: 'stockfish 19.0.2 full single',
+  nodes: 2_000_000,
+  refutationNodes: 1_000_000,
+  hashMb: 64,
+  threads: 1,
+  pool: 3,
+  multipvMine: 3,
+  multipvOther: 1,
+  maxDoublings: 1,
+} as const;
+export const CLOUD_EVAL_MAX_PER_RUN = 500;
+export const CLOUD_EVAL_MULTIPV = 5;
+export const LIVE_ENGINE = { movetimeMs: 2000, maxDepth: 18, hashMb: 16, totalLimitMs: 5000, minDepth: 10, liveMaxPlies: 8 } as const;
+/**
+ * Motore completo nel browser (V1-063, SPEC 3.10.5): download a pezzi, verifica e uso offline.
+ * I nomi dei file e la dimensione dei pezzi li decide `scripts/copy-engine.mjs` (il manifest li descrive).
+ */
+export const ENGINE_FULL = {
+  version: '19.0.2',
+  /** Cache Storage in cui stanno script e wasm: il service worker risponde a `engine/full/stockfish-19-single.*` da qui. */
+  cacheName: 'motore-completo-19.0.2',
+  dir: 'engine/full/',
+  scriptFile: 'stockfish-19-single.js',
+  wasmFile: 'stockfish-19-single.wasm',
+  manifestFile: 'manifest.json',
+  /** Spazio libero richiesto prima di iniziare: pezzi e file finale esistono insieme per un momento. */
+  minFreeBytes: 250 * 1024 * 1024,
+  /** Memoria del dispositivo (GB, `navigator.deviceMemory`): sotto questo valore il motore completo non si propone. */
+  minDeviceMemoryGb: 4,
+  /** Avvii falliti di seguito dopo i quali si torna alla lite e lo stato diventa `non-disponibile`. */
+  maxFailedStarts: 2,
+  /** Sessioni di fila in cui il completo è stato lasciato per lentezza (nessun `readyok` entro la richiesta): poi `non-disponibile`. */
+  maxAbandonedStarts: 3,
+  /** Un Worker che non risponde `readyok` entro questo tempo conta come avvio fallito (prova: avvio stimato 4,5 s a CPU 4x). */
+  startTimeoutMs: 20_000,
+} as const;
+
+export const GRAPH_CAP_POSITIONS = 150_000;
+export const FIRST_STEP_SHARE = { c3MinShare: 0.1, c3MinGames: 50 } as const;
+export const BUCKET_COUNT = 256;
+export const OPENING_ID_LENGTH = 10;
+
+// ---- Puzzle (SPEC 3.11) ------------------------------------------------------------------------
+export const PUZZLE_FILTER = { maxRd: 90, minPopularity: 80, minPlays: 300 } as const;
+export const PUZZLE_SELECTION = { perBand: 10, bandWidth: 100, minRating: 400, maxRating: 2900, courseMaxRating: 2000 } as const;
+export const COURSE_THEMES = ['hangingPiece', 'fork', 'pin', 'skewer', 'discoveredAttack', 'mateIn1', 'mateIn2', 'trappedPiece'] as const;
+export const PUZZLE_DIFFICULTY = { easyFrom: -450, mediumFrom: -150, hardFrom: 150, hardTo: 450, minRating: 400 } as const;
+export const PUZZLE_OPENING_TAG_MAX_MOVE = 20;
+
+// ---- Piano di oggi, ripetizione dilazionata (SPEC 3.13) ----------------------------------------
+export const DAILY_NEW: Adjustable = { default: 10, min: 0, max: 30, step: 1 };
+export const DAILY_REVIEWS: Adjustable = { default: 100, min: 0, max: 300, step: 10 };
+export const EXTRA_MINUTES = 5;
+export const TIME_PER_CARD = { reviewSeconds: 20, newSeconds: 45, minSamples: 20, windowDays: 30 } as const;
+export const SRS = { desiredRetention: 0.9, maximumIntervalDays: 365, enableFuzz: false, againRequeueAfter: 3 } as const;
+export const BACKUP_REMINDER_DAYS = 7;
+export const PERSIST_FROM_SESSION = 3;
+
+// ---- Corso (V1-055) ----------------------------------------------------------------------------
+/**
+ * Con `check: 'principio'` una mossa che migliora il principio è giusta (`expect`) solo se perde al massimo questo rispetto
+ * alla mossa migliore; altrimenti va in `avoid`. È la stessa soglia della mossa «solida» (`SOUND_LOSS_CP`). DA RIVEDERE.
+ */
+export const CORSO_MAX_LOSS_CP = SOUND_LOSS_CP;
+/** Formato di `data/riferimento/corso-valutazioni.json`. */
+export const FORMAT_VERSION_CORSO_VALUTAZIONI = 1;
+
+// ---- Allenamento: fuori repertorio e statistiche (V1-033) --------------------------------------
+/** Quante mie mosse si giocano al massimo dopo che l'avversario è uscito dal repertorio (DESIGN 3.7: «[N]»). DA RIVEDERE. */
+export const OUT_OF_BOOK_MAX_MY_MOVES = 3;
+export const STATS = { errorWindowDays: 30, chartDays: 28, maxFrequentErrors: 10 } as const;
+
+// ---- Spiegazioni (SPEC 3.8, V6) ----------------------------------------------------------------
+export const EXPLANATION_SENTENCES = {
+  coach: { base: { min: 2, max: 4 }, deep: { min: 4, max: 8 } },
+  auto: { base: { min: 1, max: 4 }, deep: { min: 2, max: 8 } },
+} as const;
+/** Parole che non devono comparire nei testi per l'utente (SPEC 3.2). */
+export const FORBIDDEN_TEXT_WORDS = ['lichess', 'stockfish', 'explorer', 'database'] as const;
+
+// ---- Budget (SPEC 5) ---------------------------------------------------------------------------
+const MB = 1024 * 1024;
+export const BUDGET = {
+  dataTotalBytes: 32 * MB,
+  confTotalBytes: 8 * MB,
+  fileBytes: 5 * MB,
+  bucketBytes: 80 * 1024,
+  openingsIndexBytes: 150 * 1024,
+  offlineBaseBytes: 35 * MB,
+  repoFileBytes: 10 * MB,
+} as const;
+
+// ---- Motore completo facoltativo (SPEC 3.10.5) -------------------------------------------------
+export const FULL_ENGINE = { pieces: 5, pieceBytes: 20_000_000, minDeviceMemoryGb: 4, minFreeMb: 250, maxStartMs: 15_000, maxExtraMemoryMb: 400, minGainPoints: 5 } as const;
+
+// ---- Limiti dei validatori (robustezza contro file ostili o corrotti) --------------------------
+/** Errori conservati per ogni validazione; gli altri sono contati ("altri N errori omessi"). */
+export const MAX_VALIDATION_ERRORS = 100;
+/** Elementi massimi di un elenco generico o di uno store del backup: ben oltre i dati reali (archivio puzzle filtrato < 50.000), ma abbastanza basso da fermare un file gonfiato. */
+export const MAX_ARRAY_ITEMS = 200_000;
+/** Mosse massime in una linea UCI (aperture, linee del motore, esempi): una partita di 500 semimosse è già assurda. */
+export const MAX_UCI_LIST = 500;
+/** Elementi massimi di un elenco di testi (temi, fonti, attese): sono elenchi brevi per natura. */
+export const MAX_STR_LIST = 200;
+/** Nodi massimi di un albero di repertorio (il livello massimo ha pochi migliaia di nodi). */
+export const MAX_TREE_NODES = 100_000;
+/** Alberi massimi in un file di repertorio (un file ha pochi alberi per natura). */
+export const MAX_TREES_PER_FILE = 500;
+/** Nodi massimi sommati su TUTTI gli alberi di un file di repertorio (i tetti per elenco non bastano da soli). */
+export const MAX_FILE_NODES = 200_000;
+/** Record massimi in un secchio di posizioni (il budget è 80 KB per secchio: il tetto è molto più largo dei dati reali). */
+export const MAX_BUCKET_RECORDS = 100_000;
+/** Lunghezza massima in caratteri di `base` e `deep` di una spiegazione (le vere sono di poche centinaia). */
+export const maxExplanationChars = 10_000;
+/** Lunghezza massima dei valori incollati nei messaggi d'errore. */
+export const MAX_ERROR_CLIP = 80;
+
+// ---- Principi dell'apertura (SPEC 3.9) ---------------------------------------------------------
+/**
+ * SPEC 3.9, `stessoPezzo` e `donnaPresto`: "prima di aver sviluppato almeno 2 pezzi leggeri".
+ * Numero di pezzi leggeri sviluppati da cui in poi muovere due volte lo stesso pezzo o la donna non è più "presto".
+ * Valore preso dalla SPEC, DA RIVEDERE (DECISIONS, V1-004).
+ */
+export const PRINCIPLES = { minLightDeveloped: 2 } as const;
+
+// ---- Piano di oggi: dettagli (V1-029) ----------------------------------------------------------
+/** Finestra (ore) in cui `core/srs` cerca la mezzanotte locale: i giorni durano 23-25 ore. */
+export const DAY_SEARCH_WINDOW_HOURS = 49;

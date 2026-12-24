@@ -1,0 +1,65 @@
+{
+  "formatVersion": 1,
+  "lessons": [
+    {
+      "id": "finali-04-opposizione",
+      "module": "principi",
+      "order": 11,
+      "title": "Opposizione e promozione",
+      "status": "bozza",
+      "steps": [
+        {
+          "type": "concetto",
+          "text": "Il caso più semplice di opposizione: i due re stanno sulla stessa colonna con una sola casa in mezzo. La casa in mezzo e quelle accanto sono vietate a tutti e due: se tocca a te e muovi il re, puoi andare solo di lato o indietro. Nei finali di re e pedone questo può decidere tra vittoria e patta."
+        },
+        {
+          "type": "esempio",
+          "fen": "8/8/4k3/8/4K3/8/4P3/8 w - - 0 1",
+          "prompt": "Muove il Bianco. I re sono in opposizione e tocca a te. Più mosse portano alla vittoria: trova quella con il pedone, che lascia i re uno di fronte all'altro e passa la mossa al Nero.",
+          "expect": [
+            "e2e3"
+          ],
+          "check": "mosse-legali",
+          "src": "team-chessjs"
+        },
+        {
+          "type": "concetto",
+          "text": "Ora tocca al Nero, che deve spostare il re. Guarda la posizione che hai appena creato, con il re bianco in e4, il pedone in e3 e il re nero in e6. Se tocca al Nero, il Bianco ha la partita vinta; se toccasse al Bianco, sarebbe patta. Una mossa di pedone di riserva può servire proprio a questo: passare la mossa all'avversario."
+        },
+        {
+          "type": "concetto",
+          "text": "C'è una trappola quando il pedone arriva in settima traversa. La vedi nel prossimo esempio."
+        },
+        {
+          "type": "esempio",
+          "fen": "4k3/4P3/3K4/8/8/8/8/8 w - - 0 1",
+          "prompt": "Muove il Bianco. Questa posizione è patta. Trova la mossa di re che lascia il Nero in stallo, così impari a riconoscerlo.",
+          "expect": [
+            "d6e6"
+          ],
+          "check": "stallo",
+          "src": "team-chessjs"
+        },
+        {
+          "type": "concetto",
+          "text": "Il re in e6 difende il pedone, ma il re nero non ha più mosse e non è sotto scacco: stallo, quindi patta. Quando spingi un pedone verso la promozione e non dai scacco, controlla sempre che l'avversario abbia ancora una mossa."
+        },
+        {
+          "type": "esempio",
+          "fen": "6k1/4P3/6K1/8/8/8/8/8 w - - 0 1",
+          "prompt": "Muove il Bianco. Il lieto fine: promuovi il pedone e dai subito scacco matto.",
+          "expect": [
+            "e7e8q",
+            "e7e8r"
+          ],
+          "check": "matto",
+          "src": "team-chessjs"
+        },
+        {
+          "type": "concetto",
+          "text": "In e8 puoi scegliere donna o torre: tutte e due danno scacco lungo l'ultima traversa, e il re bianco in g6 toglie f7, g7 e h7. Con alfiere o cavallo non sarebbe matto."
+        }
+      ]
+    }
+  ]
+}

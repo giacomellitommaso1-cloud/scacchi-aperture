@@ -1,0 +1,31 @@
+{
+  "formatVersion": 1,
+  "lessons": [
+    {
+      "id": "basi-promozione",
+      "module": "basi",
+      "order": 11,
+      "title": "La promozione",
+      "status": "bozza",
+      "steps": [
+        {
+          "type": "concetto",
+          "text": "Quando un pedone arriva sull'ultima traversa, cioè l'ottava per il Bianco e la prima per il Nero, deve trasformarsi: il giocatore sceglie tra donna, torre, alfiere e cavallo. Non può restare un pedone e non può diventare un re. La scelta si può fare anche se quel pezzo c'è già sulla scacchiera."
+        },
+        {
+          "type": "esempio",
+          "fen": "k7/4P3/8/8/8/8/8/7K w - - 0 1",
+          "prompt": "Il pedone bianco è in e7, a un passo dalla promozione. Portalo in e8 e scegli un pezzo.",
+          "expect": [
+            "e7e8n",
+            "e7e8b",
+            "e7e8r",
+            "e7e8q"
+          ],
+          "check": "mosse-legali",
+          "src": "team-chessjs"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,781 @@
+// Scacchiera: Chessground (aspetto e gesti) + chess.js (regole). Nessun framework: il modulo `board`
+// può importare solo core/chess, chessground e chess.js (SPEC 2). Il componente Preact è in `ui/Scacchiera.tsx`
+// e carica questo file con `import()` (pezzo pigro, vedi index.ts).
+import { Chessground } from 'chessground';
+import type { Api } from 'chessground/api';
+import type { Key } from 'chessground/types';
+import {
+  PEZZI_PROMOZIONE,
+  annuncioMossa,
+  applicaMossaUci,
+  caseDaUci,
+  coloreChessground,
+  descrizioneMossaFreccia,
+  destinazioni,
+  etichetteCaselle,
+  giocaMossa,
+  inScacco,
+  latoAlTratto,
+  latoScacchiera,
+  mossaDaTesto,
+  richiedePromozione,
+  sanDaUci,
+  spostaCursore,
+  tipoSuonoMossa,
+} from './logica';
+import type { MossaUtente, PezzoPromozione, TastoDirezione, TipoSuono } from './logica';
+import { NOMI_SEGNI, disegnaSegni } from './segni';
+import { creaSuoni } from './suoni';
+import type { EsitoLinea } from './tipi';
+import type { ControlloScacchiera, ProprietaScacchiera } from './tipi';
+import './scacchiera.css';
+
+const PROMOZIONE: Record<PezzoPromozione, { nome: string; ruolo: string }> = {
+  q: { nome: 'Donna', ruolo: 'queen' },
+  r: { nome: 'Torre', ruolo: 'rook' },
+  n: { nome: 'Cavallo', ruolo: 'knight' },
+  b: { nome: 'Alfiere', ruolo: 'bishop' },
+};
+
+function movimentoRidotto(): boolean {
+  return (
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+    document.documentElement.dataset.movimento === 'ridotto'
+  );
+}
+
+let contatoreIstanze = 0;
+/** Scacchiera attiva (ultima toccata o con il focus): a livello di modulo, condivisa dalle istanze. */
+let attiva: HTMLElement | null = null;
+/** Funzioni che chiudono i campi mosse aperti (uno per scacchiera): se ne apre uno, gli altri si chiudono. */
+const campiAperti = new Set<() => void>();
+
+function elemento<K extends keyof HTMLElementTagNameMap>(tag: K, classe: string, padre?: HTMLElement): HTMLElementTagNameMap[K] {
+  const el = document.createElement(tag);
+  el.className = classe;
+  padre?.appendChild(el);
+  return el;
+}
+
+/** Monta la scacchiera dentro `contenitore`. Restituisce il controllo per aggiornarla e smontarla. */
+export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaScacchiera): ControlloScacchiera {
+  let p = iniziali;
+  const esterno = elemento('div', 'scacchiera', contenitore);
+  esterno.dataset.testid = 'scacchiera';
+  esterno.setAttribute('data-testid', 'scacchiera');
+  const tavola = elemento('div', 'scacchiera-tavola', esterno);
+  tavola.setAttribute('role', 'group');
+  const annuncio = elemento('div', 'scacchiera-annuncio', esterno);
+  annuncio.setAttribute('role', 'status');
+  annuncio.setAttribute('aria-live', 'polite');
+  // Descrizione a parole delle frecce e dei cerchi (DESIGN 6): solo per i lettori di schermo.
+  const descrizioni = elemento('ul', 'scacchiera-annuncio', esterno);
+  descrizioni.setAttribute('aria-label', 'Frecce e cerchi sulla scacchiera');
+  descrizioni.setAttribute('data-testid', 'descrizioni-segni');
+  descrizioni.hidden = true;
+  // Livello sopra le caselle (non intercetta i gesti): frecce e griglia delle 64 caselle per la tastiera.
+  const sopra = elemento('div', 'scacchiera-sopra');
+  const segni = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  segni.setAttribute('class', 'scacchiera-segni');
+  segni.setAttribute('viewBox', '0 0 8 8');
+  segni.setAttribute('aria-hidden', 'true');
+  segni.setAttribute('focusable', 'false');
+  sopra.appendChild(segni);
+  const griglia = elemento('div', 'scacchiera-caselle', sopra);
+  griglia.setAttribute('role', 'grid');
+  griglia.setAttribute('aria-label', 'Caselle');
+  const celle: HTMLElement[] = [];
+  for (let r = 0; r < 8; r++) {
+    const riga = elemento('div', 'scacchiera-riga', griglia);
+    riga.setAttribute('role', 'row');
+    for (let c = 0; c < 8; c++) {
+      const cella = elemento('div', 'scacchiera-cella', riga);
+      cella.setAttribute('role', 'gridcell');
+      cella.tabIndex = -1;
+      celle.push(cella);
+    }
+  }
+  const suoni = creaSuoni();
+
+  // Posizione realmente mostrata (può precedere `p.fen` finché chi usa il componente non risponde).
+  let fenMostrata = p.fen;
+  let evidenziata: [Key, Key] | undefined;
+  let mossaFatta = false;
+  let promozione: { da: Key; a: Key } | null = null;
+  let pannello: HTMLElement | null = null;
+  let focusPrima: HTMLElement | null = null;
+  let timerRifiuto: ReturnType<typeof setTimeout> | undefined;
+
+  const cg: Api = Chessground(tavola, {
+    fen: p.fen,
+    orientation: coloreChessground(p.orientamento ?? 'bianco'),
+    coordinates: true,
+    coordinatesOnSquares: false,
+    animation: { enabled: !movimentoRidotto(), duration: 200 },
+    highlight: { lastMove: true, check: true },
+    movable: { free: false, showDests: true, events: { after: (da, a) => dopoMossa(da, a) } },
+    premovable: { enabled: false },
+    // Senza "ghost": Chessground ne tiene sempre uno nascosto nel DOM (un 33° elemento `piece`); il design non lo richiede.
+    draggable: { enabled: true, showGhost: false, distance: 3 },
+    selectable: { enabled: true },
+    drawable: { enabled: false },
+    events: { select: () => aggiornaSelezione() },
+  });
+  tavola.appendChild(sopra);
+  // Coordinate sempre fresche (V1-041). Chessground memorizza la posizione della scacchiera sullo schermo e la rilegge solo
+  // se cambia la sua misura o se la pagina scorre: non se qualcosa sopra si allunga e la sposta. La si scarta all'inizio di
+  // ogni gesto e, durante un trascinamento, a ogni movimento e al rilascio. In cattura: prima dei gestori di Chessground.
+  // Il costo è una `getBoundingClientRect` per evento, solo mentre il dito è sulla scacchiera.
+  const rinfresca = () => cg.state.dom.bounds.clear();
+  const rinfrescaSeTrascina = () => {
+    if (cg.state.draggable.current) rinfresca();
+  };
+  const INIZIO_GESTO = ['pointerdown', 'touchstart', 'mousedown'] as const;
+  const DURANTE_GESTO = ['pointermove', 'touchmove', 'mousemove', 'pointerup', 'touchend', 'mouseup'] as const;
+  for (const tipo of INIZIO_GESTO) tavola.addEventListener(tipo, rinfresca, { capture: true, passive: true });
+  for (const tipo of DURANTE_GESTO) document.addEventListener(tipo, rinfrescaSeTrascina, { capture: true, passive: true });
+  const idIstanza = ++contatoreIstanze;
+
+  // Movimento ridotto: segue i cambi dopo la creazione (impostazione del sistema e impostazione dell'app).
+  const queryMovimento = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const aggiornaMovimento = () => cg.set({ animation: { enabled: !movimentoRidotto() } });
+  queryMovimento.addEventListener('change', aggiornaMovimento);
+  const osservatoreMovimento = new MutationObserver(aggiornaMovimento);
+  osservatoreMovimento.observe(document.documentElement, { attributes: true, attributeFilter: ['data-movimento'] });
+
+  // Le caselle dei pallini non sanno di che colore sono: la classe `scura` la ricavo dalla posizione (colonna + riga dispari).
+  const OPZIONI_BOARD: MutationObserverInit = { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] };
+  const osservatoreBoard = new MutationObserver(() => colora());
+  const osservatoreCaselle = new MutationObserver(() => {
+    ancora(); // Chessground può svuotare il contenitore (ridisegno completo): i miei livelli tornano al loro posto
+    const b = tavola.querySelector('cg-board');
+    if (b) osservatoreBoard.observe(b, OPZIONI_BOARD); // idempotente se è lo stesso elemento
+    colora();
+  });
+  function colora() {
+    const board = cgBoard();
+    const lato = tavola.clientWidth / 8;
+    if (!board || !lato) return;
+    for (const q of Array.from(board.querySelectorAll<HTMLElement>('square.move-dest, square.check'))) {
+      const m = /translate\(\s*([-\d.]+)px,\s*([-\d.]+)px/.exec(q.style.transform);
+      if (!m) continue;
+      q.classList.toggle('scura', (Math.round(Number(m[1]) / lato) + Math.round(Number(m[2]) / lato)) % 2 === 1);
+    }
+  }
+  const cgBoard = () => tavola.querySelector<HTMLElement>('cg-board');
+  osservatoreCaselle.observe(tavola, { childList: true }); // il contenitore: se Chessground lo svuota
+  osservatoreBoard.observe(cgBoard()!, OPZIONI_BOARD); // solo le caselle di Chessground
+
+  // Velo bianco sulla casella sotto il dito, solo durante il trascinamento.
+  const veloDito = elemento('div', 'scacchiera-sotto-dito', tavola);
+  // Chessground svuota il contenitore quando ridisegna tutto: i livelli miei si rimettono al loro posto.
+  // Si guarda il genitore e non `isConnected`: con la scacchiera staccata dalla pagina (la schermata che la contiene sta sparendo)
+  // `isConnected` sarebbe sempre falso, `appendChild` riceverebbe un nuovo evento per l'osservatore e il ciclo non finirebbe più (V1-052).
+  function ancora() {
+    if (sopra.parentNode !== tavola) tavola.appendChild(sopra);
+    if (veloDito.parentNode !== tavola) tavola.appendChild(veloDito);
+  }
+  function aggiornaVelo(x: number, y: number) {
+    const casa = cg.getKeyAtDomPos([x, y]);
+    const lato = tavola.clientWidth / 8;
+    if (!casa || !lato) {
+      veloDito.classList.remove('attivo');
+      return;
+    }
+    ancora();
+    const col = casa.charCodeAt(0) - 97;
+    const riga = Number(casa[1]) - 1;
+    const bianco = (p.orientamento ?? 'bianco') === 'bianco';
+    veloDito.style.width = veloDito.style.height = `${lato}px`;
+    veloDito.style.transform = `translate(${(bianco ? col : 7 - col) * lato}px, ${(bianco ? 7 - riga : riga) * lato}px)`;
+    veloDito.classList.toggle('scura', (col + riga) % 2 === 0); // a1 è scura
+    veloDito.classList.add('attivo');
+  }
+
+  // Compressione all'arrivo (1,0 -> 0,96 -> 1,0): solo se il movimento non è ridotto.
+  function cade(a: Key) {
+    if (movimentoRidotto()) return;
+    for (const el of Array.from(cgBoard()?.querySelectorAll<HTMLElement>('piece') ?? [])) {
+      if ((el as unknown as { cgKey?: string }).cgKey !== a) continue;
+      el.classList.remove('cade');
+      void el.offsetWidth;
+      el.classList.add('cade');
+      el.addEventListener('animationend', () => el.classList.remove('cade'), { once: true });
+    }
+  }
+
+  function mostra(nuovaFen: string, mossa: [Key, Key] | undefined) {
+    fenMostrata = nuovaFen;
+    evidenziata = mossa;
+    esterno.dataset.fen = nuovaFen;
+    const bloccata = (p.bloccata ?? false) || linea !== null; // durante la linea animata i gesti sono fermi
+    const tratto = coloreChessground(latoAlTratto(nuovaFen));
+    cg.set({
+      fen: nuovaFen,
+      turnColor: tratto,
+      check: inScacco(nuovaFen) ? tratto : false,
+      lastMove: mossa,
+      movable: { color: bloccata ? undefined : tratto, dests: destinazioni(nuovaFen) as Map<Key, Key[]> },
+    });
+    aggiornaCelle();
+    aggiornaSegni();
+  }
+
+  /** La mossa `uci` scritta in SAN, se giocata da `prima` porta a `dopo` (pezzi e tratto). */
+  function sanSeArrivaA(prima: string, uci: string, dopo: string): string | null {
+    const pezziETratto = (fen: string) => fen.split(' ').slice(0, 2).join(' ');
+    try {
+      return pezziETratto(applicaMossaUci(prima, uci).fen) === pezziETratto(dopo) ? sanDaUci(prima, uci) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  const daUci = (uci: string | undefined) => caseDaUci(uci) as [Key, Key] | undefined;
+
+  function chiudiPannello() {
+    if (!pannello) return;
+    const aveva = pannello.contains(document.activeElement) || document.activeElement === document.body;
+    pannello.remove();
+    pannello = null;
+    promozione = null;
+    p.onPromozione?.(null);
+    const prima = focusPrima;
+    focusPrima = null;
+    if (!aveva) return; // il focus è già altrove (l'utente ha toccato altro): non lo tolgo
+    if (prima?.isConnected) prima.focus();
+    else {
+      esterno.tabIndex = -1;
+      esterno.focus({ preventScroll: true });
+    }
+  }
+
+  function concludi(m: MossaUtente) {
+    chiudiPannello();
+    mossaFatta = true;
+    mostra(m.fenDopo, [m.da as Key, m.a as Key]);
+    cade(m.a as Key);
+    suona(tipoSuonoMossa(m.san));
+    annuncio.textContent = annuncioMossa(m.san);
+    if (p.onMossa?.(m) === false) {
+      // Mossa non accettata da chi usa il componente: si torna alla posizione ricevuta.
+      mostra(p.fen, daUci(p.ultimaMossa));
+    }
+  }
+
+  function annulla() {
+    chiudiPannello();
+    mostra(fenMostrata, evidenziata);
+  }
+
+  function apriPannello(da: Key, a: Key) {
+    promozione = { da, a };
+    focusPrima =
+      document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
+    const bianco = latoAlTratto(fenMostrata) === 'bianco';
+    const velo = elemento('div', 'promozione', esterno);
+    velo.setAttribute('data-testid', 'promozione');
+    velo.addEventListener('click', (e) => {
+      if (e.target === velo) annulla();
+    });
+    velo.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        annulla();
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        // Frecce: da un pezzo all'altro (con il giro).
+        e.preventDefault();
+        const bottoni = Array.from(velo.querySelectorAll<HTMLElement>('button'));
+        const i = bottoni.indexOf(document.activeElement as HTMLElement);
+        const passo = e.key === 'ArrowRight' ? 1 : -1;
+        bottoni[(Math.max(i, 0) + passo + bottoni.length) % bottoni.length]!.focus();
+      } else if (e.key === 'Tab') {
+        // Il focus resta dentro il pannello.
+        const bottoni = Array.from(velo.querySelectorAll<HTMLElement>('button'));
+        const primo = bottoni[0]!;
+        const ultimo = bottoni[bottoni.length - 1]!;
+        const attivo = document.activeElement;
+        if (!velo.contains(attivo)) {
+          e.preventDefault();
+          primo.focus();
+        } else if (e.shiftKey && attivo === primo) {
+          e.preventDefault();
+          ultimo.focus();
+        } else if (!e.shiftKey && attivo === ultimo) {
+          e.preventDefault();
+          primo.focus();
+        }
+      }
+    });
+    const gruppo = elemento('div', 'promozione-scelta', velo);
+    gruppo.setAttribute('role', 'dialog');
+    gruppo.setAttribute('aria-modal', 'true');
+    gruppo.setAttribute('aria-label', 'Scegli il pezzo per la promozione');
+    for (const pz of PEZZI_PROMOZIONE) {
+      const b = elemento('button', '', gruppo);
+      b.type = 'button';
+      b.setAttribute('aria-label', PROMOZIONE[pz].nome);
+      b.title = PROMOZIONE[pz].nome;
+      b.dataset.pezzo = pz;
+      elemento('span', `pezzo-promozione ${PROMOZIONE[pz].ruolo} ${bianco ? 'white' : 'black'}`, b);
+      b.addEventListener('click', () => {
+        const m = giocaMossa(fenMostrata, da, a, pz);
+        if (m) concludi(m);
+        else annulla();
+      });
+    }
+    pannello = velo;
+    p.onPromozione?.(annulla);
+    (gruppo.firstElementChild as HTMLElement).focus();
+  }
+
+  function dopoMossa(da: Key, a: Key) {
+    if (richiedePromozione(fenMostrata, da, a)) {
+      apriPannello(da, a);
+      return;
+    }
+    const m = giocaMossa(fenMostrata, da, a);
+    if (!m) mostra(fenMostrata, evidenziata);
+    else concludi(m);
+  }
+
+  // ---- Suoni ---------------------------------------------------------------------------------
+  function suona(tipo: TipoSuono) {
+    if (!p.suoni) return;
+    try {
+      suoni.suona(tipo, p.volume);
+    } catch {
+      // Il suono non deve mai impedire una mossa.
+    }
+  }
+  // Mossa mostrata (non dell'utente): appoggio del computer, salvo catture, scacchi e arrocchi.
+  function suonaMostrata(fenPrima: string, uci: string) {
+    const san = sanDaUci(fenPrima, uci);
+    if (!san) return;
+    const t = tipoSuonoMossa(san);
+    suona(t === 'mossa' ? 'computer' : t);
+  }
+
+  // ---- Frecce e cerchi -----------------------------------------------------------------------
+  let segniPrecedenti = new Set<string>();
+  let firmaSegni = '';
+  const casaValida = (c: string) => /^[a-h][1-8]$/.test(c);
+  function aggiornaSegni() {
+    const frecce = (p.frecce ?? []).filter((f) => casaValida(f.da) && casaValida(f.a) && f.da !== f.a);
+    const cerchi = (p.cerchi ?? []).filter((c) => casaValida(c.casa));
+    const bianco = (p.orientamento ?? 'bianco') === 'bianco';
+    const firma = JSON.stringify([frecce, cerchi, bianco]);
+    if (firma !== firmaSegni) {
+      segniPrecedenti = disegnaSegni(segni, frecce, cerchi, bianco, segniPrecedenti, !movimentoRidotto());
+      firmaSegni = firma;
+    }
+    descrizioni.replaceChildren();
+    descrizioni.hidden = frecce.length + cerchi.length === 0;
+    for (const f of frecce) {
+      elemento('li', '', descrizioni).textContent = `Freccia ${NOMI_SEGNI[f.tipo]}: ${descrizioneMossaFreccia(fenMostrata, f.da, f.a)}`;
+    }
+    for (const c of cerchi) elemento('li', '', descrizioni).textContent = `Cerchio ${NOMI_SEGNI[c.tipo]}: ${c.casa}`;
+  }
+
+  // ---- Linea di mosse animata ----------------------------------------------------------------
+  let linea: { mosse: string[]; i: number; passo: number; timer?: ReturnType<typeof setTimeout> } | null = null;
+  let lineaAvviata: string | number | undefined;
+
+  function fermaLinea(esito: EsitoLinea) {
+    const l = linea;
+    if (!l) return;
+    clearTimeout(l.timer);
+    linea = null;
+    // `p.fen` è la fonte di verità: se la linea è interrotta si torna alla prop (chi vuole restare sulla
+    // posizione intermedia segue `onPassoLinea` e aggiorna `fen`). Fine o mossa illegale: resta quel che si vede.
+    if (esito === 'interrotta') mostra(p.fen, daUci(p.ultimaMossa));
+    else mostra(fenMostrata, evidenziata); // rida' i gesti a chi tocca
+    p.onLineaFinita?.(esito, l.i);
+  }
+
+  function passoLinea() {
+    const l = linea;
+    if (!l) return;
+    const uci = l.mosse[l.i];
+    if (uci === undefined) return fermaLinea('finita');
+    let r: { fen: string; da: string; a: string };
+    try {
+      r = applicaMossaUci(fenMostrata, uci);
+    } catch {
+      return fermaLinea('illegale'); // mai inventare: una mossa non legale ferma la linea
+    }
+    suonaMostrata(fenMostrata, uci);
+    mostra(r.fen, [r.da as Key, r.a as Key]);
+    cade(r.a as Key);
+    l.i++;
+    p.onPassoLinea?.(l.i - 1, uci, r.fen);
+    if (linea !== l) return; // il richiamo può aver fermato la linea
+    if (l.i >= l.mosse.length) fermaLinea('finita');
+    else l.timer = setTimeout(passoLinea, l.passo);
+  }
+
+  function avviaLinea(mosse: string[], passoMs: number | undefined) {
+    if (promozione) annulla();
+    cg.cancelMove();
+    aggiornaSelezione();
+    // Una linea parte sempre dalla prop `fen` (fonte di verità), anche dopo una linea già finita.
+    linea = { mosse: [...mosse], i: 0, passo: Math.max(50, passoMs ?? 400) };
+    mostra(p.fen, daUci(p.ultimaMossa)); // blocca i gesti
+    // Il primo passo parte fuori da `applica`: il richiamo non arriva mentre il genitore sta ancora aggiornando.
+    linea.timer = setTimeout(passoLinea, 0);
+  }
+
+  // ---- Tastiera: cursore sulle 64 caselle ----------------------------------------------------
+  let cursore: string = (p.orientamento ?? 'bianco') === 'bianco' ? 'e2' : 'e7';
+  const casaDaIndice = (i: number): string => {
+    const bianco = (p.orientamento ?? 'bianco') === 'bianco';
+    const r = Math.floor(i / 8);
+    const c = i % 8;
+    return `${'abcdefgh'[bianco ? c : 7 - c]}${bianco ? 8 - r : r + 1}`;
+  };
+  const cellaDi = (casa: string) => celle.find((c) => c.dataset.casa === casa);
+
+  function aggiornaSelezione() {
+    const sel = cg.state.selected;
+    for (const c of celle) c.setAttribute('aria-selected', c.dataset.casa === sel ? 'true' : 'false');
+  }
+  function aggiornaCelle() {
+    const etichette = etichetteCaselle(fenMostrata);
+    celle.forEach((c, i) => {
+      const casa = casaDaIndice(i);
+      c.dataset.casa = casa;
+      c.setAttribute('aria-label', etichette.get(casa) ?? casa);
+      c.tabIndex = casa === cursore ? 0 : -1;
+    });
+    aggiornaSelezione();
+  }
+  function portaCursore(casa: string, conFocus: boolean) {
+    cursore = casa;
+    for (const c of celle) c.tabIndex = c.dataset.casa === casa ? 0 : -1;
+    if (conFocus) cellaDi(casa)?.focus();
+  }
+
+  function annunciaSelezione(casa: string) {
+    const mosse = destinazioni(fenMostrata).get(casa) ?? [];
+    annuncio.textContent = mosse.length
+      ? `${casa} selezionato. Mosse possibili: ${mosse.join(', ')}.`
+      : `${casa}: nessuna mossa possibile.`;
+  }
+
+  /** Invio o Spazio su una casa: sceglie il pezzo, poi la casa di arrivo. */
+  function attivaCasa(casa: string) {
+    if ((p.bloccata ?? false) || linea) return;
+    const dest = destinazioni(fenMostrata);
+    const sel = cg.state.selected;
+    if (sel) {
+      if (sel === casa) {
+        cg.cancelMove();
+        aggiornaSelezione();
+        annuncio.textContent = 'Selezione annullata.';
+      } else if (dest.get(sel)?.includes(casa)) {
+        cg.selectSquare(casa as Key); // chessground gioca la mossa e chiama dopoMossa
+      } else if (dest.has(casa)) {
+        cg.selectSquare(casa as Key, true);
+        annunciaSelezione(casa);
+      } else {
+        cg.cancelMove();
+        aggiornaSelezione();
+        annuncio.textContent = 'Non è una mossa possibile.';
+      }
+      return;
+    }
+    if (dest.has(casa)) {
+      cg.selectSquare(casa as Key);
+      annunciaSelezione(casa);
+    } else annuncio.textContent = `${casa}: nessuna mossa possibile.`;
+  }
+
+  const TASTI_DIREZIONE = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'];
+  griglia.addEventListener('focusin', (e) => {
+    const casa = (e.target as HTMLElement).dataset?.casa;
+    if (casa) portaCursore(casa, false);
+  });
+  griglia.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (linea && e.key !== 'Tab' && e.key !== 'Shift') fermaLinea('interrotta');
+    if (TASTI_DIREZIONE.includes(e.key)) {
+      e.preventDefault();
+      portaCursore(spostaCursore(cursore, e.key as TastoDirezione, p.orientamento ?? 'bianco'), true);
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      attivaCasa(cursore);
+    } else if (e.key === 'Escape' && cg.state.selected) {
+      e.preventDefault();
+      e.stopPropagation(); // Esc annulla la selezione e basta: non chiude anche la schermata
+      cg.cancelMove();
+      aggiornaSelezione();
+      annuncio.textContent = 'Selezione annullata.';
+    }
+  });
+
+  // Un tasto ferma la linea della scacchiera attiva anche con il focus fuori (es. sul pulsante che l'ha avviata).
+  const tastoFermaLinea = (e: KeyboardEvent) => {
+    if (!linea || e.ctrlKey || e.metaKey || e.altKey || e.key === 'Tab' || e.key === 'Shift') return;
+    if (esterno.contains(e.target as Node) || eAttiva()) fermaLinea('interrotta');
+  };
+  document.addEventListener('keydown', tastoFermaLinea);
+
+  // ---- Tastiera: mosse digitate (es. e2e4), aperte con "/" ----------------------------------
+  const campo = elemento('form', 'scacchiera-digita', esterno);
+  campo.hidden = true;
+  campo.noValidate = true;
+  campo.setAttribute('data-testid', 'campo-mosse');
+  const idCampo = `scacchiera-mossa-${idIstanza}`;
+  const etichettaCampo = elemento('label', 'scacchiera-digita-etichetta', campo);
+  etichettaCampo.htmlFor = idCampo;
+  etichettaCampo.textContent = 'Scrivi una mossa, per esempio e2e4';
+  const rigaCampo = elemento('div', 'scacchiera-digita-riga', campo);
+  const ingresso = elemento('input', '', rigaCampo);
+  ingresso.id = idCampo;
+  ingresso.type = 'text';
+  ingresso.autocomplete = 'off';
+  ingresso.autocapitalize = 'off';
+  ingresso.spellcheck = false;
+  ingresso.enterKeyHint = 'go';
+  ingresso.placeholder = 'es. e2e4 o Nf3';
+  ingresso.setAttribute('autocorrect', 'off');
+  const invia = elemento('button', 'scacchiera-digita-invia', rigaCampo);
+  invia.type = 'submit';
+  invia.textContent = 'Gioca';
+  const esitoCampo = elemento('p', 'scacchiera-digita-esito', campo);
+  esitoCampo.setAttribute('role', 'status');
+  let focusPrimaCampo: HTMLElement | null = null;
+
+  function apriCampo() {
+    if (p.bloccata || linea) return;
+    for (const altro of campiAperti) if (altro !== chiudiMioCampo) altro(); // un solo campo aperto alla volta
+    if (campo.hidden) {
+      focusPrimaCampo = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
+      campo.hidden = false;
+      campiAperti.add(chiudiMioCampo);
+    }
+    ingresso.focus();
+  }
+  const chiudiMioCampo = () => chiudiCampo(false);
+  function chiudiCampo(ridaiFocus: boolean) {
+    if (campo.hidden) return;
+    const aveva = campo.contains(document.activeElement);
+    if (aveva) ingresso.blur(); // un elemento nascosto resterebbe "in focus" per un attimo e "/" andrebbe perso
+    campo.hidden = true;
+    campiAperti.delete(chiudiMioCampo);
+    ingresso.value = '';
+    esitoCampo.textContent = '';
+    const prima = focusPrimaCampo;
+    focusPrimaCampo = null;
+    if (ridaiFocus && aveva && prima?.isConnected) prima.focus();
+  }
+  campo.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      chiudiCampo(true);
+    }
+  });
+  campo.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (p.bloccata) return;
+    const r = mossaDaTesto(fenMostrata, ingresso.value);
+    if (r.tipo === 'errore') {
+      esitoCampo.textContent = r.motivo;
+      ingresso.setAttribute('aria-invalid', 'true');
+      return;
+    }
+    ingresso.removeAttribute('aria-invalid');
+    esitoCampo.textContent = '';
+    ingresso.value = '';
+    if (r.tipo === 'promozione') apriPannello(r.da as Key, r.a as Key);
+    else concludi(r.mossa);
+  });
+  ingresso.addEventListener('input', () => {
+    ingresso.removeAttribute('aria-invalid');
+    esitoCampo.textContent = '';
+  });
+  // Una sola scacchiera risponde a "/": l'ultima toccata o con il focus; se nessuna è attiva, l'unica visibile.
+  const eAttiva = () => {
+    if (attiva && attiva.isConnected && attiva.getClientRects().length > 0) return attiva === esterno;
+    const visibili = Array.from(document.querySelectorAll<HTMLElement>('.scacchiera')).filter((el) => el.getClientRects().length > 0);
+    return visibili.length === 1 && visibili[0] === esterno;
+  };
+  const segnaAttiva = () => {
+    attiva = esterno;
+    for (const altro of campiAperti) if (altro !== chiudiMioCampo) altro(); // il campo aperto sull'altra scacchiera si chiude
+  };
+  esterno.addEventListener('pointerdown', segnaAttiva);
+  esterno.addEventListener('focusin', segnaAttiva);
+  const tastoGlobale = (e: KeyboardEvent) => {
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (p.tastiera === false || p.bloccata || e.defaultPrevented) return;
+    const t = e.target as HTMLElement | null;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    if (!esterno.isConnected || esterno.getClientRects().length === 0) return;
+    if (!eAttiva()) return;
+    e.preventDefault();
+    apriCampo();
+  };
+  document.addEventListener('keydown', tastoGlobale);
+
+  // Ridimensionamento: il lato è sempre un multiplo di 8 px (caselle nitide).
+  const misura = () => {
+    const stile = getComputedStyle(esterno);
+    const riempimento = parseFloat(stile.paddingLeft) + parseFloat(stile.paddingRight);
+    esterno.style.maxWidth = `${(p.latoMassimo ?? 640) + riempimento}px`;
+    const lato = latoScacchiera(esterno.clientWidth - riempimento, p.latoMassimo ?? 640);
+    tavola.style.width = `${lato}px`;
+    tavola.style.height = `${lato}px`;
+    cg.redrawAll();
+    ancora();
+    colora();
+  };
+
+  // Trascinamento rifiutato (rilascio su una casa non legale): scuotimento breve, nessun messaggio.
+  let origine: string | null = null;
+  let trascinato = false;
+  const giu = () => {
+    if (linea) fermaLinea('interrotta'); // toccare la scacchiera ferma la linea
+    mossaFatta = false;
+    trascinato = false;
+    origine = null;
+  };
+  const muovi = () => {
+    const corrente = cg.state.draggable.current;
+    if (corrente?.started) {
+      trascinato = true;
+      origine = corrente.orig;
+      aggiornaVelo(corrente.pos[0], corrente.pos[1]);
+    } else veloDito.classList.remove('attivo');
+  };
+  const su = (e: PointerEvent) => {
+    veloDito.classList.remove('attivo');
+    if (!trascinato || mossaFatta || promozione !== null) return;
+    const casa = cg.getKeyAtDomPos([e.clientX, e.clientY]);
+    if (casa && casa !== origine) {
+      tavola.classList.add('rifiutata');
+      clearTimeout(timerRifiuto);
+      timerRifiuto = setTimeout(() => tavola.classList.remove('rifiutata'), 160);
+    }
+    trascinato = false;
+  };
+  const annullaGesto = () => {
+    veloDito.classList.remove('attivo');
+    trascinato = false;
+  };
+  tavola.addEventListener('pointerdown', giu);
+  document.addEventListener('pointermove', muovi);
+  document.addEventListener('pointerup', su);
+  document.addEventListener('pointercancel', annullaGesto);
+
+  const osservatore = new ResizeObserver(misura);
+  osservatore.observe(esterno);
+
+  let mossaMostrataPrima: string | undefined;
+  function applica(nuove: ProprietaScacchiera) {
+    const vecchie = p;
+    p = nuove;
+    esterno.dataset.stile = p.stile ?? 'prato';
+    esterno.dataset.bloccata = p.bloccata ? 'si' : 'no';
+    esterno.dataset.orientamento = p.orientamento ?? 'bianco';
+    tavola.setAttribute('aria-label', p.etichetta ?? `Scacchiera, ${p.orientamento ?? 'bianco'} in basso`);
+    if (p.orientamento !== vecchie.orientamento) {
+      cg.set({ orientation: coloreChessground(p.orientamento ?? 'bianco') });
+      ancora(); // il cambio di lato ridisegna tutto e svuota il contenitore
+      aggiornaCelle();
+      aggiornaSegni();
+    }
+    if (p.latoMassimo !== vecchie.latoMassimo) misura();
+
+    // Il blocco passa solo da `movable.color`: Chessground collega i gesti una volta sola alla creazione,
+    // quindi `viewOnly` non si può cambiare dopo (una scacchiera nata bloccata non si sbloccherebbe più).
+    if (p.bloccata !== vecchie.bloccata) {
+      const bloccata = p.bloccata ?? false;
+      if (bloccata) {
+        // Bloccata: niente pannello di promozione aperto, niente selezione, niente campo delle mosse.
+        if (promozione) annulla();
+        else chiudiPannello();
+        cg.cancelMove();
+        aggiornaSelezione();
+        chiudiCampo(false);
+      }
+      cg.set({
+        movable: { color: bloccata || linea ? undefined : coloreChessground(latoAlTratto(fenMostrata)) },
+      });
+    }
+    if (p.fen !== vecchie.fen || p.ultimaMossa !== vecchie.ultimaMossa) {
+      if (linea && p.fen !== fenMostrata) fermaLinea('interrotta'); // un'altra posizione ferma la linea
+      chiudiPannello();
+      // Un'altra posizione (es. "Ricomincia"): nessuna casa resta selezionata. Se `fen` raggiunge solo la posizione già
+      // mostrata (mossa dell'utente) la selezione è già stata tolta da Chessground.
+      if (p.fen !== fenMostrata) cg.cancelMove();
+      // Dopo una mossa dell'utente `fen` raggiunge la posizione già mostrata: l'evidenziazione resta.
+      const mossa = p.ultimaMossa ? daUci(p.ultimaMossa) : p.fen === fenMostrata ? evidenziata : undefined;
+      // La nuova posizione è una mossa giocata da fuori (es. «Mostrami una mossa»): si annuncia quella, non resta la precedente.
+      const san = p.ultimaMossa && p.fen !== fenMostrata ? sanSeArrivaA(fenMostrata, p.ultimaMossa, p.fen) : null;
+      if (san) annuncio.textContent = annuncioMossa(san);
+      mostra(p.fen, mossa);
+    }
+
+    // Mossa da mostrare (non è una mossa dell'utente: nessun richiamo `onMossa`).
+    if (p.mossaDaMostrare && p.mossaDaMostrare !== mossaMostrataPrima) {
+      try {
+        const r = applicaMossaUci(fenMostrata, p.mossaDaMostrare);
+        chiudiPannello();
+        suonaMostrata(fenMostrata, p.mossaDaMostrare);
+        mostra(r.fen, [r.da as Key, r.a as Key]);
+      } catch {
+        // Mossa non legale in questa posizione: la scacchiera non cambia.
+      }
+    }
+    mossaMostrataPrima = p.mossaDaMostrare;
+
+    // Linea di mosse: parte quando cambia `id`; togliendola si ferma.
+    const nl = p.lineaDaMostrare;
+    if (!nl) {
+      fermaLinea('interrotta');
+      lineaAvviata = undefined;
+    } else if (nl.id !== lineaAvviata) {
+      fermaLinea('interrotta');
+      lineaAvviata = nl.id;
+      avviaLinea(nl.mosse, nl.passoMs);
+    }
+    aggiornaSegni();
+  }
+
+  // Prima applicazione: posizione iniziale con la sua ultima mossa, poi il resto delle proprietà.
+  mostra(p.fen, daUci(p.ultimaMossa));
+  applica({ ...p });
+  misura();
+
+  return {
+    aggiorna: applica,
+    interrompiLinea: () => fermaLinea('interrotta'),
+    suona,
+    apriCampoMosse: apriCampo,
+    distruggi() {
+      clearTimeout(linea?.timer);
+      linea = null;
+      document.removeEventListener('keydown', tastoGlobale);
+      document.removeEventListener('keydown', tastoFermaLinea);
+      campiAperti.delete(chiudiMioCampo);
+      if (attiva === esterno) attiva = null;
+      suoni.chiudi();
+      osservatore.disconnect();
+      osservatoreCaselle.disconnect();
+      osservatoreBoard.disconnect();
+      osservatoreMovimento.disconnect();
+      queryMovimento.removeEventListener('change', aggiornaMovimento);
+      clearTimeout(timerRifiuto);
+      tavola.removeEventListener('pointerdown', giu);
+      for (const tipo of INIZIO_GESTO) tavola.removeEventListener(tipo, rinfresca, { capture: true });
+      for (const tipo of DURANTE_GESTO) document.removeEventListener(tipo, rinfrescaSeTrascina, { capture: true });
+      document.removeEventListener('pointermove', muovi);
+      document.removeEventListener('pointerup', su);
+      document.removeEventListener('pointercancel', annullaGesto);
+      cg.destroy();
+      esterno.remove();
+    },
+  };
+}

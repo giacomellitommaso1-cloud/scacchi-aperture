@@ -1,0 +1,38 @@
+{
+  "formatVersion": 1,
+  "lessons": [
+    {
+      "id": "tattica-06-pezzo-intrappolato",
+      "module": "tattica",
+      "order": 6,
+      "title": "Il pezzo intrappolato",
+      "status": "bozza",
+      "steps": [
+        {
+          "type": "concetto",
+          "text": "Un pezzo è intrappolato quando è attaccato e ogni sua mossa lo lascia comunque catturabile: non ha una casa dove andare al sicuro. Per riconoscerlo si contano le case libere del pezzo e si guarda quali sono controllate dall'avversario. Un pezzo in un angolo ha poche case a disposizione."
+        },
+        {
+          "type": "esempio",
+          "fen": "8/1p6/p1p5/2k3p1/P4P2/1BP2K2/1P4r1/7n w - - 0 48",
+          "prompt": "Muove il Bianco. Il cavallo nero è in h1, nell'angolo. Cattura il pezzo di valore più alto: la torre nera in g2.",
+          "expect": [
+            "f3g2"
+          ],
+          "check": "materiale",
+          "puzzleId": "2B99n",
+          "src": "lichess-puzzles"
+        },
+        {
+          "type": "concetto",
+          "text": "Dopo la presa il re bianco in g2 attacca il cavallo in h1. Il cavallo ha due mosse, in f2 e in g3, e il re controlla entrambe le case: dovunque vada, il Bianco può catturarlo. Nella soluzione il Nero prende un pedone in f4 e il re cattura il cavallo."
+        },
+        {
+          "type": "esercizi",
+          "theme": "trappedPiece",
+          "count": 5
+        }
+      ]
+    }
+  ]
+}

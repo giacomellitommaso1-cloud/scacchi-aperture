@@ -1,0 +1,38 @@
+{
+  "formatVersion": 1,
+  "lessons": [
+    {
+      "id": "principi-02-centro",
+      "module": "principi",
+      "order": 2,
+      "title": "Il centro",
+      "status": "bozza",
+      "steps": [
+        {
+          "type": "concetto",
+          "text": "Le case d4, e4, d5 ed e5 sono il centro. Da lì i pezzi arrivano lontano: un cavallo in d4 controlla 8 case, nell'angolo a1 solo 2. Per questo di solito conviene mettere al centro dei pedoni, o tenerlo d'occhio con i pezzi."
+        },
+        {
+          "type": "esempio",
+          "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+          "prompt": "Muove il Bianco. Hai un pedone in e4, il Nero ne ha uno in e5. Fai una mossa che aumenti il numero dei tuoi pedoni al centro o dei tuoi attacchi sulle case centrali, senza far diminuire l'altro numero.",
+          "expect": [
+            "c2c3",
+            "d2d3",
+            "d2d4",
+            "b1c3",
+            "d1e2"
+          ],
+          "check": "principio",
+          "principle": "centro",
+          "src": "chess-openings"
+        },
+        {
+          "type": "concetto",
+          "text": "Con il pedone in d4 porti un secondo pedone al centro, ma il Nero può catturarlo in tre modi: con il pedone, con l'alfiere o con il cavallo. L'esercizio guarda solo pedoni e attacchi al centro: non ti dice quale, tra le mosse giuste, scegliere.",
+          "mostra": "d2d4"
+        }
+      ]
+    }
+  ]
+}

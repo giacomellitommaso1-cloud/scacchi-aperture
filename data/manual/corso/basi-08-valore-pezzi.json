@@ -1,0 +1,47 @@
+{
+  "formatVersion": 1,
+  "lessons": [
+    {
+      "id": "basi-valore-pezzi",
+      "module": "basi",
+      "order": 8,
+      "title": "Il valore dei pezzi",
+      "status": "bozza",
+      "steps": [
+        {
+          "type": "concetto",
+          "text": "Per capire se uno scambio di pezzi è pari, si danno ai pezzi dei punti. Nell'app si conta così: pedone 1, cavallo 3, alfiere 3, torre 5, donna 9. Il re non ha un valore, perché non si può né perdere né scambiare. Sono valori di conto, utili come guida: dicono quanto materiale c'è sulla scacchiera, non chi sta meglio."
+        },
+        {
+          "type": "esempio",
+          "fen": "k7/8/8/3q4/8/8/8/3R2K1 w - - 0 1",
+          "prompt": "La torre vale 5 punti e la donna nera 9. Cattura la donna con la torre.",
+          "expect": [
+            "d1d5"
+          ],
+          "check": "materiale",
+          "src": "team-chessjs"
+        },
+        {
+          "type": "esempio",
+          "fen": "4k3/8/8/3b4/4P3/8/8/4K3 w - - 0 1",
+          "prompt": "Il pedone vale 1 punto e l'alfiere nero 3. Cattura l'alfiere con il pedone.",
+          "expect": [
+            "e4d5"
+          ],
+          "check": "materiale",
+          "src": "team-chessjs"
+        },
+        {
+          "type": "concetto",
+          "text": "Un pezzo è senza difesa quando nessun altro pezzo dello stesso colore può catturare sulla sua casa se l'avversario lo prende. Si impara a vederlo guardando, prima di ogni mossa, quali pezzi sono attaccati."
+        },
+        {
+          "type": "esercizi",
+          "theme": "hangingPiece",
+          "count": 5
+        }
+      ]
+    }
+  ]
+}

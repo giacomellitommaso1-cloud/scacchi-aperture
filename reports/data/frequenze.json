@@ -1,0 +1,128 @@
+{
+  "dati": {
+    "gruppo": "C1",
+    "livelli": {
+      "1": {
+        "checkpoint": {
+          "byte": 322676,
+          "file": "data/checkpoint/frequenze-l1.json.gz",
+          "sha256": "9caf7fdc428f421441d1f8fa473d138ccd8bcfe23d56097386dce3ee08db3101"
+        },
+        "chieste": 3577,
+        "completo": true,
+        "conDati": 3576,
+        "indice": {
+          "byte": 322676,
+          "sha256": "9caf7fdc428f421441d1f8fa473d138ccd8bcfe23d56097386dce3ee08db3101"
+        },
+        "nonChieste": 4406,
+        "partiteRadice": 21991758,
+        "potatura": true,
+        "ratings": [
+          0
+        ],
+        "senzaPartite": 1
+      },
+      "2": {
+        "checkpoint": {
+          "byte": 591025,
+          "file": "data/checkpoint/frequenze-l2.json.gz",
+          "sha256": "441ac3aeac2de8bbeccd66b499ecca5ec0e20d7a03f04fea1dfdc5b1d7740d01"
+        },
+        "chieste": 5284,
+        "completo": true,
+        "conDati": 5283,
+        "indice": {
+          "byte": 479330,
+          "sha256": "485daa87f0eace91616990bb263c083d14fc916bf943838d27c9268d01badee1"
+        },
+        "nonChieste": 2699,
+        "partiteRadice": 56666487,
+        "potatura": true,
+        "ratings": [
+          1000,
+          1200
+        ],
+        "senzaPartite": 1
+      },
+      "3": {
+        "checkpoint": {
+          "byte": 583985,
+          "file": "data/checkpoint/frequenze-l3.json.gz",
+          "sha256": "2d85cdad32c8023c1b1e110f4c4f911c4753585f527e288bebac71959255a4b3"
+        },
+        "chieste": 6432,
+        "completo": true,
+        "conDati": 6430,
+        "indice": {
+          "byte": 583437,
+          "sha256": "b2bc65a69e30946c66873bf902310e4d923d22aa137d8d76d200dc6578a9f1b9"
+        },
+        "nonChieste": 1551,
+        "partiteRadice": 73748576,
+        "potatura": true,
+        "ratings": [
+          1400,
+          1600
+        ],
+        "senzaPartite": 2
+      },
+      "4": {
+        "checkpoint": {
+          "byte": 565624,
+          "file": "data/checkpoint/frequenze-l4.json.gz",
+          "sha256": "0fca4693badfc5bd2ba5833d4088850f443a6d8d6dd25032770415b751342e69"
+        },
+        "chieste": 6987,
+        "completo": true,
+        "conDati": 6985,
+        "indice": {
+          "byte": 565624,
+          "sha256": "0fca4693badfc5bd2ba5833d4088850f443a6d8d6dd25032770415b751342e69"
+        },
+        "nonChieste": 996,
+        "partiteRadice": 33023871,
+        "potatura": true,
+        "ratings": [
+          1800,
+          2000
+        ],
+        "senzaPartite": 2
+      },
+      "5": {
+        "checkpoint": {
+          "byte": 303706,
+          "file": "data/checkpoint/frequenze-l5.json.gz",
+          "sha256": "f2fc880b96ba215f43e0243631fdd9228ff1939a381113f8938955f42ecc651f"
+        },
+        "chieste": 5854,
+        "completo": true,
+        "conDati": 5853,
+        "indice": {
+          "byte": 303706,
+          "sha256": "f2fc880b96ba215f43e0243631fdd9228ff1939a381113f8938955f42ecc651f"
+        },
+        "nonChieste": 2129,
+        "partiteRadice": 1943189,
+        "potatura": true,
+        "ratings": [
+          2200,
+          2500
+        ],
+        "senzaPartite": 1
+      }
+    },
+    "posizioniC1": 7983,
+    "regole": "una richiesta per (posizione, livello); potatura per campione piccolo (SPEC 4.3): un figlio si chiede solo se la mossa nel padre ha almeno minGamesMove partite",
+    "righeAperture": 3865
+  },
+  "fonti": [
+    "explorer-l1",
+    "explorer-l2",
+    "explorer-l3",
+    "explorer-l4",
+    "explorer-l5"
+  ],
+  "formatVersion": 1,
+  "passo": "frequenze"
+}

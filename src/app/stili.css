@@ -1,0 +1,430 @@
+/* Token (DESIGN 4.0, 4.1, 4.3, 5). Tutto il resto del CSS usa solo queste variabili. */
+:root {
+  --colore-sfondo: #f7f5f0;
+  --colore-superficie: #ffffff;
+  --colore-testo: #1b2430;
+  --colore-testo-secondario: #4a5566;
+  --colore-primario: #2f6b4f;
+  --colore-primario-tenue: #e3eee7;
+  --colore-bordo-attiva: transparent;
+  --colore-su-primario: #ffffff;
+  --colore-giusto: #1e7a46;
+  --colore-errore: #b3261e;
+  --colore-avviso: #8a5a00;
+  --colore-info: #1f5fa8;
+  --colore-bordo-controlli: #6f7888;
+  --colore-bordo: #d8d4ca;
+  --colore-focus: #1f5fa8;
+  --colore-velo-hover: rgb(27 36 48 / 4%);
+  --colore-velo-premuto: rgb(27 36 48 / 8%);
+  --ombra-1: 0 1px 3px rgb(27 36 48 / 12%);
+  --ombra-2: 0 8px 24px rgb(27 36 48 / 18%);
+
+  --spazio-1: 4px;
+  --spazio-2: 8px;
+  --spazio-3: 12px;
+  --spazio-4: 16px;
+  --spazio-5: 24px;
+  --spazio-6: 32px;
+  --spazio-7: 48px;
+  --spazio-8: 64px;
+  --raggio-scheda: 12px;
+  --raggio-pulsante: 10px;
+  --raggio-pillola: 999px;
+
+  --durata-rapida: 100ms;
+  --durata-media: 150ms;
+  --durata-lenta: 300ms;
+  --curva-esce: cubic-bezier(0.2, 0, 0, 1);
+  --curva-entra: cubic-bezier(0.3, 0, 1, 1);
+
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --altezza-barra: 4rem;
+  --larghezza-laterale: 88px;
+  --area-sicura-sotto: env(safe-area-inset-bottom, 0px);
+
+  color-scheme: light;
+}
+
+:root[data-tema='scuro'] {
+  --colore-sfondo: #14181f;
+  --colore-superficie: #1e242e;
+  --colore-testo: #e8eaee;
+  --colore-testo-secondario: #a9b1bf;
+  --colore-primario: #6fcb9f;
+  --colore-primario-tenue: #334d40;
+  --colore-bordo-attiva: #6fcb9f;
+  --colore-su-primario: #0e1a14;
+  --colore-giusto: #6fd39a;
+  --colore-errore: #ff8a80;
+  --colore-avviso: #f2be5c;
+  --colore-info: #8db8f0;
+  --colore-bordo-controlli: #7c8595;
+  --colore-bordo: #2b3340;
+  --colore-focus: #8db8f0;
+  --colore-velo-hover: rgb(255 255 255 / 6%);
+  --colore-velo-premuto: rgb(255 255 255 / 10%);
+  --ombra-1: none;
+  --ombra-2: none;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema='chiaro']):not([data-tema='scuro']) {
+    --colore-sfondo: #14181f;
+    --colore-superficie: #1e242e;
+    --colore-testo: #e8eaee;
+    --colore-testo-secondario: #a9b1bf;
+    --colore-primario: #6fcb9f;
+    --colore-primario-tenue: #334d40;
+    --colore-bordo-attiva: #6fcb9f;
+    --colore-su-primario: #0e1a14;
+    --colore-giusto: #6fd39a;
+    --colore-errore: #ff8a80;
+    --colore-avviso: #f2be5c;
+    --colore-info: #8db8f0;
+    --colore-bordo-controlli: #7c8595;
+    --colore-bordo: #2b3340;
+    --colore-focus: #8db8f0;
+    --colore-velo-hover: rgb(255 255 255 / 6%);
+    --colore-velo-premuto: rgb(255 255 255 / 10%);
+    --ombra-1: none;
+    --ombra-2: none;
+    color-scheme: dark;
+  }
+}
+
+/* Base */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--colore-sfondo);
+  color: var(--colore-testo);
+  font: 400 1rem/1.5rem var(--font);
+  font-variant-numeric: tabular-nums;
+}
+/* Con il testo ingrandito il titolo si ferma quando una parola lunga («Impostazioni») non ci starebbe più. */
+h1 { margin: 0 0 var(--spazio-4); font-size: min(1.75rem, 12vw); line-height: 1.15; font-weight: 700; overflow-wrap: break-word; }
+h1:focus { outline: none; }
+p { margin: 0; }
+ul { margin: 0; padding: 0; list-style: none; }
+a { color: inherit; }
+kbd { font: inherit; }
+
+:focus-visible {
+  outline: 3px solid var(--colore-focus);
+  outline-offset: 2px;
+}
+
+.salta {
+  position: absolute;
+  left: var(--spazio-2);
+  top: -80px;
+  z-index: 100;
+  padding: var(--spazio-3) var(--spazio-4);
+  border-radius: var(--raggio-pulsante);
+  background: var(--colore-superficie);
+  border: 1.5px solid var(--colore-bordo-controlli);
+  font-weight: 600;
+}
+.salta:focus { top: var(--spazio-2); }
+
+/* Guscio */
+.guscio { min-height: 100dvh; }
+/* Telefono: testata e barra inferiore sono fisse, quindi un elemento portato in vista dal fuoco o da uno scorrimento non deve restarci sotto (WCAG 2.4.11). */
+@media (max-width: 599px) {
+  html { scroll-padding-top: 64px; scroll-padding-bottom: calc(var(--altezza-barra) + var(--area-sicura-sotto) + var(--spazio-4)); }
+}
+
+.testata {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0 var(--spazio-4);
+  background: var(--colore-sfondo);
+  border-bottom: 1px solid var(--colore-bordo);
+}
+.testata-marchio {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spazio-2);
+  font-weight: 700;
+  color: var(--colore-primario);
+}
+.testata-marchio span { color: var(--colore-testo); }
+.marchio { flex: none; color: var(--colore-primario); }
+
+.contenuto {
+  padding: var(--spazio-4) var(--spazio-4) calc(var(--altezza-barra) + var(--area-sicura-sotto) + var(--spazio-4));
+  animation: dissolvi var(--durata-media) var(--curva-esce);
+}
+.senza-nav .contenuto { padding-bottom: var(--spazio-4); }
+/* Esplora e Repertorio in caricamento (screens/intro.tsx): stessa posizione che titolo e frase hanno a pagina pronta. */
+.testa-attesa { display: flex; align-items: center; min-height: 44px; margin-bottom: var(--spazio-4); }
+.testa-attesa h1 { margin: 0; }
+.intro + .scheletro { margin-top: var(--spazio-4); }
+.contenuto > * { max-width: 720px; margin-inline: 0 auto; }
+/* Parte da un valore visibile: con opacità 0 il primo disegno della pagina non conta (Lighthouse: NO_FCP). */
+@keyframes dissolvi { from { opacity: 0.4; } to { opacity: 1; } }
+
+/* Navigazione: barra inferiore (telefono) */
+.nav { background: var(--colore-superficie); }
+.nav ul { display: flex; }
+.nav-voce {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spazio-1);
+  min-width: 44px;
+  min-height: 44px;
+  text-decoration: none;
+  color: var(--colore-testo-secondario);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+  -webkit-tap-highlight-color: transparent;
+}
+.nav-voce:focus-visible { outline-offset: -3px; }
+.nav-etichetta { min-width: 0; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } /* con il testo ingrandito si accorcia, non si sovrappone */
+.nav-attiva { color: var(--colore-testo); font-weight: 700; }
+.nav-attiva .icona { color: var(--colore-primario); }
+.icona { flex: none; }
+.icona-piena { stroke-width: 2.5; }
+
+.nav-inferiore {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 20;
+  padding-bottom: var(--area-sicura-sotto);
+  border-top: 1px solid var(--colore-bordo);
+}
+.nav-inferiore li { flex: 1; min-width: 0; }
+/* «Repertorio» è la parola più lunga: colonna un poco più larga, così sta intera anche con un carattere del telefono più largo. */
+.nav-inferiore li:has(> [href='#/repertorio']) { flex-grow: 1.25; }
+.nav-inferiore .nav-voce { height: var(--altezza-barra); padding: 0 2px; }
+.nav-inferiore .nav-voce::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  width: 56px;
+  height: 32px;
+  border-radius: var(--raggio-pillola);
+  background: transparent;
+  transition: background var(--durata-media) var(--curva-esce);
+}
+.nav-inferiore .nav-attiva::before { background: var(--colore-primario-tenue); border: 1px solid var(--colore-bordo-attiva); }
+.nav-inferiore .icona, .nav-inferiore .nav-etichetta { position: relative; }
+.nav-inferiore .nav-voce { justify-content: flex-start; padding-top: 10px; gap: 6px; }
+/* Cinque voci in 360 px: l'etichetta cresce con il testo del browser solo finché la parola ci sta intera. */
+.nav-inferiore .nav-voce { font-size: min(0.75rem, 3.55vw); line-height: 1.35; }
+
+.nav-laterale { display: none; }
+
+/* Tablet: barra laterale stretta */
+@media (min-width: 600px) {
+  .nav-inferiore, .testata:not(:has(a, button)) { display: none; }
+  .testata { position: static; margin-left: var(--larghezza-laterale); border: 0; padding: var(--spazio-4) var(--spazio-5) 0; min-height: 0; }
+  .senza-nav .testata { margin-left: 0; }
+  .nav-laterale {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    width: var(--larghezza-laterale);
+    padding: var(--spazio-3) 0;
+    gap: var(--spazio-4);
+    border-right: 1px solid var(--colore-bordo);
+    overflow-y: auto;
+  }
+  .nav-laterale ul { flex-direction: column; gap: var(--spazio-1); padding: 0 var(--spazio-1); }
+  .marchio-riga {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spazio-3);
+    min-height: 44px;
+    text-decoration: none;
+  }
+  .marchio-nome { display: none; }
+  /* 88 px: l'etichetta cresce finché «Impostazioni» ci sta intera, senza spezzare le parole. */
+  .nav-laterale .nav-voce { padding: var(--spazio-2) 2px; border: 1px solid transparent; border-radius: var(--raggio-pulsante); font-size: min(0.75rem, 13px); line-height: 1.35; }
+  .nav-laterale .nav-voce:focus-visible { outline-offset: -3px; }
+  .nav-laterale .nav-etichetta { letter-spacing: -0.01em; white-space: normal; overflow-wrap: anywhere; hyphens: auto; text-align: center; }
+  .nav-laterale .nav-tasto { display: none; }
+  .nav-laterale .nav-attiva { background: var(--colore-primario-tenue); border-color: var(--colore-bordo-attiva); }
+  .contenuto {
+    margin-left: var(--larghezza-laterale);
+    padding: var(--spazio-5);
+  }
+  .senza-nav .contenuto { margin-left: 0; }
+  h1 { font-size: 2rem; line-height: 2.25rem; }
+}
+@media (min-width: 600px) and (hover: hover) {
+  .nav-laterale .nav-voce:hover:not(.nav-attiva) { background: var(--colore-velo-hover); }
+}
+
+/* PC: barra laterale larga con scorciatoie */
+@media (min-width: 1024px) {
+  :root { --larghezza-laterale: 232px; }
+  body { font-size: 1.0625rem; line-height: 1.625rem; }
+  .nav-laterale { padding: var(--spazio-5) var(--spazio-3); }
+  .nav-laterale ul { padding: 0; gap: var(--spazio-1); }
+  .marchio-riga { justify-content: flex-start; padding: 0 var(--spazio-2); font-weight: 700; color: var(--colore-testo); }
+  .marchio-nome { display: inline; font-size: 1rem; line-height: 1.5rem; white-space: nowrap; }
+  .nav-laterale .nav-voce {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: var(--spazio-3);
+    min-height: 44px;
+    padding: var(--spazio-2) var(--spazio-3);
+    font-size: 1rem;
+    line-height: 1.5rem;
+  }
+  .nav-laterale .nav-etichetta { flex: 1; text-align: left; letter-spacing: 0; }
+  .nav-laterale .nav-tasto { display: inline-flex; gap: var(--spazio-1); color: var(--colore-testo-secondario); font-size: 0.75rem; }
+  .nav-laterale kbd {
+    min-width: 20px;
+    padding: 0 4px;
+    border: 1px solid var(--colore-bordo-controlli);
+    border-radius: 6px;
+    text-align: center;
+  }
+  .testata { padding: var(--spazio-6) var(--spazio-6) 0; }
+  .contenuto { padding: var(--spazio-6); }
+}
+
+/* Telefono orizzontale (DESIGN, layout generale della scacchiera): altezza <= 500 px.
+   Testata compatta; la scacchiera sta a sinistra, quadrata, alta quanto lo spazio libero (mai sotto 240 px).
+   Le schermate con la scacchiera usano `--lato-orizzontale` per la colonna della scacchiera. */
+:root {
+  --testata-orizzontale: max(44px, 2.5rem);
+  --margine-orizzontale: 8px;
+  --lato-orizzontale: clamp(240px, calc(100dvh - var(--testata-orizzontale) - 2 * var(--margine-orizzontale)), 640px);
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .testata { min-height: var(--testata-orizzontale); padding: 0 var(--spazio-4); }
+  .testata .pulsante { min-height: 44px; }
+  .senza-nav .contenuto { padding: var(--margine-orizzontale) var(--spazio-4); }
+  .senza-nav .contenuto > h1 { margin-bottom: var(--spazio-2); font-size: 1.5rem; line-height: 1.75rem; }
+}
+
+/* Pulsanti (DESIGN 4.5) */
+.pulsante {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spazio-2);
+  min-height: 44px;
+  padding: 0 var(--spazio-5);
+  border-radius: var(--raggio-pulsante);
+  font: 600 1rem/1.5rem var(--font);
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform var(--durata-rapida) var(--curva-esce);
+}
+.pulsante:active { transform: scale(0.98); }
+.pulsante-primario {
+  width: 100%;
+  min-height: 48px;
+  background: var(--colore-primario);
+  color: var(--colore-su-primario);
+  border: 0;
+}
+.pulsante-testuale { padding: 0 var(--spazio-3); border: 0; background: none; color: var(--colore-testo); margin-left: calc(var(--spazio-3) * -1); }
+.pulsante-testuale:focus-visible { text-decoration: underline; }
+@media (hover: hover) {
+  .pulsante-primario:hover { box-shadow: inset 0 0 0 100px rgb(0 0 0 / 8%); }
+  .pulsante-testuale:hover { background: var(--colore-velo-hover); }
+}
+@media (min-width: 600px) { .pulsante-primario { width: auto; min-width: 160px; } }
+
+/* Stato vuoto (DESIGN 3.12) */
+.stato-vuoto {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spazio-4);
+  max-width: 480px;
+  padding: var(--spazio-6) var(--spazio-4);
+  border: 1px solid var(--colore-bordo);
+  border-radius: var(--raggio-scheda);
+  background: var(--colore-superficie);
+  box-shadow: var(--ombra-1);
+  text-align: center;
+}
+.stato-vuoto p { max-width: 36ch; color: var(--colore-testo-secondario); }
+.illustrazione { color: var(--colore-primario); }
+.il-tenue { fill: var(--colore-primario-tenue); }
+.il-pieno { fill: currentColor; stroke: none; }
+@media (max-width: 599px) { .stato-vuoto { max-width: none; } .stato-vuoto .pulsante { width: 100%; } }
+
+/* Schede toccabili (DESIGN 4.6) */
+.elenco-schede { display: grid; gap: var(--spazio-3); }
+.scheda-link {
+  display: flex;
+  align-items: center;
+  gap: var(--spazio-3);
+  min-height: 64px;
+  padding: var(--spazio-2) var(--spazio-4);
+  border: 1px solid var(--colore-bordo);
+  border-radius: var(--raggio-scheda);
+  background: var(--colore-superficie);
+  box-shadow: var(--ombra-1);
+  text-decoration: none;
+  font-weight: 600;
+  color: var(--colore-testo);
+  transition: transform var(--durata-rapida) var(--curva-esce);
+}
+.scheda-link:active { transform: scale(0.98); background: var(--colore-velo-premuto); }
+.scheda-icona {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--raggio-pulsante);
+  background: var(--colore-primario-tenue);
+  color: var(--colore-primario);
+}
+.scheda-testo { flex: 1; }
+.scheda-link > .icona { color: var(--colore-testo-secondario); }
+@media (hover: hover) { .scheda-link:hover { background: var(--colore-primario-tenue); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; }
+  .contenuto { animation-duration: 100ms; }
+  .pulsante:active, .scheda-link:active { transform: none; }
+}
+
+/* Avviso «Nuova versione pronta» (DESIGN 4.11b) */
+.avviso-aggiornamento {
+  position: fixed;
+  z-index: 50;
+  inset-inline: var(--spazio-2);
+  bottom: calc(var(--altezza-barra) + var(--spazio-2) + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: var(--spazio-2);
+  max-width: 360px;
+  max-height: 112px;
+  padding: var(--spazio-2) var(--spazio-3);
+  border: 1px solid var(--colore-bordo, currentColor);
+  border-radius: 12px;
+  background: var(--colore-superficie, Canvas);
+  color: var(--colore-testo, CanvasText);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.2);
+}
+.avviso-aggiornamento > span { font-weight: 600; }
+.avviso-azioni { display: flex; justify-content: space-between; align-items: center; gap: var(--spazio-2); }
+.avviso-azioni .pulsante { min-height: 44px; min-width: 96px; white-space: nowrap; }
+/* Senza barra in basso (primo avvio, allenamento) l'avviso non lascia lo spazio della barra. */
+.senza-nav .avviso-aggiornamento { bottom: calc(var(--spazio-2) + env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 600px), (orientation: landscape) and (max-height: 600px) {
+  .guscio .avviso-aggiornamento { inset-inline: auto 16px; bottom: 16px; max-height: none; width: 360px; }
+}

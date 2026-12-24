@@ -1,0 +1,63 @@
+/* Schermata Puzzle (DESIGN 3.9). Solo token di app/stili.css. */
+.puz-scelta { display: flex; flex-direction: column; gap: var(--spazio-5); }
+.puz-gruppo { display: flex; flex-direction: column; gap: var(--spazio-3); min-width: 0; }
+.puz-titolo-gruppo { margin: 0; font-size: 0.75rem; line-height: 1rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--colore-testo-secondario); }
+.puz-sottotitolo { margin: var(--spazio-2) 0 0; font-size: 1rem; line-height: 1.5rem; font-weight: 600; }
+.puz-elenco { display: flex; flex-direction: column; gap: var(--spazio-2); }
+.puz-nota { margin: 0; font-size: 0.875rem; line-height: 1.25rem; color: var(--colore-testo-secondario); }
+.puz-azioni { display: flex; flex-wrap: wrap; gap: var(--spazio-3); }
+.puz-azioni .pulsante { flex: 1 1 160px; width: auto; }
+@media (min-width: 600px) { .puz-azioni .pulsante { flex: 0 1 220px; } }
+
+/* Serie finita */
+.puz-fine { display: flex; flex-direction: column; gap: var(--spazio-3); padding: var(--spazio-4); border: 1px solid var(--colore-bordo); border-radius: var(--raggio-scheda); background: var(--colore-superficie); box-shadow: var(--ombra-1); }
+.puz-fine-titolo { margin: 0; font-size: 1.125rem; line-height: 1.5rem; font-weight: 600; }
+.puz-fine-numero { margin: 0; font-size: 1.25rem; line-height: 1.75rem; font-weight: 700; }
+
+/* Risoluzione */
+.puz-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.puz-gioco { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--spazio-3); align-items: start; }
+.puz-progresso { display: flex; flex-direction: column; gap: var(--spazio-1); }
+.puz-progresso-testo { margin: 0; font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; color: var(--colore-testo-secondario); }
+.puz-barra { height: 4px; border-radius: var(--raggio-pillola); background: var(--colore-bordo); overflow: hidden; }
+.puz-barra-piena { height: 100%; background: var(--colore-primario); transition: width var(--durata-media) var(--curva-esce); }
+:root[data-movimento='ridotto'] .puz-barra-piena { transition: none; }
+.puz-colonna-scacchiera { display: flex; flex-direction: column; gap: var(--spazio-3); min-width: 0; }
+.puz-messaggio { margin: 0; min-height: 56px; display: flex; align-items: center; font-size: 1.125rem; line-height: 1.5rem; font-weight: 600; }
+.puz-messaggio-giusto { color: var(--colore-giusto); }
+.puz-messaggio-errore { color: var(--colore-errore); }
+.puz-azioni-gioco { min-height: 44px; }
+.puz-colonna-pannello { min-width: 0; }
+/* Telefono: la scacchiera a tutta larghezza, a filo (DESIGN, layout generale). */
+@media (max-width: 599px) {
+  .puz-colonna-scacchiera .scacchiera-radice { margin-inline: calc(var(--spazio-4) * -1); width: calc(100% + 2 * var(--spazio-4)) !important; }
+}
+/* Tablet e PC: scacchiera a sinistra, spiegazione a destra. */
+@media (min-width: 900px) {
+  .contenuto > .puz-gioco { max-width: 1040px; }
+  .puz-gioco { grid-template-columns: minmax(0, 560px) minmax(300px, 1fr); column-gap: var(--spazio-5); }
+  .puz-progresso { grid-column: 1 / -1; }
+  .puz-colonna-pannello { position: sticky; top: var(--spazio-4); }
+}
+/* Telefono orizzontale (DESIGN, layout generale): scacchiera a sinistra, colonna a destra con messaggio, pannello che scorre
+   e pulsante principale sempre in fondo. La pagina non scorre. Va dopo le regole per telefono e tablet. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .contenuto > .puz-gioco { max-width: none; }
+  .puz-gioco {
+    height: calc(100dvh - var(--testata-orizzontale) - 2 * var(--margine-orizzontale));
+    min-height: 18rem;
+    grid-template-columns: var(--lato-orizzontale) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(4rem, 1fr) auto;
+    column-gap: var(--spazio-4);
+    row-gap: var(--spazio-2);
+  }
+  .puz-colonna-scacchiera { display: contents; }
+  .puz-colonna-scacchiera .scacchiera-radice { grid-column: 1; grid-row: 1 / -1; align-self: start; margin-inline: 0; width: 100% !important; }
+  .puz-progresso { grid-column: 2; grid-row: 1; }
+  .puz-messaggio { grid-column: 2; grid-row: 2; min-height: 0; font-size: 1rem; line-height: 1.375rem; }
+  .puz-colonna-pannello { grid-column: 2; grid-row: 3; align-self: stretch; position: static; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .puz-colonna-pannello .pannello-colonna { max-height: none; }
+  .puz-azioni-gioco { grid-column: 2; grid-row: 4; align-self: end; min-height: 48px; }
+  .puz-azioni-gioco .pulsante { flex: 1 1 auto; }
+  .puz-fine { padding: var(--spazio-3); gap: var(--spazio-2); }
+}

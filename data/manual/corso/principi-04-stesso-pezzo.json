@@ -1,0 +1,42 @@
+{
+  "formatVersion": 1,
+  "lessons": [
+    {
+      "id": "principi-04-stesso-pezzo",
+      "module": "principi",
+      "order": 4,
+      "title": "Non muovere sempre lo stesso",
+      "status": "bozza",
+      "steps": [
+        {
+          "type": "concetto",
+          "text": "Se muovi due volte lo stesso cavallo mentre gli altri pezzi restano a casa, stai giocando con un pezzo solo. Regola pratica: all'inizio, di solito, conviene muovere un pezzo nuovo. Ha delle eccezioni: un pezzo attaccato spesso va spostato, anche se si è già mosso."
+        },
+        {
+          "type": "esempio",
+          "fen": "rnbqkb1r/ppp2ppp/5n2/3p4/3P4/2N5/PP2PPPP/R1BQKBNR w KQkq - 0 5",
+          "prompt": "Muove il Bianco. Il cavallo in c3 si è già mosso. In questo esercizio porta fuori un pezzo nuovo: un cavallo o un alfiere che è ancora a casa, senza rimetterci.",
+          "expect": [
+            "c1d2",
+            "c1e3",
+            "c1f4",
+            "c1g5",
+            "g1f3"
+          ],
+          "avoid": [
+            "c1h6",
+            "g1h3"
+          ],
+          "check": "principio",
+          "principle": "sviluppo",
+          "src": "chess-openings"
+        },
+        {
+          "type": "concetto",
+          "text": "La tentazione è catturare il pedone in d5 con il cavallo. Ma il Nero riprende, con il cavallo o con la donna, e tu non hai niente che possa riprendere: hai dato un cavallo, che vale 3, per un pedone, che vale 1. Intanto l'altro cavallo e tutti e due gli alfieri sono ancora a casa: tocca a loro.",
+          "mostra": "prima"
+        }
+      ]
+    }
+  ]
+}

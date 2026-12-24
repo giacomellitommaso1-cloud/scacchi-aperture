@@ -1,0 +1,149 @@
+{
+  "dati": {
+    "archivi": {
+      "puzzle": {
+        "byte": 311006374,
+        "etag": "\"6b0f3441-128994a6\"",
+        "gigabyte": 0.31,
+        "lastModified": "Tue, 01 Dec 2026 20:55:29 GMT",
+        "stato": 200,
+        "url": "https://database.lichess.org/lichess_db_puzzle.csv.zst"
+      },
+      "valutazioni": {
+        "byte": 22553228074,
+        "etag": "\"6b0fc34a-54046f32a\"",
+        "gigabyte": 22.55,
+        "lastModified": "Wed, 02 Dec 2026 07:05:46 GMT",
+        "stato": 200,
+        "url": "https://database.lichess.org/lichess_db_eval.jsonl.zst"
+      }
+    },
+    "explorer": {
+      "altriAvvisi": 0,
+      "attesePerRitentativi": 2,
+      "codaResidua": 2003,
+      "errori": 0,
+      "mosseIllegaliOScartateDaChessJs": 0,
+      "mosseSeguite": 2658,
+      "mosseSottoSoglia": 1329,
+      "posizioniConDati": 203,
+      "posizioniDistinteViste": 2206,
+      "richiesteAlSecondo": 0.428,
+      "richiesteAlSecondoSenzaAttese": 0.881,
+      "richiesteDaCache": 103,
+      "richiesteInRete": 100,
+      "risposte429": 2,
+      "secondiDiAttesaMisurati": 120,
+      "secondiTotali": 233.6,
+      "tempoMassimoMs": 61571,
+      "tempoMedianoMs": 1129,
+      "tempoMedioRichiestaMs": 2333,
+      "tempoP95Ms": 1164
+    },
+    "fontiUsate": [
+      {
+        "data": "2026-12-18T01:51:38.951Z",
+        "id": "fattibilita-explorer",
+        "tipo": "lichess-explorer",
+        "url": "https://explorer.lichess.ovh/lichess",
+        "versione": "misura V1-010"
+      },
+      {
+        "data": "2026-12-18T01:55:33.517Z",
+        "id": "fattibilita-puzzle",
+        "tipo": "lichess-puzzles",
+        "url": "https://database.lichess.org/lichess_db_puzzle.csv.zst",
+        "versione": "Tue, 01 Dec 2026 20:55:29 GMT"
+      },
+      {
+        "data": "2026-12-18T01:51:38.951Z",
+        "id": "fattibilita-valutazioni",
+        "tipo": "lichess-eval-archive",
+        "url": "https://database.lichess.org/lichess_db_eval.jsonl.zst",
+        "versione": "Wed, 02 Dec 2026 07:05:46 GMT"
+      },
+      {
+        "data": "2026-12-18T01:37:54.864Z",
+        "id": "fattibilita-chess-openings",
+        "tipo": "chess-openings",
+        "url": "https://github.com/lichess-org/chess-openings",
+        "versione": "ramo master; etag W/\"a6f7fbb1d64022eb20e21cd93dda205e1061391d06c7ef0c87440b11d2284541\" W/\"e8685430d6ce2f348442c111498fe872464e0569db1a9dd1a0eb278231e613ed\" W/\"64f3f6c366997b23430d98d90593a1d9023794c87a30d5435f202caf7bb81a2e\" W/\"bddf421d6eed1467b3e9184a888cfc2b08580cff0fc9ccc1f7d5d7b6b0df7fca\" W/\"2c75d858df15021a676c460091eedd3b641a5bb56e752e5cd5e239c5d7c7ec7c\""
+      }
+    ],
+    "parametri": {
+      "finestra": {
+        "months": 12,
+        "since": "2025-12",
+        "until": "2026-11"
+      },
+      "livello": 2,
+      "moves": 20,
+      "ratings": [
+        1000,
+        1200
+      ],
+      "richiesteCampione": 100,
+      "speeds": [
+        "rapid",
+        "classical"
+      ]
+    },
+    "puzzle": {
+      "byteCompressiLetti": 30047903,
+      "byteDecompressiLetti": 113655808,
+      "intestazione": "PuzzleId,FEN,Moves,Rating,RatingDeviation,Popularity,NbPlays,Themes,GameUrl,OpeningTags,DailyDate",
+      "motivoFine": "limite-byte",
+      "nomiApertureArchivio": 3177,
+      "nota": "Campione = inizio dell'archivio (non casuale: l'ordine del file non è garantito neutro). Normalizzazione: apostrofi tolti, caratteri non alfanumerici in \"_\" (ripetuti uniti), minuscole.",
+      "puzzleCampione": 597571,
+      "puzzleConAlmenoUnTagRiconosciuto": 116167,
+      "puzzleConOpeningTags": 119289,
+      "puzzleConTuttiITagRiconosciuti": 83462,
+      "quotaPuzzleConTagPercento": 19.96,
+      "quotaSuiPuzzleConTagPercento": 97.38,
+      "quotaTagRiconosciutiPercento": 83.67,
+      "quotaTuttiRiconosciutiPercento": 69.97,
+      "righeApertureArchivio": 3865,
+      "secondi": 5.3,
+      "tagDistinti": 1383,
+      "tagDistintiRiconosciuti": 1049,
+      "tagRiconosciuti": 199629,
+      "tagTotali": 238578,
+      "url": "https://database.lichess.org/lichess_db_puzzle.csv.zst"
+    },
+    "stime": {
+      "avvertenza": "Misura su 100 richieste in rete (altre 103 servite dalla cache, non contate): 2 risposte 429, 120 s di attesa misurati; 0.428 richieste/s con le attese, 0.881 senza. Una risposta 429 ogni 50 richieste in rete (campione di 2 eventi: frequenza reale non verificata). La stima \"con attese\" le include, quella \"senza attese\" no.",
+      "dentroIlTetto": false,
+      "oreAltreFasi": {
+        "max": 22,
+        "min": 4,
+        "nota": "Fasi non-explorer della SPEC 4.6 non misurate qui: totale SPEC 21-50 h meno explorer 17-28 h."
+      },
+      "oreExplorer": {
+        "richieste100k": 64.9,
+        "richieste60k": 38.9,
+        "senzaAttese": {
+          "richieste100k": 31.5,
+          "richieste60k": 18.9
+        }
+      },
+      "orePipelineCompleta": {
+        "max": 86.9,
+        "min": 42.9
+      },
+      "orePipelineSenzaAttese": {
+        "max": 53.5,
+        "min": 22.9
+      },
+      "tettoOreSpec5": 50
+    }
+  },
+  "fonti": [
+    "fattibilita-chess-openings",
+    "fattibilita-explorer",
+    "fattibilita-puzzle",
+    "fattibilita-valutazioni"
+  ],
+  "formatVersion": 1,
+  "passo": "fattibilita"
+}

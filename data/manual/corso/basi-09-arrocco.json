@@ -1,0 +1,49 @@
+{
+  "formatVersion": 1,
+  "lessons": [
+    {
+      "id": "basi-arrocco",
+      "module": "basi",
+      "order": 9,
+      "title": "L'arrocco",
+      "status": "bozza",
+      "steps": [
+        {
+          "type": "concetto",
+          "text": "L'arrocco è una mossa speciale che muove due pezzi insieme: il re va di due case verso una torre, e la torre gli salta accanto, sull'altro lato. Per poterlo fare servono quattro condizioni: il re e quella torre non hanno mai mosso; tra il re e la torre non c'è nessun pezzo; il re non è sotto scacco; il re non passa e non arriva su una casa attaccata."
+        },
+        {
+          "type": "esempio",
+          "fen": "8/3k4/8/8/8/8/8/R3K2R w KQ - 0 1",
+          "prompt": "Il re e le due torri bianche non si sono mai mossi e la strada è libera. Muovi il re: puoi andare su una casa vicina oppure arroccare, spostandolo di due case verso una torre.",
+          "expect": [
+            "e1d2",
+            "e1e2",
+            "e1f2",
+            "e1f1",
+            "e1d1",
+            "e1g1",
+            "e1c1"
+          ],
+          "check": "mosse-legali",
+          "src": "team-chessjs"
+        },
+        {
+          "type": "concetto",
+          "text": "Verso la torre di re (a destra del Bianco) l'arrocco si dice corto; verso la torre di donna (a sinistra) si dice lungo. Per arroccare si sposta il re di due case verso la torre, poi la torre salta dall'altra parte del re.",
+          "mostra": "e1g1"
+        },
+        {
+          "type": "esempio",
+          "fen": "4k3/8/8/8/7b/8/5r2/4K2R w K - 0 1",
+          "prompt": "La torre nera in f2 attacca la casa f1, che il re dovrebbe attraversare: qui l'arrocco non si può fare. Muovi il re su una casa vicina che non è attaccata.",
+          "expect": [
+            "e1d1"
+          ],
+          "check": "mosse-legali",
+          "src": "team-chessjs"
+        }
+      ]
+    }
+  ]
+}

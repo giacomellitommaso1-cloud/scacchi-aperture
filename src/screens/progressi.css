@@ -1,0 +1,50 @@
+/* Oggi e Statistiche (DESIGN 3.2, 3.8). Solo token di app/stili.css; caratteri in rem. */
+.oggi, .stat { display: flex; flex-direction: column; gap: var(--spazio-4); min-width: 0; overflow-wrap: anywhere; }
+.oggi h2, .stat h2 { margin: 0; font-size: 1.25rem; line-height: 1.75rem; }
+.oggi p, .stat p { margin: 0; }
+.pro-saluto { font-size: 1.125rem; line-height: 1.5rem; }
+.pro-colonna { display: flex; flex-direction: column; gap: var(--spazio-3); min-width: 0; }
+.pro-colonna > .pulsante { margin: 0; }
+.pro-centro { display: flex; flex-direction: column; align-items: center; gap: var(--spazio-2); text-align: center; }
+/* Una sola scheda (DESIGN 3.2): lo stato vuoto dentro non ha un suo riquadro. */
+.pro-centro .stato-vuoto { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+.pro-nota { font-size: 0.875rem; line-height: 1.25rem; color: var(--colore-testo-secondario); }
+.pro-riga { display: flex; flex-direction: column; }
+.pro-azioni { display: flex; flex-wrap: wrap; gap: var(--spazio-2); }
+.pro-fine { display: flex; align-items: center; gap: var(--spazio-2); }
+.pro-fine .icona { flex: none; color: var(--colore-giusto); }
+.oggi-piano, .oggi-lato { display: flex; flex-direction: column; gap: var(--spazio-4); min-width: 0; }
+.pro-piccole { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); gap: var(--spazio-3); margin: 0; padding: 0; list-style: none; }
+.pro-progressi { display: flex; align-items: center; gap: var(--spazio-3); }
+.pro-anello { flex: none; fill: none; stroke-width: 4; }
+.pro-anello-fondo { stroke: var(--colore-bordo); }
+.pro-anello-pieno { stroke: var(--colore-primario); }
+
+.stat-numeri { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(6rem, 100%), 1fr)); gap: var(--spazio-2); margin: 0; }
+.stat-numeri div { display: flex; flex-direction: column-reverse; justify-content: flex-end; min-width: 0; padding: var(--spazio-3); border: 1px solid var(--colore-bordo); border-radius: var(--raggio-scheda); background: var(--colore-superficie); }
+.stat-numeri dt { font-size: 0.875rem; line-height: 1.25rem; color: var(--colore-testo-secondario); }
+.stat-numeri dd { margin: 0; font-size: 1.75rem; line-height: 2rem; font-weight: 700; }
+.stat-su { font-size: 0.875rem; font-weight: 400; color: var(--colore-testo-secondario); }
+.stat-sotto { display: flex; flex-direction: column; gap: var(--spazio-4); }
+.stat-grafico { display: flex; align-items: stretch; gap: 2px; height: 120px; border-bottom: 1px solid var(--colore-bordo-controlli); }
+.stat-barra { display: flex; flex: 1; flex-direction: column; justify-content: flex-end; min-width: 0; }
+.stat-giuste { background: var(--colore-primario); }
+.stat-sbagliate { background: var(--colore-errore); }
+.stat-altre { background: var(--colore-bordo-controlli); }
+.stat-assi { display: flex; justify-content: space-between; gap: var(--spazio-2); }
+.stat-legenda { display: flex; flex-wrap: wrap; gap: var(--spazio-3); margin: 0; padding: 0; list-style: none; }
+.stat-legenda li { display: flex; align-items: center; gap: var(--spazio-1); }
+.stat-segno { width: 12px; height: 12px; border-radius: 2px; }
+.stat-errori { display: flex; flex-direction: column; gap: var(--spazio-4); margin: 0; padding: 0; list-style: none; }
+.stat-errori li { display: flex; align-items: flex-start; gap: var(--spazio-3); min-width: 0; }
+.stat-errori .miniatura-posizione { flex: none; width: 112px; }
+.stat-errore-testo { display: flex; flex-direction: column; align-items: flex-start; gap: var(--spazio-1); min-width: 0; }
+.stat-errore-testo .pulsante { width: auto; margin: 0; }
+
+/* Tablet largo, PC e telefono in orizzontale: due colonne. */
+@media (min-width: 900px), (orientation: landscape) and (max-height: 500px) {
+  .contenuto > .oggi, .contenuto > .stat { max-width: 1000px; }
+  .oggi-pieno { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
+  .oggi-pieno .pro-saluto { grid-column: 1 / -1; }
+  .stat-sotto { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+}

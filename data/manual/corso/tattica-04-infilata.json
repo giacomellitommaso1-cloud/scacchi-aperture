@@ -1,0 +1,38 @@
+{
+  "formatVersion": 1,
+  "lessons": [
+    {
+      "id": "tattica-04-infilata",
+      "module": "tattica",
+      "order": 4,
+      "title": "L'infilata",
+      "status": "bozza",
+      "steps": [
+        {
+          "type": "concetto",
+          "text": "L'infilata è il contrario dell'inchiodatura. Un alfiere, una torre o una donna attacca un pezzo di valore alto; quando questo si sposta, il pezzo che gli stava dietro, sulla stessa linea, resta attaccato. Se il pezzo davanti è il re, deve spostarsi per forza."
+        },
+        {
+          "type": "esempio",
+          "fen": "8/8/8/8/8/1RK5/1p2k2r/8 w - - 14 52",
+          "prompt": "Muove il Bianco. Il re nero è in e2 e dietro di lui, sulla stessa traversa, c'è la torre nera in h2. La torre bianca in b3 può prendere il pedone in b2 e dare scacco lungo la seconda traversa. Dai scacco.",
+          "expect": [
+            "b3b2"
+          ],
+          "check": "scacco",
+          "puzzleId": "NduCz",
+          "src": "lichess-puzzles"
+        },
+        {
+          "type": "concetto",
+          "text": "Nell'esempio, dopo lo scacco ogni mossa legale del re lo porta fuori dalla seconda traversa e, qualunque casa scelga, la torre in b2 può prendere la torre in h2."
+        },
+        {
+          "type": "esercizi",
+          "theme": "skewer",
+          "count": 5
+        }
+      ]
+    }
+  ]
+}

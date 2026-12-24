@@ -1,0 +1,366 @@
+{
+ "formatVersion": 1,
+ "explanations": [
+  {
+   "pos": "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq -",
+   "move": "d7d5",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il Nero risponde a specchio: il pedone in d5 occupa il centro e controlla la casa e4 [[f:1]][[f:2]]. Lasciando d7, apre la strada all'alfiere in c8 e alla donna in d8 [[f:3]].",
+   "deep": "Il pedone in d5 si mette davanti a quello bianco [[f:1]]. Da lì sorveglia la casa e4 [[f:2]]. Le uscite più comuni del Bianco sono [[l:Q:c1f4]] e [[l:Q:c2c4]] [[f:4]][[f:5]]. Se il Bianco gioca [[l:Q:c1f4]], la tua mossa è [[l:Q:c1f4 c7c5]]: subito una sfida al pedone in d4 [[f:6]].",
+   "facts": [
+    {
+     "type": "effetto",
+     "pos": "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq -",
+     "uci": "d7d5",
+     "kind": "occupa-centro",
+     "params": {
+      "casa": "d5",
+      "pezzo": "p"
+     }
+    },
+    {
+     "type": "effetto",
+     "pos": "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq -",
+     "uci": "d7d5",
+     "kind": "controlla-centro",
+     "params": {
+      "da": "d5",
+      "pezzo": "p",
+      "case": "e4"
+     }
+    },
+    {
+     "type": "effetto",
+     "pos": "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq -",
+     "uci": "d7d5",
+     "kind": "apre",
+     "params": {
+      "pezzi": "bc8 qd8"
+     }
+    },
+    {
+     "type": "frequenza",
+     "pos": "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq -",
+     "level": 2,
+     "uci": "c1f4",
+     "percent": 26.247542612100737,
+     "top": true
+    },
+    {
+     "type": "frequenza",
+     "pos": "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq -",
+     "level": 2,
+     "uci": "c2c4",
+     "percent": 24.780763213326484
+    },
+    {
+     "type": "effetto",
+     "pos": "rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq -",
+     "uci": "c7c5",
+     "kind": "sfida-centro",
+     "params": {
+      "da": "c5",
+      "casa": "d4"
+     }
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "explorer-l2",
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq -",
+   "move": "c1f4",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il Bianco sviluppa l'alfiere in f4, da dove controlla la casa e5 [[f:1]][[f:2]]. Il Nero può subito farsi sentire con [[l:Q:c7c5]] [[f:3]].",
+   "deep": "Con questa mossa si arriva al «Sistema Londra accelerato» («Queen's Pawn Game: Accelerated London System») [[f:4]]. Da f4 l'alfiere controlla la casa e5 [[f:1]][[f:2]]. La risposta che si vede di più è [[l:Q:b8c6]] [[f:5]]. La prima scelta dell'analisi per il Nero è però [[l:Q:c7c5]], che sfida subito il pedone in d4 [[f:3]][[f:6]].",
+   "facts": [
+    {
+     "type": "effetto",
+     "pos": "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq -",
+     "uci": "c1f4",
+     "kind": "sviluppa",
+     "params": {
+      "pezzo": "b",
+      "da": "c1",
+      "a": "f4"
+     }
+    },
+    {
+     "type": "effetto",
+     "pos": "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq -",
+     "uci": "c1f4",
+     "kind": "controlla-centro",
+     "params": {
+      "da": "f4",
+      "pezzo": "b",
+      "case": "e5"
+     }
+    },
+    {
+     "type": "effetto",
+     "pos": "rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq -",
+     "uci": "c7c5",
+     "kind": "sfida-centro",
+     "params": {
+      "da": "c5",
+      "casa": "d4"
+     }
+    },
+    {
+     "openingId": "cde9791948",
+     "pos": "rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq -",
+     "type": "nome"
+    },
+    {
+     "type": "frequenza",
+     "pos": "rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq -",
+     "level": 2,
+     "uci": "b8c6",
+     "percent": 37.83114447800332,
+     "top": true
+    },
+    {
+     "type": "migliore",
+     "pos": "rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq -",
+     "uci": "c7c5"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "explorer-l2",
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq -",
+   "move": "c7c5",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il pedone in c5 sfida il pedone bianco in d4 [[f:1]]. La si vede di rado, ma è la prima scelta dell'analisi: un bel colpo da avere in tasca [[f:2]][[f:3]].",
+   "deep": "Il Nero colpisce di lato: il pedone in c5 sfida quello in d4 [[f:1]]. Lasciando c7, apre anche una strada alla donna in d8 [[f:4]]. Il Bianco risponde più spesso con [[l:Q:e2e3]], che dà un sostegno al pedone in d4 [[f:5]][[f:6]]. Se il Bianco gioca [[l:Q:e2e3]], la tua mossa è [[l:Q:e2e3 g8f6]]: fuori il cavallo [[f:7]].",
+   "facts": [
+    {
+     "type": "effetto",
+     "pos": "rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq -",
+     "uci": "c7c5",
+     "kind": "sfida-centro",
+     "params": {
+      "da": "c5",
+      "casa": "d4"
+     }
+    },
+    {
+     "type": "migliore",
+     "pos": "rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq -",
+     "uci": "c7c5"
+    },
+    {
+     "type": "frequenza",
+     "pos": "rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq -",
+     "level": 2,
+     "uci": "c7c5",
+     "percent": 2.943393541676901
+    },
+    {
+     "type": "effetto",
+     "pos": "rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq -",
+     "uci": "c7c5",
+     "kind": "apre",
+     "params": {
+      "pezzi": "qd8"
+     }
+    },
+    {
+     "type": "frequenza",
+     "pos": "rnbqkbnr/pp2pppp/8/2pp4/3P1B2/8/PPP1PPPP/RN1QKBNR w KQkq -",
+     "level": 2,
+     "uci": "e2e3",
+     "percent": 41.06854263713281,
+     "top": true
+    },
+    {
+     "type": "effetto",
+     "pos": "rnbqkbnr/pp2pppp/8/2pp4/3P1B2/8/PPP1PPPP/RN1QKBNR w KQkq -",
+     "uci": "e2e3",
+     "kind": "difende",
+     "params": {
+      "da": "e3",
+      "con": "p",
+      "casa": "d4",
+      "pezzo": "p",
+      "stato": "attaccato",
+      "attaccante": "c5",
+      "chi": "p"
+     }
+    },
+    {
+     "type": "effetto",
+     "pos": "rnbqkbnr/pp2pppp/8/2pp4/3P1B2/4P3/PPP2PPP/RN1QKBNR b KQkq -",
+     "uci": "g8f6",
+     "kind": "sviluppa",
+     "params": {
+      "pezzo": "n",
+      "da": "g8",
+      "a": "f6"
+     }
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "explorer-l2",
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "rnbqkbnr/pp2pppp/8/2pp4/3P1B2/8/PPP1PPPP/RN1QKBNR w KQkq -",
+   "move": "e2e3",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il pedone in e3 dà un difensore al pedone in d4, attaccato da quello in c5 [[f:1]]. Lasciando e2, apre anche la strada all'alfiere in f1 e alla donna in d1 [[f:2]].",
+   "deep": "Il Bianco mette un pedone di sostegno in e3 [[f:1]]. La scelta più frequente del Nero è [[l:Q:b8c6]] [[f:3]]. Nel repertorio invece c'è [[l:Q:g8f6]], che sviluppa il cavallo e tiene d'occhio la casa e4 [[f:4]][[f:5]]. È anche la prima scelta dell'analisi [[f:6]].",
+   "facts": [
+    {
+     "type": "effetto",
+     "pos": "rnbqkbnr/pp2pppp/8/2pp4/3P1B2/8/PPP1PPPP/RN1QKBNR w KQkq -",
+     "uci": "e2e3",
+     "kind": "difende",
+     "params": {
+      "da": "e3",
+      "con": "p",
+      "casa": "d4",
+      "pezzo": "p",
+      "stato": "attaccato",
+      "attaccante": "c5",
+      "chi": "p"
+     }
+    },
+    {
+     "type": "effetto",
+     "pos": "rnbqkbnr/pp2pppp/8/2pp4/3P1B2/8/PPP1PPPP/RN1QKBNR w KQkq -",
+     "uci": "e2e3",
+     "kind": "apre",
+     "params": {
+      "pezzi": "bf1 qd1"
+     }
+    },
+    {
+     "type": "frequenza",
+     "pos": "rnbqkbnr/pp2pppp/8/2pp4/3P1B2/4P3/PPP2PPP/RN1QKBNR b KQkq -",
+     "level": 2,
+     "uci": "b8c6",
+     "percent": 40.530267915082966,
+     "top": true
+    },
+    {
+     "type": "effetto",
+     "pos": "rnbqkbnr/pp2pppp/8/2pp4/3P1B2/4P3/PPP2PPP/RN1QKBNR b KQkq -",
+     "uci": "g8f6",
+     "kind": "sviluppa",
+     "params": {
+      "pezzo": "n",
+      "da": "g8",
+      "a": "f6"
+     }
+    },
+    {
+     "type": "effetto",
+     "pos": "rnbqkbnr/pp2pppp/8/2pp4/3P1B2/4P3/PPP2PPP/RN1QKBNR b KQkq -",
+     "uci": "g8f6",
+     "kind": "controlla-centro",
+     "params": {
+      "da": "f6",
+      "pezzo": "n",
+      "case": "e4"
+     }
+    },
+    {
+     "type": "migliore",
+     "pos": "rnbqkbnr/pp2pppp/8/2pp4/3P1B2/4P3/PPP2PPP/RN1QKBNR b KQkq -",
+     "uci": "g8f6"
+    }
+   ],
+   "src": [
+    "explorer-l2",
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "rnbqkbnr/pp2pppp/8/2pp4/3P1B2/4P3/PPP2PPP/RN1QKBNR b KQkq -",
+   "move": "g8f6",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il cavallo esce in f6 e controlla la casa e4 [[f:1]][[f:2]]. Il Nero mette così un altro pezzo al lavoro [[f:1]].",
+   "deep": "Il cavallo si sviluppa in f6 e da lì sorveglia e4 [[f:1]][[f:2]]. La risposta più frequente del Bianco è [[l:Q:c2c3]], quasi una volta su due [[f:3]]. Lasciando c2, quel pedone offre una strada alla donna bianca [[f:4]]. Se il Bianco gioca [[l:Q:c2c3]], la tua mossa è [[l:Q:c2c3 d8b6]], con la donna che punta subito il pedone in b2 [[f:5]].",
+   "facts": [
+    {
+     "type": "effetto",
+     "pos": "rnbqkbnr/pp2pppp/8/2pp4/3P1B2/4P3/PPP2PPP/RN1QKBNR b KQkq -",
+     "uci": "g8f6",
+     "kind": "sviluppa",
+     "params": {
+      "pezzo": "n",
+      "da": "g8",
+      "a": "f6"
+     }
+    },
+    {
+     "type": "effetto",
+     "pos": "rnbqkbnr/pp2pppp/8/2pp4/3P1B2/4P3/PPP2PPP/RN1QKBNR b KQkq -",
+     "uci": "g8f6",
+     "kind": "controlla-centro",
+     "params": {
+      "da": "f6",
+      "pezzo": "n",
+      "case": "e4"
+     }
+    },
+    {
+     "type": "frequenza",
+     "pos": "rnbqkb1r/pp2pppp/5n2/2pp4/3P1B2/4P3/PPP2PPP/RN1QKBNR w KQkq -",
+     "level": 2,
+     "uci": "c2c3",
+     "percent": 47.25382778480123,
+     "top": true
+    },
+    {
+     "type": "effetto",
+     "pos": "rnbqkb1r/pp2pppp/5n2/2pp4/3P1B2/4P3/PPP2PPP/RN1QKBNR w KQkq -",
+     "uci": "c2c3",
+     "kind": "apre",
+     "params": {
+      "pezzi": "qd1"
+     }
+    },
+    {
+     "type": "effetto",
+     "pos": "rnbqkb1r/pp2pppp/5n2/2pp4/3P1B2/2P1P3/PP3PPP/RN1QKBNR b KQkq -",
+     "uci": "d8b6",
+     "kind": "attacca",
+     "params": {
+      "da": "b6",
+      "con": "q",
+      "casa": "b2",
+      "pezzo": "p",
+      "perche": "senza-difesa",
+      "difensori": "nessuno",
+      "motivo": ""
+     }
+    }
+   ],
+   "src": [
+    "explorer-l2",
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  }
+ ]
+}

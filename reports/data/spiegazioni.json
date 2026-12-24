@@ -1,0 +1,759 @@
+{
+  "dati": {
+    "analisiNonDisponibile": 0,
+    "byte": 7114095,
+    "conFattoMateriale": 21,
+    "conStatistiche": 8747,
+    "conValutazione": 34485,
+    "esplora": {
+      "livelliConStatistiche": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "mosseSenzaValore": 1182,
+      "nomiItalianiScoperti": [
+        {
+          "livelliSenzaStatistiche": [
+            1,
+            2
+          ],
+          "nome": "Gambetto Benko",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1
+          ],
+          "nome": "Difesa Benoni",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1
+          ],
+          "nome": "Olandese Leningrado",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1
+          ],
+          "nome": "Olandese Leningrado",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1,
+            2
+          ],
+          "nome": "Olandese Stonewall",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1
+          ],
+          "nome": "Olandese Stonewall",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1,
+            2,
+            3
+          ],
+          "nome": "Olandese Stonewall",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1,
+            2
+          ],
+          "nome": "Olandese Stonewall",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            5
+          ],
+          "nome": "Difesa Scandinava",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1,
+            5
+          ],
+          "nome": "Caro-Kann Panov",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1,
+            2,
+            3,
+            5
+          ],
+          "nome": "Caro-Kann Panov",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1
+          ],
+          "nome": "Caro-Kann Panov",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1
+          ],
+          "nome": "Caro-Kann Classica",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1
+          ],
+          "nome": "Siciliana chiusa",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1,
+            2
+          ],
+          "nome": "Siciliana chiusa",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1
+          ],
+          "nome": "Siciliana chiusa",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1,
+            2
+          ],
+          "nome": "Siciliana chiusa",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1
+          ],
+          "nome": "Siciliana chiusa",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1
+          ],
+          "nome": "Siciliana Richter-Rauzer",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1,
+            2
+          ],
+          "nome": "Siciliana Richter-Rauzer",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1
+          ],
+          "nome": "Siciliana Scheveningen",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1
+          ],
+          "nome": "Siciliana Najdorf",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1
+          ],
+          "nome": "Siciliana Najdorf",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1,
+            5
+          ],
+          "nome": "Francese Classica",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1,
+            2,
+            3,
+            5
+          ],
+          "nome": "Partita Scozzese",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1,
+            5
+          ],
+          "nome": "Gambetto Evans",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1
+          ],
+          "nome": "Gambetto Evans",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1
+          ],
+          "nome": "Difesa dei Due Cavalli",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1
+          ],
+          "nome": "Spagnola aperta",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1
+          ],
+          "nome": "Spagnola aperta",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1
+          ],
+          "nome": "Spagnola Marshall",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1,
+            2,
+            3,
+            5
+          ],
+          "nome": "Spagnola Marshall",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1
+          ],
+          "nome": "Spagnola chiusa",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1
+          ],
+          "nome": "Spagnola chiusa",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1
+          ],
+          "nome": "Gambetto di Donna rifiutato",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1
+          ],
+          "nome": "Gambetto di Donna rifiutato Tarrasch",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1,
+            2
+          ],
+          "nome": "Gambetto di Donna rifiutato Tarrasch",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1,
+            2,
+            5
+          ],
+          "nome": "Gambetto di Donna rifiutato Tarrasch",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1,
+            5
+          ],
+          "nome": "Gambetto di Donna rifiutato Cambio",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1,
+            5
+          ],
+          "nome": "Gambetto di Donna rifiutato Cambio",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1
+          ],
+          "nome": "Gambetto di Donna rifiutato Cambridge Springs",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1,
+            2
+          ],
+          "nome": "Gambetto di Donna rifiutato Cambridge Springs",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1
+          ],
+          "nome": "Gambetto di Donna rifiutato",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1,
+            2
+          ],
+          "nome": "Gambetto di Donna rifiutato",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1
+          ],
+          "nome": "Gambetto di Donna rifiutato Ortodossa",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1,
+            5
+          ],
+          "nome": "Difesa Indiana",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1,
+            2
+          ],
+          "nome": "Catalana aperta",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1
+          ],
+          "nome": "Catalana aperta",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1
+          ],
+          "nome": "Catalana chiusa",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1,
+            2,
+            3,
+            5
+          ],
+          "nome": "Catalana chiusa",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1,
+            2,
+            3
+          ],
+          "nome": "Catalana chiusa",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1
+          ],
+          "nome": "Catalana chiusa",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1
+          ],
+          "nome": "Catalana chiusa",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1,
+            2
+          ],
+          "nome": "Catalana chiusa",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1,
+            2,
+            3
+          ],
+          "nome": "Catalana chiusa",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "nome": "Catalana chiusa",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1,
+            2,
+            3
+          ],
+          "nome": "Catalana chiusa",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1,
+            2
+          ],
+          "nome": "Nimzo-Indiana Sämisch",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1
+          ],
+          "nome": "Nimzo-Indiana Sämisch",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1
+          ],
+          "nome": "Nimzo-Indiana Sämisch",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "nome": "Nimzo-Indiana Sämisch",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1
+          ],
+          "nome": "Difesa Nimzo-Indiana",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1
+          ],
+          "nome": "Indiana di Re Averbakh",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1
+          ],
+          "nome": "Indiana di Re Quattro Pedoni",
+          "senzaValutazione": false
+        },
+        {
+          "livelliSenzaStatistiche": [
+            1,
+            2,
+            3
+          ],
+          "nome": "Indiana di Re Sämisch",
+          "senzaValutazione": false
+        }
+      ],
+      "posizioniDopoLeMosseMostrate": 37305,
+      "posizioniLineeConNome": 7983,
+      "primeSenzaValore": [
+        {
+          "partite": 997,
+          "pos": "rnbqkbnr/ppp1ppp1/7p/3p4/3P4/5NP1/PPP1PP1P/RNBQKB1R b KQkq -"
+        },
+        {
+          "partite": 992,
+          "pos": "rn1qkb1r/ppp1pppp/5n2/3p1b2/3P1B2/5P2/PPP1P1PP/RN1QKBNR w KQkq -"
+        },
+        {
+          "partite": 989,
+          "pos": "rnb1kbnr/pppp1ppp/5q2/4p3/4P3/3P1Q2/PPP2PPP/RNB1KBNR b KQkq -"
+        },
+        {
+          "partite": 974,
+          "pos": "r1bqk2r/pppp1ppp/3b1n2/8/2BQP3/2N5/PPP2PPP/R1B1K2R b KQkq -"
+        },
+        {
+          "partite": 972,
+          "pos": "rnbqkbnr/p1pp1ppp/1p6/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR b KQkq -"
+        },
+        {
+          "partite": 946,
+          "pos": "rnbqkbnr/pppp1p1p/8/4p1p1/4P3/3P1N2/PPP2PPP/RNBQKB1R b KQkq -"
+        },
+        {
+          "partite": 939,
+          "pos": "r1b1kb1r/ppp2ppp/5n2/n2qp1N1/8/3B4/PPPP1PPP/RNBQK2R w KQkq -"
+        },
+        {
+          "partite": 937,
+          "pos": "r1bqkbnr/pp3ppp/2n1p3/3pP3/3N4/4B3/PPP2PPP/RN1QKB1R b KQkq -"
+        },
+        {
+          "partite": 937,
+          "pos": "r1bqkbnr/pppp2pp/2N2p2/8/4P3/8/PPP2PPP/RNBQKB1R b KQkq -"
+        },
+        {
+          "partite": 934,
+          "pos": "r1b1kb1r/ppppqppp/5n2/4P3/2BQ4/8/PPP2PPP/RNB1K2R b KQkq -"
+        },
+        {
+          "partite": 931,
+          "pos": "rnbqkbnr/ppp2ppp/8/3pp3/3P4/4PN2/PPP2PPP/RNBQKB1R b KQkq -"
+        },
+        {
+          "partite": 929,
+          "pos": "r1bqk1nr/pppp1ppp/2nb4/4p1N1/2B1P3/8/PPPP1PPP/RNBQK2R b KQkq -"
+        },
+        {
+          "partite": 924,
+          "pos": "r1b1kbnr/ppppqppp/2n5/4p1B1/3PP3/5N2/PPP2PPP/RN1QKB1R b KQkq -"
+        },
+        {
+          "partite": 918,
+          "pos": "r1bqkbnr/pppp1pp1/2n4p/1B2p3/4P3/3P1N2/PPP2PPP/RNBQK2R b KQkq -"
+        },
+        {
+          "partite": 918,
+          "pos": "rnbqkbnr/ppp1p1pp/8/3p1p2/2PP4/2N5/PP2PPPP/R1BQKBNR b KQkq -"
+        },
+        {
+          "partite": 914,
+          "pos": "rnbqkbnr/pppp1pp1/7p/4p3/4P3/3P3P/PPP2PP1/RNBQKBNR b KQkq -"
+        },
+        {
+          "partite": 902,
+          "pos": "rnb1kbnr/pppqpppp/8/3p4/3P1B2/5N2/PPP1PPPP/RN1QKB1R b KQkq -"
+        },
+        {
+          "partite": 900,
+          "pos": "r1bqk2r/ppppbppp/5n2/8/3QP3/2NB4/PPP2PPP/R1B1K2R b KQkq -"
+        },
+        {
+          "partite": 899,
+          "pos": "r1b1kb1r/ppppqppp/2n2n2/4p1B1/2B1P3/3P1N2/PPP2PPP/RN1QK2R b KQkq -"
+        },
+        {
+          "partite": 898,
+          "pos": "r1bqkbnr/pppp1pp1/2n4p/1B2p3/3PP3/5N2/PPP2PPP/RNBQK2R b KQkq -"
+        },
+        {
+          "partite": 892,
+          "pos": "r1bqk1nr/pppp1ppp/2nb4/4p1B1/3PP3/5N2/PPP2PPP/RN1QKB1R b KQkq -"
+        },
+        {
+          "partite": 890,
+          "pos": "r1bqkb1r/ppppnppp/2n5/8/2BNP3/8/PPP2PPP/RNBQK2R b KQkq -"
+        },
+        {
+          "partite": 880,
+          "pos": "r1bqk2r/pppp1ppp/2nb1n2/4p3/2BPP3/2N2N2/PPP2PPP/R1BQK2R b KQkq -"
+        },
+        {
+          "partite": 871,
+          "pos": "rnb1kbnr/ppp1qppp/8/3p4/8/2N2N2/PPPP1PPP/R1BQKB1R w KQkq -"
+        },
+        {
+          "partite": 871,
+          "pos": "rnbqkb1r/pp2pppp/2p2n2/3pN3/4P3/8/PPPP1PPP/RNBQKB1R w KQkq -"
+        },
+        {
+          "partite": 868,
+          "pos": "r1bqkbnr/pppp1ppp/8/1B2p3/1n2P3/2P2N2/PP1P1PPP/RNBQK2R b KQkq -"
+        },
+        {
+          "partite": 863,
+          "pos": "rnbqkbnr/p1p1pppp/1p6/3p4/3P4/2N2N2/PPP1PPPP/R1BQKB1R b KQkq -"
+        },
+        {
+          "partite": 859,
+          "pos": "r1bqk1nr/pppp1ppp/2n5/2b1p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -"
+        },
+        {
+          "partite": 859,
+          "pos": "r1bqkb1r/ppppnppp/8/6B1/3QP3/8/PPP2PPP/RN2KB1R b KQkq -"
+        },
+        {
+          "partite": 844,
+          "pos": "r1bqkbnr/ppp1pppp/n7/3p4/3P1B2/2P5/PP2PPPP/RN1QKBNR b KQkq -"
+        },
+        {
+          "partite": 843,
+          "pos": "r1bqk2r/pppp1ppp/2n2n2/8/1b1NP3/2N1B3/PPP2PPP/R2QKB1R w KQkq -"
+        },
+        {
+          "partite": 843,
+          "pos": "r1bqkbnr/ppp1pppp/2np4/8/4P3/3P4/PPP2PPP/RNBQKBNR w KQkq -"
+        },
+        {
+          "partite": 838,
+          "pos": "rn1qkbnr/ppp1pppp/4b3/2Pp4/3P4/8/PP2PPPP/RNBQKBNR b KQkq -"
+        },
+        {
+          "partite": 828,
+          "pos": "r1bqkb1r/pppp1ppp/2n5/4p3/2B1P1n1/3P1N2/PPP2PPP/RNBQ1RK1 b kq -"
+        },
+        {
+          "partite": 828,
+          "pos": "rnbqkbnr/pppp1pp1/7p/4p3/4P3/3PB3/PPP2PPP/RN1QKBNR b KQkq -"
+        },
+        {
+          "partite": 816,
+          "pos": "rnbqk1nr/ppp2ppp/3bp3/3pN3/4P3/8/PPPP1PPP/RNBQKB1R w KQkq -"
+        },
+        {
+          "partite": 813,
+          "pos": "rnbqkbnr/1pp1pppp/p7/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR b KQkq -"
+        },
+        {
+          "partite": 809,
+          "pos": "r1bqk2r/pppp1ppp/2nb1n2/1B2p3/3PP3/2N2N2/PPP2PPP/R1BQK2R b KQkq -"
+        },
+        {
+          "partite": 805,
+          "pos": "rnbqkbnr/1pp1pppp/p7/3p4/3P4/4PN2/PPP2PPP/RNBQKB1R b KQkq -"
+        },
+        {
+          "partite": 793,
+          "pos": "r1bqkb1r/ppp1pppp/2n2n2/3p4/3P1B2/3Q4/PPP1PPPP/RN2KBNR w KQkq -"
+        },
+        {
+          "partite": 792,
+          "pos": "r1bqk1nr/pppp1ppp/2nb4/4p3/4P3/2NP1N2/PPP2PPP/R1BQKB1R b KQkq -"
+        },
+        {
+          "partite": 790,
+          "pos": "r1bqkbnr/pppp2pp/5p2/4P3/3Q4/8/PPP2PPP/RNB1KB1R b KQkq -"
+        },
+        {
+          "partite": 788,
+          "pos": "rnb1kb1r/ppp1pppp/8/4P3/5Bn1/8/PPP2PPP/RN1K1BNR b kq -"
+        },
+        {
+          "partite": 787,
+          "pos": "r1bqk2r/pppp1ppp/5n2/2b1p3/2BNP3/2NP4/PPP2PPP/R1BQK2R b KQkq -"
+        },
+        {
+          "partite": 783,
+          "pos": "r1bqk1nr/pppp1ppp/2Nb4/8/4P3/8/PPP2PPP/RNBQKB1R b KQkq -"
+        },
+        {
+          "partite": 781,
+          "pos": "r1bqkbnr/ppp1pppp/2np4/8/4P3/5Q2/PPPP1PPP/RNB1KBNR w KQkq -"
+        },
+        {
+          "partite": 771,
+          "pos": "r1bqkb1r/ppp2ppp/2n2n2/3pP3/3N4/2N5/PPP2PPP/R1BQKB1R b KQkq -"
+        },
+        {
+          "partite": 769,
+          "pos": "r1bqkb1r/pp2pppp/2np1n2/2p3B1/2B1P3/3P1N2/PPP2PPP/RN1QK2R b KQkq -"
+        },
+        {
+          "partite": 761,
+          "pos": "rnbqkbnr/ppp3pp/3p1p2/4p3/4PP2/3P4/PPP3PP/RNBQKBNR w KQkq -"
+        },
+        {
+          "partite": 760,
+          "pos": "r1b1kb1r/ppppqppp/5n2/8/2BQP3/2N5/PPP2PPP/R1B1K2R b KQkq -"
+        }
+      ],
+      "senzaValutazione": 5193,
+      "unPassoFuori": 11614
+    },
+    "frasiRifiutateDallaVerifica": 0,
+    "mosseDaSpiegare": 588,
+    "motiviNonDisponibile": {},
+    "nonDisponibili": [],
+    "nonFatte": [
+      "minacce (nessuna analisi «threat»)"
+    ],
+    "perTipo": {
+      "errore-avversario": 33,
+      "mossa": 555
+    },
+    "pianiConSpiegazione": 4,
+    "posizioni": 34487,
+    "quotaDisponibili": 1,
+    "secchi": 256,
+    "secchioMassimo": 39330,
+    "spiegazioni": 588
+  },
+  "fonti": [
+    "chess-openings",
+    "explorer-l1",
+    "explorer-l2",
+    "lichess-cloud-eval",
+    "lichess-eval-archive",
+    "stockfish-pipeline"
+  ],
+  "formatVersion": 1,
+  "passo": "spiegazioni"
+}

@@ -1,0 +1,38 @@
+{
+  "formatVersion": 1,
+  "lessons": [
+    {
+      "id": "tattica-02-forchetta",
+      "module": "tattica",
+      "order": 2,
+      "title": "La forchetta",
+      "status": "bozza",
+      "steps": [
+        {
+          "type": "concetto",
+          "text": "Si ha una forchetta (o attacco doppio) quando un solo pezzo attacca due pezzi avversari nello stesso momento. L'avversario può rispondere a una minaccia per volta. Se uno dei due pezzi attaccati è il re, deve rispondere allo scacco, e l'altro pezzo resta attaccato. Il cavallo salta gli altri pezzi, perciò nessuno può mettersi tra lui e il suo bersaglio."
+        },
+        {
+          "type": "esempio",
+          "fen": "8/3N1kpp/p1r5/1pP5/1P1K4/7P/6P1/8 w - - 3 38",
+          "prompt": "Muove il Bianco. Il re nero è in f7 e la torre nera in c6. C'è una mossa del cavallo che dà scacco e attacca anche la torre: trovala.",
+          "expect": [
+            "d7e5"
+          ],
+          "check": "scacco",
+          "puzzleId": "FMoAs",
+          "src": "lichess-puzzles"
+        },
+        {
+          "type": "concetto",
+          "text": "Nell'esempio, dopo lo scacco del cavallo in e5, tutte le risposte legali del Nero sono mosse del re, e dopo ognuna il cavallo può prendere la torre in c6."
+        },
+        {
+          "type": "esercizi",
+          "theme": "fork",
+          "count": 5
+        }
+      ]
+    }
+  ]
+}

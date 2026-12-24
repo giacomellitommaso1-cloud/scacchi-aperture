@@ -1,0 +1,451 @@
+// Tipi del modello dei dati (SPEC 3, revisione 2). Solo dichiarazioni: nessuna logica.
+// Regola n.1: ogni dato scacchistico ha `src`, che punta a una voce del registro delle fonti (SourceRef).
+
+export const FORMAT_VERSION = 1;
+
+export type Level = 1 | 2 | 3 | 4 | 5;
+export type Color = 'w' | 'b';
+
+// ---- 3.2 Fonti ---------------------------------------------------------------------------------
+export const SOURCE_KINDS = [
+  'chess-openings', 'lichess-explorer', 'lichess-masters', 'lichess-games-archive',
+  'lichess-cloud-eval', 'lichess-eval-archive', 'stockfish-pipeline',
+  'lichess-puzzles', 'team-text', 'derived',
+] as const;
+export type SourceKind = (typeof SOURCE_KINDS)[number];
+export type SourceParamValue = string | number | string[];
+
+export interface SourceRef {
+  id: string;
+  kind: SourceKind;
+  url: string; // mai con token o dati personali
+  retrievedAt: string;
+  version: string;
+  license: string;
+  params: Record<string, SourceParamValue>;
+}
+/** `public/data/sources.json` */
+export interface SourcesFile {
+  formatVersion: number;
+  sources: SourceRef[];
+}
+
+// ---- 3.4 Aperture ------------------------------------------------------------------------------
+export interface Opening {
+  id: string;
+  eco: string;
+  name: string;
+  nameIt?: string;
+  family: string;
+  uci: string[];
+  key: string;
+  firstMove: string;
+  src: string;
+  /** Partite di ogni livello (1-5) che passano dalla posizione dell'apertura, ogni `popularity.per` partite; assente = nessuna. */
+  pop?: number[];
+}
+export interface OpeningsFile {
+  formatVersion: number;
+  /** Fonti di `Opening.pop` (una per livello) e scala. */
+  popularity?: { src: string[]; per: number };
+  openings: Opening[];
+}
+
+// ---- 3.5 Posizioni -----------------------------------------------------------------------------
+export interface MoveStats {
+  uci: string;
+  games: number;
+  white: number;
+  draws: number;
+  black: number;
+}
+export interface LevelStats {
+  src: string;
+  games: number;
+  white: number;
+  draws: number;
+  black: number;
+  moves: MoveStats[];
+  otherGames: number;
+}
+export interface PvLine {
+  moves: string[];
+  cp?: number;
+  mate?: number;
+}
+export interface Evaluation {
+  src: string;
+  depth: number; // OBBLIGATORIA (Regola n.1)
+  knodes?: number;
+  nodes?: number;
+  multipv: number;
+  pvs: PvLine[];
+}
+export interface PositionRecord {
+  key: string;
+  openings?: string[];
+  stats?: Partial<Record<Level, LevelStats>>;
+  eval?: Evaluation;
+  threat?: Evaluation;
+  explanations?: Record<string, Explanation>;
+}
+/** `public/data/pos/<hh>.json.gz` */
+export interface PositionBucketFile {
+  formatVersion: number;
+  bucket: string; // "00".."ff"
+  records: PositionRecord[];
+}
+
+// ---- 3.10 Confutazioni (conf/) -----------------------------------------------------------------
+export interface RefutationSet {
+  key: string; // P: posizione in cui muovo io
+  byMove: Record<string, Evaluation>; // w (UCI) -> eval(P+w)
+}
+/** `public/data/conf/<hh>.json.gz` */
+export interface RefutationBucketFile {
+  formatVersion: number;
+  bucket: string;
+  sets: RefutationSet[];
+}
+
+// ---- 3.6 Repertorio ----------------------------------------------------------------------------
+export const MY_MOVE_RULES = ['punizione', 'scelta', 'identita', 'migliore'] as const;
+export type MyMoveRule = (typeof MY_MOVE_RULES)[number];
+export const OPP_CLASSES = ['solida', 'errore-utile'] as const;
+export const OPP_WHY = ['vantaggio', 'tattica', 'trappola'] as const;
+export const EXCLUDED_REASONS = ['rara', 'campione-piccolo', 'non-utile'] as const;
+export const LEAF_REASONS = ['copertura', 'profondita', 'dati-insufficienti', 'analisi-non-disponibile'] as const;
+
+export interface OppMove {
+  uci: string;
+  freq: number; // frazione 0..1
+  games: number;
+  cls: (typeof OPP_CLASSES)[number];
+  why?: (typeof OPP_WHY)[number][];
+  ext?: true;
+}
+export interface ExcludedMove {
+  uci: string;
+  freq: number;
+  reason: (typeof EXCLUDED_REASONS)[number];
+}
+export interface TreeNode {
+  key: string;
+  ply: number;
+  reach: number; // frazione 0..1
+  parent?: number; // indice nell'elenco dei nodi
+  via?: string;
+  main?: true;
+  my?: { uci: string; rule: MyMoveRule };
+  opp?: OppMove[];
+  excluded?: ExcludedMove[];
+  leaf?: (typeof LEAF_REASONS)[number];
+}
+export interface TreeMetrics {
+  solidityCp: number;
+  popularity: number;
+  theoryLoad: number;
+  coverage5: number;
+  S: number;
+  T: number;
+}
+export interface RepertoireTree {
+  id: string;
+  color: Color;
+  level: Level;
+  key?: string;
+  /** Etichetta basata sulle mosse quando il nome dell'apertura farebbe pensare all'altro colore (V1-077). */
+  label?: string;
+  firstMove?: string;
+  params: Record<string, number>;
+  nodes: TreeNode[];
+  metrics: TreeMetrics;
+}
+export type ProposalCategory = 'sistema' | 'classica-tattica';
+/**
+ * La categoria scritta nel file: la casella, oppure `altra` per un ripiego che non è né un sistema né una «classica e tattica»
+ * (mai un'etichetta non vera). Il tipo resta aperto a `string` perché una schermata senza voce per `altra` non mostri niente;
+ * i soli valori ammessi li controllano `validateProposal` e V5.
+ */
+export type CategoriaProposta = ProposalCategory | (string & Record<never, never>);
+export interface Proposal {
+  id: string;
+  treeId: string;
+  category: CategoriaProposta;
+  pros: Explanation[];
+  cons: Explanation[];
+  planId?: string;
+  /**
+   * Presente solo se la proposta è un ripiego (SPEC 3.6.4, V1-077): nel gruppo manca una chiave del tipo cercato e si propone la
+   * seconda migliore. `message` dice che cosa manca; `keyClass` è il tipo vero della chiave (`altra`: né sistema né classica e
+   * tattica, e allora anche `category` è `altra`).
+   */
+  fallback?: ProposalFallback;
+}
+export interface ProposalFallback {
+  message: string;
+  keyClass: ProposalCategory | 'altra';
+}
+/** `public/data/rep/<livello>.json.gz` */
+export interface RepertoireFile {
+  formatVersion: number;
+  level: Level;
+  trees: RepertoireTree[];
+  proposals: Proposal[];
+}
+
+// ---- 3.7 Obiettivo e piani ---------------------------------------------------------------------
+// Il formato esatto non è fissato dalla SPEC: questa è la forma minima dei fatti elencati in 3.7.
+export interface PlanRecord {
+  id: string;
+  key: string; // posizione della chiave (famiglia o variante)
+  src: string[]; // fonti `lichess-masters` usate
+  mainLine: string[]; // UCI, al massimo 12 semimosse
+  pawnPushes: { uci: string; weight: number }[];
+  castling: { w: number; b: number }; // quote 0..1
+  structure: { centralPawns: number; openFiles: string[]; halfOpenFiles: string[]; isolated: string[]; doubled: string[]; passed: string[] };
+  pieceSquares: { piece: 'N' | 'B'; square: string; weight: number }[];
+  evalKey: Evaluation;
+  evalEnd: Evaluation;
+  explanation: Explanation;
+}
+export interface PlansFile {
+  formatVersion: number;
+  plans: PlanRecord[];
+}
+
+// ---- 3.8 Spiegazioni e fatti -------------------------------------------------------------------
+export const EXPLANATION_TYPES = ['mossa', 'errore-avversario', 'confutazione', 'piano', 'pro', 'contro', 'puzzle', 'fuori-repertorio'] as const;
+export type ExplanationType = (typeof EXPLANATION_TYPES)[number];
+export const WORD_SCALE = ['equilibrio', 'leggero-vantaggio', 'vantaggio-chiaro', 'vantaggio-decisivo'] as const;
+export type WordScaleLabel = (typeof WORD_SCALE)[number];
+export const STATIC_KINDS = ['attacca', 'indifeso', 'non-ripreso', 'centro', 'sviluppo', 'arrocco'] as const;
+/** Metriche d'albero (SPEC 3.6.4) citabili da un fatto `metrica` (V1-019, da V1-016). */
+export const METRIC_NAMES = ['solidity', 'popularity', 'theoryLoad', 'coverage5', 'S', 'T'] as const;
+export type MetricFactName = (typeof METRIC_NAMES)[number];
+/** Tipi di fatto (SPEC 3.8; `metrica` aggiunto da V1-019). */
+export type Distacco = 'minimo' | 'piccolo' | 'sensibile';
+export const FACT_TYPES = ['valutazione', 'migliore', 'perdita', 'materiale', 'matto', 'minaccia', 'frequenza', 'risultati', 'statico', 'principio', 'nome', 'tema', 'metrica', 'soluzione', 'effetto', 'confronto'] as const;
+
+export type Fact =
+  | { type: 'valutazione'; pos: string; side: Color; scale: WordScaleLabel }
+  | { type: 'migliore'; pos: string; uci: string }
+  | { type: 'perdita'; pos: string; uci: string; minCp: number }
+  // `puzzleId` (V1-052): il fatto si verifica sulla soluzione dell'archivio dei puzzle (non su una valutazione del motore).
+  | { type: 'materiale'; base: string; line: string[]; side: Color; points: number; puzzleId?: string; minimo?: boolean }
+  | { type: 'matto'; base: string; side: Color; inN: number; puzzleId?: string }
+  | { type: 'minaccia'; pos: string; uci: string; effect: 'materiale' | 'matto' }
+  // `top` (V1-077): la mossa è la più giocata della posizione per la fascia.
+  | { type: 'frequenza'; pos: string; level: Level; uci: string; percent: number; top?: boolean }
+  // Confronto con la prima scelta del motore `a`; `secondo`: `b` è la seconda linea (V1-077).
+  | { type: 'confronto'; pos: string; a: string; b: string; distacco: Distacco; secondo: boolean }
+  | { type: 'risultati'; pos: string; level: Level; white: number; draws: number; black: number }
+  | { type: 'statico'; pos: string; kind: (typeof STATIC_KINDS)[number]; params: Record<string, string | number> }
+  // Effetto di una mossa (V1-075): `pos` è la posizione PRIMA di `uci`; i tipi e i parametri sono in core/explain/effetti.ts.
+  | { type: 'effetto'; pos: string; uci: string; kind: string; params: Record<string, string> }
+  | { type: 'principio'; pos: string; id: string; outcome: string }
+  | { type: 'nome'; pos: string; openingId: string }
+  | { type: 'tema'; puzzleId: string; theme: string }
+  // Metrica d'albero: `value` nell'unità salvata in `TreeMetrics` (solidity in cp; popularity, coverage5, S, T quote 0..1; theoryLoad numero di posizioni).
+  | { type: 'metrica'; treeId: string; metric: MetricFactName; value: number }
+  // Soluzione di un puzzle (V1-052): mosse UCI dell'archivio dalla posizione mostrata (dopo `moves[0]`) e fonte (`Puzzle.src`).
+  | { type: 'soluzione'; puzzleId: string; line: string[]; src: string };
+export type FactType = Fact['type'];
+
+export interface Explanation {
+  pos: string;
+  move?: string;
+  type: ExplanationType;
+  author: 'auto' | 'coach';
+  base: string;
+  deep: string;
+  facts: Fact[];
+  src: string[];
+  template?: string;
+}
+
+// ---- 3.9 Principi ------------------------------------------------------------------------------
+export const PRINCIPLE_CHECKS = ['sviluppo', 'centro', 'sicurezzaRe', 'stessoPezzo', 'donnaPresto', 'pezziIndifesi', 'torriCollegate'] as const;
+export interface Principle {
+  id: string;
+  text: string;
+  status: 'bozza' | 'approvato';
+  check: (typeof PRINCIPLE_CHECKS)[number];
+  params?: Record<string, number>;
+  src: string; // fonte `team-text` (V1-006)
+}
+export interface PrinciplesFile {
+  formatVersion: number;
+  principles: Principle[];
+}
+
+// ---- 3.11 Puzzle -------------------------------------------------------------------------------
+export interface Puzzle {
+  id: string;
+  fen: string;
+  moves: string[];
+  rating: number;
+  rd: number;
+  popularity: number;
+  plays: number;
+  themes: string[];
+  openingTags: string[];
+  families: string[];
+  rowHash: string;
+  src: string;
+}
+export interface PuzzlesFile {
+  formatVersion: number;
+  puzzles: Puzzle[];
+}
+
+// ---- 3.12 Corso --------------------------------------------------------------------------------
+export const EXAMPLE_CHECKS = ['mosse-legali', 'scacco', 'matto', 'stallo', 'materiale', 'principio'] as const;
+export type Step =
+  // `mostra`: scacchiera di un concetto dopo un esempio. "prima" = posizione dell'esempio; una mossa (UCI, tra quelle di `expect`)
+  // = posizione dopo quella. Assente = dopo la mossa giocata dall'utente.
+  | { type: 'concetto'; text: string; mostra?: string }
+  // `principle`: obbligatorio con `check: 'principio'` (id di un principio di `principi.json`), vietato con gli altri check.
+  // Con `principio`, `expect` = mosse che migliorano il principio e non perdono più di `CORSO_MAX_LOSS_CP`; `avoid` = le altre
+  // che lo migliorano (obbligatorio se ce ne sono, assente se no, vietato con gli altri check): seguono il principio ma costano.
+  // `puzzleId` (facoltativo): la FEN è la posizione mostrata del puzzle e la sua soluzione è in `expect`.
+  | { type: 'esempio'; fen: string; prompt: string; expect: string[]; check: (typeof EXAMPLE_CHECKS)[number]; principle?: string; avoid?: string[]; puzzleId?: string; src: string }
+  | { type: 'esercizi'; theme: string; count: number };
+export interface Lesson {
+  id: string;
+  module: 'basi' | 'tattica' | 'principi';
+  order: number;
+  title: string;
+  status: 'bozza' | 'approvato';
+  steps: Step[];
+}
+export interface CourseFile {
+  formatVersion: number;
+  lessons: Lesson[];
+}
+
+// ---- 3.13 Dati dell'utente ---------------------------------------------------------------------
+export interface UserBase {
+  createdAt: string;
+  updatedAt: string;
+  deleted: boolean;
+}
+export type Notation = 'simboli' | 'lettere';
+export type ExplanationDepth = 'base' | 'approfondita';
+export interface Profile extends UserBase {
+  id: 'profile';
+  level?: Level;
+  color?: Color;
+  notation?: Notation;
+  theme?: 'chiaro' | 'scuro' | 'sistema';
+  boardStyle?: string;
+  explanation?: ExplanationDepth;
+  sound?: { enabled?: boolean; volume?: number };
+  reducedMotion?: boolean;
+  plan?: { dailyNew?: number; dailyReviews?: number };
+  advanced?: { toleranceCp?: number; maxMoves?: number };
+}
+export interface RepertoireRecord extends UserBase {
+  id: string; // UUID
+  color: Color;
+  level: Level;
+  proposalId?: string;
+  choices: { key: string; uci: string }[];
+  dataVersion: string;
+}
+export interface Card extends UserBase {
+  id: string; // `${color}:${key}`
+  uci: string;
+  due: string;
+  stability: number;
+  difficulty: number;
+  elapsed_days: number;
+  scheduled_days: number;
+  reps: number;
+  lapses: number;
+  state: 0 | 1 | 2 | 3;
+  last_review?: string;
+  suspended: boolean;
+}
+export interface Review {
+  id: string; // UUID (i ripassi non hanno createdAt/updatedAt/deleted: solo aggiunte)
+  cardId: string;
+  ts: string;
+  rating: 1 | 2 | 3 | 4;
+  answerUci: string;
+  correct: boolean;
+  hintUsed: boolean;
+  ms: number;
+  log?: Record<string, string | number>; // campi del log ts-fsrs
+  deviceId: string;
+}
+export interface PuzzleAttempt extends UserBase {
+  id: string;
+  puzzleId: string;
+  ts: string;
+  solved: boolean;
+  firstTry: boolean;
+  ms: number;
+}
+export interface CourseProgress extends UserBase {
+  lessonId: string;
+  state: 'non-iniziata' | 'in-corso' | 'completata';
+  completedAt?: string;
+  /** Passo a cui si è arrivati (da 0) ed esercizi già fatti: servono a riprendere dal punto giusto. */
+  step?: number;
+  done?: number;
+}
+export const ENGINE_FULL_STATES = ['assente', 'in-corso', 'pronto', 'non-disponibile'] as const;
+/** Dati del dispositivo: NON vanno nel backup. */
+export interface Meta {
+  id: string;
+  deviceId: string;
+  schemaVersion: number;
+  lastBackupAt?: string;
+  persist?: boolean;
+  sessions: number;
+  engineFull?: { state: (typeof ENGINE_FULL_STATES)[number]; piecesPresent: number[]; version?: string; failedStarts?: number; abandonedStarts?: number };
+  strongAnalysis?: boolean;
+}
+/** Piano di oggi (SPEC 3.13): calcolato, è una proposta e non un limite. Non si salva. */
+export interface DailyPlan {
+  date: string; // AAAA-MM-GG locale
+  reviewIds: string[];
+  newIds: string[];
+  estimatedMinutes: number;
+  extraBlocks: number; // quante volte è stato usato "Ancora 5 minuti"
+}
+
+// ---- 3.14 Backup -------------------------------------------------------------------------------
+export const BACKUP_FORMAT = 'scacchi-aperture-backup';
+export const BACKUP_FORMAT_VERSION = 1;
+export const BACKUP_STORES = ['profile', 'repertoires', 'cards', 'reviews', 'puzzleAttempts', 'courseProgress'] as const;
+export interface Backup {
+  format: typeof BACKUP_FORMAT;
+  formatVersion: number;
+  exportedAt: string;
+  app: { version: string; dataVersion: string };
+  deviceId: string;
+  stores: {
+    profile: Profile[];
+    repertoires: RepertoireRecord[];
+    cards: Card[];
+    reviews: Review[];
+    puzzleAttempts: PuzzleAttempt[];
+    courseProgress: CourseProgress[];
+  };
+  sha256: string;
+}
+
+// ---- 3.15 Manifest -----------------------------------------------------------------------------
+export interface ManifestFile {
+  path: string;
+  bytes: number;
+  sha256: string;
+}
+export interface DataManifest {
+  formatVersion: number;
+  dataVersion: string;
+  params: Record<string, unknown>;
+  files: ManifestFile[];
+}

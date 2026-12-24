@@ -1,0 +1,132 @@
+// Test di V4 (aperture): legalità spostata da V3, nomi e nome italiano del glossario. Dati di prova inventati.
+import { describe, expect, it } from 'vitest';
+import { applicaUci, positionKey } from '../../../src/core/chess';
+import { CHIAVE_INIZIALE } from './ricostruzione';
+import { ctxProva } from './contesto-prova';
+import { controllaNomi, v4Aperture, controllaPopolarita } from './v4-aperture';
+import { v1Schema } from './v1-schema';
+
+const E4 = positionKey(applicaUci(`${CHIAVE_INIZIALE} 0 1`, 'e2e4'));
+const GLOSSARIO = "King's Pawn\tAperture di Re\tfamiglia\n";
+const apertura = (mod: Record<string, unknown> = {}): Record<string, unknown> => ({
+  id: 'OP1', eco: 'B00', name: "King's Pawn", family: "King's Pawn", uci: ['e2e4'], key: E4, firstMove: 'e2e4', src: 'S1', ...mod,
+});
+const esegui = (aperture: unknown[], glossario: string | undefined = GLOSSARIO) => {
+  const file: Record<string, unknown> = { 'public/data/openings.json.gz': { formatVersion: 1, openings: aperture } };
+  if (glossario !== undefined) file['data/manual/nomi-it.tsv'] = glossario;
+  return v4Aperture.esegui(ctxProva(file));
+};
+
+describe('V4: aperture', () => {
+  it('apertura valida con nome italiano del glossario: nessuno scarto', () => {
+    const r = esegui([apertura({ nameIt: 'Aperture di Re' })]);
+    expect(r.scarti).toEqual([]);
+    expect(r.controllati).toBe(1);
+  });
+
+  it('mossa illegale nella linea: scarto di legalità con l\'identificativo', () => {
+    const r = esegui([apertura({ uci: ['e2e5'] })]);
+    expect(r.scarti).toHaveLength(1);
+    expect(r.scarti[0]).toMatchObject({ id: 'OP1', tipo: 'legalita' });
+    expect(r.scarti[0]!.motivo).toMatch(/illegale/);
+  });
+
+  it('chiave che non coincide con le mosse: scarto di legalità', () => {
+    const r = esegui([apertura({ key: `${CHIAVE_INIZIALE}` })]);
+    expect(r.scarti.some((s) => s.tipo === 'legalita' && /chiave salvata/.test(s.motivo))).toBe(true);
+  });
+});
+
+describe('V4: nomi', () => {
+  it('nome non iniziato dalla famiglia: scarto di nome', () => {
+    const r = esegui([apertura({ name: 'Altra apertura: variante' })]);
+    expect(r.scarti.some((s) => s.tipo === 'nome' && /non inizia con la famiglia/.test(s.motivo))).toBe(true);
+  });
+
+  it('nome con variante dopo i due punti è valido (famiglia: variante)', () => {
+    const r = esegui([apertura({ name: "King's Pawn: Vienna variation", family: "King's Pawn" })]);
+    expect(r.scarti).toEqual([]);
+  });
+
+  it('nome italiano diverso dal glossario: scarto', () => {
+    const r = esegui([apertura({ nameIt: 'Pedone di Re' })]);
+    expect(r.scarti.some((s) => s.tipo === 'nome' && /diverso da quello del glossario/.test(s.motivo))).toBe(true);
+  });
+
+  it('nome italiano senza voce nel glossario: scarto', () => {
+    const r = esegui([apertura({ name: 'Scotch Game', family: 'Scotch Game', uci: ['e2e4'], nameIt: 'Partita Scozzese' })]);
+    expect(r.scarti.some((s) => /non è nel glossario/.test(s.motivo))).toBe(true);
+  });
+
+  it('controllaNomi: nome o famiglia mancanti', () => {
+    expect(controllaNomi({ name: '', family: 'X' }, new Map())).toContain('nome mancante');
+    expect(controllaNomi({ name: 'X' }, new Map())).toContain('famiglia mancante');
+  });
+});
+
+describe('V4: mosse vuote', () => {
+  // V4 da solo considera valida un'apertura con `uci` vuoto se la chiave è quella iniziale: lo rifiuta V1 (schema
+  // di `validateOpening`, uci non vuoto). Il test dimostra che la pipeline lo scarta.
+  it('apertura con uci vuoto e chiave iniziale: V1 la rifiuta', () => {
+    const r = v1Schema.esegui(ctxProva({ 'public/data/openings.json.gz': { formatVersion: 1, openings: [apertura({ uci: [], key: CHIAVE_INIZIALE })] } }));
+    expect(r.scarti.some((s) => s.file === 'public/data/openings.json.gz' && /uci/.test(s.motivo))).toBe(true);
+  });
+
+  it('apertura con uci mancante: V1 la rifiuta per campo mancante', () => {
+    const { uci: _omesso, ...senzaUci } = apertura({ key: CHIAVE_INIZIALE });
+    void _omesso;
+    const r = v1Schema.esegui(ctxProva({ 'public/data/openings.json.gz': { formatVersion: 1, openings: [senzaUci] } }));
+    expect(r.scarti.some((s) => s.file === 'public/data/openings.json.gz' && /uci/.test(s.motivo) && /campo mancante/.test(s.motivo))).toBe(true);
+  });
+});
+
+describe('V4: chiave degli alberi (famiglia o variante di primo livello)', () => {
+  const albero = (key: unknown): Record<string, unknown> => ({ id: 'w2-prova', color: 'w', level: 2, key, params: {}, nodes: [], metrics: {} });
+  /** `aperture` = null: il file delle aperture manca. */
+  const eseguiAlberi = (trees: unknown[], aperture: unknown[] | null = [apertura()]) => {
+    const file: Record<string, unknown> = { 'public/data/rep/2.json.gz': { formatVersion: 1, level: 2, trees, proposals: [] } };
+    if (aperture !== null) file['public/data/openings.json.gz'] = { formatVersion: 1, openings: aperture };
+    return v4Aperture.esegui(ctxProva(file));
+  };
+
+  it('chiave uguale a una famiglia: nessuno scarto', () => {
+    const r = eseguiAlberi([albero("King's Pawn")]);
+    expect(r.scarti).toEqual([]);
+    expect(r.controllati).toBe(2); // 1 apertura + 1 albero
+  });
+
+  it('chiave uguale alla variante di primo livello (prima della virgola del nome): nessuno scarto', () => {
+    const e4e5 = positionKey(applicaUci(`${E4} 0 1`, 'e7e5'));
+    const r = eseguiAlberi(
+      [albero("King's Pawn Game: Variante di prova")],
+      [apertura({ name: "King's Pawn Game: Variante di prova, linea di prova", family: "King's Pawn Game", uci: ['e2e4', 'e7e5'], key: e4e5 })],
+    );
+    expect(r.scarti).toEqual([]);
+  });
+
+  it('chiave che non è né famiglia né variante di primo livello: scarto di tipo chiave-apertura', () => {
+    const r = eseguiAlberi([albero('Chiave inventata')]);
+    expect(r.scarti).toHaveLength(1);
+    expect(r.scarti[0]).toMatchObject({ file: 'public/data/rep/2.json.gz', tipo: 'chiave-apertura' });
+    expect(r.scarti[0]!.motivo).toMatch(/non è una famiglia/);
+  });
+
+  it('chiave mancante: scarto', () => {
+    const r = eseguiAlberi([albero(undefined)]);
+    expect(r.scarti.some((s) => s.tipo === 'chiave-apertura' && /mancante/.test(s.motivo))).toBe(true);
+  });
+
+  it('archivio delle aperture non leggibile: la chiave non si verifica, quindi scarto', () => {
+    const r = eseguiAlberi([albero("King's Pawn")], null);
+    expect(r.scarti.some((s) => s.tipo === 'chiave-apertura' && /non leggibile/.test(s.motivo))).toBe(true);
+  });
+});
+
+describe('V4: popolarità per fascia (V1-025)', () => {
+  const INIZIO = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -';
+  const posizioni = new Map([[INIZIO, { stats: { 1: { games: 1000 } } }], ['k', { stats: { 1: { games: 250 } } }]]);
+  it('il numero deve venire dalle statistiche pubblicate', () => {
+    expect(controllaPopolarita({ key: 'k', pop: [2500, 0, 0, 0, 0] }, 10_000, posizioni)).toEqual([]);
+    expect(controllaPopolarita({ key: 'k', pop: [9000, 0, 0, 0, 0] }, 10_000, posizioni)[0]).toContain('risulta 2500');
+  });
+});

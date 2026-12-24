@@ -1,0 +1,476 @@
+{
+  "formatVersion": 1,
+  "roots": [
+    {
+      "root": "vince",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "materiale:+",
+        "matto",
+        "valutazione:vantaggio-decisivo"
+      ],
+      "lato": "favorito"
+    },
+    {
+      "root": "vincer",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "materiale:+",
+        "matto",
+        "valutazione:vantaggio-decisivo"
+      ],
+      "lato": "favorito"
+    },
+    {
+      "root": "vinto",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "materiale:+",
+        "matto",
+        "valutazione:vantaggio-decisivo"
+      ],
+      "lato": "favorito"
+    },
+    {
+      "root": "vinta",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "materiale:+",
+        "matto",
+        "valutazione:vantaggio-decisivo"
+      ],
+      "lato": "favorito"
+    },
+    {
+      "root": "vinti",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "materiale:+",
+        "matto",
+        "valutazione:vantaggio-decisivo"
+      ],
+      "exact": true,
+      "lato": "favorito"
+    },
+    {
+      "root": "vinte",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "materiale:+",
+        "matto",
+        "valutazione:vantaggio-decisivo"
+      ],
+      "exact": true,
+      "lato": "favorito"
+    },
+    {
+      "root": "vincon",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "materiale:+",
+        "matto",
+        "valutazione:vantaggio-decisivo"
+      ],
+      "lato": "favorito"
+    },
+    {
+      "root": "vincent",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "materiale:+",
+        "matto",
+        "valutazione:vantaggio-decisivo"
+      ],
+      "lato": "favorito"
+    },
+    {
+      "root": "vinse",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "materiale:+",
+        "matto",
+        "valutazione:vantaggio-decisivo"
+      ],
+      "lato": "favorito"
+    },
+    {
+      "root": "vincit",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "materiale:+",
+        "matto",
+        "valutazione:vantaggio-decisivo"
+      ],
+      "lato": "favorito"
+    },
+    {
+      "root": "guadagn",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "materiale:+"
+      ],
+      "lato": "favorito"
+    },
+    {
+      "root": "perd",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "materiale:+",
+        "matto",
+        "perdita",
+        "valutazione:vantaggio-decisivo"
+      ],
+      "lato": "sfavorito"
+    },
+    {
+      "root": "perso",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "materiale:+",
+        "matto",
+        "perdita",
+        "valutazione:vantaggio-decisivo"
+      ],
+      "exact": true,
+      "lato": "sfavorito"
+    },
+    {
+      "root": "persa",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "materiale:+",
+        "matto",
+        "perdita",
+        "valutazione:vantaggio-decisivo"
+      ],
+      "exact": true,
+      "lato": "sfavorito"
+    },
+    {
+      "root": "persi",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "materiale:+",
+        "matto",
+        "perdita",
+        "valutazione:vantaggio-decisivo"
+      ],
+      "exact": true,
+      "lato": "sfavorito"
+    },
+    {
+      "root": "perse",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "materiale:+",
+        "matto",
+        "perdita",
+        "valutazione:vantaggio-decisivo"
+      ],
+      "exact": true,
+      "lato": "sfavorito"
+    },
+    {
+      "root": "matto",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "matto",
+        "minaccia:matto"
+      ]
+    },
+    {
+      "root": "scaccomatt",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "matto",
+        "minaccia:matto"
+      ]
+    },
+    {
+      "root": "minacc",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "minaccia:materiale",
+        "minaccia:matto"
+      ],
+      "lato": "favorito"
+    },
+    {
+      "root": "vantagg",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "valutazione:vantaggio",
+        "materiale:+"
+      ],
+      "lato": "favorito"
+    },
+    {
+      "root": "svantagg",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "valutazione:vantaggio",
+        "materiale:+"
+      ],
+      "lato": "sfavorito"
+    },
+    {
+      "root": "decisiv",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "valutazione:vantaggio-decisivo",
+        "matto"
+      ],
+      "lato": "favorito"
+    },
+    {
+      "root": "error",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "perdita:errore"
+      ]
+    },
+    {
+      "root": "svist",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "perdita:errore"
+      ]
+    },
+    {
+      "root": "sbagli",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "perdita:errore"
+      ]
+    },
+    {
+      "root": "trappol",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "perdita:errore",
+        "materiale:+",
+        "matto"
+      ]
+    },
+    {
+      "root": "pari",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "valutazione:equilibrio"
+      ]
+    },
+    {
+      "root": "miglior",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "migliore",
+        "perdita"
+      ]
+    },
+    {
+      "root": "meglio",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "migliore",
+        "perdita"
+      ],
+      "exact": true
+    },
+    {
+      "root": "peggior",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "perdita"
+      ]
+    },
+    {
+      "root": "peggio",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "perdita"
+      ],
+      "exact": true
+    },
+    {
+      "root": "punibil",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "perdita:errore",
+        "materiale:+",
+        "matto"
+      ]
+    },
+    {
+      "root": "punisc",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "perdita:errore",
+        "materiale:+",
+        "matto"
+      ]
+    },
+    {
+      "root": "punizion",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "perdita:errore",
+        "materiale:+",
+        "matto"
+      ]
+    },
+    {
+      "root": "debol",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "statico:indifeso",
+        "perdita:errore"
+      ]
+    },
+    {
+      "root": "indifes",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "statico:indifeso"
+      ]
+    },
+    {
+      "root": "arrocc",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "statico:arrocco",
+        "effetto:arrocco",
+        "effetto:libera-arrocco",
+        "effetto:perde-arrocco"
+      ]
+    },
+    {
+      "root": "arroccat",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "statico:arrocco:ha-arroccato"
+      ]
+    },
+    {
+      "root": "cattur",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "statico:attacca",
+        "materiale:+",
+        "migliore"
+      ]
+    },
+    {
+      "root": "regal",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "materiale:+",
+        "perdita:errore"
+      ],
+      "lato": "sfavorito"
+    },
+    {
+      "root": "sacrific",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "materiale:+",
+        "perdita",
+        "matto"
+      ],
+      "lato": "sfavorito"
+    },
+    {
+      "root": "legger",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "valutazione:leggero-vantaggio"
+      ],
+      "lato": "favorito"
+    },
+    {
+      "root": "chiar",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "valutazione:vantaggio-chiaro"
+      ],
+      "lato": "favorito"
+    },
+    {
+      "root": "nett",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "valutazione:vantaggio-decisivo"
+      ],
+      "lato": "favorito"
+    },
+    {
+      "root": "schiacciant",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "valutazione:vantaggio-decisivo"
+      ],
+      "lato": "favorito"
+    },
+    {
+      "root": "enorm",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "valutazione:vantaggio-decisivo"
+      ],
+      "lato": "favorito"
+    },
+    {
+      "root": "grav",
+      "status": "bozza",
+      "src": "team-text",
+      "confirm": [
+        "perdita:grave"
+      ]
+    }
+  ]
+}

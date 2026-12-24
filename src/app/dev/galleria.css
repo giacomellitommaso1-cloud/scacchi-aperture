@@ -1,0 +1,38 @@
+/* Galleria dei componenti (solo sviluppo). */
+.gal { max-width: 1200px; margin: 0 auto; padding: var(--spazio-4); background: var(--colore-sfondo); color: var(--colore-testo); min-height: 100dvh; }
+.gal-testata h1 { margin: 0; }
+.gal-testata p { margin: var(--spazio-1) 0 var(--spazio-3); color: var(--colore-testo-secondario); }
+.gal-controlli { display: flex; flex-wrap: wrap; gap: var(--spazio-2); }
+.gal-indice { display: flex; flex-wrap: wrap; gap: var(--spazio-1) var(--spazio-3); margin: var(--spazio-3) 0; }
+.gal-indice a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; color: var(--colore-primario); font-weight: 600; }
+.gal-area { margin: 0; padding: 0; }
+.gal-sezione { display: flex; flex-direction: column; align-items: flex-start; gap: var(--spazio-3); margin-block: var(--spazio-5); padding-top: var(--spazio-3); border-top: 1px solid var(--colore-bordo); }
+.gal-sezione > .scheda, .gal-sezione > .scheda-link, .gal-sezione > .scheletro, .gal-sezione > .stato-errore, .gal-sezione > .stato-vuoto, .gal-sezione > .barra-val-orizzontale, .gal-sezione > .non-disponibile { align-self: stretch; }
+.gal-sezione > .pulsante-primario { max-width: 360px; }
+.gal-titolo { margin: 0; font-size: 1.375rem; line-height: 1.75rem; }
+.gal-sotto { margin: var(--spazio-2) 0 0; font-size: 1rem; line-height: 1.5rem; }
+.gal-nota { margin: 0; font-size: 0.875rem; line-height: 1.25rem; color: var(--colore-testo-secondario); }
+.gal-riga { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spazio-1) var(--spazio-2); }
+.gal-verticali { align-items: stretch; height: 240px; gap: var(--spazio-4); }
+.gal-pannelli { display: flex; flex-direction: column; gap: var(--spazio-4); align-self: stretch; }
+/* Nella galleria la scheda dal basso sta nel flusso, non fissa allo schermo */
+.gal-pannelli .pannello-scheda, .gal-scacchiera .pannello-scheda { position: relative; inset: auto; animation: none; border-width: 1px; border-radius: var(--raggio-scheda); }
+.gal-scacchiera { display: grid; gap: var(--spazio-4); align-self: stretch; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 900px) { .gal-scacchiera { grid-template-columns: minmax(0, 320px) minmax(0, 1fr); } }
+.gal-icone { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: var(--spazio-3); align-self: stretch; margin: 0; padding: 0; list-style: none; }
+.gal-icone li { display: flex; flex-direction: column; align-items: center; gap: var(--spazio-1); font-size: 0.875rem; line-height: 1.25rem; overflow-wrap: anywhere; text-align: center; }
+/* I pannelli di prova stanno uno sotto l'altro senza sovrapporsi (niente rimpicciolimento, niente posizione fissa). */
+.gal-pannelli > .pannello { flex: none; position: relative; top: auto; }
+.gal-pieno { align-self: stretch; }
+.gal-approf { display: flex; flex-direction: column; align-items: flex-start; gap: var(--spazio-2); }
+/* Navigazione: i contenitori con transform fanno da «schermo» alle barre fisse */
+.gal-nav { position: relative; transform: translateZ(0); align-self: stretch; border: 1px dashed var(--colore-bordo-controlli); overflow: hidden; }
+.gal-nav-sotto { height: calc(var(--altezza-barra) + 8px); }
+.gal-nav-sotto .nav-laterale { display: none !important; }
+.gal-nav-sotto .nav-inferiore { display: block !important; }
+.gal-nav-lato { height: 480px; }
+.gal-nav-lato .nav-inferiore { display: none !important; }
+.gal-nav-lato .nav-laterale { display: flex !important; }
+
+/* Sotto i 600 px la barra laterale non ci sta: etichette attaccate e testo tagliato. */
+@media (max-width: 599px) { .gal-nav-lato { display: none; } }

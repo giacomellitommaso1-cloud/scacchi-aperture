@@ -1,0 +1,137 @@
+// Allenamento (V1-043): indirizzo, caricamento del repertorio e del piano, date e frasi di servizio.
+// Nessun testo scacchistico: mosse, nomi e valutazioni arrivano dai dati e da `trainer`.
+import type { RepertoireTree } from '../core/model/types';
+import { localDay } from '../core/srs';
+import type { Dati } from '../data';
+import type { Storage } from '../storage';
+import { indicizza, preparaPiano, type Indice, type Modo, type OggiPreparato, type PrincipioCalcolato } from '../trainer';
+import { AVVISI, leggiScelti, nomeAlbero, type Scelto } from './repertorio-dati';
+
+export interface Parametri {
+  /** Id del repertorio salvato; assente = tutti quelli scelti. */
+  repertorio?: string;
+  /** Assente = prima si sceglie nel riquadro iniziale. */
+  modo?: Modo;
+  /** Una sola posizione (id della scheda): «Allena questa» delle Statistiche. */
+  scheda?: string;
+  /** A piano finito si continua con altri 5 minuti (da Oggi). */
+  ancora?: boolean;
+}
+
+const MODI: readonly string[] = ['impara', 'ripassa', 'piano'];
+
+export function leggiParametri(hash: string): Parametri & { seme?: number; fuori?: boolean } {
+  const q = new URLSearchParams(hash.split('?')[1] ?? '');
+  const repertorio = q.get('repertorio') ?? undefined;
+  const modo = q.get('modo');
+  const seme = Number(q.get('seme') ?? NaN);
+  const scheda = q.get('scheda');
+  return {
+    ...(scheda ? { scheda } : {}),
+    ...(q.get('ancora') === '1' ? { ancora: true } : {}),
+    ...(repertorio ? { repertorio } : {}),
+    ...(modo && MODI.includes(modo) ? { modo: modo as Modo } : {}),
+    // Solo per le prove: seme delle mosse dell'avversario e uscita forzata dal repertorio.
+    ...(import.meta.env.VITE_DEV_PAGES === '1' && Number.isFinite(seme) ? { seme } : {}),
+    ...(import.meta.env.VITE_DEV_PAGES === '1' && q.get('fuori') === 'sempre' ? { fuori: true } : {}),
+  };
+}
+
+export const hashAllenamento = (p: Parametri): string => {
+  const q = new URLSearchParams();
+  if (p.repertorio) q.set('repertorio', p.repertorio);
+  if (p.modo) q.set('modo', p.modo);
+  if (p.scheda) q.set('scheda', p.scheda);
+  if (p.ancora) q.set('ancora', '1');
+  const s = q.toString();
+  return s ? `#/allenamento?${s}` : '#/allenamento';
+};
+
+export interface Pronto {
+  stato: 'pronto';
+  storage: Storage;
+  alberi: RepertoireTree[];
+  indice: Indice;
+  oggi: OggiPreparato;
+  /** Nome di ogni albero (italiano, con l'originale se diverso). */
+  nomi: Map<string, { nome: string; originale?: string }>;
+  /** Mosse scelte non applicabili: si studiano quelle consigliate e lo si dice. */
+  avviso?: string;
+}
+export type Caricato = Pronto | { stato: 'senza-repertorio' | 'repertorio-assente' | 'senza-linee' | 'posizione-assente' };
+
+export const fusoOrario = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+
+export async function carica(
+  p: Parametri, storage: Storage, dati: Dati, limiti: { nuoveAlGiorno: number; ripassiAlGiorno: number },
+): Promise<Caricato> {
+  const scelti: Scelto[] = await leggiScelti(storage, dati);
+  if (scelti.length === 0) return { stato: 'senza-repertorio' };
+  const miei = p.repertorio ? scelti.filter((s) => s.record.id === p.repertorio) : scelti;
+  if (miei.length === 0) return { stato: 'repertorio-assente' };
+  // File delle linee illeggibili: rispondere con le mosse consigliate al posto di quelle scelte farebbe ripartire le schede.
+  if (miei.some((s) => s.motivo === 'dati')) throw new Error(AVVISI.dati);
+  const alberi = miei.flatMap((s) => (s.albero ? [s.albero] : []));
+  if (alberi.length === 0) return { stato: 'senza-linee' };
+  const aperture = await dati.aperture().catch(() => []);
+  const indice = indicizza(alberi);
+  if (p.scheda && !indice.has(p.scheda)) return { stato: 'posizione-assente' };
+  const preparato = await preparaPiano({
+    storage, alberi, now: new Date(), timeZone: fusoOrario(), dailyNew: limiti.nuoveAlGiorno, dailyReviews: limiti.ripassiAlGiorno,
+  });
+  // Una posizione sola: stessa sessione, con la coda fatta solo di lei.
+  const oggi: OggiPreparato = p.scheda
+    ? { ...preparato, piano: { reviews: [p.scheda], news: [], overflowReviews: [], overflowNews: [] }, daRiproporre: { ripassi: [], nuove: [] } }
+    : preparato;
+  const motivo = miei.find((s) => s.motivo)?.motivo;
+  return {
+    stato: 'pronto', storage, alberi, indice, oggi,
+    nomi: new Map(alberi.map((a) => [a.id, nomeAlbero(a, aperture)])),
+    ...(motivo ? { avviso: AVVISI[motivo] } : {}),
+  };
+}
+
+/** Quante posizioni ha in coda una sessione di quel modo (le sbagliate di oggi comprese). */
+export function quante(o: OggiPreparato): { ripassi: number; nuove: number } {
+  return { ripassi: o.piano.reviews.length + o.daRiproporre.ripassi.length, nuove: o.piano.news.length + o.daRiproporre.nuove.length };
+}
+
+/** «oggi», «domani» o la data del primo ripasso in calendario; `null` = nessuna scheda studiata. */
+export async function prossimoRipasso(storage: Storage, indice: Indice, adesso = new Date()): Promise<string | null> {
+  // Una scheda con la mossa attesa cambiata riparte da nuova (come in `preparaPiano`): la sua data non vale più.
+  const schede = (await storage.cards.list()).filter((c) => !c.suspended && indice.get(c.id)?.uci === c.uci);
+  const quando = Math.min(...schede.map((c) => Date.parse(c.due)).filter(Number.isFinite));
+  if (!Number.isFinite(quando)) return null;
+  const fuso = fusoOrario();
+  if (localDay(quando, fuso) <= localDay(adesso, fuso)) return 'oggi';
+  if (localDay(quando, fuso) === localDay(adesso.getTime() + 86_400_000, fuso)) return 'domani';
+  return new Date(quando).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' });
+}
+
+const elencoCase = (c: readonly string[]): string => (c.length ? c.join(', ') : 'nessuno');
+
+/** Il risultato del controllo di un principio, come semplice conteggio: nessun giudizio. */
+export function valorePrincipio(p: PrincipioCalcolato): string {
+  switch (p.check) {
+    case 'sviluppo': return `Cavalli e alfieri sviluppati: ${p.sviluppati} su 4`;
+    case 'centro': return `Pedoni al centro: ${elencoCase(p.pedoni)}. Attacchi sulle case centrali: ${p.attacchi}`;
+    case 'sicurezzaRe': {
+      if (p.haArroccato) return 'Hai arroccato';
+      const diritti = [p.dirittoCorto ? 'corto' : '', p.dirittoLungo ? 'lungo' : ''].filter(Boolean);
+      return `${p.suCasaIniziale ? 'Re sulla casa iniziale' : 'Re spostato'}. Arrocco ancora permesso: ${diritti.join(' e ') || 'nessuno'}`;
+    }
+    case 'stessoPezzo': return p.occorrenze.length
+      ? `Pezzi mossi di nuovo: ${p.occorrenze.map((o) => `${o.da}-${o.a}`).join(', ')}`
+      : 'Nessun pezzo mosso di nuovo';
+    case 'donnaPresto': return p.presto ? 'La donna è uscita presto' : 'La donna non è uscita presto';
+    case 'pezziIndifesi': return p.case === null ? 'Ora non si può stabilire' : `Pezzi senza difesa: ${elencoCase(p.case)}`;
+    case 'torriCollegate': return p.collegate ? 'Torri collegate' : 'Torri non ancora collegate';
+  }
+}
+
+export const PAROLE_VALUTAZIONE = {
+  equilibrio: 'posizione in equilibrio',
+  'leggero-vantaggio': 'leggero vantaggio',
+  'vantaggio-chiaro': 'vantaggio chiaro',
+  'vantaggio-decisivo': 'vantaggio decisivo',
+} as const;

@@ -1,0 +1,56 @@
+{
+  "formatVersion": 1,
+  "principles": [
+    {
+      "id": "sviluppo",
+      "check": "sviluppo",
+      "text": "Cavalli e alfieri partono chiusi dietro i pedoni. Portarli presto fuori vuol dire avere più pezzi pronti a muoversi e a collaborare. Un cavallo o un alfiere conta come sviluppato quando non sta su b1, c1, f1 o g1 (per il Nero: b8, c8, f8 o g8), neanche se quella è la casa di partenza di un altro pezzo. Si contano solo quelli ancora in gioco, da 0 a 4 per lato: un pezzo catturato non conta.",
+      "status": "bozza",
+      "src": "team-text"
+    },
+    {
+      "id": "centro",
+      "check": "centro",
+      "text": "Le quattro case centrali (d4, e4, d5, e5) sono quelle da cui i pezzi raggiungono più facilmente entrambi i lati della scacchiera. Per questo nell'apertura si cerca di mettervi dei pedoni o di controllarle con i pezzi. Conta quanti pedoni stanno su quelle case e quanti pezzi le attaccano.",
+      "status": "bozza",
+      "src": "team-text"
+    },
+    {
+      "id": "sicurezza-re",
+      "check": "sicurezzaRe",
+      "text": "Al centro il re di solito resta più esposto, e in più separa le due torri. Arroccare lo sposta di lato e avvicina una torre al centro. Si guarda se il re è ancora sulla casa di partenza e se si trova in una posizione tipica da dopo l'arrocco, sulla prima traversa del tuo lato: in g con la torre in f, oppure in c con la torre in d. Questo non dice se hai davvero arroccato, né se il re è al sicuro.",
+      "status": "bozza",
+      "src": "team-text"
+    },
+    {
+      "id": "stesso-pezzo",
+      "check": "stessoPezzo",
+      "params": { "minLightDeveloped": 2 },
+      "text": "Nell'apertura, in genere, conviene far muovere pezzi nuovi invece di spostare ancora lo stesso, perché gli altri restano fermi. Si segnala la seconda mossa dello stesso pezzo, o le successive (pedoni, re e arrocco esclusi), quando hai meno di 2 tra cavalli e alfieri già sviluppati.",
+      "status": "bozza",
+      "src": "team-text"
+    },
+    {
+      "id": "donna-presto",
+      "check": "donnaPresto",
+      "params": { "minLightDeveloped": 2 },
+      "text": "La donna è il pezzo più mobile, ma di solito conviene portare fuori prima cavalli e alfieri e solo dopo la donna. Si segnala la prima mossa della donna quando hai meno di 2 tra cavalli e alfieri già sviluppati.",
+      "status": "bozza",
+      "src": "team-text"
+    },
+    {
+      "id": "pezzi-indifesi",
+      "check": "pezziIndifesi",
+      "text": "Prima di muovere vale la pena guardare quali pezzi sono attaccati e quali difesi. Si elencano i pezzi (il re no) che l'avversario può catturare senza che tu possa ricatturare. Se chi deve muovere è sotto scacco, questo non si può stabilire.",
+      "status": "bozza",
+      "src": "team-text"
+    },
+    {
+      "id": "torri-collegate",
+      "check": "torriCollegate",
+      "text": "Due torri sulla prima traversa senza pezzi in mezzo si proteggono a vicenda e possono muoversi insieme. Per collegarle di solito bisogna prima aver spostato i pezzi che stanno in mezzo. Si guarda solo se le due torri sono collegate.",
+      "status": "bozza",
+      "src": "team-text"
+    }
+  ]
+}
