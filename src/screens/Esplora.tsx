@@ -103,15 +103,21 @@ function Elenco({ indice }: { indice: VoceIndice[] }) {
   useEffect(() => { document.title = 'Esplora · Scacchi Aperture'; }, []);
   // Ritorno dalla scheda: stesso scorrimento e fuoco sulla voce da cui si era partiti.
   useLayoutEffect(() => {
-    const id = memoria.aperta;
-    if (id === null) {
-      if (document.activeElement === document.body) titolo()?.focus({ preventScroll: true });
-      return;
-    }
-    memoria.aperta = null;
-    window.scrollTo(0, memoria.scorrimento);
-    const voce = lista.current?.querySelector<HTMLElement>(`[data-id="${id}"]`);
-    (voce ?? titolo())?.focus({ preventScroll: true });
+    const riprendi = () => {
+      const id = memoria.aperta;
+      if (id === null) return;
+      memoria.aperta = null;
+      window.scrollTo(0, memoria.scorrimento);
+      const voce = lista.current?.querySelector<HTMLElement>(`[data-id="${id}"]`);
+      (voce ?? titolo())?.focus({ preventScroll: true });
+    };
+    if (memoria.aperta !== null) riprendi();
+    else if (document.activeElement === document.body) titolo()?.focus({ preventScroll: true });
+    // Con il dispositivo sotto sforzo «Indietro» può arrivare prima che la scheda sia disegnata: l'elenco non si è mai
+    // smontato, quindi il ritorno si riconosce dall'indirizzo.
+    const torna = () => { if (window.location.hash.startsWith('#/esplora') && sottoPagina().id === null) riprendi(); };
+    window.addEventListener('hashchange', torna);
+    return () => window.removeEventListener('hashchange', torna);
   }, []);
   // «Mostra altre»: il fuoco passa alla prima voce appena aggiunta.
   useLayoutEffect(() => {

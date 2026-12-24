@@ -72,7 +72,9 @@ function useIndietro(chiudi: () => void): (azione: () => void) => void {
 function useTrappola(radice: { current: HTMLElement | null }, onEsc: () => void, iniziale: string) {
   const esc = useRef(onEsc);
   esc.current = onEsc;
-  useEffect(() => {
+  // Subito, non dopo il disegno: un Esc premuto appena il pannello si vede deve andare a lui, non a quello sotto; e
+  // appena si chiude, al pannello sotto.
+  useLayoutEffect(() => {
     const el = radice.current;
     if (!el) return;
     const prima = document.activeElement as HTMLElement | null;

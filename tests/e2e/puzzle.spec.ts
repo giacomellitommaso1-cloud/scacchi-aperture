@@ -169,18 +169,22 @@ test.describe('puzzle', () => {
     await expect(page.getByTestId('puz-messaggio')).toHaveText('Non è questa. Prova ancora.');
     await page.getByRole('button', { name: 'Esci' }).click();
     await expect(page.getByTestId('puz-inizia')).toBeVisible();
-    const tentativi = await page.evaluate(
-      () => new Promise<{ puzzleId: string; solved: boolean }[]>((ok, ko) => {
+    const tentativi = () => page.evaluate(
+      () => new Promise<[string, boolean][]>((ok, ko) => {
         const r = indexedDB.open('scacchi-aperture');
         r.onerror = () => ko(r.error);
         r.onsuccess = () => {
           const g = r.result.transaction('puzzleAttempts').objectStore('puzzleAttempts').getAll();
-          g.onsuccess = () => { r.result.close(); ok(g.result); };
+          g.onsuccess = () => { r.result.close(); ok((g.result as { puzzleId: string; solved: boolean }[]).map((t) => [t.puzzleId, t.solved])); };
           g.onerror = () => ko(g.error);
         };
       }),
     );
-    expect(tentativi.map((t) => [t.puzzleId, t.solved])).toEqual([[id, false]]);
+    // Il salvataggio è in sottofondo: si attende che arrivi, e dopo una ricarica deve essercene ancora uno solo.
+    await expect.poll(tentativi).toEqual([[id, false]]);
+    await page.reload();
+    await expect(page.getByTestId('puz-inizia')).toBeVisible();
+    expect(await tentativi()).toEqual([[id, false]]);
     await expect(page.getByTestId('puz-statistiche')).toHaveText('Non hai ancora risolto nessun puzzle.');
   });
 

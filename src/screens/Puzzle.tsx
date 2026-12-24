@@ -1,6 +1,6 @@
 // Schermata Puzzle (DESIGN 3.9, P6; V1-052). Nessun testo scacchistico qui: la spiegazione della soluzione viene da
 // `puzzles/spiegazione` (fatti verificati sulla soluzione dell'archivio); se manca si mostra «Analisi non disponibile».
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { impostazioni, impostazioniPronte } from '../app/impostazioni';
 import { apriStorage } from '../app/motore-completo';
 import { schermoIntero } from '../app/schermo-intero';
@@ -383,7 +383,8 @@ export function GiocoPuzzle({ puzzle, numero, totale, onRegistra, onProssimo, no
   const salvataggio = useRef<Promise<void>>(Promise.resolve());
   const avanzando = useRef(false);
   const montato = useRef(true);
-  useEffect(() => () => {
+  // Pulizia di layout: il salvataggio parte nello stesso istante in cui si lascia il puzzle, non dopo il disegno seguente.
+  useLayoutEffect(() => () => {
     montato.current = false;
     timer.current.forEach((t) => clearTimeout(t));
     // Uscita a metà puzzle («Esci» o cambio di pagina): se ha già giocato una mossa, conta come tentato e non risolto.

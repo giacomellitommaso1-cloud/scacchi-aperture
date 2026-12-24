@@ -110,6 +110,15 @@ test('tornando indietro si ritrovano ricerca, filtro, voci mostrate, scorrimento
   await expect(page.locator(`.espl-voce[data-id="${id}"]`)).toBeInViewport();
 });
 
+test('«Indietro» prima che la scheda sia disegnata: il fuoco torna comunque sulla voce', async ({ page }) => {
+  await vaiAElenco(page);
+  const voce = voci(page).first(); // su PC è già quella in anteprima: un clic apre la scheda
+  await campo(page).focus();
+  // L'indirizzo torna all'elenco prima che arrivi `hashchange`, come succede su un dispositivo sotto sforzo.
+  await voce.evaluate((a: HTMLElement) => { a.click(); window.history.replaceState(null, '', '#/esplora'); });
+  await expect(voce).toBeFocused();
+});
+
 test('scheda senza «Obiettivo e piani»: avviso, miniatura, mosse, collegamento alla posizione', async ({ page }) => {
   const errori = ascolta(page);
   await page.goto(`${BASE}#/esplora/${SENZA_PIANO.id}`);
