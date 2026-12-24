@@ -49,7 +49,7 @@
     height: calc(100dvh - var(--testata-orizzontale) - 2 * var(--margine-orizzontale));
     min-height: 18rem;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(6rem, 1fr) auto;
+    grid-template-rows: auto minmax(4rem, 1fr) auto;
     row-gap: var(--spazio-2);
   }
   .cor-con-scacchiera { grid-template-columns: var(--lato-orizzontale) minmax(0, 1fr); column-gap: var(--spazio-4); }

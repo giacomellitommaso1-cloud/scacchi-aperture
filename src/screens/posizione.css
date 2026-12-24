@@ -91,7 +91,7 @@
     height: calc(100dvh - 2 * var(--margine-orizzontale));
     min-height: 18rem;
     grid-template-columns: min(calc(100dvh - 2 * var(--margine-orizzontale) + 36px), calc(100vw - var(--larghezza-laterale) - 3 * var(--spazio-4) - 280px)) minmax(0, 1fr);
-    grid-template-rows: auto minmax(6rem, 1fr) auto;
+    grid-template-rows: auto minmax(4rem, 1fr) auto;
     grid-template-areas: 'tavola testa' 'tavola corpo' 'tavola controlli';
     column-gap: var(--spazio-4);
   }

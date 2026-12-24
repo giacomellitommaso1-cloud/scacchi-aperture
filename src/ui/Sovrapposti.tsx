@@ -1,7 +1,7 @@
 // Elementi sovrapposti (DESIGN 4.12): dialogo di conferma, foglio inferiore e toast.
 // Dialogo e foglio intrappolano il fuoco (Tab non esce), si chiudono con Esc o con il tasto Indietro, rimettono il fuoco dov'era e fermano lo scorrimento dello sfondo.
 import type { ComponentChildren } from 'preact';
-import { useEffect, useId, useRef } from 'preact/hooks';
+import { useEffect, useId, useLayoutEffect, useRef } from 'preact/hooks';
 import { Pulsante, PulsanteIcona } from './Componenti';
 import { apriStrato } from './indietro';
 import { inCima, mettiInPila, togliDallaPila } from './pila';
@@ -44,7 +44,8 @@ function useIndietro(chiudi: () => void): (azione: () => void) => void {
     });
   };
   const riarma = () => setTimeout(() => { if (montato.current && !strato.current) apri(); }, 0);
-  useEffect(() => {
+  // Subito, non dopo il disegno: ciò che si vede ha già la sua voce, anche se «Indietro» arriva con il telefono sotto sforzo.
+  useLayoutEffect(() => {
     montato.current = true;
     apri();
     return () => {

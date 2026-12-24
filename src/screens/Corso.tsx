@@ -76,8 +76,9 @@ export function Corso() {
     return () => { vivo = false; };
   }, [tentativo]);
 
-  /** Salva subito in memoria e poi nell'archivio, un passo alla volta nell'ordine in cui arrivano. */
-  const segna = (p: Passo): void => {
+  /** Salva subito in memoria e poi nell'archivio, un passo alla volta nell'ordine in cui arrivano.
+      La promessa finisce a scrittura conclusa (o fallita, con l'avviso). */
+  const segna = (p: Passo): Promise<void> => {
     const ora = new Date().toISOString();
     const nuovo = avanza(attuale.current.get(p.lessonId), p);
     attuale.current.set(p.lessonId, { createdAt: ora, updatedAt: ora, deleted: false, ...nuovo });
@@ -85,6 +86,7 @@ export function Corso() {
     coda.current = coda.current
       .then(async () => salvaProgresso(await apriStorage(), nuovo))
       .catch(() => { mostraToast('Non riesco a salvare i progressi.'); });
+    return coda.current;
   };
 
   const [sezione, secondo] = pezzi;
@@ -210,7 +212,7 @@ interface PropsPasso {
   lezione: Lesson;
   indice: number;
   progresso: CourseProgress | undefined;
-  segna: (p: Passo) => void;
+  segna: (p: Passo) => Promise<void>;
   apri: (percorso: string, sostituisci?: boolean) => void;
 }
 
@@ -219,18 +221,25 @@ function PassoLezione({ lezione, indice, progresso, segna, apri }: PropsPasso) {
   const totale = lezione.steps.length;
   const ultimo = indice === totale - 1;
   const comparso = useRef(Date.now());
+  const completando = useRef(false);
+  const montato = useRef(true);
+  useEffect(() => () => { montato.current = false; }, []);
 
   useEffect(() => {
-    segna({ lessonId: lezione.id, step: indice });
+    void segna({ lessonId: lezione.id, step: indice });
     window.scrollTo(0, 0);
     document.getElementById('titolo-pagina')?.focus({ preventScroll: true });
   }, []);
 
   const avanti = (): void => {
     if (ultimo) {
-      segna({ lessonId: lezione.id, step: indice, completa: true });
-      // «fine» prende il posto dell'ultimo passo: «Indietro» non torna su un passo già concluso.
-      apri(`/${lezione.id}/fine`, true);
+      if (completando.current) return;
+      completando.current = true;
+      // «Lezione completata» si mostra a salvataggio finito. «fine» prende il posto dell'ultimo passo:
+      // «Indietro» non torna su un passo già concluso.
+      void segna({ lessonId: lezione.id, step: indice, completa: true }).then(() => {
+        if (montato.current) apri(`/${lezione.id}/fine`, true);
+      });
     } else apri(`/${lezione.id}/${indice + 2}`);
   };
   const tocco = (e: MouseEvent): void => {
@@ -447,6 +456,6 @@ function AllenamentoTema({ tema, onFine }: { tema: Tema; onFine: () => void }) {
     );
   }
   return (
-    <Esercizi key={giro} tema={tema} quanti={PER_SERIE} fatti={0} titolo={titolo} etichettaFine="Fine" onFatto={() => undefined} onFine={() => setFinita(true)} />
+    <Esercizi key={giro} tema={tema} quanti={PER_SERIE} fatti={0} titolo={titolo} etichettaFine="Fine" onFatto={() => Promise.resolve()} onFine={() => setFinita(true)} />
   );
 }

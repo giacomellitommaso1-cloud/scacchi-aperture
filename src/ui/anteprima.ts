@@ -1,6 +1,6 @@
 // Collega il pannello delle spiegazioni alla scacchiera: toccando un chip la linea si anima sulla scacchiera
 // (`lineaDaMostrare` di `src/ui/Scacchiera.tsx`); «Ripristina» riporta la posizione di partenza.
-import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { LineaScacchiera, ProprietaScacchiera } from '../board';
 import { apriStrato } from './indietro';
 
@@ -38,7 +38,7 @@ export function useAnteprimaLinea(fenBase: string) {
   // Con un'anteprima aperta il tasto Indietro torna alla posizione di partenza, senza lasciare la pagina.
   const chiudi = useRef(ripristina);
   chiudi.current = ripristina;
-  useEffect(() => (attiva ? apriStrato(() => chiudi.current()) : undefined), [attiva]);
+  useLayoutEffect(() => (attiva ? apriStrato(() => chiudi.current()) : undefined), [attiva]);
 
   const proprieta: Pick<ProprietaScacchiera, 'fen' | 'lineaDaMostrare' | 'onPassoLinea'> = {
     fen,

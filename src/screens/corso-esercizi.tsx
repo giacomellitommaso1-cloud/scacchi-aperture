@@ -16,7 +16,8 @@ interface Props {
   fatti: number;
   titolo: string;
   etichettaFine: string;
-  onFatto: (fatti: number) => void;
+  /** La promessa finisce quando il progresso è salvato. */
+  onFatto: (fatti: number) => Promise<void>;
   onFine: () => void;
 }
 
@@ -76,15 +77,17 @@ export function Esercizi({ tema, quanti, fatti: fattiOra, titolo, etichettaFine,
       etichettaFine={etichettaFine}
       numero={numero + 1}
       totale={fatti + serie.length}
-      onRegistra={(x, risolto, alPrimo, ms) => {
-        void apriStorage()
+      onRegistra={(x, risolto, alPrimo, ms) =>
+        apriStorage()
           .then((st) => registraTentativo(st, { puzzleId: x.id, solved: risolto, firstTry: alPrimo, ms }))
-          .catch(() => { mostraToast('Non riesco a salvare questo risultato.'); });
-      }}
+          .then(() => undefined, () => { mostraToast('Non riesco a salvare questo risultato.'); })}
       onProssimo={() => {
-        onFatto(numero + 1);
-        if (indice + 1 >= serie.length) onFine();
-        else setNumero(numero + 1);
+        // Prima si salva, poi si mostra: il contatore non dice mai più di quello che resta dopo una ricarica.
+        void onFatto(numero + 1).then(() => {
+          if (!vivo.current) return;
+          if (indice + 1 >= serie.length) onFine();
+          else setNumero(numero + 1);
+        });
       }}
     />
   );

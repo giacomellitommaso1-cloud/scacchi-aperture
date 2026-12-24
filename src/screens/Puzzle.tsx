@@ -143,8 +143,8 @@ export function Puzzle() {
     }
   };
 
-  const registra = (p: DatiPuzzle, risolto: boolean, alPrimo: boolean, ms: number): void => {
-    void (async () => {
+  const registra = (p: DatiPuzzle, risolto: boolean, alPrimo: boolean, ms: number): Promise<void> =>
+    (async () => {
       try {
         const st = await apriStorage();
         const t = await registraTentativo(st, { puzzleId: p.id, solved: risolto, firstTry: alPrimo, ms });
@@ -153,7 +153,6 @@ export function Puzzle() {
         mostraToast('Non riesco a salvare questo risultato.');
       }
     })();
-  };
 
   const prossimo = (esito: Esito): void => {
     if (!sessione) return;
@@ -325,7 +324,8 @@ interface PropsGioco {
   puzzle: DatiPuzzle;
   numero: number;
   totale: number;
-  onRegistra: (p: DatiPuzzle, risolto: boolean, alPrimo: boolean, ms: number) => void;
+  /** La promessa finisce quando il tentativo è nell'archivio (non va mai in errore). */
+  onRegistra: (p: DatiPuzzle, risolto: boolean, alPrimo: boolean, ms: number) => Promise<void>;
   onProssimo: (e: Esito) => void;
   /** Negli esercizi del corso: «Esercizio», il titolo della lezione per i lettori di schermo e il pulsante dopo l'ultimo. */
   nome?: string;
@@ -379,7 +379,12 @@ export function GiocoPuzzle({ puzzle, numero, totale, onRegistra, onProssimo, no
 
   const registraRef = useRef(onRegistra);
   registraRef.current = onRegistra;
+  // «Prossimo» mostra il passo seguente solo a salvataggio finito: una ricarica subito dopo non perde il risultato.
+  const salvataggio = useRef<Promise<void>>(Promise.resolve());
+  const avanzando = useRef(false);
+  const montato = useRef(true);
   useEffect(() => () => {
+    montato.current = false;
     timer.current.forEach((t) => clearTimeout(t));
     // Uscita a metà puzzle («Esci» o cambio di pagina): se ha già giocato una mossa, conta come tentato e non risolto.
     if (tentatoSenzaFinire(statoRef.current)) registraRef.current(puzzle, false, false, Date.now() - inizio.current);
@@ -411,7 +416,7 @@ export function GiocoPuzzle({ puzzle, numero, totale, onRegistra, onProssimo, no
         setFase('fallito');
         setBloccata(true);
         setMessaggio({ tipo: 'errore', testo: 'Non è questa. Puoi vedere la soluzione.' });
-        onRegistra(puzzle, false, false, Date.now() - inizio.current);
+        salvataggio.current = onRegistra(puzzle, false, false, Date.now() - inizio.current);
         return false;
       case 'risolto':
         setStato(r.stato);
@@ -419,7 +424,7 @@ export function GiocoPuzzle({ puzzle, numero, totale, onRegistra, onProssimo, no
         setBloccata(true);
         setFase('risolto');
         setMessaggio({ tipo: 'giusto', testo: 'Giusto! Puzzle risolto.' });
-        onRegistra(puzzle, true, r.stato.errori === 0, Date.now() - inizio.current);
+        salvataggio.current = onRegistra(puzzle, true, r.stato.errori === 0, Date.now() - inizio.current);
         return true;
       case 'giusta':
         setStato(r.stato);
@@ -469,8 +474,12 @@ export function GiocoPuzzle({ puzzle, numero, totale, onRegistra, onProssimo, no
   // Il blocco vale per il tocco e il clic; da tastiera (`detail` 0) l'Invio non si ignora in silenzio.
   const prossimo = (e: MouseEvent): void => {
     if (e.detail !== 0 && Date.now() - comparsa.current < 400) return;
+    if (avanzando.current) return;
+    avanzando.current = true;
     const s = statoRef.current;
-    onProssimo({ id: puzzle.id, risolto: s.esito === 'risolto', alPrimo: s.esito === 'risolto' && s.errori === 0 });
+    void salvataggio.current.then(() => {
+      if (montato.current) onProssimo({ id: puzzle.id, risolto: s.esito === 'risolto', alPrimo: s.esito === 'risolto' && s.errori === 0 });
+    });
   };
 
   const perc = Math.round(((numero - (fase === 'gioco' ? 1 : 0)) / totale) * 100);

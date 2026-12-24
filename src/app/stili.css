@@ -205,6 +205,8 @@ kbd { font: inherit; }
   border-top: 1px solid var(--colore-bordo);
 }
 .nav-inferiore li { flex: 1; min-width: 0; }
+/* «Repertorio» è la parola più lunga: colonna un poco più larga, così sta intera anche con un carattere del telefono più largo. */
+.nav-inferiore li:has(> [href='#/repertorio']) { flex-grow: 1.25; }
 .nav-inferiore .nav-voce { height: var(--altezza-barra); padding: 0 2px; }
 .nav-inferiore .nav-voce::before {
   content: '';
