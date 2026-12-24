@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { parlaATu } from '../../src/ui/seconda-persona';
 import { gunzipSync } from 'node:zlib';
 import { Chess } from 'chess.js';
 import { expect, test, type Page } from '@playwright/test';
@@ -474,12 +475,12 @@ test('screenshot per la revisione', async ({ page }, info) => {
 
 test('testo del coach: sopra si legge chi è «tu»', async ({ page }) => {
   const errori = ascolta(page);
-  const spiega = (a: Apertura) => prima(a)?.explanations?.[a.uci.at(-1)!] as { you?: 'w' | 'b' } | undefined;
+  const spiega = (a: Apertura) => prima(a)?.explanations?.[a.uci.at(-1)!] as { you?: 'w' | 'b'; base: string } | undefined;
   for (const [you, colore] of [['w', 'Bianco'], ['b', 'Nero']] as const) {
-    const a = APERTURE.find((x) => x.uci.length > 0 && spiega(x)?.you === you);
+    const a = APERTURE.find((x) => x.uci.length > 0 && spiega(x)?.you === you && parlaATu(spiega(x)!.base));
     expect(a, `nessun testo con «tu» ${colore} nei dati`).toBeDefined();
     await apriPosizione(page, a!);
-    await expect(page.getByTestId('pannello-tu')).toHaveText(`In questo testo «tu» è chi gioca il ${colore}.`);
+    await expect(page.getByTestId('pannello-tu')).toHaveText(`Qui «tu» è chi gioca il ${colore}.`);
     await senzaScorrimento(page);
   }
   expect(errori).toEqual([]);

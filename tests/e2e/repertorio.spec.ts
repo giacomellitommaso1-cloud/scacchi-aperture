@@ -562,3 +562,29 @@ test('«Mostra altri» dice contro quale prima mossa; «Togli» nel dettaglio di
   await expect(page.locator('#titolo-pagina')).toBeFocused();
   expect(errori).toEqual([]);
 });
+
+test('dettaglio su PC: le coordinate della scacchiera non salgono sopra la barra fissa', async ({ page }, info) => {
+  test.skip(info.project.name !== 'pc', 'una sola volta');
+  await apri(page);
+  await carta(page, BIANCHI[0]!).getByTestId('rep-scegli').click();
+  await mio(page).getByRole('link', { name: /^Vedi dettagli/ }).click();
+  await expect(page.getByTestId('rep-togli')).toBeVisible();
+  await expect(page.locator('.rep-tavola coords').first()).toBeAttached();
+  // La finestra si accorcia finché le lettere delle colonne cadono dentro la barra, ferma in basso.
+  await page.waitForLoadState('networkidle');
+  const fondo = await page.locator('.rep-tavola coords.files').evaluate((e) => Math.round(e.getBoundingClientRect().bottom + window.scrollY));
+  await page.setViewportSize({ width: 1440, height: fondo + 10 });
+  // Nel punto di ogni lettera deve esserci la barra, non la lettera.
+  // Le coordinate non ricevono il puntatore: per sapere chi è disegnato sopra glielo si ridà.
+  await page.addStyleTag({ content: '.rep-tavola coords, .rep-tavola coord { pointer-events: auto !important; }' });
+  await expect.poll(() => page.evaluate(() => {
+    const barra = document.querySelector('.rep-azione-fissa')!;
+    const b = barra.getBoundingClientRect();
+    return [...document.querySelector('.rep-tavola coords.files')!.children].map((c) => {
+      const r = c.getBoundingClientRect();
+      const y = r.top + r.height / 2;
+      if (y < b.top || y > b.bottom) return 'fuori dalla barra';
+      return barra.contains(document.elementFromPoint(r.left + r.width / 2, y)) ? 'barra' : 'coordinata';
+    });
+  })).toEqual(Array(8).fill('barra'));
+});

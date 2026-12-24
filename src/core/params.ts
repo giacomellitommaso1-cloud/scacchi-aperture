@@ -122,6 +122,8 @@ export const PROS_CONS_MIN_DIFF = { solidity: WORD_SCALE_CP.balanced, popularity
 export const PLANS = { mainLineMinShare: 0.25, mainLineMinGames: 50, maxPlies: 12, pawnPushMinReach: 0.05 } as const;
 /** Fatti mostrati sotto il testo della scheda: quante voci per colore e il peso minimo (quota di partite, limite inferiore) di una casa. */
 export const PLAN_CARD = { pieceSquaresPerColor: 3, pawnPushesPerColor: 3, minSquareWeight: 0.1,
+  /** Come sopra, per le spinte e catture di pedone. */
+  minPushWeight: 0.1,
   /** Sotto questa quota di partite coperte (`castlingReach`) l'arrocco è «non disponibile». */
   minCastlingReach: 0.2 } as const;
 

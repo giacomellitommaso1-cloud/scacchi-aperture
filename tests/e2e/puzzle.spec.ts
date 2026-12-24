@@ -130,6 +130,25 @@ async function mossaSbagliata(page: Page, id: string): Promise<string> {
 }
 
 test.describe('puzzle', () => {
+  test('risolto giusto: «Perché» si apre a richiesta, «Prossimo» resta il pulsante principale', async ({ page }) => {
+    const errori = ascolta(page);
+    await inizia(page);
+    await risolvi(page, (await idCorrente(page))!);
+    const prossimo = page.getByTestId('puz-principale');
+    await expect(prossimo).toBeFocused();
+    const perche = page.getByTestId('puz-perche');
+    const pannello = page.getByRole('region', { name: 'Perché' });
+    await expect(pannello).toHaveCount(0);
+    await perche.click();
+    await expect(perche).toHaveAttribute('aria-expanded', 'true');
+    await expect(pannello.getByTestId('pannello-corpo')).toContainText(/\S/);
+    await expect(prossimo).toBeInViewport();
+    await prossimo.click();
+    await expect(page.getByTestId('puz-progresso')).toHaveText('Puzzle 2 di 5');
+    await expect(pannello).toHaveCount(0);
+    expect(errori).toEqual([]);
+  });
+
   test('«Le mie aperture» con un repertorio vero: i puzzle sono della famiglia del repertorio', async ({ page }) => {
     const errori = ascolta(page);
     await preparaDati(page, 3, true);

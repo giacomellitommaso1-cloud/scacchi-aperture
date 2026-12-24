@@ -6,6 +6,7 @@ import { Chip, Segmentato, StatoNonDisponibile } from './Componenti';
 import { Icona } from './Icona';
 import { MossaSan } from './MossaSan';
 import { etichettaMosse, type Notazione } from './notazione';
+import { parlaATu } from './seconda-persona';
 import { segmentiDaMarkup, type DatiSpiegazione, type Paragrafo, type Segmento } from './spiegazioni';
 import type { LineaDaMostrare } from './anteprima';
 import { pannelloAperto } from './pila';
@@ -46,10 +47,13 @@ interface Props {
   contestoColore?: 'w' | 'b' | null;
 }
 
-/** La riga che dice chi è «tu», quando il testo parla a un colore diverso da quello che si studia (`null`: nessuno). */
-export function NotaTu({ you, colore }: { you: 'w' | 'b' | undefined; colore: 'w' | 'b' | null }) {
-  if (!you || you === colore) return null;
-  return <p class="pannello-tu" data-testid="pannello-tu">In questo testo «tu» è chi gioca il {you === 'w' ? 'Bianco' : 'Nero'}.</p>;
+/**
+ * La riga che dice chi è «tu»: solo se il testo in vista (`testo`) si rivolge a qualcuno e quel qualcuno non è il colore che
+ * si studia (`null`: nessuno).
+ */
+export function NotaTu({ you, colore, testo }: { you: 'w' | 'b' | undefined; colore: 'w' | 'b' | null; testo: string }) {
+  if (!you || you === colore || !parlaATu(testo)) return null;
+  return <p class="pannello-tu" data-testid="pannello-tu">Qui «tu» è chi gioca il {you === 'w' ? 'Bianco' : 'Nero'}.</p>;
 }
 
 /** Vero sotto i 600 px (telefono): la forma `auto` diventa scheda dal basso. */
@@ -181,7 +185,7 @@ export function PannelloSpiegazioni({
         <Segmentato opzioni={OPZIONI} valore={modo} onCambia={cambia} etichetta="Livello della spiegazione" />
       </header>
       <div class="pannello-corpo" id={idCorpo} data-testid="pannello-corpo">
-        {paragrafi && contestoColore !== undefined && <NotaTu you={spiegazione?.you} colore={contestoColore} />}
+        {paragrafi && contestoColore !== undefined && <NotaTu you={spiegazione?.you} colore={contestoColore} testo={testo} />}
         {paragrafi ? (
           <Testo paragrafi={paragrafi} notazione={notazione} onLinea={onLinea} />
         ) : (

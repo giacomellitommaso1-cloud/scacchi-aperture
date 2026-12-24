@@ -164,13 +164,14 @@ const freccia = (uci: string, tipo: 'giusta' | 'errore' | 'alternativa') => ({ d
 /** La prima frase del perché, subito in vista: il resto si apre a richiesta (DESIGN 3.7). */
 function PrimaFrase({ x, colore, notazione, children }: { x: SpiegazioneMossa; colore: Color; notazione: Notazione; children?: ComponentChildren }) {
   const paragrafi = x.tipo === 'ok' ? segmentiDaMarkup(x.spiegazione.base, x.spiegazione.pos, x.spiegazione.move) : null;
+  const inVista = paragrafi ? primaFrase(paragrafi) : [];
   return (
     <>
-      {x.tipo === 'ok' && paragrafi && <NotaTu you={x.spiegazione.you} colore={colore} />}
+      {x.tipo === 'ok' && paragrafi && <NotaTu you={x.spiegazione.you} colore={colore} testo={inVista.map((s) => (s.tipo === 'testo' ? s.testo : ' ')).join('')} />}
       <p class="all-frase" data-testid="all-frase">
         {children}
         {paragrafi
-          ? primaFrase(paragrafi).map((s, i) => (s.tipo === 'testo' ? <span key={i}>{s.testo}</span> : (
+          ? inVista.map((s, i) => (s.tipo === 'testo' ? <span key={i}>{s.testo}</span> : (
             <span key={i} class="all-mossa">
               {s.mosse.map((m, j) => (
                 <span key={j}>{j > 0 && ' '}<span aria-hidden="true"><MossaSan san={m.san} notazione={notazione} /></span><span class="solo-lettori">{descriviSan(m.san)}</span></span>

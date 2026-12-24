@@ -22,7 +22,9 @@ export function sbloccaScorrimento(): void {
 const FOCALIZZABILI = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
 
 function elementiFocalizzabili(radice: HTMLElement): HTMLElement[] {
-  return [...radice.querySelectorAll<HTMLElement>(FOCALIZZABILI)].filter((e) => !e.hidden && !e.closest('[hidden]'));
+  // Solo ciò che Tab raggiunge davvero: un primo o ultimo falso (nascosto dal CSS, `tabindex="-1"`) farebbe uscire il fuoco.
+  return [...radice.querySelectorAll<HTMLElement>(FOCALIZZABILI)]
+    .filter((e) => !e.hidden && !e.closest('[hidden]') && e.getAttribute('tabindex') !== '-1' && (e.checkVisibility?.() ?? true));
 }
 
 /**
@@ -113,6 +115,26 @@ function useTrappola(radice: { current: HTMLElement | null }, onEsc: () => void,
   }, []);
 }
 
+/**
+ * La parte che scorre di un dialogo o foglio (testo grande, finestra bassa): quando non ci sta tutta prende il fuoco, così
+ * si scorre anche da tastiera. Va chiamato dopo `useTrappola`, per non rubarle il fuoco iniziale.
+ */
+function useScorrevole(corpo: { current: HTMLElement | null }) {
+  useLayoutEffect(() => {
+    const el = corpo.current;
+    if (!el) return;
+    const misura = () => {
+      if (el.scrollHeight > el.clientHeight + 1) el.tabIndex = 0;
+      else el.removeAttribute('tabindex');
+    };
+    misura();
+    if (typeof ResizeObserver !== 'function') return;
+    const occhio = new ResizeObserver(misura);
+    for (const x of [el, ...el.children]) occhio.observe(x);
+    return () => occhio.disconnect();
+  });
+}
+
 // ---- Dialogo di conferma ----------------------------------------------------------------------
 
 interface PropsDialogo {
@@ -164,16 +186,20 @@ function DialogoAperto({ titolo, frase, etichettaConferma, etichettaAnnulla = 'A
   const radice = useRef<HTMLDivElement>(null);
   const idTitolo = useId();
   const idFrase = useId();
+  const corpo = useRef<HTMLDivElement>(null);
   useTrappola(radice, onAnnulla, '.dialogo-annulla');
+  useScorrevole(corpo);
   const poi = useIndietro(onAnnulla);
   const conferma = () => poi(onConferma);
   const velo = useVelo(onAnnulla);
   return (
     <div class="velo" {...velo}>
       <div ref={radice} class="dialogo" role="alertdialog" aria-modal="true" aria-labelledby={idTitolo} aria-describedby={idFrase} tabIndex={-1}>
-        <h2 class="dialogo-titolo" id={idTitolo}>{titolo}</h2>
-        <p class="dialogo-frase" id={idFrase}>{frase}</p>
-        {children}
+        <div ref={corpo} class="dialogo-corpo" role="group" aria-labelledby={idTitolo}>
+          <h2 class="dialogo-titolo" id={idTitolo}>{titolo}</h2>
+          <p class="dialogo-frase" id={idFrase}>{frase}</p>
+          {children}
+        </div>
         <div class="dialogo-azioni">
           {primarioAnnulla ? (
             <>
@@ -215,7 +241,9 @@ function FoglioAperto({ titolo, onChiudi, children }: Omit<PropsFoglio, 'aperto'
   const radice = useRef<HTMLDivElement>(null);
   const idTitolo = useId();
   const partenza = useRef<number | null>(null);
+  const corpo = useRef<HTMLDivElement>(null);
   useTrappola(radice, onChiudi, '.foglio-chiudi');
+  useScorrevole(corpo);
   useIndietro(onChiudi);
   const velo = useVelo(onChiudi);
 
@@ -241,7 +269,7 @@ function FoglioAperto({ titolo, onChiudi, children }: Omit<PropsFoglio, 'aperto'
           <h2 class="foglio-titolo" id={idTitolo}>{titolo}</h2>
           <PulsanteIcona icona="chiudi" etichetta="Chiudi" class="foglio-chiudi" onClick={onChiudi} />
         </header>
-        <div class="foglio-corpo">{children}</div>
+        <div ref={corpo} class="foglio-corpo" role="group" aria-labelledby={idTitolo}>{children}</div>
       </div>
     </div>
   );

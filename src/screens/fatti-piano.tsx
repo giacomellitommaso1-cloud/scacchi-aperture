@@ -1,6 +1,6 @@
 // Fatti della scheda «Obiettivo e piani» sotto il testo (SPEC 3.7), per Esplora e Repertorio. Si mostra solo ciò che è nel
 // record: nessuna intenzione né consiglio. I pesi sono limiti inferiori (troncati): per case e spinte non si mostrano
-// percentuali né si promette un ordine. Un gruppo vuoto non si vede; l'arrocco non calcolabile, o su poche partite, si dice.
+// percentuali né si promette un ordine. Un gruppo vuoto non si vede (se è vuoto un solo colore lo si dice); l'arrocco non calcolabile, o su poche partite, si dice.
 import type { ComponentChildren } from 'preact';
 import { useMemo } from 'preact/hooks';
 import { applicaUci, caricaPosizione } from '../core/chess';
@@ -52,7 +52,8 @@ export function casePezzi(pieceSquares: FattiDelPiano['pieceSquares']): PerColor
 /** Spinte e catture di pedone più frequenti. Il colore è la direzione della mossa: il Bianco sale di traversa. */
 export function spinte(pawnPushes: FattiDelPiano['pawnPushes']): PerColore<Voce> {
   const out: PerColore<Voce> = { w: [], b: [] };
-  for (const { uci } of [...pawnPushes].sort((a, b) => b.weight - a.weight)) {
+  for (const { uci, weight } of [...pawnPushes].sort((a, b) => b.weight - a.weight)) {
+    if (weight < PLAN_CARD.minPushWeight) break;
     const da = uci.slice(0, 2);
     const a = uci.slice(2, 4);
     const colore: Color = Number(a[1]) > Number(da[1]) ? 'w' : 'b';
@@ -63,6 +64,39 @@ export function spinte(pawnPushes: FattiDelPiano['pawnPushes']): PerColore<Voce>
     out[colore].push({ id: uci, san, evidenza: { id: uci, frecce: [{ da, a, tipo: 'alternativa' }] } });
   }
   return out;
+}
+
+const elencoCase = (case_: string[]): string =>
+  case_.length > 1 ? `${case_.slice(0, -1).join(', ')} o ${case_.at(-1)}` : case_[0] ?? '';
+/** Due alfieri sono diversi per forza solo se stanno su case di colore diverso. */
+const coloreCasa = (casa: string): number => (casa.charCodeAt(0) + Number(casa[1])) % 2;
+
+// «i cavalli», «gli alfieri» indicano il tipo di pezzo, anche con una sola casa: le case vengono da rami diversi, quindi non
+// si dice quanti pezzi si muovono né che accada insieme (perciò «o» tra le case).
+function frasePezzi(voci: Voce[], colore: Color): string | null {
+  const parti: string[] = [];
+  for (const [p, nome] of [['N', 'i cavalli'], ['B', 'gli alfieri']] as const) {
+    const case_ = voci.filter((v) => v.san[0] === p).map((v) => v.san.slice(1));
+    if (case_.length === 0) continue;
+    parti.push(`${nome}${parti.length === 0 ? ` del ${NOME[colore]} vanno più spesso` : ''} in ${elencoCase(case_)}`);
+  }
+  return parti.length > 0 ? parti.join(' e ') : null;
+}
+
+/** Le stesse case dei riquadri, a parole: nessuna intenzione né consiglio. Senza case non c'è frase. */
+export function riassunto(pezzi: PerColore<Voce>): string | null {
+  const [prima, seconda] = COLORI.map((c) => frasePezzi(pezzi[c], c)).filter((f) => f !== null);
+  if (prima === undefined) return null;
+  const inizio = `Nelle linee più giocate, ${prima}.`;
+  return seconda === undefined ? inizio : `${inizio} ${seconda[0]!.toUpperCase()}${seconda.slice(1)}.`;
+}
+
+/** Vero se due voci di uno stesso colore possono essere lo stesso pezzo (due cavalli, o alfieri su case dello stesso colore). */
+export function forseStessoPezzo(pezzi: PerColore<Voce>): boolean {
+  return COLORI.some((c) => {
+    const chiavi = pezzi[c].map((v) => (v.san[0] === 'B' ? `B${coloreCasa(v.san.slice(1))}` : 'N'));
+    return new Set(chiavi).size < chiavi.length;
+  });
 }
 
 export interface RigaStruttura {
@@ -124,13 +158,14 @@ interface Props {
   onEvidenzia: (e: Evidenza | null) => void;
 }
 
-function PerColori({ voci, notazione, evidenza, onEvidenzia }: { voci: PerColore<Voce> } & Omit<Props, 'piano'>) {
+/** Si usa solo se almeno un colore ha voci: quello che non ne ha lo dice (`nessuna`). */
+function PerColori({ voci, nessuna, notazione, evidenza, onEvidenzia }: { voci: PerColore<Voce>; nessuna: string } & Omit<Props, 'piano'>) {
   return (
     <>
-      {COLORI.filter((c) => voci[c].length > 0).map((c) => (
+      {COLORI.map((c) => (
         <div key={c} class="fatti-riga" data-colore={c}>
           <span class="fatti-colore">{NOME[c]}</span>
-          <ul class="fatti-voci" aria-label={NOME[c]}>
+          {voci[c].length === 0 ? <span class="fatti-nota">{nessuna}</span> : <ul class="fatti-voci" aria-label={NOME[c]}>
             {voci[c].map((v) => (
               <li key={v.id}>
                 <Chip
@@ -142,7 +177,7 @@ function PerColori({ voci, notazione, evidenza, onEvidenzia }: { voci: PerColore
                 </Chip>
               </li>
             ))}
-          </ul>
+          </ul>}
         </div>
       ))}
     </>
@@ -168,9 +203,11 @@ export function FattiPiano({ piano, notazione, evidenza, onEvidenzia }: Props) {
   const coperte = piano.castlingReach;
   const arrocco = coperte !== undefined && coperte >= PLAN_CARD.minCastlingReach ? piano.castling : null;
   const pieno = (v: PerColore<Voce>) => v.w.length + v.b.length > 0;
+  const frase = riassunto(pezzi);
   return (
     <section class="fatti-piano" aria-labelledby="fatti-piano-t" data-testid="piano-fatti">
       <h2 id="fatti-piano-t">Nelle partite dei maestri, dopo questa apertura</h2>
+      {frase && <p data-testid="piano-riassunto">{frase}</p>}
 
       {arrocco === null ? (
         <p data-testid="piano-senza-arrocco">Arrocco: dato non disponibile</p>
@@ -186,13 +223,14 @@ export function FattiPiano({ piano, notazione, evidenza, onEvidenzia }: Props) {
 
       {pieno(pezzi) && (
         <Gruppo id="pezzi" titolo="Cavalli e alfieri" nota="Le case dove arrivano tra le linee più giocate. Tocca una voce per vederla sulla scacchiera.">
-          <PerColori voci={pezzi} {...comuni} />
+          {forseStessoPezzo(pezzi) && <p class="fatti-nota">Due case possono essere dello stesso pezzo, in momenti diversi.</p>}
+          <PerColori voci={pezzi} nessuna="nessuna casa abbastanza frequente" {...comuni} />
         </Gruppo>
       )}
 
       {pieno(pedoni) && (
         <Gruppo id="pedoni" titolo="Spinte e catture di pedone" nota="Le mosse di pedone che prendono o attaccano un pedone, tra le linee più giocate. Arrivano più avanti nella partita: una freccia può partire da una casa ora vuota.">
-          <PerColori voci={pedoni} {...comuni} />
+          <PerColori voci={pedoni} nessuna="nessuna mossa di pedone abbastanza frequente" {...comuni} />
         </Gruppo>
       )}
 

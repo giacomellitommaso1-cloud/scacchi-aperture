@@ -42,12 +42,12 @@ const passo = (color: 'w' | 'b') => {
 /** Spiegazione che dice «tu» a `you`. */
 const spiegazione = (you: 'w' | 'b') => ({
   tipo: 'ok' as const,
-  spiegazione: { pos: chiave(INIZIO), move: 'e2e4', type: 'mossa', author: 'coach', you, base: 'Testo di prova.', deep: 'Testo di prova lungo.', facts: [], src: [] },
+  spiegazione: { pos: chiave(INIZIO), move: 'e2e4', type: 'mossa', author: 'coach', you, base: 'Testo di prova per te.', deep: 'Testo di prova lungo per te.', facts: [], src: [] },
 });
 const progresso = { fatte: 1, totale: 3 };
 
-const NERO = 'In questo testo «tu» è chi gioca il Nero.';
-const BIANCO = 'In questo testo «tu» è chi gioca il Bianco.';
+const NERO = 'Qui «tu» è chi gioca il Nero.';
+const BIANCO = 'Qui «tu» è chi gioca il Bianco.';
 
 describe('allenamento: la nota sul «tu»', () => {
   const radice = document.createElement('div');

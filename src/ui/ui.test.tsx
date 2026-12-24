@@ -351,7 +351,7 @@ describe('miniatura', () => {
 });
 
 describe('nota su chi è il «tu»', () => {
-  const sp = { pos: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -', base: 'Testo di prova.', deep: 'Altro.', you: 'b' as const };
+  const sp = { pos: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -', base: 'Il tuo testo di prova.', deep: 'Altro per te.', you: 'b' as const };
   const nota = (p: Partial<Parameters<typeof PannelloSpiegazioni>[0]>) => {
     const radice = document.createElement('div');
     act(() => render(<PannelloSpiegazioni titolo="Prova" forma="colonna" spiegazione={sp} {...p} />, radice));
@@ -360,12 +360,16 @@ describe('nota su chi è il «tu»', () => {
     return testo;
   };
   it('i due colori, e niente nota quando il contesto è già quel colore o non la chiede', () => {
-    expect(nota({ contestoColore: null })).toBe('In questo testo «tu» è chi gioca il Nero.');
-    expect(nota({ contestoColore: null, spiegazione: { ...sp, you: 'w' } })).toBe('In questo testo «tu» è chi gioca il Bianco.');
+    expect(nota({ contestoColore: null })).toBe('Qui «tu» è chi gioca il Nero.');
+    expect(nota({ contestoColore: null, spiegazione: { ...sp, you: 'w' } })).toBe('Qui «tu» è chi gioca il Bianco.');
     expect(nota({ contestoColore: 'w' })).toContain('Nero');
     expect(nota({ contestoColore: 'b' })).toBeNull();
     expect(nota({})).toBeNull();
     expect(nota({ contestoColore: null, spiegazione: { pos: sp.pos, base: 'x', deep: 'y' } })).toBeNull();
     expect(nota({ contestoColore: null, spiegazione: null })).toBeNull();
+    // Conta solo il testo in vista: qui «tu» c'è nell'approfondita e non nella base.
+    const soloLunga = { ...sp, base: 'Il pezzo esce.' };
+    expect(nota({ contestoColore: null, spiegazione: soloLunga })).toBeNull();
+    expect(nota({ contestoColore: null, spiegazione: soloLunga, modoIniziale: 'approfondita' })).toContain('Nero');
   });
 });

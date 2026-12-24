@@ -425,9 +425,12 @@ export function GiocoPuzzle({ puzzle, numero, totale, onRegistra, onProssimo, no
     (document.querySelector('[data-testid="puz-principale"]') as HTMLElement | null)?.focus({ preventScroll: true });
   }, [fase]);
 
+  // Dopo un puzzle risolto il «Perché» si apre solo se lo si chiede: la serie non rallenta.
+  const [perche, setPerche] = useState(false);
+  const conPannello = fase === 'soluzione' || (fase === 'risolto' && perche);
   const spiegazione: Explanation | null = useMemo(
-    () => (fase === 'fallito' || fase === 'soluzione' ? spiegaPuzzle(puzzle, lessicoGiudizi, temaLezione) : null),
-    [fase, puzzle, temaLezione],
+    () => (conPannello ? spiegaPuzzle(puzzle, lessicoGiudizi, temaLezione) : null),
+    [conPannello, puzzle, temaLezione],
   );
 
   const dopo = (ms: number, f: () => void): void => { timer.current.push(window.setTimeout(f, ms)); };
@@ -558,9 +561,10 @@ export function GiocoPuzzle({ puzzle, numero, totale, onRegistra, onProssimo, no
           {(fase === 'risolto' || fase === 'soluzione') && (
             <span style={{ display: 'contents' }} onKeyDown={(e) => { if (e.repeat) e.preventDefault(); }}><Pulsante variante="primario" onClick={prossimo} data-testid="puz-principale">{finale ? etichettaFine : 'Prossimo'}</Pulsante></span>
           )}
+          {fase === 'risolto' && <Pulsante variante="testuale" onClick={() => setPerche(!perche)} aria-expanded={perche} data-testid="puz-perche">Perché</Pulsante>}
         </div>
       </div>
-      {fase === 'soluzione' && (
+      {conPannello && (
         <div class="puz-colonna-pannello">
           <PannelloSpiegazioni
             titolo="Perché"

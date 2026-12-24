@@ -9,6 +9,8 @@
 .alb-azioni { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spazio-2); }
 
 .alb-lato { position: sticky; top: 0; z-index: 3; background: var(--colore-sfondo); border-bottom: 1px solid var(--colore-bordo); }
+/* Il foglio «Spiegazione» vive qui dentro: finché è aperto questo strato deve stare sopra la barra di navigazione. */
+.alb-lato:has(.velo) { z-index: 40; }
 .alb-compatta { display: flex; align-items: flex-start; gap: var(--spazio-2); padding-block: var(--spazio-2); max-height: 45vh; overflow-y: auto; flex-wrap: wrap; }
 .alb-compatta .miniatura-posizione { flex: none; width: 160px; max-width: 45%; }
 .alb-scelta-fianco { display: flex; flex: 1 1 9em; flex-direction: column; gap: var(--spazio-2); min-width: 0; }

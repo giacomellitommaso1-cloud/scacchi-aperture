@@ -414,7 +414,7 @@ const apertureCon = (p: (s: Scheda) => boolean) => COMPLETE.filter(p).map((s) =>
 
 test('scheda: i fatti sotto il testo, e toccando una voce la casa si accende', async ({ page }, info) => {
   const errori = ascolta(page);
-  const [con] = apertureCon((s) => s.castling !== null && s.pieceSquares.some((x) => x.color === 'b') && s.pawnPushes.length > 0);
+  const [con] = apertureCon((s) => s.castling !== null && (s.pieceSquares as { color: string; weight: number }[]).some((x) => x.color === 'b' && x.weight >= 0.1) && (s.pawnPushes as { weight: number }[]).some((x) => x.weight >= 0.1));
   expect(con, 'nessuna scheda con case e spinte nei dati').toBeDefined();
   await page.goto(`${BASE}#/esplora/${con!.id}`);
   const fatti = page.getByTestId('piano-fatti');
@@ -425,6 +425,7 @@ test('scheda: i fatti sotto il testo, e toccando una voce la casa si accende', a
     await expect(page.getByTestId('fatti-arrocco')).toContainText('Bianco:');
     await expect(page.getByTestId('fatti-arrocco')).toContainText('partite su 100');
   } else await expect(page.getByTestId('piano-senza-arrocco')).toHaveText('Arrocco: dato non disponibile');
+  await expect(page.getByTestId('piano-riassunto')).toContainText('Nelle linee più giocate, ');
   await expect(fatti).not.toContainText(/lichess/i);
   await scacchieraPronta(page);
   const scheda = page.locator('.espl-scheda');

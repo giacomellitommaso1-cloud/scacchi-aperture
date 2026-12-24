@@ -1,7 +1,7 @@
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
-import { casePezzi, FattiPiano, quotaAParole, righeStruttura, spinte, type Evidenza, type FattiDelPiano } from './fatti-piano';
+import { casePezzi, FattiPiano, quotaAParole, riassunto, righeStruttura, spinte, type Evidenza, type FattiDelPiano } from './fatti-piano';
 
 // Fixture: posizioni e numeri inventati per la sola prova del testo, nessun contenuto di studio.
 const vuoto: FattiDelPiano = {
@@ -75,10 +75,43 @@ describe('fatti della scheda', () => {
     expect(spinte([{ uci: 'b7a8q', weight: 1 }]).w[0]!.san).toBe('bxa8=Q');
   });
 
-  it('un solo colore: l’altra riga non c’è', () => {
+  it('spinte sotto la soglia non si mostrano; a gruppo vuoto il gruppo non c’è', () => {
+    expect(spinte([{ uci: 'd2d4', weight: 0.099 }, { uci: 'c7c5', weight: 0.1 }])).toMatchObject({ w: [], b: [{ san: 'c5' }] });
+    monta({ ...vuoto, pawnPushes: [{ uci: 'd2d4', weight: 0.07 }] });
+    expect(gruppo('pedoni')).toBeNull();
+  });
+
+  it('il riassunto dice solo le case dei riquadri, e solo se ce ne sono', () => {
+    const q = (piece: 'N' | 'B', color: 'w' | 'b', square: string, weight: number) => ({ piece, color, square, weight });
+    const frase = () => radice.querySelector('[data-testid="piano-riassunto"]')?.textContent;
+    monta(vuoto);
+    expect(frase()).toBeUndefined();
+    monta({ ...vuoto, pieceSquares: [q('N', 'w', 'f3', 0.9), q('N', 'w', 'c3', 0.8), q('B', 'w', 'c4', 0.7), q('N', 'b', 'e4', 0.6)] });
+    expect(frase()).toBe('Nelle linee più giocate, i cavalli del Bianco vanno più spesso in f3 o c3 e gli alfieri in c4. I cavalli del Nero vanno più spesso in e4.');
+    // a4 e b3 hanno lo stesso colore: un solo alfiere; c4 e f4 no.
+    monta({ ...vuoto, pieceSquares: [q('B', 'w', 'a4', 0.9), q('B', 'w', 'b3', 0.8)] });
+    expect(frase()).toBe('Nelle linee più giocate, gli alfieri del Bianco vanno più spesso in a4 o b3.');
+    expect(gruppo('pezzi')!.textContent).toContain('stesso pezzo');
+    monta({ ...vuoto, pieceSquares: [q('B', 'w', 'c4', 0.9), q('B', 'w', 'f4', 0.8)] });
+    expect(frase()).toContain('in c4 o f4');
+    expect(gruppo('pezzi')!.textContent).not.toContain('stesso pezzo');
+  });
+
+  it('riassunto: una o più case, un solo colore o tipo di pezzo, senza contare i pezzi', () => {
+    const q = (piece: 'N' | 'B', color: 'w' | 'b', ...case_: string[]) => case_.map((square, i) => ({ piece, color, square, weight: 0.9 - i / 10 }));
+    const frase = (pieceSquares: FattiDelPiano['pieceSquares']) => riassunto(casePezzi(pieceSquares));
+    expect(frase([])).toBeNull();
+    expect(frase(q('N', 'w', 'f3'))).toBe('Nelle linee più giocate, i cavalli del Bianco vanno più spesso in f3.');
+    expect(frase(q('N', 'w', 'c3', 'f3', 'e4'))).toBe('Nelle linee più giocate, i cavalli del Bianco vanno più spesso in c3, f3 o e4.');
+    expect(frase(q('B', 'b', 'e7'))).toBe('Nelle linee più giocate, gli alfieri del Nero vanno più spesso in e7.');
+    expect(frase([...q('N', 'b', 'f6', 'c6'), ...q('B', 'b', 'e7')]))
+      .toBe('Nelle linee più giocate, i cavalli del Nero vanno più spesso in f6 o c6 e gli alfieri in e7.');
+  });
+
+  it('un solo colore: per l’altro si dice che non c’è nulla di abbastanza frequente', () => {
     monta({ ...vuoto, pawnPushes: [{ uci: 'c7c5', weight: 1 }] });
-    expect(gruppo('pedoni')!.querySelectorAll('[data-colore]')).toHaveLength(1);
-    expect(gruppo('pedoni')!.textContent).toContain('Nero');
+    expect(gruppo('pedoni')!.querySelector('[data-colore="w"]')!.textContent).toBe('Bianconessuna mossa di pedone abbastanza frequente');
+    expect(gruppo('pedoni')!.querySelector('[data-colore="b"] button')).not.toBeNull();
     expect(gruppo('pezzi')).toBeNull();
     expect(gruppo('struttura')).toBeNull();
   });

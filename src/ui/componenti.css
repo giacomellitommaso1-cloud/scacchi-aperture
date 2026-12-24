@@ -398,18 +398,20 @@ button.scheda-link { width: 100%; font: inherit; font-weight: 600; text-align: l
   border: 1px solid var(--colore-bordo);
   box-shadow: var(--ombra-2);
 }
-.dialogo { max-width: 420px; padding: var(--spazio-5) var(--spazio-4) var(--spazio-4); border-radius: var(--raggio-scheda); }
+/* Mai più alto della finestra: scorre il corpo e i pulsanti restano in vista; se non bastasse, scorre tutto il riquadro. */
+.dialogo { display: flex; flex-direction: column; max-width: 420px; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere; padding: var(--spazio-5) var(--spazio-4) var(--spazio-4); border-radius: var(--raggio-scheda); }
+.dialogo-corpo { flex: 0 1 auto; min-height: 64px; overflow-y: auto; overscroll-behavior: contain; }
 .dialogo:focus, .foglio:focus { outline: none; }
 .dialogo-titolo { margin: 0 0 var(--spazio-2); font-size: 1.25rem; line-height: 1.75rem; font-weight: 600; }
 .dialogo-frase { margin: 0 0 var(--spazio-4); }
-.dialogo-azioni { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--spazio-2); }
+.dialogo-azioni { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--spazio-2); }
 .dialogo-azioni .pulsante { width: auto; flex: 1 1 140px; }
 .velo-foglio { align-items: flex-end; padding: 0; }
-.foglio { max-width: 100%; max-height: 85dvh; display: flex; flex-direction: column; border-width: 1px 0 0; border-radius: var(--raggio-scheda) var(--raggio-scheda) 0 0; padding-bottom: var(--area-sicura-sotto); animation: sale var(--durata-lenta) var(--curva-esce); }
+.foglio { max-width: 100%; max-height: min(85dvh, 100%); overflow-y: auto; overflow-wrap: anywhere; display: flex; flex-direction: column; border-width: 1px 0 0; border-radius: var(--raggio-scheda) var(--raggio-scheda) 0 0; padding-bottom: var(--area-sicura-sotto); animation: sale var(--durata-lenta) var(--curva-esce); }
 .foglio-maniglia { display: flex; align-items: center; justify-content: center; flex: none; min-height: 44px; cursor: grab; touch-action: none; }
-.foglio-testata { display: flex; align-items: center; justify-content: space-between; gap: var(--spazio-2); padding: 0 var(--spazio-2) 0 var(--spazio-4); margin-top: -12px; }
+.foglio-testata { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--spazio-2); padding: 0 var(--spazio-2) 0 var(--spazio-4); margin-top: -12px; }
 .foglio-titolo { margin: 0; font-size: 1.125rem; line-height: 1.5rem; font-weight: 600; }
-.foglio-corpo { display: flex; flex-direction: column; gap: var(--spazio-2); min-height: 0; padding: var(--spazio-2) var(--spazio-4) var(--spazio-4); overflow-y: auto; overscroll-behavior: contain; }
+.foglio-corpo { display: flex; flex-direction: column; gap: var(--spazio-2); min-height: 96px; padding: var(--spazio-2) var(--spazio-4) var(--spazio-4); overflow-y: auto; overscroll-behavior: contain; }
 @media (min-width: 600px) {
   .velo-foglio { align-items: center; padding: var(--spazio-4); }
   .foglio { max-width: 520px; border-width: 1px; border-radius: var(--raggio-scheda); padding-bottom: 0; }
