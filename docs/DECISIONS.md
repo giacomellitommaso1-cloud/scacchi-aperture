@@ -1067,3 +1067,14 @@ L'utente vuole provare l'app sul telefono prima della fine della versione 1. Il 
 ## V1-025 scheda del corso e fonte dei testi (data-engineer, 2026-12-24) — DA RIVEDERE
 - **Schede citate dal corso:** `data:piani` tiene, oltre alle chiavi delle proposte, le posizioni degli esempi del corso con fonte `lichess-masters`. Cambiando le proposte era sparita la scheda «Four Knights Game» usata dalla lezione `piani-01-spinta-centro`. Le schede pubblicate sono 6. Nessuna valutazione era andata persa.
 - **Fonte `team-text`:** l'indirizzo è la pagina «Crediti e licenze» dell'app pubblicata (V1-060).
+
+## V1-061: correzioni dal collaudo finale (frontend-dev, 2026-12-24) — DA RIVEDERE
+- **Primo avvio:** livello e colore passano dallo stato delle impostazioni (`cambia`), l'unica scrittura del profilo; la spiegazione non scelta segue il livello anche quando lo si cambia.
+- **Puzzle:** fuori dalla scelta dei filtri «Indietro» torna ai filtri. La serie non si riprende dopo una ricarica (andrebbero salvati filtri, file letti ed esiti): i tentativi fatti restano salvati.
+- **Uso senza internet:** una riga «Senza internet» nelle Impostazioni (in preparazione / pronta), nessun avviso a comparsa.
+- **Aperto, «tu» in Esplora:** i testi del coach dicono «tu» a chi gioca il colore del repertorio per cui sono scritti (iniziale del file in `data/manual/spiegazioni/`), ma i dati pubblicati non lo conservano e la schermata non può saperlo. Proposta: pubblicare nella spiegazione un campo col colore e mostrare sopra il testo «Qui “tu” è chi gioca il Bianco/Nero».
+
+## Schede «obiettivo e piani» parziali (data-engineer, 2026-12-24) — DA RIVEDERE
+- **Arrocco non calcolabile:** la scheda si pubblica con `castling: null` e l'app scrive «Arrocco: dato non disponibile». Soglie e regole di calcolo invariate; V8 accetta `null` solo se l'arrocco non è davvero calcolabile.
+- **Stesso nome su due posizioni:** la scheda parziale prende il suffisso `-tratto-w/b`, la completa tiene il suo `id` (prima si sarebbero escluse a vicenda).
+- **Schede ora:** 14 su 22 (le 6 di prima sono identiche). Alle altre 8 manca anche la valutazione della fine della linea, che non è nei dati né in cache.

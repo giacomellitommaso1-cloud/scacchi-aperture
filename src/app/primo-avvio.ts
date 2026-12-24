@@ -2,7 +2,6 @@
 import { LEVELS, LEVELS_LIST, LEVEL_REQUEST_ORDER } from '../core/params';
 import type { Color, Level } from '../core/model/types';
 import type { StatoMotoreCompleto } from '../engine';
-import type { Storage } from '../storage';
 
 export type PassoId = 'benvenuto' | 'livello' | 'colore' | 'motore' | 'installa' | 'persistenza';
 
@@ -101,24 +100,6 @@ export function segnaEntrambi(entrambi: boolean, m: Pick<globalThis.Storage, 'se
   } catch {
     /* senza memoria «Entrambi» si legge come Bianco: non blocca nulla */
   }
-}
-
-/** Salva livello e colore nel profilo, senza perdere gli altri campi. Valori assenti = nessuna modifica. */
-export async function salvaScelte(
-  storage: Pick<Storage, 'profile'>,
-  scelte: { livello?: Level; colore?: SceltaColore },
-): Promise<void> {
-  if (scelte.livello === undefined && scelte.colore === undefined) return;
-  const attuale = await storage.profile.get();
-  const { id: _id, createdAt, updatedAt: _u, deleted, ...campi } = attuale ?? ({} as Partial<NonNullable<typeof attuale>>);
-  const nuovo: Record<string, unknown> = { ...campi };
-  if (createdAt) nuovo.createdAt = createdAt;
-  if (deleted !== undefined) nuovo.deleted = deleted;
-  if (scelte.livello !== undefined) nuovo.level = scelte.livello;
-  if (scelte.colore !== undefined) segnaEntrambi(scelte.colore === 'entrambi');
-  if (scelte.colore === 'entrambi') delete nuovo.color;
-  else if (scelte.colore !== undefined) nuovo.color = scelte.colore;
-  await storage.profile.put(nuovo as Parameters<Storage['profile']['put']>[0]);
 }
 
 // ---- Attesa con tetto -------------------------------------------------------------------------

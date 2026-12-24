@@ -158,13 +158,24 @@ function applica(i: Impostazioni): void {
 }
 
 const accoda = codaScritture();
+/** La spiegazione è stata scelta dall'utente: se no segue il livello, anche quando il livello cambia. */
+let spiegazioneScelta = false;
+/** Le modifiche fatte finora: quelle arrivate durante una lettura si riapplicano al profilo letto, salvate o no. */
+const modifiche: ((p: Profile | undefined) => Profile)[] = [];
 
 /** Legge il profilo e applica le impostazioni. Non lancia: senza archivio restano i valori predefiniti. */
 export async function caricaImpostazioni(storage?: Pick<Storage, 'profile'>): Promise<void> {
   const prima = impostazioni.value;
+  const n = modifiche.length;
   try {
     const st = storage ?? (await apriStorage());
-    impostazioni.value = daProfilo(await st.profile.get(), leggiLocale(CHIAVE_ENTRAMBI) === '1');
+    // In coda dietro alle scritture: si legge il profilo già aggiornato.
+    let profilo: Profile | undefined;
+    await accoda(async () => { profilo = await st.profile.get(); });
+    // Una scelta fatta durante la lettura vince, anche se il suo salvataggio non è riuscito (come dice il messaggio).
+    for (const m of modifiche.slice(n)) profilo = m(profilo);
+    spiegazioneScelta = profilo?.explanation !== undefined;
+    impostazioni.value = daProfilo(profilo, leggiLocale(CHIAVE_ENTRAMBI) === '1');
   } catch {
     /* archivio non disponibile: valori predefiniti */
   }
@@ -186,6 +197,9 @@ export function avviaImpostazioni(): void {
 /** Cambia una o più impostazioni: vale subito e si salva. Risponde `false` se il salvataggio non è riuscito. */
 export function cambia(patch: Partial<Impostazioni>, storage?: () => Promise<Pick<Storage, 'profile'>>): Promise<boolean> {
   const nuovo = { ...impostazioni.value, ...patch };
+  modifiche.push((p) => applicaAlProfilo(p, patch) as Profile);
+  if (patch.spiegazione !== undefined) spiegazioneScelta = true;
+  else if (patch.livello !== undefined && !spiegazioneScelta) nuovo.spiegazione = LEVELS[patch.livello].defaultExplanation;
   impostazioni.value = nuovo;
   applica(nuovo);
   if (patch.colore !== undefined) segnaEntrambi(patch.colore === 'entrambi');
@@ -198,6 +212,7 @@ export function cambia(patch: Partial<Impostazioni>, storage?: () => Promise<Pic
 /** «Ripristina i valori predefiniti» delle regolazioni avanzate. */
 export function ripristinaAvanzate(storage?: () => Promise<Pick<Storage, 'profile'>>): Promise<boolean> {
   const d = predefinite();
+  modifiche.push((p) => senzaAvanzate(p) as Profile);
   impostazioni.value = { ...impostazioni.value, tolleranzaCp: d.tolleranzaCp, maxMosse: d.maxMosse };
   return accoda(async () => {
     const st = await (storage ?? apriStorage)();

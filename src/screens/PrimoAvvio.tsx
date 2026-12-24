@@ -1,10 +1,11 @@
 // Primo avvio (DESIGN 3.1): benvenuto, livello, colore, «Analisi più forte», installa, archiviazione persistente.
 // «Più tardi» c'è sempre; le scelte si salvano subito nel profilo. Nessuna fonte nominata: solo le fasce di rating.
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { cambia } from '../app/impostazioni';
 import { gestoreMotoreCompleto, apriStorage } from '../app/motore-completo';
 import { installabile, installa } from '../app/installa';
 import {
-  TETTO_MOTORE_MS, attendiConTetto, codaScritture, passiPrimoAvvio, passoSalvato, prossimoPasso, propostaMotore, salvaPasso, salvaScelte, schedeLivello,
+  TETTO_MOTORE_MS, attendiConTetto, passiPrimoAvvio, passoSalvato, prossimoPasso, propostaMotore, salvaPasso, schedeLivello,
 } from '../app/primo-avvio';
 import type { PassoId, SceltaColore } from '../app/primo-avvio';
 import { formattaMb } from '../engine';
@@ -40,7 +41,6 @@ export function PrimoAvvio({ onFine }: { onFine: () => void }) {
   const titolo = useRef<HTMLHeadingElement>(null);
   const propostoRef = useRef(false);
   const decisione = useRef<Promise<void>>(Promise.resolve());
-  const accoda = useRef(codaScritture());
   const timerAvanti = useRef(0);
   const montato = useRef(true);
 
@@ -110,10 +110,11 @@ export function PrimoAvvio({ onFine }: { onFine: () => void }) {
     return () => { vivo = false; };
   }, [passo]);
 
-  // Livello e colore si salvano subito, appena scelti (una scrittura alla volta).
+  // Livello e colore valgono subito per tutta l'app e si salvano appena scelti: passano dallo stato delle impostazioni.
   const salva = (scelte: { livello?: Level; colore?: SceltaColore }) => {
-    void accoda.current(async () => salvaScelte(await apriStorage(), scelte))
-      .catch(() => mostraToast('Non sono riuscito a salvare la scelta. Potrai rifarla in Impostazioni.'));
+    void cambia(scelte).then((riuscito) => {
+      if (!riuscito) mostraToast('Non sono riuscito a salvare la scelta. Potrai rifarla in Impostazioni.');
+    });
   };
 
   const consenti = async () => {

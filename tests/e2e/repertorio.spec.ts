@@ -481,6 +481,7 @@ test('albero: le mosse dell’apertura non si cambiano', async ({ page }) => {
   await expect(page.getByTestId('alb-cambia')).toHaveCount(0);
   await senzaScorrimento(page);
   await fotoAlbero(page, 'mossa-di-apertura');
+  expect((await nota.getByRole('link', { name: 'scegli un altro repertorio' }).boundingBox())!.height).toBeGreaterThanOrEqual(48);
   await nota.getByRole('link', { name: 'scegli un altro repertorio' }).click();
   await expect(page.getByTestId('repertorio')).toBeVisible();
   await expect(page.locator('.toast')).toHaveCount(0);

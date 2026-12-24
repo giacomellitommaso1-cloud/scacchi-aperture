@@ -14,6 +14,7 @@ import type { Difficolta, IndicePuzzle, Puzzle as DatiPuzzle, StatoPuzzle } from
 import { Pulsante, SchedaScelta, Segmentato, StatoCaricamento, StatoErrore } from '../ui/Componenti';
 import { CampoRicerca } from '../ui/Controlli';
 import { useDoppioTocco } from '../ui/doppio-tocco';
+import { apriStrato } from '../ui/indietro';
 import { inOrizzontale, latoEntro } from '../ui/orizzontale';
 import { PannelloSpiegazioni } from '../ui/PannelloSpiegazioni';
 import { Scacchiera } from '../ui/Scacchiera';
@@ -64,6 +65,15 @@ export function Puzzle() {
   const [esauriti, setEsauriti] = useState(false);
   const [tentaDi, setTentaDi] = useState(0);
   const livello = impostazioni.value.livello;
+  // Cresce tornando ai filtri: i puzzle che si stavano preparando non devono più comparire.
+  const richiesta = useRef(0);
+
+  // Fuori dalla scelta, «Indietro» torna ai filtri e non alla sezione precedente.
+  const fuoriDallaScelta = fase !== 'scelta';
+  useLayoutEffect(
+    () => (fuoriDallaScelta ? apriStrato(() => { richiesta.current++; setFase('scelta'); }) : undefined),
+    [fuoriDallaScelta],
+  );
 
   useEffect(() => {
     let vivo = true;
@@ -95,6 +105,7 @@ export function Puzzle() {
   const inizia = async (): Promise<void> => {
     if (!indice) return;
     setFase('carico');
+    const mia = ++richiesta.current;
     try {
       const file = fileDaLeggere(
         indice,
@@ -103,6 +114,7 @@ export function Puzzle() {
         difficolta,
       );
       const { grezzi, rimasti } = await leggiFinoAUnaSerie(lettorePuzzle(), file, livello, difficolta, stato);
+      if (mia !== richiesta.current) return;
       const serie = prossimaSerie(ordinaPuzzle(grezzi, livello, stato), new Set());
       if (serie.length === 0) {
         setFase('vuoto');
@@ -113,7 +125,7 @@ export function Puzzle() {
       setEsauriti(false);
       setFase('gioco');
     } catch {
-      setFase('errore');
+      if (mia === richiesta.current) setFase('errore');
     }
   };
 
@@ -127,10 +139,12 @@ export function Puzzle() {
   const ancora5 = async (): Promise<void> => {
     if (!sessione) return;
     setFase('carico');
+    const mia = ++richiesta.current;
     try {
       // Si leggono altri file solo se i puzzle già letti non bastano per un'altra serie.
       // Varietà: a ogni «Ancora 5» si passa al file successivo (di solito un altro tema).
       const { grezzi, rimasti, serie } = await leggiAncoraVariata(lettorePuzzle(), sessione.rimasti, livello, difficolta, stato, sessione.visti, sessione.grezzi);
+      if (mia !== richiesta.current) return;
       if (serie.length === 0) {
         setSessione({ ...sessione, grezzi, rimasti });
         setEsauriti(true);
@@ -141,7 +155,7 @@ export function Puzzle() {
       setPasso(0);
       setFase('gioco');
     } catch {
-      setFase('errore');
+      if (mia === richiesta.current) setFase('errore');
     }
   };
 

@@ -3,6 +3,8 @@
 .alb h1, .alb h2, .alb p { margin: 0; }
 .alb-cima { display: flex; flex-direction: column; align-items: flex-start; gap: var(--spazio-2); }
 .alb-nota { font-size: 0.875rem; line-height: 1.25rem; color: var(--colore-testo-secondario); }
+/* Collegamento dentro una frase: l'area di tocco è di 48 px. */
+.alb-nota a { display: inline-flex; align-items: center; min-height: 48px; }
 .alb-avviso { font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; }
 .alb-azioni { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spazio-2); }
 
