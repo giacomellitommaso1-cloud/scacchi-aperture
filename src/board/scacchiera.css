@@ -2,6 +2,8 @@
 @import 'chessground/assets/chessground.base.css';
 
 .scacchiera {
+  /* Coordinate, segni e veli restano dentro la scacchiera: non salgono sopra le barre fisse della pagina. */
+  isolation: isolate;
   --casella-chiara: #eeeed2;
   --casella-scura: #5a7d49;
   --ultima-mossa: rgb(242 201 76 / 45%);

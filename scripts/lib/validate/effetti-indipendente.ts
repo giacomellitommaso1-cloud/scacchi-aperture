@@ -268,7 +268,10 @@ export function controllaEffetto(f: FattoLetto): string | undefined {
           }
           return n;
         };
-        return lungo(Q) - lungo(P) >= 2;
+        // In tutto il pezzo deve raggiungere più case: contate una per una, vuote o con un avversario.
+        const portata = (s: Scacchiera): number => Array.from({ length: 64 }, (_, i) => nome(i % 8, Math.floor(i / 8)))
+          .filter((c) => s.get(c)?.c !== io && batte(s, q, c)).length;
+        return lungo(Q) - lungo(P) >= 2 && portata(Q) > portata(P);
       }));
     case 'perde-arrocco': {
       const diritti = (fen: string): string[] => ['K', 'Q'].filter((x) => fen.split(' ')[2]!.includes(io === 'w' ? x : x.toLowerCase()));

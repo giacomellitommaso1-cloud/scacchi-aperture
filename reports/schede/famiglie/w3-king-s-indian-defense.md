@@ -9,9 +9,9 @@ Generata da `npm run data:schede`: non si modifica a mano. Il testo per il coach
 ## Obiettivo e piani
 
 - Linea più giocata dai Maestri: Bg7 e4 d6 Nf3 O-O Be2 e5 O-O Nc6 d5 Ne7 b4
-- Spinte di pedone: d7d5 35%, c4d5 19%, e7e5 14%, c7c5 5%
+- Spinte di pedone (i pesi sono limiti inferiori, non percentuali esatte): d7d5 35%, c4d5 19%, e7e5 14%, c7c5 5%
 - Arrocco: dato non disponibile
-- Case dei pezzi leggeri: Nero Bg7 90%, Bianco Nf3 42%, Bianco Be2 30%, Nero Nd5 19%, Nero Nc3 16%, Nero Nc6 6%
+- Case dei pezzi leggeri (i pesi sono limiti inferiori, non percentuali esatte): Nero Bg7 90%, Bianco Nf3 42%, Bianco Be2 30%, Nero Nd5 19%, Nero Nc3 16%, Nero Nc6 6%
 - Struttura alla fine della linea: {"centralPawns":4,"doubled":[],"halfOpenFiles":[],"isolated":[],"openFiles":[],"passed":[]}
   - Base (piano): Da qui si può continuare con [[l:P:f8g7 e2e4 d7d6 g1f3 e8g8 f1e2 e7e5 e1g1 b8c6 d4d5 c6e7 b2b4]]. Qui la posizione è in equilibrio [[f:1]].
   - Approfondita: Da qui si può continuare con [[l:P:f8g7 e2e4 d7d6 g1f3 e8g8 f1e2 e7e5 e1g1 b8c6 d4d5 c6e7 b2b4]]. Qui la posizione è in equilibrio [[f:1]]. Alla fine di questa linea il vantaggio è del Bianco, ma è leggero [[f:2]].

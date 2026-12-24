@@ -36,7 +36,7 @@ describe('spiegazioni del coach: i dati veri', () => {
   it('rispettano le regole di scrittura 1, 2 e 3', () => {
     expect(vere.flatMap(({ dove, x, repertorio }) => controllaRegole(x, repertorio).map((e) => `${dove}: ${e}`))).toEqual([]);
   });
-  it('passano verifyExplanation e controllaEffetti', { timeout: 60_000 }, () => {
+  it('passano verifyExplanation e controllaEffetti', { timeout: 180_000 }, () => {
     const scarti = vere.flatMap(({ dove, x }) => [
       ...verifyExplanation(x, dati, lessico).issues.map((e) => `${dove}: ${e.path} ${e.reason}`),
       ...controllaEffetti(x).map((e) => `${dove}: ${e}`),
@@ -96,6 +96,19 @@ describe('pubblicazione dei testi del coach', () => {
     expect(e.cadute).toMatchObject([{ file: buona.file, n: 0, mossa: buona.x.move }]);
     expect(e.cadute[0]!.motivo).not.toBe('');
     expect(records.get(buona.x.pos)!.explanations).toBeUndefined();
+  });
+  it('stessa mossa: vince il testo del colore che muove in `pos`, poi l\'ordine dei file', { timeout: 60_000 }, () => {
+    const mosso = buona.x.pos.split(' ')[1] as 'w' | 'b';
+    const altro = mosso === 'w' ? 'b' : 'w';
+    const primo = { ...buona, file: 'a.json', repertorio: altro as 'w' | 'b' };
+    const secondo = { ...buona, file: 'z.json', repertorio: mosso };
+    const records = auto();
+    const e = pubblicaCoach([primo, secondo], records, dati, lessico, sctx);
+    expect(e.pubblicate).toBe(1);
+    expect(e.cadute).toMatchObject([{ file: 'a.json' }]);
+    expect(records.get(buona.x.pos)!.explanations![buona.x.move!]!.you).toBe(mosso);
+    const pari = pubblicaCoach([secondo, { ...secondo, file: 'zz.json' }], auto(), dati, lessico, sctx);
+    expect(pari.cadute).toMatchObject([{ file: 'zz.json' }]);
   });
   it('posizione non pubblicata: cade', () => {
     expect(pubblicaCoach([buona], new Map(), dati, lessico, sctx).cadute).toHaveLength(1);

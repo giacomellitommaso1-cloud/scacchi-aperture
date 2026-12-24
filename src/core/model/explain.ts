@@ -179,10 +179,10 @@ export function validateExplanation(v: unknown, ctx: SourceCtx, p = 'explanation
   }
   if ((type === 'piano' || type === 'pro' || type === 'contro') && o['move'] !== undefined) add(e, at(p, 'move'), `non ammessa per le spiegazioni di tipo ${type}`);
   const author = fEnum(o, p, 'author', e, ['auto', 'coach']);
-  // `you` (colore del «tu»): solo testi del coach su una mossa. Che ci sia sempre nei pubblicati lo controlla la posizione (data.ts).
+  // `you` (colore del «tu»): solo testi del coach legati a una mossa. Che ci sia sempre nei pubblicati lo controlla la posizione (data.ts).
   if (o['you'] !== undefined) {
     fEnum(o, p, 'you', e, ['w', 'b']);
-    if (author !== 'coach' || type !== 'mossa') add(e, at(p, 'you'), 'ammesso solo per le spiegazioni del coach di tipo mossa');
+    if (author !== 'coach' || o['move'] === undefined) add(e, at(p, 'you'), 'ammesso solo per le spiegazioni del coach legate a una mossa');
   }
   const facts = fArr(o, p, 'facts', e);
   facts?.forEach((f, i) => pushAll(e, validateFact(f, idx(at(p, 'facts'), i))));

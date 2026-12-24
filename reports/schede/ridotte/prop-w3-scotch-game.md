@@ -13,9 +13,9 @@ Generata da `npm run data:schede`: non si modifica a mano. Il testo per il coach
 ## Obiettivo e piani
 
 - Linea più giocata dai Maestri: exd4 Nxd4 Nf6 Nxc6 bxc6 e5 Qe7 Qe2 Nd5 c4 Ba6 b3
-- Spinte di pedone: e5d4 100%
-- Arrocco corto o lungo entro 12 semimosse: Bianco 0%, Nero 0%
-- Case dei pezzi leggeri: Bianco Nd4 84%, Bianco Nc6 49%, Nero Nf6 48%, Nero Bc5 32%, Nero Nd5 25%, Bianco Bc4 19%
+- Spinte di pedone (i pesi sono limiti inferiori, non percentuali esatte): e5d4 100%
+- Arrocco corto o lungo a 12 semimosse dalla chiave, sui rami con reach >= 5% che ci arrivano (reach totale 0.131535): Bianco 0%, Nero 0%
+- Case dei pezzi leggeri (i pesi sono limiti inferiori, non percentuali esatte): Bianco Nd4 84%, Bianco Nc6 49%, Nero Nf6 48%, Nero Bc5 32%, Nero Nd5 25%, Bianco Bc4 19%
 - Struttura alla fine della linea: {"centralPawns":2,"doubled":["c6","c7"],"halfOpenFiles":["b:b","b:e","w:d"],"isolated":["a7"],"openFiles":[],"passed":[]}
   - Base (piano): Una linea possibile da questa posizione è [[l:P:e5d4 f3d4 g8f6 d4c6 b7c6 e4e5 d8e7 d1e2 f6d5 c2c4 c8a6 b2b3]]. Qui la posizione è in equilibrio [[f:1]].
   - Approfondita: Una linea possibile da questa posizione è [[l:P:e5d4 f3d4 g8f6 d4c6 b7c6 e4e5 d8e7 d1e2 f6d5 c2c4 c8a6 b2b3]]. Qui la posizione è in equilibrio [[f:1]]. Alla fine di questa linea la posizione è in equilibrio [[f:2]].

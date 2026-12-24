@@ -297,10 +297,10 @@
         "sha256": "4d5007de392d56263db9b12429d95013a7146fa433f5224140443e1324a395e3"
       },
       "piani": {
-        "byte": 11469,
+        "byte": 11529,
         "percorso": "public/data/piani.json.gz",
         "schede": 22,
-        "sha256": "890c3002422031be949b77a553e88cec89df5844114a011e965ab5c822b1b536"
+        "sha256": "452127c2f4d2e331e4b70010f96fed9c4a6d7c9ca64d26d398d36fc13c3225ca"
       }
     },
     "livelliElaborati": [

@@ -1,7 +1,7 @@
 {
   "dati": {
     "analisiNonDisponibile": 0,
-    "byte": 11004117,
+    "byte": 11003224,
     "coach": {
       "cadute": [],
       "pubblicate": 331
@@ -540,7 +540,7 @@
       "senzaValutazione": 9126,
       "unPassoFuori": 11614
     },
-    "frasiRifiutateDallaVerifica": 9,
+    "frasiRifiutateDallaVerifica": 10,
     "mosseDaSpiegare": 4369,
     "motiviNonDisponibile": {},
     "nonDisponibili": [],
@@ -555,7 +555,7 @@
     "posizioni": 42290,
     "quotaDisponibili": 1,
     "secchi": 256,
-    "secchioMassimo": 62219,
+    "secchioMassimo": 62195,
     "spiegazioni": 4369
   },
   "fonti": [

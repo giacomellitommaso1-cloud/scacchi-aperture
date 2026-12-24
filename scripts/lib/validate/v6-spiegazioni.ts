@@ -77,9 +77,9 @@ function coloriDOrigine(sorgenti: readonly Sorgente[]): Map<string, Set<string>>
   return out;
 }
 
-/** `you` delle spiegazioni del coach pubblicate sulle mosse: il file d'origine deve esserci e avere quel colore. */
+/** `you` delle spiegazioni del coach pubblicate legate a una mossa: il file d'origine deve esserci e avere quel colore. */
 function controllaColore(s: Sorgente, x: Explanation, origine: ReadonlyMap<string, ReadonlySet<string>>): string[] {
-  if (tipoDi(s.file)?.nome !== 'posizioni' || x.author !== 'coach' || x.type !== 'mossa') return [];
+  if (tipoDi(s.file)?.nome !== 'posizioni' || x.author !== 'coach' || x.move === undefined) return [];
   const colori = origine.get(idTesto(x));
   if (!colori) return ['testo del coach che non è in data/manual/spiegazioni: colore del «tu» non verificabile'];
   return x.you !== undefined && colori.has(x.you) ? [] : [`you: «${String(x.you)}» non coincide con il colore del file d'origine (${[...colori].sort().join(', ')})`];

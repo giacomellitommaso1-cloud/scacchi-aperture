@@ -1,6 +1,7 @@
 // data:schede (V1-023, SPEC 3.8 e 4.2): schede dei fatti per il coach-writer, una per proposta. Solo dati già pubblicati: valutazioni e
 // linee del motore, frequenze della fascia, fatti verificati e testo automatico. Nessuna frase nuova. Funzioni pure (stessi dati, stessi byte).
 import { applicaUci, uciToSan } from '../../src/core/chess';
+import { PLANS } from '../../src/core/params';
 import type { Evaluation, Explanation, Opening, PlanRecord, RepertoireFile, PositionRecord, Proposal, RepertoireTree, SourceRef, TreeNode } from '../../src/core/model';
 
 const INIZIALE = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -123,10 +124,10 @@ export function scheda(d: DatiScheda): string {
   if (d.piano) {
     for (const s of [d.piano.evalKey.src, d.piano.evalEnd.src, ...d.piano.src]) usate.add(s);
     testa.push('', '## Obiettivo e piani', '', `- Linea più giocata dai Maestri: ${linea(fenDi(d.piano.key), d.piano.mainLine)}`,
-      `- Spinte di pedone: ${d.piano.pawnPushes.slice(0, 6).map((x) => `${x.uci} ${(x.weight * 100).toFixed(0)}%`).join(', ') || 'nessuna'}`,
+      `- Spinte di pedone (i pesi sono limiti inferiori, non percentuali esatte): ${d.piano.pawnPushes.slice(0, 6).map((x) => `${x.uci} ${(x.weight * 100).toFixed(0)}%`).join(', ') || 'nessuna'}`,
       d.piano.castling === null ? '- Arrocco: dato non disponibile'
-        : `- Arrocco corto o lungo entro 12 semimosse: Bianco ${(d.piano.castling.w * 100).toFixed(0)}%, Nero ${(d.piano.castling.b * 100).toFixed(0)}%`,
-      `- Case dei pezzi leggeri: ${d.piano.pieceSquares.slice(0, 6).map((x) => `${x.color === 'w' ? 'Bianco' : 'Nero'} ${x.piece}${x.square} ${(x.weight * 100).toFixed(0)}%`).join(', ') || 'nessuna'}`,
+        : `- Arrocco corto o lungo a ${PLANS.maxPlies} semimosse dalla chiave, sui rami con reach >= ${PLANS.pawnPushMinReach * 100}% che ci arrivano (reach totale ${d.piano.castlingReach}): Bianco ${(d.piano.castling.w * 100).toFixed(0)}%, Nero ${(d.piano.castling.b * 100).toFixed(0)}%`,
+      `- Case dei pezzi leggeri (i pesi sono limiti inferiori, non percentuali esatte): ${d.piano.pieceSquares.slice(0, 6).map((x) => `${x.color === 'w' ? 'Bianco' : 'Nero'} ${x.piece}${x.square} ${(x.weight * 100).toFixed(0)}%`).join(', ') || 'nessuna'}`,
       `- Struttura alla fine della linea: ${JSON.stringify(d.piano.structure)}`, ...righeSpiegazione(d.piano.explanation));
   } else testa.push('', '## Obiettivo e piani', '', 'Scheda non ancora disponibile per questa apertura.');
   const fonti = [...usate].sort().map((id) => {

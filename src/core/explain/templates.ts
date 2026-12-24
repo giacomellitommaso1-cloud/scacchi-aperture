@@ -19,7 +19,7 @@ import { countSentences } from './markup';
 import { verifyExplanation } from './verify';
 
 /** Versione dei modelli: sale quando cambia il testo di una frase o una condizione. */
-export const TEMPLATE_VERSION = 13;
+export const TEMPLATE_VERSION = 14;
 /** Il solo messaggio quando i fatti non bastano. Mai un testo di riempimento. */
 export const ANALISI_NON_DISPONIBILE = 'Analisi non disponibile';
 

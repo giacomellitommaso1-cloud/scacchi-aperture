@@ -17,9 +17,9 @@ Generata da `npm run data:schede`: non si modifica a mano. Il testo per il coach
 ## Obiettivo e piani
 
 - Linea più giocata dai Maestri: Bc5 c3 Nf6 d3 d6 O-O O-O Re1 a5 h3 h6 Nbd2
-- Spinte di pedone: d7d5 7%, e4d5 7%, d2d4 6%, e5d4 6%, c7c6 5%, b7c6 5%
+- Spinte di pedone (i pesi sono limiti inferiori, non percentuali esatte): d7d5 7%, e4d5 7%, d2d4 6%, e5d4 6%, c7c6 5%, b7c6 5%
 - Arrocco: dato non disponibile
-- Case dei pezzi leggeri: Nero Nf6 89%, Nero Bc5 67%, Nero Be7 12%, Bianco Ng5 7%, Nero Na5 6%, Bianco Bb5 6%
+- Case dei pezzi leggeri (i pesi sono limiti inferiori, non percentuali esatte): Nero Nf6 89%, Nero Bc5 67%, Nero Be7 12%, Bianco Ng5 7%, Nero Na5 6%, Bianco Bb5 6%
 - Struttura alla fine della linea: {"centralPawns":4,"doubled":[],"halfOpenFiles":[],"isolated":[],"openFiles":[],"passed":[]}
   - Base (piano): Da qui si può continuare con [[l:P:f8c5 c2c3 g8f6 d2d3 d7d6 e1g1 e8g8 f1e1 a7a5 h2h3 h7h6 b1d2]]. Qui la posizione è in equilibrio [[f:1]].
   - Approfondita: Da qui si può continuare con [[l:P:f8c5 c2c3 g8f6 d2d3 d7d6 e1g1 e8g8 f1e1 a7a5 h2h3 h7h6 b1d2]]. Qui la posizione è in equilibrio [[f:1]]. Alla fine di questa linea le due parti sono in equilibrio [[f:2]].

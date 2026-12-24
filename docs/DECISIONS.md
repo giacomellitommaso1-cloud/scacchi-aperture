@@ -1095,3 +1095,22 @@ L'utente vuole provare l'app sul telefono prima della fine della versione 1. Il 
 - **Schede:** `data:piani --calcola` (usato da `data:tutto`) analizza con Stockfish in locale le posizioni delle schede senza valutazione (3 linee, stessi nodi e stessa profondità minima della pipeline) e le salva in `data/checkpoint/valutazioni.json.gz`. La voce di fonte `stockfish-pipeline` resta una sola, con la data del primo calcolo (come per le altre analisi aggiunte dopo).
 - **Case dei pezzi:** `pieceSquares` ha il colore; cavalli e alfieri dei due colori non si sommano più sulla stessa casa.
 - **«Tu»:** le spiegazioni del coach di tipo mossa pubblicate hanno `you` (iniziale del file d'origine); V1 lo pretende, V6 lo confronta con il file. Le 21 spiegazioni del coach sugli errori dell'avversario non ce l'hanno.
+
+## Ultime correzioni ai dati dopo la revisione (data-engineer, 2026-12-24) — DA RIVEDERE
+- **`castlingReach`:** quota (0-1) coperta dai rami su cui poggia l'arrocco, presente se e solo se `castling` non è `null`; V8 la ricalcola.
+- **`you`:** in tutte le spiegazioni del coach legate a una mossa, anche quelle sugli errori dell'avversario (sostituisce la regola «solo tipo mossa» scritta sopra).
+- **Testi doppi:** per la stessa posizione e mossa vince il testo scritto per il colore che muove nella posizione, poi l'ordine dei file.
+- **V8:** spiegazione e `id` delle schede si rigenerano con le funzioni di `data:piani` e si confrontano per intero. Un futuro testo del coach per le schede andrebbe aggiunto a questo controllo.
+- **Schede per il coach:** l'arrocco è «a 12 semimosse dalla chiave, sui rami con reach >= 5% che ci arrivano»; i pesi di spinte e case sono limiti inferiori.
+
+## Correzioni dal secondo collaudo (frontend) — DA RIVEDERE
+- **Dialoghi e fogli:** altezza massima pari alla finestra nel componente comune; scorre il corpo, le azioni del dialogo restano ferme. Il foglio «Spiegazione» dell'albero finiva sotto la barra di navigazione: ora ci sta sopra.
+- **Nota sul «tu»:** solo se il testo in vista usa la seconda persona. L'elenco dei verbi è chiuso (`src/ui/seconda-persona.ts`); il test si ferma se compare una parola non esaminata in «-i», in «-lo/-la/-le/-ne» (imperativi con pronome) o in «-a» a inizio frase o dopo «e», «poi» e simili (solo testi senza nota). Limite: non distingue un imperativo uguale a una terza persona già esaminata («Controlla il centro.»).
+- **Schede:** soglia 0,10 anche per le spinte (`PLAN_CARD.minPushWeight`); riassunto a parole con le sole case mostrate, senza «di solito» (molti pesi sono bassi, quindi si dice «nelle linee più giocate»). Dopo la revisione: case unite da «o», senza numero di pezzi né contemporaneità (vengono da rami diversi).
+- **Puzzle risolto:** «Perché» a richiesta, non aperto da solo.
+
+## «La mossa apre la strada»: solo se il pezzo raggiunge più case (2026-12-24) — DA RIVEDERE
+- **Difetto (chess-validator):** dopo c1-d2 il testo diceva che si apre la strada alla donna in d1, che invece passa da 5 case a 5 (l'alfiere in d2 le chiude la colonna).
+- **Regola:** il fatto «apre» vale per un alfiere o per la donna solo se, oltre alle condizioni di prima (una linea chiusa dalla casa lasciata si allunga di almeno 2 case), le case raggiunte in tutto (vuote o con un avversario, su ogni linea) sono dopo la mossa più di prima. Si giudica solo l'effetto della mossa; gli altri pezzi della stessa frase si contano uno per uno. Il controllo indipendente rifà il conteggio per conto suo.
+- **Modelli:** `TEMPLATE_VERSION` 14.
+- **Arrocco (`minCastlingReach`):** la soglia resta 0,2 per scelta del director: le 7 quote pubblicate poggiano su 9-17 partite su 100.

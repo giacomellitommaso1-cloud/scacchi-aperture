@@ -1,13 +1,17 @@
 // Test di V8 (piani). Dati di prova inventati: un file dei conteggi dei Maestri sintetico (una sola linea di 12 semimosse, con
 // 100 partite a ogni passo), e un piano ricavato da `calcolaFattiPiano` su quei conteggi. Poi un difetto alla volta.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { applicaUci, positionKey } from '../../../src/core/chess';
-import type { SourceRef } from '../../../src/core/model';
+import { loadLexicon } from '../../../src/core/explain';
+import type { Evaluation, SourceRef } from '../../../src/core/model';
 import { registryFrom } from '../../../src/core/model';
 import { calcolaFattiPiano } from '../../../src/core/plans';
 import { ctxProva } from './contesto-prova';
 import { RIFERIMENTO_PIANI, v8Piani } from './v8-piani';
-import { costruisciFileMasters, fornitoreDaFile } from '../piani';
+import { costruisciFileMasters, costruisciScheda, fornitoreDaFile } from '../piani';
+import { LESSICO_FILE } from './v6-spiegazioni';
 import type { FileMastersPiani } from '../piani';
 import type { PosizioneMaestri } from '../../../src/core/plans';
 import { fenDaChiave } from './legalita';
@@ -28,6 +32,9 @@ const FONTE_MASTERS: SourceRef = {
   id: 'lichess-masters', kind: 'lichess-masters', url: 'https://explorer.lichess.ovh/masters', retrievedAt: ISO, version: 'prova', license: 'non dichiarata', params: { moves: 20, topGames: 0 },
 };
 const ev = (cp: number): Obj => ({ src: 'S3', depth: 20, multipv: 1, pvs: [{ moves: ['g1f3'], cp }] });
+const LESSICO = JSON.parse(readFileSync(join(__dirname, '../../..', LESSICO_FILE), 'utf8')) as unknown;
+/** Il lessico vero cita la fonte dei testi del team. */
+const FONTE_TESTI: SourceRef = { id: 'team-text', kind: 'team-text', url: 'https://esempio.invalid', retrievedAt: ISO, version: 'prova', license: 'GPL-3.0', params: { author: 'prova' } };
 
 /** File dei conteggi di prova. `partite` = partite per passo; `senza` = passi da togliere (dati mancanti). */
 function masters(opz: { partite?: number; senza?: number[] } = {}): FileMastersPiani {
@@ -41,26 +48,27 @@ function masters(opz: { partite?: number; senza?: number[] } = {}): FileMastersP
   return costruisciFileMasters({ chiavi: [{ key: CHIAVE, nomi: ['Prova'], esito: 'completo' }], posizioni, retrievedAt: ISO });
 }
 
-/** Piano coerente con i conteggi di prova: i fatti vengono da `calcolaFattiPiano`, come li calcolerebbe `data:piani`. */
-async function pianoValido(): Promise<Obj> {
-  const esito = await calcolaFattiPiano(fenDaChiave(CHIAVE), fornitoreDaFile(masters()));
+/** Scheda come la costruisce `data:piani` (fatti da `calcolaFattiPiano`, testo dai modelli di frase). */
+async function pianoDi(rif: FileMastersPiani, chiave: string, nome: string): Promise<Obj> {
+  const esito = await calcolaFattiPiano(fenDaChiave(chiave), fornitoreDaFile(rif));
   if (esito.stato !== 'completo') throw new Error(`fixture non completa: ${esito.stato}`);
-  const f = esito.fatti;
-  return {
-    id: 'piano-prova', key: CHIAVE, src: ['lichess-masters'], mainLine: f.mainLine, pawnPushes: f.pawnPushes, castling: f.castling,
-    structure: { centralPawns: f.structure.centralPawns, openFiles: f.structure.openFiles, halfOpenFiles: f.structure.halfOpenFiles, isolated: f.structure.isolated, doubled: f.structure.doubled, passed: f.structure.passed },
-    pieceSquares: f.pieceSquares, evalKey: ev(20), evalEnd: ev(30), explanation: {},
-  };
+  const valutazioni = new Map([[chiave, ev(20)], [esito.fatti.mainLineEnd, ev(30)]] as [string, Obj][]) as unknown as Map<string, Evaluation>;
+  const lessico = loadLexicon(LESSICO, { sources: registryFrom([FONTE_TESTI]) });
+  const r = costruisciScheda({ key: chiave, fen: fenDaChiave(chiave), nomi: [nome], livelli: [] }, esito.fatti, valutazioni, lessico);
+  if (!r.ok) throw new Error(`scheda non costruita: ${r.motivo}`);
+  return structuredClone(r.piano) as unknown as Obj;
 }
+const pianoValido = (): Promise<Obj> => pianoDi(masters(), CHIAVE, 'Prova');
 
 /** Contesto di prova: posizioni con le valutazioni del piano, il piano, il file dei conteggi (o la sua assenza) e il registro. */
 function ctxV8(piani: unknown[], opz: { riferimento?: unknown; locale?: boolean; registro?: SourceRef[] } = {}): Contesto {
   const file: Record<string, unknown> = {
     'public/data/pos/00.json.gz': { records: [{ key: CHIAVE, eval: ev(20) }, { key: K[12], eval: ev(30) }] },
     'public/data/piani.json.gz': { formatVersion: 1, plans: piani },
+    [LESSICO_FILE]: LESSICO,
   };
   if (opz.riferimento !== 'assente') file[RIFERIMENTO_PIANI] = opz.riferimento ?? masters();
-  return { ...ctxProva(file, { locale: opz.locale ?? false }), registro: registryFrom(opz.registro ?? [FONTE_MASTERS]) };
+  return { ...ctxProva(file, { locale: opz.locale ?? false }), registro: registryFrom([...(opz.registro ?? [FONTE_MASTERS]), FONTE_TESTI]) };
 }
 const esegui = (piani: unknown[], opz?: Parameters<typeof ctxV8>[1]) => v8Piani.esegui(ctxV8(piani, opz));
 const motivi = (r: { scarti: { motivo: string }[] }): string[] => r.scarti.map((s) => s.motivo);
@@ -98,6 +106,13 @@ describe('V8: fatti ricalcolati che non coincidono', () => {
     expect(motivi(await esegui([p])).some((m) => /arrocco diversa/.test(m))).toBe(true);
   });
 
+  it('castlingReach diverso o mancante: scarto', async () => {
+    for (const valore of [0.5, undefined]) {
+      const p = { ...(await pianoValido()), castlingReach: valore };
+      expect(motivi(await esegui([p])).some((m) => /castlingReach .* diverso/.test(m))).toBe(true);
+    }
+  });
+
   it('case dei pezzi leggeri diverse: scarto', async () => {
     const p = await pianoValido();
     p['pieceSquares'] = [{ piece: 'N', square: 'f3', weight: 0.5 }];
@@ -117,23 +132,15 @@ describe('V8: scheda parziale (arrocco non calcolabile)', () => {
     const f = masters();
     return { ...f, posizioni: { ...f.posizioni, [K[5]!]: [0, []] } };
   };
-  async function parziale(): Promise<Obj> {
-    const esito = await calcolaFattiPiano(fenDaChiave(CHIAVE), fornitoreDaFile(corti()));
-    if (esito.stato !== 'completo') throw new Error(`fixture non completa: ${esito.stato}`);
-    const f = esito.fatti;
-    const s = f.structure;
-    return {
-      ...(await pianoValido()), mainLine: f.mainLine, pawnPushes: f.pawnPushes, castling: f.castling, pieceSquares: f.pieceSquares,
-      structure: { centralPawns: s.centralPawns, openFiles: s.openFiles, halfOpenFiles: s.halfOpenFiles, isolated: s.isolated, doubled: s.doubled, passed: s.passed },
-    };
-  }
+  const parziale = (): Promise<Obj> => pianoDi(corti(), CHIAVE, 'Prova');
   const controlla = (piano: Obj, riferimento: FileMastersPiani) => v8Piani.esegui({
     ...ctxProva({
       'public/data/pos/00.json.gz': { records: [{ key: CHIAVE, eval: ev(20) }, { key: K[5], eval: ev(30) }, { key: K[12], eval: ev(30) }] },
       'public/data/piani.json.gz': { formatVersion: 1, plans: [piano] },
       [RIFERIMENTO_PIANI]: riferimento,
+      [LESSICO_FILE]: LESSICO,
     }),
-    registro: registryFrom([FONTE_MASTERS]),
+    registro: registryFrom([FONTE_MASTERS, FONTE_TESTI]),
   });
 
   it('arrocco null quando non è calcolabile: nessuno scarto', async () => {
@@ -143,7 +150,7 @@ describe('V8: scheda parziale (arrocco non calcolabile)', () => {
   });
 
   it('arrocco presente quando non è calcolabile: scarto (anche se a zero)', async () => {
-    const p = { ...(await parziale()), castling: { w: 0, b: 0 } };
+    const p = { ...(await parziale()), castling: { w: 0, b: 0 }, castlingReach: 0.5 };
     expect(motivi(await controlla(p, corti()))).toEqual([expect.stringMatching(/arrocco presente ma non calcolabile/)]);
   });
 
@@ -217,11 +224,15 @@ describe('V8: valutazioni', () => {
 
   it('valutazione della fine della linea senza dati: scarto, non confermata', async () => {
     const p = await pianoValido();
-    const r = await v8Piani.esegui(ctxProva({
-      'public/data/pos/00.json.gz': { records: [{ key: CHIAVE, eval: ev(20) }] },
-      'public/data/piani.json.gz': { formatVersion: 1, plans: [p] },
-      [RIFERIMENTO_PIANI]: masters(),
-    }));
+    const r = await v8Piani.esegui({
+      ...ctxProva({
+        'public/data/pos/00.json.gz': { records: [{ key: CHIAVE, eval: ev(20) }] },
+        'public/data/piani.json.gz': { formatVersion: 1, plans: [p] },
+        [RIFERIMENTO_PIANI]: masters(),
+        [LESSICO_FILE]: LESSICO,
+      }),
+      registro: registryFrom([FONTE_MASTERS, FONTE_TESTI]),
+    });
     expect(motivi(r).some((m) => /valutazione della fine della linea: posizione assente dai dati/.test(m))).toBe(true);
   });
 });
@@ -229,5 +240,40 @@ describe('V8: valutazioni', () => {
 describe('V8: elemento di plans che non è un oggetto (V1-023)', () => {
   it('è uno scarto', async () => {
     expect(motivi(await esegui([null]))).toEqual(['la scheda non è un oggetto']);
+  });
+});
+
+describe('V8: spiegazione e id rigenerati', () => {
+  /** Seconda chiave: la stessa linea dopo 1.e4, con un altro nome. */
+  const due = (): FileMastersPiani => {
+    const f = masters();
+    return { ...f, chiavi: [...f.chiavi, { key: K[1]!, nomi: ['Altra'], esito: 'completo' }] };
+  };
+  const controlla = (piani: Obj[]) => v8Piani.esegui({
+    ...ctxProva({
+      'public/data/pos/00.json.gz': { records: [{ key: CHIAVE, eval: ev(20) }, { key: K[1], eval: ev(20) }, { key: K[12], eval: ev(30) }] },
+      'public/data/piani.json.gz': { formatVersion: 1, plans: piani },
+      [RIFERIMENTO_PIANI]: due(),
+      [LESSICO_FILE]: LESSICO,
+    }),
+    registro: registryFrom([FONTE_MASTERS, FONTE_TESTI]),
+  });
+  const coppia = async (): Promise<[Obj, Obj]> => [await pianoDi(due(), CHIAVE, 'Prova'), await pianoDi(due(), K[1]!, 'Altra')];
+
+  it('le due schede rigenerate non hanno scarti', async () => {
+    expect((await controlla(await coppia())).scarti).toEqual([]);
+  });
+
+  it('spiegazione presa da un\'altra scheda: scarto', async () => {
+    const [a, b] = await coppia();
+    const r = await controlla([{ ...a, explanation: b['explanation'] }, b]);
+    expect(r.scarti).toHaveLength(1);
+    expect(r.scarti[0]!.motivo).toMatch(/explanation\.pos non è la posizione della chiave.*non è la linea più giocata/);
+  });
+
+  it('due id scambiati: scarto per entrambe', async () => {
+    const [a, b] = await coppia();
+    const r = await controlla([{ ...a, id: b['id'] }, { ...b, id: a['id'] }]);
+    expect(motivi(r)).toEqual([expect.stringMatching(/id «piano-altra» diverso/), expect.stringMatching(/id «piano-prova» diverso/)]);
   });
 });

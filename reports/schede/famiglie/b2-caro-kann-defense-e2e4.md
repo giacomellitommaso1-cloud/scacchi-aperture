@@ -9,9 +9,9 @@ Generata da `npm run data:schede`: non si modifica a mano. Il testo per il coach
 ## Obiettivo e piani
 
 - Linea più giocata dai Maestri: d4 d5 e5 Bf5 Nf3 e6 Be2 Nd7 O-O Ne7 Nbd2 h6
-- Spinte di pedone: d7d5 86%, d5e4 27%, e4d5 16%, c6d5 16%, c2c4 9%, c6c5 7%
+- Spinte di pedone (i pesi sono limiti inferiori, non percentuali esatte): d7d5 86%, d5e4 27%, e4d5 16%, c6d5 16%, c2c4 9%, c6c5 7%
 - Arrocco: dato non disponibile
-- Case dei pezzi leggeri: Nero Bf5 39%, Bianco Nc3 34%, Bianco Nf3 28%, Bianco Ne4 27%, Bianco Ng3 15%, Nero Bg6 15%
+- Case dei pezzi leggeri (i pesi sono limiti inferiori, non percentuali esatte): Nero Bf5 39%, Bianco Nc3 34%, Bianco Nf3 28%, Bianco Ne4 27%, Bianco Ng3 15%, Nero Bg6 15%
 - Struttura alla fine della linea: {"centralPawns":4,"doubled":[],"halfOpenFiles":[],"isolated":[],"openFiles":[],"passed":[]}
   - Base (piano): Una linea possibile da questa posizione è [[l:P:d2d4 d7d5 e4e5 c8f5 g1f3 e7e6 f1e2 b8d7 e1g1 g8e7 b1d2 h7h6]]. Qui il vantaggio è del Bianco, ma è leggero [[f:1]].
   - Approfondita: Una linea possibile da questa posizione è [[l:P:d2d4 d7d5 e4e5 c8f5 g1f3 e7e6 f1e2 b8d7 e1g1 g8e7 b1d2 h7h6]]. Qui il vantaggio è del Bianco, ma è leggero [[f:1]]. Alla fine di questa linea il Bianco ha un leggero vantaggio [[f:2]].

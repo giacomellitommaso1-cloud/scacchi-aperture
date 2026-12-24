@@ -345,7 +345,7 @@ L'app ricalcola un albero con lo stesso codice (`core/repertoire`) solo quando l
 **Insieme di riferimento:** partite dei Maestri dall'explorer (`/masters`, con il token; solo conteggi aggregati, mai testi o PGN di partite), decisione dell'utente. Nessun ripiego automatico su altre partite: se nella posizione della chiave i Maestri hanno meno di `minGamesPosition` partite, la scheda mostra "Scheda non ancora disponibile per questa apertura". Si calcola per le 149 famiglie e per le chiavi candidate degli alberi (3.6.4); per le altre varianti, stesso messaggio (estendibile in una versione successiva con altre richieste). Dalla posizione della chiave si calcolano, con i soli conteggi:
 - **linea più giocata**: si segue la mossa più frequente finché ha almeno il 25% e 50 partite, per al massimo 12 semimosse;
 - **spinte di pedone**: mosse di pedone che catturano o attaccano un pedone nemico, nell'albero delle continuazioni con `reach` >= 5% entro 12 semimosse, con la loro frequenza pesata;
-- **arrocco**: quota pesata delle posizioni a 12 semimosse con re in g1/c1 (g8/c8) e diritto d'arrocco perso, per lato;
+- **arrocco**: quota pesata delle posizioni a 12 semimosse con re in g1/c1 (g8/c8) e diritto d'arrocco perso, per lato; `castlingReach` (0-1) è il `reach` totale di quelle posizioni ed è presente se e solo se `castling` non è `null`;
 - **struttura** alla fine della linea più giocata: pedoni centrali, colonne aperte e semiaperte, pedoni isolati, doppiati, passati (calcolati sulla FEN);
 - **case dei pezzi leggeri**: case di arrivo più frequenti di cavalli e alfieri nello stesso albero, separate per colore (`color`): i due colori non si sommano mai;
 - **valutazione** della posizione della chiave e della fine della linea (se manca, `data:piani --calcola` la calcola con Stockfish in locale e la salva nel checkpoint).
@@ -360,7 +360,7 @@ interface Explanation {
   move?: string;                     // mossa spiegata (assente per piani e pro/contro)
   type: 'mossa' | 'errore-avversario' | 'confutazione' | 'piano' | 'pro' | 'contro' | 'puzzle' | 'fuori-repertorio';
   author: 'auto' | 'coach';
-  you?: 'w' | 'b';                   // colore del «tu»: in tutte e sole le spiegazioni pubblicate coach di tipo mossa (dal file d'origine)
+  you?: 'w' | 'b';                   // colore del «tu»: in tutte e sole le spiegazioni pubblicate coach legate a una mossa (dal file d'origine)
   base: string;                      // coach 2-4 frasi (automatiche 1-4), con markup
   deep: string;                      // coach 4-8 frasi (automatiche 2-8), con markup
   facts: Fact[];                     // ogni affermazione verificabile
@@ -396,7 +396,7 @@ interface Explanation {
 **Regola dei giudizi.** Il file `data/manual/lessico-giudizi.json` elenca le radici delle parole di giudizio (vince, guadagna, perde, matto, minaccia, vantaggio, decisivo, errore, svista, trappola, pari, migliore, peggiore, ...). Ogni frase che contiene una di queste radici deve contenere almeno un `[[f:n]]` a un fatto vero. Ogni mossa citata deve stare dentro un `[[l:...]]` legale.
 
 **Spiegazioni automatiche** (`core/explain/templates`): modelli di frase in italiano con condizioni sui fatti; tra varianti equivalenti si sceglie con l'hash di `pos+move` (deterministico, evita testi tutti uguali). Base: fino a 3 frasi, di cui al massimo due di «perché» (effetti della mossa, in ordine di importanza) e la valutazione a parole; nel testo il perché viene prima. Per l'errore dell'avversario prima ciò che concede, poi la valutazione. Approfondita: alternative con valutazione, linea concreta, errori frequenti dell'avversario e come punirli.
-**Spiegazioni del coach-writer:** file `data/manual/spiegazioni/<chiave>.json` con lo stesso formato. Il coach lavora su una **scheda dei fatti** generata dallo script `data:schede` (valutazioni, linee, statistiche, fatti statici per ogni mossa da spiegare). Nel bundle una spiegazione del coach sostituisce quella automatica per la stessa mossa.
+**Spiegazioni del coach-writer:** file `data/manual/spiegazioni/<chiave>.json` con lo stesso formato. Il coach lavora su una **scheda dei fatti** generata dallo script `data:schede` (valutazioni, linee, statistiche, fatti statici per ogni mossa da spiegare). Nel bundle una spiegazione del coach sostituisce quella automatica per la stessa mossa; tra più testi per la stessa posizione e mossa vince quello scritto per il colore che muove in `pos`, poi il primo file in ordine alfabetico.
 **Base / approfondita:** l'utente sceglie; il default dipende dal livello (3.3).
 
 ### 3.9 Principi dell'apertura (`data/manual/principi.json`)

@@ -320,6 +320,9 @@ function fattoValutazione(pos: string, e: Evaluation): Extract<Fact, { type: 'va
   return nero === undefined ? undefined : { type: 'valutazione', pos, side: 'b', scale: nero };
 }
 
+/** `id` di una scheda dai nomi della chiave, prima dell'eventuale suffisso dei doppioni (`distinguiParziali`). */
+export const idBasePiano = (nomi: readonly string[]): string => `piano-${slug(nomi[0]!)}`;
+
 /**
  * Scheda di una chiave dai fatti e dalle valutazioni note. Senza i dati che servono, `ok: false` con il motivo: la scheda resta
  * «non ancora disponibile» (mai un riempitivo). Il testo viene dai modelli di frase (`generaSpiegazione`, con la verifica dei fatti):
@@ -344,8 +347,9 @@ export function costruisciScheda(chiave: ChiavePiano, fatti: FattiPiano, valutaz
   return {
     ok: true,
     piano: {
-      id: `piano-${slug(chiave.nomi[0]!)}`, key: chiave.key, src: [ID_FONTE_MASTERS], mainLine: fatti.mainLine,
+      id: idBasePiano(chiave.nomi), key: chiave.key, src: [ID_FONTE_MASTERS], mainLine: fatti.mainLine,
       pawnPushes: fatti.pawnPushes, castling: fatti.castling,
+      ...(fatti.castling !== null ? { castlingReach: fatti.castlingHorizon.reach } : {}),
       structure: { centralPawns: s.centralPawns, openFiles: s.openFiles, halfOpenFiles: s.halfOpenFiles, isolated: s.isolated, doubled: s.doubled, passed: s.passed },
       pieceSquares: fatti.pieceSquares, evalKey: evKey, evalEnd: evFine, explanation: r.spiegazione,
     },

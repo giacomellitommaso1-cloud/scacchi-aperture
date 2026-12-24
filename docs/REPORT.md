@@ -39,7 +39,7 @@ Le abbiamo prese noi per non fermarci. L'elenco completo, con i motivi, è in `d
 
 ## Limiti noti
 - **Spiegazioni:** quelle automatiche sono corrette ma a volte povere: dicono che cosa fa la mossa, non sempre perché è importante. Le 331 scritte coprono le proposte dei livelli 1-3 e dieci famiglie ai livelli 2-3, non i livelli 4 e 5.
-- **«Obiettivo e piani»:** c'è una scheda per tutte le 22 aperture dei repertori (e delle lezioni), con linea più giocata, case dei cavalli e degli alfieri, spinte di pedone e struttura. In 15 schede su 22 il dato sull'arrocco non si può calcolare, e la scheda lo dice. Le altre aperture di Esplora non hanno la scheda.
+- **«Obiettivo e piani»:** c'è una scheda per tutte le 22 aperture dei repertori (e delle lezioni), con linea più giocata, case dei cavalli e degli alfieri, spinte di pedone e struttura. Il dato sull'arrocco per ora è «non disponibile» in tutte: in 15 non si può calcolare e nelle altre 7 si basa su meno di 20 partite su 100, troppo poche per presentarlo come regola. Le altre aperture di Esplora non hanno la scheda.
 - **Nessun «sistema» per il Bianco:** avevi chiesto anche un'apertura a «sistema», per esempio il Londra. Scegliendo sempre le mosse migliori secondo il motore, nessuna apertura del Bianco ripete abbastanza spesso lo stesso schema: l'app lo dice invece di mettere un'etichetta falsa. Il Londra accelerato si può scegliere ai livelli 1, 2 e 3. Per i livelli 4 e 5 non c'è.
 - **Tempi di pubblicazione:** dopo che unisci una pull request, i controlli possono durare circa un'ora prima che la nuova versione vada online.
 - **Livello 5:** le partite sono molte meno, quindi più posizioni non hanno statistiche. In quei casi l'app lo dice.

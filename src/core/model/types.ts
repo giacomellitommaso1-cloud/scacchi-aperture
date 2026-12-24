@@ -203,6 +203,8 @@ export interface PlanRecord {
   mainLine: string[]; // UCI, al massimo 12 semimosse
   pawnPushes: { uci: string; weight: number }[];
   castling: { w: number; b: number } | null; // quote 0..1; `null` = non calcolabile dai dati (mai uno zero)
+  /** Quota (0..1) delle partite coperte dai rami su cui poggia `castling`; presente se e solo se `castling` non è `null`. */
+  castlingReach?: number;
   structure: { centralPawns: number; openFiles: string[]; halfOpenFiles: string[]; isolated: string[]; doubled: string[]; passed: string[] };
   /** Case di arrivo di cavalli e alfieri; `color` è il colore del pezzo (le due parti non si sommano mai). */
   pieceSquares: { piece: 'N' | 'B'; color: 'w' | 'b'; square: string; weight: number }[];

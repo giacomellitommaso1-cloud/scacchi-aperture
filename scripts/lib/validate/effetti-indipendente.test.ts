@@ -70,3 +70,20 @@ describe('controllo indipendente degli effetti', () => {
     for (const s of ["nell'11,4%", "nell'8%", 'nel 24%', 'nello 0,4%']) expect(alterata(`La mossa compare ${s} delle partite.`), s).toEqual([]);
   });
 });
+
+describe('«apre»: il controllo conta da sé le case raggiunte', () => {
+  const apre = (pos: string, uci: string, pezzi: string) => controllaEffetto({ type: 'effetto', pos, uci, kind: 'apre', params: { pezzi } });
+
+  it('rifiuta la donna di c1-d2, che passa da 5 case a 5', () => {
+    expect(apre('rnbqkb1r/ppp1pp1p/6p1/3n4/3P4/2N5/PP2PPPP/R1BQKBNR w KQkq -', 'c1d2', 'qd1')).toBeDefined();
+  });
+  it('accetta alfiere e donna di e2-e4', () => {
+    expect(apre(INIZIO, 'e2e4', 'bf1 qd1')).toBeUndefined();
+  });
+  it('c2-c4: accetta la donna, rifiuta l\'alfiere e la coppia', () => {
+    const pos = 'r1bqk2r/pppn1ppp/3bpn2/3p4/3P4/3BPN2/PPPN1PPP/R1BQK2R w KQkq -';
+    expect(apre(pos, 'c2c4', 'qd1')).toBeUndefined();
+    expect(apre(pos, 'c2c4', 'bd3')).toBeDefined();
+    expect(apre(pos, 'c2c4', 'bd3 qd1')).toBeDefined();
+  });
+});

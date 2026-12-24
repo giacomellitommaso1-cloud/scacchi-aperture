@@ -93,7 +93,9 @@ export function motiviCoach(v: VoceCoach, data: ExplainData, lessico: Lexicon, c
 export function pubblicaCoach(voci: readonly VoceCoach[], records: ReadonlyMap<string, PositionRecord>, data: ExplainData, lessico: Lexicon, ctx: SourceCtx): EsitoCoach {
   const esito: EsitoCoach = { pubblicate: 0, cadute: [] };
   const viste = new Set<string>();
-  for (const v of voci) {
+  // Per la stessa mossa viene prima il testo scritto per il colore che muove in `pos`; a parità resta l'ordine dei file.
+  const altrui = (v: VoceCoach): number => (String(v.x.pos).split(' ')[1] === v.repertorio ? 0 : 1);
+  for (const v of [...voci].sort((a, b) => altrui(a) - altrui(b))) {
     const id = `${v.x.pos} ${v.x.move}`;
     const rec = records.get(v.x.pos);
     const motivi = !rec ? ['la posizione non è tra quelle pubblicate'] : viste.has(id) ? ['due testi per la stessa mossa: vale il primo'] : motiviCoach(v, data, lessico, ctx);
@@ -102,8 +104,8 @@ export function pubblicaCoach(voci: readonly VoceCoach[], records: ReadonlyMap<s
       continue;
     }
     viste.add(id);
-    // Il colore del «tu» si perderebbe qui: lo si scrive dal nome del file d'origine (solo le spiegazioni di una mossa).
-    const x: Explanation = v.x.type === 'mossa' ? { ...v.x, you: v.repertorio } : v.x;
+    // Il colore del «tu» si perderebbe qui: lo si scrive dal nome del file d'origine.
+    const x: Explanation = { ...v.x, you: v.repertorio };
     rec.explanations = { ...(rec.explanations ?? {}), [v.x.move!]: x };
     esito.pubblicate++;
   }
