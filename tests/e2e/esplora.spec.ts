@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Locator } from '@playwright/test';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 
 const BASE = '/scacchi-aperture/';
@@ -200,11 +200,24 @@ test('«+N linee» apre le altre linee con lo stesso nome, anche tornando indiet
   expect(errori).toEqual([]);
 });
 
+/** Il riquadro dopo lo scorrimento, quando non si muove più: le voci entrate nello schermo prendono l'altezza vera. */
+async function riquadroFermo(b: Locator) {
+  let prima = '';
+  await expect.poll(async () => {
+    await b.scrollIntoViewIfNeeded();
+    await b.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const ora = JSON.stringify(await b.boundingBox());
+    const fermo = ora === prima;
+    prima = ora;
+    return fermo;
+  }).toBe(true);
+  return (await b.boundingBox())!;
+}
+
 test('doppio tocco su «Mostra altre»: non apre una scheda', async ({ page }) => {
   await vaiAElenco(page);
   const b = page.getByTestId('espl-altre');
-  await b.scrollIntoViewIfNeeded();
-  const box = (await b.boundingBox())!;
+  const box = await riquadroFermo(b);
   const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
   const tocca = () => (test.info().project.use.hasTouch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
   await tocca();
@@ -218,8 +231,7 @@ test('doppio tocco su «+N linee»: resta aperto e non apre una scheda', async (
   await vaiAElenco(page);
   await campo(page).fill('siciliana chiusa');
   const b = page.getByRole('button', { name: /linee: Siciliana chiusa$/ });
-  await b.scrollIntoViewIfNeeded();
-  const box = (await b.boundingBox())!;
+  const box = await riquadroFermo(b);
   const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
   const tocca = () => (test.info().project.use.hasTouch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
   await tocca();
@@ -232,8 +244,7 @@ test('doppio tocco su «+N linee»: resta aperto e non apre una scheda', async (
 test('doppio tocco con un disegno lento (più lungo della protezione): non apre una scheda', async ({ page }) => {
   await vaiAElenco(page);
   const b = page.getByTestId('espl-altre');
-  await b.scrollIntoViewIfNeeded();
-  const box = (await b.boundingBox())!;
+  const box = await riquadroFermo(b);
   const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
   const tocca = () => (test.info().project.use.hasTouch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
   // Il dispositivo lento: il thread resta occupato 900 ms appena le voci nuove sono nella pagina, prima che si vedano.

@@ -1,5 +1,6 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { all, allaDomanda, ascolta, BASE, giusta, inPiedi, muovi, sbagliata, scegliRepertorio, senzaScorrimentoDiLato, testoDoppio } from './allenare';
+import { tieniAvanzamento } from './avanzamento';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 
 test.use({ serviceWorkers: 'block' });
@@ -12,6 +13,7 @@ const apri = (page: Page) => page.goto(`${BASE}#/statistiche`);
 
 /** Una risposta giusta e una sbagliata; restituisce la scheda sbagliata. */
 async function dueRisposte(page: Page): Promise<string> {
+  await tieniAvanzamento(page);
   const { albero, id } = await scegliRepertorio(page);
   await page.goto(`${BASE}#/allenamento?repertorio=${id}&modo=piano&seme=1`);
   await allaDomanda(page);

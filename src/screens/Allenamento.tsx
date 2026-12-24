@@ -255,7 +255,13 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
   const nonSalvata = useRef(false);
 
   const cambiaVista = (v: Vista) => { vistaRef.current = v; setVista(v); };
-  const protezione = useDoppioTocco(ARMA_MS, { poi: () => { arma.current = window.setTimeout(() => setArmato(true), ARMA_MS); } });
+  const protezione = useDoppioTocco(ARMA_MS, {
+    poi: () => {
+      arma.current = window.setTimeout(() => setArmato(true), ARMA_MS);
+      // Il tempo per leggere «Giusto!» e toccare «Perché?» parte quando i comandi sono a schermo, anche su un telefono lento.
+      if (puoAvanzare()) programmaAvanzamento();
+    },
+  });
   const riarma = () => {
     protezione.blocca();
     setArmato(false);
@@ -281,6 +287,9 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
     fermaAvanzamento();
     avanzamento.current = window.setTimeout(avanzaDaGiusta, AVANZA_MS);
   };
+  /** Si va avanti da soli solo dopo una risposta giusta che l'utente non sta leggendo, con l'app in vista. */
+  const puoAvanzare = (): boolean => stato.current?.fase === 'giusta' && !deviazione.current && !sempreRef.current
+    && !daLeggere.current && !salvata.current && document.visibilityState !== 'hidden';
 
   function suFuori(f: StatoFuori): void {
     setFuori(f);
@@ -383,8 +392,7 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
         suonaEsito('giusto');
         regia.cambia({ cerchi: [{ casa: n.mossa.slice(2, 4), tipo: 'giusta' }], frecce: [], bloccata: true });
         setPrecedente({ fen: n.passo.fen, mossa: n.mossa, spiegazione: n.spiegazione });
-        if (!sempreRef.current) programmaAvanzamento();
-        break;
+        break; // si va avanti da soli: il conto parte a schermata disegnata (`protezione`)
       case 'alternativa':
       case 'non-giudicata':
         setPrecedente(null);
@@ -437,8 +445,7 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
       } else {
         if (nascosta) inizio.current += performance.now() - nascosta;
         nascosta = 0;
-        const n = stato.current;
-        if (n?.fase === 'giusta' && !deviazione.current && !sempreRef.current && !daLeggere.current && !salvata.current) programmaAvanzamento();
+        if (puoAvanzare()) programmaAvanzamento();
       }
     };
     document.addEventListener('visibilitychange', visibilita);

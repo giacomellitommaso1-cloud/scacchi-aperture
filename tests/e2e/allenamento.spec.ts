@@ -5,6 +5,7 @@ import { applicaUci, caricaPosizione, positionKey } from '../../src/core/chess';
 import type { PositionRecord, RepertoireTree } from '../../src/core/model/types';
 import { candidatesWithinTolerance, clampToleranceCp, usableEval } from '../../src/core/repertoire';
 import { sideToMove } from '../../src/core/repertoire/score';
+import { avanzamentoTrattenuto, lasciaAvanzare, tieniAvanzamento } from './avanzamento';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 
 const BASE = '/scacchi-aperture/';
@@ -28,7 +29,10 @@ function ascolta(page: Page): string[] {
   page.on('pageerror', (e) => errori.push(e.message));
   return errori;
 }
-test.beforeEach(({ page }) => saltaPrimoAvvio(page));
+test.beforeEach(async ({ page }) => {
+  await saltaPrimoAvvio(page);
+  await tieniAvanzamento(page);
+});
 
 const all = (page: Page) => page.getByTestId('all');
 const scacchiera = (page: Page) => page.locator('.all .scacchiera');
@@ -93,6 +97,15 @@ async function muovi(page: Page, uci: string) {
   await page.mouse.click(da.x, da.y);
   const a = await centro(page, uci.slice(2, 4));
   await page.mouse.click(a.x, a.y);
+}
+
+async function trascina(page: Page, uci: string) {
+  const da = await centro(page, uci.slice(0, 2));
+  const a = await centro(page, uci.slice(2, 4));
+  await page.mouse.move(da.x, da.y);
+  await page.mouse.down();
+  await page.mouse.move(a.x, a.y, { steps: 5 });
+  await page.mouse.up();
 }
 
 /** Apre la sessione del repertorio e, se la posizione è nuova, passa alla domanda. */
@@ -287,6 +300,7 @@ test('indizio, «Mostra la mossa», tastiera', async ({ page }, info) => {
   await expect(messaggio(page)).toContainText('La mossa è');
   await foto(page, info, 'indizio');
   await expect(page.getByTestId('all-indizio')).toHaveCount(0);
+  await lasciaAvanzare(page); // qui si va avanti da soli
   // Mossa scritta da tastiera («/»).
   await page.keyboard.press('/');
   await page.getByTestId('campo-mosse').locator('input').fill(g);
@@ -343,33 +357,39 @@ const bloccaSalvataggio = (page: Page) => page.evaluate(() => new Promise<void>(
   };
 }));
 
-test('l’esito compare entro 100 ms dal rilascio, anche se il salvataggio è fermo', async ({ page }) => {
+test('l’esito compare entro 100 ms dal gesto che gioca la mossa, anche se il salvataggio è fermo', async ({ page }) => {
   const errori = ascolta(page);
   const { albero, id } = await scegliRepertorio(page);
   await inizia(page, id);
-  for (const tipo of ['giusta', 'sbagliata'] as const) {
+  for (const tipo of ['giusta', 'sbagliata', 'trascinata'] as const) {
     await allaDomanda(page);
-    const uci = tipo === 'giusta' ? await giusta(page, albero) : await sbagliata(page, albero);
+    const uci = tipo === 'sbagliata' ? await sbagliata(page, albero) : await giusta(page, albero);
     await bloccaSalvataggio(page);
-    await page.evaluate(() => {
-      const w = window as unknown as { rilascio: number; esito: number };
-      w.rilascio = w.esito = 0;
-      addEventListener('pointerup', () => { w.rilascio = performance.now(); }, { capture: true });
+    // Con due tocchi chessground gioca la mossa alla pressione del secondo (il rilascio può arrivare anche dopo l'esito);
+    // trascinando, la gioca al rilascio. Vale l'istante dell'ultimo di quegli eventi.
+    await page.evaluate((evento) => {
+      const w = window as unknown as { gesto: number; esito: number };
+      w.gesto = w.esito = 0;
+      addEventListener(evento, (e) => { w.gesto = e.timeStamp; }, { capture: true });
       const m = document.querySelector('[data-testid="all-messaggio"]')!;
       new MutationObserver((_x, o) => {
         if (!/Giusto!|Non è la mossa del repertorio|Non è questa/.test(m.textContent ?? '')) return;
         w.esito = performance.now();
         o.disconnect();
       }).observe(m, { subtree: true, childList: true, characterData: true });
-    });
-    await muovi(page, uci);
-    await expect(messaggio(page)).toContainText(tipo === 'giusta' ? 'Giusto!' : /Non è (la mossa del repertorio|questa)/, { timeout: 1000 });
-    const ms = await page.evaluate(() => { const w = window as unknown as { rilascio: number; esito: number }; return w.esito - w.rilascio; });
-    expect(ms).toBeGreaterThanOrEqual(0);
-    expect(ms).toBeLessThanOrEqual(100);
+    }, tipo === 'trascinata' ? 'pointerup' : 'pointerdown');
+    if (tipo === 'trascinata') await trascina(page, uci);
+    else await muovi(page, uci);
+    await expect(messaggio(page)).toContainText(tipo === 'sbagliata' ? /Non è (la mossa del repertorio|questa)/ : 'Giusto!', { timeout: 1000 });
+    const { gesto, esito } = await page.evaluate(() => { const w = window as unknown as { gesto: number; esito: number }; return { gesto: w.gesto, esito: w.esito }; });
+    expect(gesto).toBeGreaterThan(0);
+    expect(esito).toBeGreaterThan(0);
+    expect(esito - gesto).toBeGreaterThanOrEqual(0);
+    expect(esito - gesto).toBeLessThanOrEqual(100);
     await page.evaluate(() => { (window as unknown as { sblocca: boolean }).sblocca = true; });
-    await expect(all(page)).toHaveAttribute('data-fase', tipo === 'giusta' ? 'giusta' : 'errore');
-    if (tipo === 'giusta') await page.getByTestId('all-avanti').click();
+    await expect(all(page)).toHaveAttribute('data-fase', tipo === 'sbagliata' ? 'errore' : 'giusta');
+    await inPiedi(page);
+    await page.getByTestId('all-avanti').click();
   }
   expect(errori).toEqual([]);
 });
@@ -432,7 +452,9 @@ test('chiesta la spiegazione, non si va avanti da soli nemmeno tornando all’ap
   await inizia(page, id);
   await allaDomanda(page);
   await muovi(page, await giusta(page, albero));
+  await avanzamentoTrattenuto(page);
   await page.getByTestId('all-perche').click();
+  await lasciaAvanzare(page); // da qui, se l'app riprovasse ad andare avanti, lo farebbe davvero
   await visibilita(page, 'hidden');
   await visibilita(page, 'visible');
   await page.waitForTimeout(1500);
@@ -480,6 +502,32 @@ test('buona mossa fuori repertorio: non è mai mostrata come errore', async ({ p
   expect(errori).toEqual([]);
 });
 
+test('il tempo per «Perché?» si conta da quando i comandi sono a schermo, anche se il disegno è lento', async ({ page }) => {
+  const errori = ascolta(page);
+  const { albero, id } = await scegliRepertorio(page);
+  await inizia(page, id);
+  await allaDomanda(page);
+  await lasciaAvanzare(page);
+  await page.evaluate(() => {
+    const w = window as unknown as { disegnato: number; avanzato: number };
+    w.disegnato = w.avanzato = 0;
+    const a = document.querySelector('[data-testid="all"]')!;
+    new MutationObserver(() => {
+      const fase = a.getAttribute('data-fase');
+      if (fase === 'giusta' && !w.disegnato) {
+        const fine = performance.now() + 1500; // come un telefono lento: più di quanto duri l'attesa
+        while (performance.now() < fine);
+        w.disegnato = performance.now();
+      } else if (fase !== 'giusta' && w.disegnato && !w.avanzato) w.avanzato = performance.now();
+    }).observe(a, { attributes: true, attributeFilter: ['data-fase'] });
+  });
+  await muovi(page, await giusta(page, albero));
+  await expect.poll(() => page.evaluate(() => (window as unknown as { avanzato: number }).avanzato)).toBeGreaterThan(0);
+  const ms = await page.evaluate(() => { const w = window as unknown as { disegnato: number; avanzato: number }; return w.avanzato - w.disegnato; });
+  expect(ms).toBeGreaterThanOrEqual(900);
+  expect(errori).toEqual([]);
+});
+
 const visibilita = (page: Page, v: string) => page.evaluate((s) => {
   Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => s });
   document.dispatchEvent(new Event('visibilitychange'));
@@ -492,6 +540,8 @@ test('app in secondo piano: non va avanti da sola finché non si torna', async (
   await allaDomanda(page);
   await muovi(page, await giusta(page, albero));
   await expect(all(page)).toHaveAttribute('data-fase', 'giusta');
+  await avanzamentoTrattenuto(page);
+  await lasciaAvanzare(page);
   await visibilita(page, 'hidden');
   await page.waitForTimeout(2000);
   await expect(all(page)).toHaveAttribute('data-fase', 'giusta');
@@ -607,7 +657,10 @@ test('telefono 360x740 e 740x360, testo raddoppiato, animazioni ridotte, tema sc
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
   const { albero, id } = await scegliRepertorio(page);
   await inizia(page, id);
+  const tavola = () => page.locator('.all cg-board').boundingBox();
   const controlla = async (nome: string, principale: string) => {
+    const verticale = await tavola();
+    expect(verticale).not.toBeNull();
     for (const [w, h] of [[360, 740], [740, 360]] as const) {
       await page.setViewportSize({ width: w, height: h });
       await expect(page.getByTestId(principale)).toBeInViewport({ ratio: 1 });
@@ -616,12 +669,15 @@ test('telefono 360x740 e 740x360, testo raddoppiato, animazioni ridotte, tema sc
       await foto(page, info, `scuro-${w}x${h}-${nome}`);
     }
     await page.setViewportSize({ width: 360, height: 740 });
+    // La scacchiera si ridimensiona un attimo dopo la finestra: un tocco prima cadrebbe sulle caselle di prima.
+    await expect.poll(tavola).toEqual(verticale);
   };
   await inPiedi(page);
   await controlla('presentazione', 'all-provo');
   await allaDomanda(page);
   await controlla('domanda', 'all-indizio');
   await muovi(page, await giusta(page, albero));
+  await expect(all(page)).toHaveAttribute('data-fase', 'giusta');
   await page.getByTestId('all-perche').click();
   await controlla('giusta', 'all-avanti');
   await page.getByTestId('all-avanti').click();

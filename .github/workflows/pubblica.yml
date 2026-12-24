@@ -91,9 +91,14 @@ jobs:
         run: npm run validate
 
   e2e:
-    name: Test e2e (telefono, telefono piccolo, tablet, PC)
+    name: Test e2e (${{ matrix.progetto }})
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    # Una macchina per dispositivo, con un solo worker: i tempi misurati non risentono degli altri test.
+    strategy:
+      fail-fast: false
+      matrix:
+        progetto: [telefono, telefono-piccolo, tablet, pc]
     steps:
       - name: Scarica il codice
         uses: actions/checkout@v4.2.2
@@ -116,13 +121,13 @@ jobs:
         run: echo "CHROMIUM_PATH=$(node -e "console.log(require('playwright-core').chromium.executablePath())")" >> "$GITHUB_ENV"
 
       - name: Test e2e
-        run: npm run test:e2e
+        run: npm run test:e2e -- --project=${{ matrix.progetto }} --workers=1 --trace off
 
       - name: Risultati dei test (solo se falliscono)
         if: failure()
         uses: actions/upload-artifact@v4.4.3
         with:
-          name: risultati-e2e
+          name: risultati-e2e-${{ matrix.progetto }}
           path: test-results/
           retention-days: 7
 
