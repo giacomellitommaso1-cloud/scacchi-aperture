@@ -613,7 +613,7 @@ Formato di ogni compito:
   - Da V1-040: allineare SPEC 3.10.5 (il motore completo si avvia aprendo «Posizione», ma la schermata non lo usa) e decidere con l'ux-designer il tablet verticale (una colonna contro DESIGN con pannello a destra).
   - Dal collaudo di V1-040: i caratteri sono in px e ignorano la dimensione del testo impostata nel browser (tutta l'app). Passare a `rem`, con prova a testo raddoppiato su tutte le schermate (DESIGN 8, bloccante).
 
-- [ ] V1-059 Revisione del design — responsabile: ux-designer — dipende da: V1-058
+- [~] V1-059 Revisione del design — responsabile: ux-designer — dipende da: V1-058
   Criteri di accettazione:
   - Confronto degli screenshot di tutte le schermate con i controlli di DESIGN 8; differenze importanti corrette dal frontend-dev e ricontrollate.
 

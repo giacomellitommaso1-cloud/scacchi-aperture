@@ -132,6 +132,8 @@ Nome (italiano + inglese), ECO, miniatura, «Obiettivo e piani» [dati dei Maest
 - **Avversario fuori repertorio:** banner calmo informativo (blu) «L'avversario è uscito dal repertorio»; nel pannello «Principi da seguire» [controlli calcolati] e «Suggerimento del motore» [mossa + «[valutazione]»]. Si prosegue per al massimo [N] mosse; nessuna penalità nel ripasso.
 - **Fine sessione:** riepilogo (posizioni, giuste al primo tentativo, da rivedere, errori più frequenti max 3); primario «Fatto», secondario «Ancora 5 minuti» (se ci sono altre posizioni). Se si è fermato prima: «Hai fatto [x] di [y]. Bene così.»
 - **Telefono:** scacchiera a tutta larghezza; messaggio, pannello a scheda, controlli da 44 px. **PC:** colonna destra con messaggio, pannello e controlli.
+- **Scelta confermata in V1-059 (telefono verticale):** i pulsanti stanno subito sotto la scacchiera e prima del pannello; nel pannello il titolo è solo per i lettori di schermo e «Base | Approfondita» sta sotto il testo, così le prime righe della spiegazione si leggono senza scorrere. Il pannello scorre da solo.
+- **Uscita dall'allenamento e dal repertorio (V1-059):** la scheda del repertorio scelto ha il primario «Inizia ad allenarti»; le altre proposte hanno pulsanti secondari.
 
 ### 3.8 Statistiche
 Tre numeri grandi («Linee imparate», «Da ripassare», «Posizioni nuove»); grafico a barre delle ultime 4 settimane (con tabella per lettori di schermo); «Errori frequenti» (max 10: miniatura, la mia mossa, la mossa giusta, quante volte) con «Allena questa»; filtro Bianco/Nero. **Vuoto:** illustrazione + «Qui vedrai i tuoi progressi dopo il primo ripasso.» **PC:** numeri in riga, grafico ed errori affiancati. Nessun confronto con altri utenti, nessuna «serie» di giorni.

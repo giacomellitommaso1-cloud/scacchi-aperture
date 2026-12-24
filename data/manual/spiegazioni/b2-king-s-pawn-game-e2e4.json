@@ -843,7 +843,7 @@
    "move": "c6a5",
    "type": "mossa",
    "author": "coach",
-   "base": "Il cavallo scappa dal pedone e intanto punta l'alfiere in c4, che nessuno difende [[f:1]][[f:2]]. È la tua mossa: riprendere subito il pedone in d5 con [[l:P:f6d5]] per l'analisi è un errore [[f:3]][[f:4]][[f:5]].",
+   "base": "Il cavallo scappa dal pedone e intanto punta l'alfiere in c4, che nessuno difende [[f:1]][[f:2]]. Riprendere invece subito il pedone in d5 con [[l:P:f6d5]] per l'analisi è un errore [[f:3]][[f:4]][[f:5]].",
    "deep": "Il cavallo si toglie dall'attacco in a5 e si trasforma in attaccante: ora è l'alfiere in c4 a essere nei guai [[f:1]][[f:2]]. Perché non [[l:P:f6d5]], che pure è la mossa più giocata qui [[f:6]][[f:5]]? Perché l'analisi la segna come un errore [[f:4]]. Il guaio si vede in [[l:P:f6d5 g5f7]] [[f:7]]. Il Bianco di solito risponde con lo scacco [[l:Q:c4b5]] [[f:8]][[f:9]]. Se il Bianco gioca [[l:Q:c4b5]], la tua mossa è [[l:Q:c4b5 c7c6]] [[f:10]].",
    "facts": [
     {
@@ -1151,7 +1151,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "Il Bianco prende in c6, e il suo pedone ora guarda b7 [[f:1]][[f:2]]. La tua mossa è [[l:Q:b7c6]]: ti riprendi il pedone [[f:3]].",
-   "deep": "Il pedone bianco entra in c6 e da lì punta b7 [[f:1]]. Se prendesse in b7, non potresti riprendere perché la presa darebbe scacco [[f:2]]. Per questo si riprende subito con [[l:Q:b7c6]], come succede in nove partite su dieci [[f:4]][[f:3]]. Il nuovo pedone in c6 attacca l'alfiere in b5 e mette il Bianco sotto pressione [[f:5]].",
+   "deep": "Il pedone bianco entra in c6 e da lì punta b7 [[f:1]]. Se prendesse in b7, non potresti riprendere perché la presa darebbe scacco [[f:2]]. Per questo si riprende subito con [[l:Q:b7c6]], come succede in nove partite su dieci [[f:4]][[f:3]]. Il nuovo pedone in c6 attacca l'alfiere in b5 [[f:5]].",
    "facts": [
     {
      "type": "effetto",

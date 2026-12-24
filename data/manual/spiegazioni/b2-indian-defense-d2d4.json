@@ -435,7 +435,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "Il Bianco mette un pedone in c3 e, lasciando c2, apre la strada alla donna in d1 [[f:1]]. La tua mossa ora è [[l:Q:d8b6]]: la donna punta subito il pedone in b2 [[f:2]].",
-   "deep": "Il Bianco ha appena spostato il pedone in c3. C'è però un particolare da notare: con [[l:Q:d8b6]] la donna nera attacca il pedone in b2, che nessun pezzo protegge [[f:2]]. La stessa mossa dà un difensore al tuo pedone in c5, attaccato da quello in d4 [[f:3]]. È la prima scelta dell'analisi, anche se molti preferiscono prima [[l:Q:b8c6]] [[f:4]][[f:5]].",
+   "deep": "Qui c'è un particolare da notare: con [[l:Q:d8b6]] la donna nera attacca il pedone in b2, che nessun pezzo protegge [[f:2]]. La stessa mossa dà un difensore al tuo pedone in c5, attaccato da quello in d4 [[f:3]]. Due compiti con una mossa sola [[f:2]][[f:3]]. È la prima scelta dell'analisi, anche se molti preferiscono prima [[l:Q:b8c6]] [[f:4]][[f:5]].",
    "facts": [
     {
      "type": "effetto",
@@ -729,7 +729,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "Il cavallo bianco esce in f3 e protegge il pedone in d4 [[f:1]][[f:2]]. La risposta del repertorio è [[l:Q:g7g6]] [[f:4]].",
-   "deep": "Il Bianco fa uscire il cavallo in f3: serve a difendere il pedone in d4, che il tuo pedone in c5 attacca [[f:2]]. Dalla stessa casa il cavallo guarda anche e5 [[f:1]][[f:3]]. La tua mossa è [[l:Q:g7g6]], la prima scelta dell'analisi [[f:4]]. Lasciando g7, quel pedone apre la strada all'alfiere in f8, che il turno dopo può entrare in gioco [[f:5]].",
+   "deep": "Il Bianco fa uscire il cavallo in f3: da lì difende il pedone in d4, che il tuo pedone in c5 attacca [[f:2]]. Dalla stessa casa il cavallo guarda anche e5 [[f:1]][[f:3]]. La tua mossa è [[l:Q:g7g6]], la prima scelta dell'analisi [[f:4]]. Lasciando g7, quel pedone apre la strada all'alfiere in f8, che il turno dopo può entrare in gioco [[f:5]].",
    "facts": [
     {
      "type": "effetto",

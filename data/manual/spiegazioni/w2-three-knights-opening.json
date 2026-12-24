@@ -330,7 +330,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "Il cavallo riprende il pedone in d4 e il materiale torna uguale [[f:1]]. Un bel cavallo nel mezzo della scacchiera [[f:1]].",
-   "deep": "Il cavallo si piazza in d4 e il materiale torna uguale [[f:1]]. Lasciando f3, offre anche una nuova via alla donna [[f:2]]. La risposta più comune è [[l:Q:c6d4]], che però è un errore [[f:3]][[f:4]]. Le altre due da conoscere sono [[l:Q:f8b4]], che inchioda il tuo cavallo in c3 al re, e [[l:Q:f8c5]] [[f:5]][[f:6]][[f:7]]. Se il Nero gioca [[l:Q:f8b4]], una possibile continuazione è [[l:Q:f8b4 d4c6 b7c6 f1d3]] [[f:8]][[f:9]].",
+   "deep": "Il cavallo si piazza in d4 e il materiale torna uguale [[f:1]]. Lasciando f3, offre anche una nuova via alla donna [[f:2]]. La risposta più comune è [[l:Q:c6d4]], che però è un errore [[f:3]][[f:4]]. Ti possono capitare anche [[l:Q:f8b4]], che inchioda il tuo cavallo in c3 al re, e [[l:Q:f8c5]] [[f:5]][[f:6]][[f:7]]. Se il Nero gioca [[l:Q:f8b4]], una possibile continuazione è [[l:Q:f8b4 d4c6 b7c6 f1d3]] [[f:8]][[f:9]].",
    "facts": [
     {
      "type": "effetto",
@@ -755,7 +755,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "Con l'arrocco il re nero si ritrova in g8 e la torre gli sta accanto in f8 [[f:1]]. La risposta del repertorio è [[l:Q:g2g4]], la spinta proprio da quella parte [[f:2]].",
-   "deep": "Il re nero ora è in g8, con la torre in f8 [[f:1]]. L'analisi propone [[l:Q:g2g4]] [[f:2]]. Lasciando g2, quel pedone apre la strada all'alfiere in f1 [[f:3]]. Un'alternativa è l'arrocco lungo, [[l:Q:e1c1]], ma la spinta è quella da imparare [[f:4]][[f:2]].",
+   "deep": "Il re nero ora è in g8, con la torre in f8 [[f:1]]. L'analisi propone [[l:Q:g2g4]] [[f:2]]. Lasciando g2, quel pedone apre la strada all'alfiere in f1 [[f:3]]. Un'alternativa è l'arrocco lungo, [[l:Q:e1c1]], ma nel repertorio c'è la spinta [[f:4]][[f:2]].",
    "facts": [
     {
      "type": "effetto",

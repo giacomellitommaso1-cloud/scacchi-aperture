@@ -994,3 +994,6 @@ L'utente chiede di finire, se possibile, entro due limiti d'uso, **senza saltare
   6. «Lasciando X…» al massimo una volta per spiegazione (base e approfondita insieme); variare la forma o ometterla.
   7. Niente frasi figurate che non si capiscono; il tono caldo resta, purché non nasconda un'affermazione scacchistica falsa.
   8. Il nome inglese accanto a quello italiano la prima volta, quando è diverso.
+
+## Versione di prova (decisione dell'utente, 2026-12-24)
+L'utente vuole provare l'app sul telefono prima della fine della versione 1. Il director apre la pull request verso `main` la mattina, quando l'utente lo conferma e se build, test, e2e e validate sono verdi; la unisce solo l'utente. Il lavoro sulla versione 1 continua e arriva con una seconda pull request. Le lezioni in bozza non sono comprese finché l'utente non le approva.
