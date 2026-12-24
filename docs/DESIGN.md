@@ -341,7 +341,7 @@ Superficie, raggio 12, padding 16, titolo + contenuto + al massimo un'azione. Sc
 - **Tocco ripetuto, testo grande, scorrimento:** se un comando prende il posto di quello appena toccato, il secondo tocco (o doppio clic) entro 750 ms e 48 px non vale (`src/ui/tocco-ripetuto.ts`). Le parole dei pulsanti non si spezzano. Niente `overscroll-behavior` verticale sui riquadri. La scacchiera ferma non riceve il dito.
 
 ### 4.12 Altri componenti
-- **Chip** (filtri, prime mosse): 44 px di area, 32 visibili. **Segmentato:** 44 px, scelta singola, la parte attiva scorre in 150 ms.
+- **Chip** (filtri, prime mosse): 44 px di area, 32 visibili. **Segmentato:** 44 px, scelta singola, la parte attiva scorre in 150 ms. Se una voce non entra intera nella sua parte (testo ingrandito, caratteri larghi), le voci vanno una sotto l'altra.
 - **Etichetta ECO:** fondo `primario-tenue` o superficie secondaria, testo 12 px.
 - **Indicatore a 5 punti:** punti pieni/vuoti + valore testuale.
 - **Barra di frequenza:** riempimento primario su fondo #D8D4CA / #2B3340, valore accanto.

@@ -219,6 +219,23 @@ async function allaDomanda(page: Page) {
   await giocabile(page);
 }
 
+/**
+ * Risposta giusta e attesa della posizione dopo. A fine linea l'avversario può uscire dal repertorio (a sorte, con la
+ * frequenza dei dati): lì la scheda resta la stessa finché non si torna alle proprie linee.
+ */
+async function rispondi(page: Page, albero: RepertoireTree) {
+  const scheda = await all(page).getAttribute('data-scheda');
+  const nuova = page.locator(`[data-testid="all"]:not([data-fase="fuori"]):not([data-scheda="${scheda}"])`);
+  const uscito = page.locator('[data-testid="all"][data-fase="fuori"]');
+  await muovi(page, await giusta(page, albero));
+  await expect(nuova.or(uscito)).toBeVisible({ timeout: 10_000 });
+  if (await uscito.count()) {
+    await inPiedi(page);
+    await page.getByTestId('all-avanti').click();
+  }
+  await expect(nuova).toBeVisible({ timeout: 10_000 });
+}
+
 test('allenamento: «La mossa di prima»', async ({ page }) => {
   soloTelefono();
   test.setTimeout(90_000);
@@ -227,17 +244,15 @@ test('allenamento: «La mossa di prima»', async ({ page }) => {
   // La mossa di prima si offre tra due ripassi: si imparano alcune posizioni e si torna dopo 40 giorni.
   for (let i = 0; i < 4; i++) {
     await allaDomanda(page);
-    const scheda = await all(page).getAttribute('data-scheda');
-    await muovi(page, await giusta(page, albero));
-    await expect(all(page)).not.toHaveAttribute('data-scheda', scheda!, { timeout: 10_000 });
+    await rispondi(page, albero);
   }
   await page.clock.setSystemTime(Date.now() + 40 * 86_400_000);
   const indirizzo = page.url().replace(/&seme=1.*/, '&seme=1&modo=ripassa');
   await page.goto(`${BASE}#/oggi`);
   await page.goto(indirizzo);
   await allaDomanda(page);
-  await muovi(page, await giusta(page, albero));
-  await expect(page.getByTestId('all-perche-prima')).toBeVisible({ timeout: 10_000 });
+  await rispondi(page, albero);
+  await expect(page.getByTestId('all-perche-prima')).toBeVisible();
   await testoDoppio(page);
   await page.getByTestId('all-perche-prima').click();
   await controlla(page, foglio(page));

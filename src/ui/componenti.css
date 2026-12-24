@@ -138,14 +138,20 @@ button.scheda-link { width: 100%; font: inherit; font-weight: 600; text-align: l
   border-radius: var(--raggio-pulsante);
   background: none;
   color: var(--colore-testo);
-  font: 600 1rem/1.25rem var(--font);
-  /* Con il testo ingrandito le parole non si spezzano: il carattere si ferma dove «Bianco» o «Automatico» ci stanno. */
-  font-size: min(1rem, 4.6vmin);
-  line-height: 1.25;
-  overflow-wrap: break-word;
+  font: 600 1rem/1.25 var(--font);
+  /* Nell'istante prima che il gruppo passi in colonna il testo non deve allargare la pagina. */
+  overflow-x: clip;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+/* In fila le voci non vanno a capo: se una non ci sta, il componente mette tutte le voci una sotto l'altra. */
+.segmentato-testo { display: inline-block; white-space: nowrap; }
+/* In colonna il gruppo prende tutta la riga: la sua larghezza non deve dipendere dalla disposizione. */
+.segmentato[data-colonna] { width: 100%; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; }
+/* In colonna la parte attiva si muove con `translate`: cambiando disposizione non scorre di lato fuori dal gruppo. */
+.segmentato[data-colonna] .segmentato-attivo { inset-block: 0 auto; width: 100%; height: calc(100% / var(--n)); transform: none; translate: 0 calc(var(--i) * 100%); transition-property: translate; }
+/* Solo se non basta nemmeno una riga intera (testo enorme) la voce va a capo. */
+.segmentato[data-colonna] .segmentato-testo { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .segmentato-parte[aria-checked='false'] { color: var(--colore-testo-secondario); font-weight: 500; }
 .segmentato-parte:focus-visible { outline-offset: 0; }
 @media (hover: hover) { .segmentato-parte[aria-checked='false']:hover { background: var(--colore-velo-hover); } }

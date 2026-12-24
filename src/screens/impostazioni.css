@@ -92,5 +92,5 @@
   .impo-indice-voce:focus-visible { outline: 3px solid var(--colore-focus); outline-offset: 2px; }
 }
 
-/* Tre voci a 360 px: «Automatico» deve stare su una riga. */
-@media (max-width: 420px) { .impo .segmentato-parte { padding: 0 var(--spazio-1); font-size: min(0.875rem, 4vmin); } }
+/* Tre voci a 360 px: carattere più piccolo perché di solito restino in fila (se non ci stanno vanno in colonna). */
+@media (max-width: 420px) { .impo .segmentato-parte { padding: 0 var(--spazio-1); font-size: 0.875rem; } }

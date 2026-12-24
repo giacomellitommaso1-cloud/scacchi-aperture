@@ -1120,3 +1120,4 @@ L'utente vuole provare l'app sul telefono prima della fine della versione 1. Il 
 - **Avviso di aggiornamento:** non più fisso in basso ma nel flusso in cima: chi è scorso in basso lo vede risalendo.
 - **Repertorio di un livello che non ha quell'apertura:** la frase non promette più un cambio e c'è «Scegli un altro repertorio» (porta alle proposte).
 - **Motore completo senza rete:** il manifest non si chiede (niente errore in console).
+- **Segmentato:** se le voci non stanno in fila vanno una sotto l’altra (si misura il testo vero). Tolti i limiti del carattere in `vmin`, tarati sui nostri caratteri.

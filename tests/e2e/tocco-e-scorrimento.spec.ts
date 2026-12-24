@@ -1,7 +1,7 @@
 // Doppio tocco su comandi che si danno il posto, scorrimento con il dito e la rotella sopra il testo, parole dei pulsanti
 // al 200% e avviso di nuova versione che non copre niente.
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { ascolta, BASE, scegliRepertorio, testoDoppio } from './allenare';
+import { all, ascolta, BASE, giocabile, giusta, inPiedi, muovi, scegliRepertorio, testoDoppio } from './allenare';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 
 test.use({ serviceWorkers: 'block' });
@@ -213,6 +213,50 @@ test('testo raddoppiato: nessuna parola spezzata nei pulsanti, anche in dialoghi
     await testoDoppio(page);
     expect(await spezzate(page), `dialogo ${width}x${height}`).toEqual([]);
     await page.keyboard.press('Escape');
+  }
+});
+
+/** Voci di segmentato il cui testo esce dalla propria parte o dal gruppo. */
+const fuoriDalSegmentato = (page: Page) => page.evaluate(() => [...document.querySelectorAll('.segmentato-parte')]
+  .filter((p) => p.checkVisibility())
+  .filter((p) => {
+    const r = document.createRange();
+    r.selectNodeContents(p);
+    const t = r.getBoundingClientRect();
+    const b = p.getBoundingClientRect();
+    return t.left < b.left - 1 || t.right > b.right + 1 || p.parentElement!.getBoundingClientRect().right > innerWidth + 1;
+  })
+  .map((p) => p.textContent));
+
+test('segmentati con caratteri più larghi: in fila oppure in colonna, mai spezzati', async ({ page }, info) => {
+  test.skip(info.project.name !== 'telefono-piccolo', 'una sola volta');
+  await saltaPrimoAvvio(page);
+  const { albero, id } = await scegliRepertorio(page);
+  const prova = async (dove: string) => {
+    await expect(page.locator('.segmentato').first()).toBeVisible();
+    await page.addStyleTag({ content: '.segmentato-parte { font-family: "DejaVu Sans", Verdana, sans-serif !important; letter-spacing: 0.15em !important; }' });
+    for (const testo of ['100%', '200%']) {
+      await page.evaluate((t) => { document.documentElement.style.fontSize = t; }, testo);
+      await expect.poll(async () => [await spezzate(page), await fuoriDalSegmentato(page)], { message: `${dove} ${testo}` }).toEqual([[], []]);
+    }
+  };
+  // Allenamento per primo: il pannello della spiegazione, e una risposta perché le Statistiche abbiano il loro segmentato.
+  await page.goto(`${BASE}#/allenamento?repertorio=${id}&seme=1`);
+  await page.getByTestId('all-inizia').click();
+  await expect(all(page)).toHaveAttribute('data-fase', 'presentazione');
+  await inPiedi(page);
+  await page.getByTestId('all-provo').click();
+  await giocabile(page);
+  await muovi(page, await giusta(page, albero));
+  await expect(all(page)).toHaveAttribute('data-fase', 'giusta');
+  await inPiedi(page);
+  await page.getByTestId('all-perche').click();
+  await prova('allenamento');
+  for (const s of ['impostazioni', 'repertorio', 'statistiche', 'puzzle']) {
+    await page.goto(`${BASE}#/oggi`);
+    await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
+    await page.goto(`${BASE}#/${s}`);
+    await prova(s);
   }
 });
 
