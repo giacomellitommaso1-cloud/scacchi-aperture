@@ -47,6 +47,39 @@ test('«Indietro» e «Avanti» ripetuti in Posizione', async ({ page }) => {
   await expect(linea).toHaveCount(tutte);
 });
 
+test('carte delle mosse toccate in fila; un comando diverso arrivato al loro posto no', async ({ page }) => {
+  await page.goto(`${BASE}#/esplora/`);
+  await page.locator('.espl-voce').first().click();
+  await page.locator('a[href$="/posizione"]').first().click();
+  await expect(page.getByTestId('posizione')).toHaveAttribute('data-pronta', 'si');
+  const linea = page.getByTestId('pos-linea').locator('.espl-mossa');
+  const n = await linea.count();
+  const carta = page.locator('.pos-mossa').first();
+  const p = await centroDi(carta);
+  await page.touchscreen.tap(p.x, p.y);
+  await expect(linea).toHaveCount(n + 1);
+  await expect(carta).toBeVisible();
+  const q = await centroDi(carta);
+  expect(Math.hypot(q.x - p.x, q.y - p.y)).toBeLessThanOrEqual(48);
+  await tocca(page, q);
+  await expect(linea).toHaveCount(n + 2);
+
+  await page.waitForTimeout(800);
+  const r = await centroDi(carta);
+  await tocca(page, r);
+  await page.evaluate(({ x, y }) => {
+    const b = document.createElement('button');
+    b.id = 'intruso';
+    b.textContent = 'Altro';
+    b.style.cssText = `position:fixed;left:${x - 40}px;top:${y - 24}px;width:80px;height:48px;z-index:999`;
+    b.addEventListener('click', () => { b.dataset['premuto'] = 'si'; });
+    document.body.append(b);
+  }, r);
+  await page.touchscreen.tap(r.x, r.y);
+  await page.waitForTimeout(100);
+  await expect(page.locator('#intruso')).not.toHaveAttribute('data-premuto', 'si');
+});
+
 test('«+» ripetuto, poi «-» e «+»', async ({ page }) => {
   await page.goto(`${BASE}#/impostazioni`);
   const gruppo = page.getByRole('group', { name: 'Ripassi al giorno' });

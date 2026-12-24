@@ -387,7 +387,7 @@ function Mossa({ riga, notazione, valutazione, mancante, onClick }: PropsMossa) 
     !valutazione && mancante ? (mancante === 'errore' ? 'valutazione non caricata' : 'valutazione in caricamento') : etichettaValutazione(valutazione),
   ].join(', ');
   return (
-    <button type="button" class="pos-mossa" data-uci={riga.uci} aria-label={nome} onClick={onClick}>
+    <button type="button" class="pos-mossa" data-uci={riga.uci} data-stesso-comando="mossa" aria-label={nome} onClick={onClick}>
       <span class="pos-mossa-san"><MossaSan san={riga.san} notazione={notazione} /></span>
       <span class="pos-barra" aria-hidden="true">
         {riga.percento !== null && <span style={`width:${riga.percento}%`} />}

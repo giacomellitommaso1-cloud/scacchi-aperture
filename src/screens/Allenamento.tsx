@@ -648,6 +648,16 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
     if (!a || a === document.body || a.closest('.scacchiera')) document.querySelector<HTMLElement>('[data-primario]')?.focus({ preventScroll: true });
   }, [s?.fase, passo, vista]);
 
+  // Con il testo molto grande la pagina può essere scorsa: il messaggio dell'errore non resta sotto la testata.
+  const confutazione = s?.fase === 'errore' ? s.confutazione.stato : null;
+  useEffect(() => {
+    if (!confutazione || vista !== 'esito') return;
+    const riga = document.querySelector('.all-riga');
+    if (!riga) return;
+    const coperto = (document.querySelector('.testata')?.getBoundingClientRect().bottom ?? 0) - riga.getBoundingClientRect().top;
+    if (coperto > 0) window.scrollBy(0, -coperto - 8);
+  }, [confutazione, vista]);
+
   // La valutazione compare solo dopo la risposta, ed è quella della linea della mossa mostrata (se i dati l'hanno).
   const mossaValutata = !s || fuori ? null
     : s.fase === 'giusta' ? s.mossa

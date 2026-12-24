@@ -179,7 +179,7 @@ test('scorrimento sopra il testo di una spiegazione: Allenamento', async ({ page
 /** Pulsanti (e schede di scelta rapida) con una parola divisa su due righe. */
 const spezzate = (page: Page) => page.evaluate(() => {
   const fuori: string[] = [];
-  for (const b of document.querySelectorAll('.pulsante, .chip, .segmentato-parte')) {
+  for (const b of document.querySelectorAll('.pulsante, .chip, .segmentato-parte, .impo-stile-nome')) {
     if (!b.checkVisibility()) continue;
     const giro = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
     for (let t = giro.nextNode(); t; t = giro.nextNode()) {

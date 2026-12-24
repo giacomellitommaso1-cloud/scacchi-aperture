@@ -1,7 +1,7 @@
 // DESIGN 8: con il testo raddoppiato (i caratteri sono in rem) niente scorrimento di lato, niente etichette tagliate e i pulsanti
 // restano raggiungibili, a 360x740 e 740x360.
 import { expect, test } from '@playwright/test';
-import { senzaScorrimentoDiLato, testoDoppio } from './allenare';
+import { allaDomanda, BASE, muovi, sbagliata, scegliRepertorio, senzaScorrimentoDiLato, testoDoppio } from './allenare';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 
 test.use({ serviceWorkers: 'block' });
@@ -72,4 +72,19 @@ test('testo raddoppiato: il segnaposto della ricerca si legge tutto', async ({ p
     return tela.measureText(e.placeholder).width - (e.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight));
   });
   expect(tagliato).toBeLessThanOrEqual(0);
+});
+
+test('testo raddoppiato in allenamento: il messaggio dell’errore non resta sotto la testata', async ({ page }, info) => {
+  test.skip(info.project.name !== 'telefono-piccolo', 'una sola volta');
+  const { id, albero } = await scegliRepertorio(page);
+  await page.goto(`${BASE}#/allenamento?repertorio=${id}&seme=1`);
+  await testoDoppio(page);
+  await page.getByTestId('all-inizia').click();
+  await allaDomanda(page);
+  // La scacchiera riportata in vista ha fatto scorrere la pagina: il caso è proprio questo.
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
+  await muovi(page, await sbagliata(page, albero));
+  await expect(page.getByTestId('all')).toHaveAttribute('data-fase', 'errore');
+  await expect.poll(() => page.evaluate(() => document.querySelector('.all-messaggio')!.getBoundingClientRect().top
+    - document.querySelector('.testata')!.getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(0);
 });

@@ -15,6 +15,9 @@ const COMANDI = 'button, a[href], label, input, select, summary, [role="button"]
 const CON_STATO = '[aria-expanded], [aria-pressed], [aria-checked]';
 /** Lo stesso comando anche se la scritta cambia (Pausa / Riprendi / Ripeti): lo dichiara chi lo disegna. */
 const STESSO = '[data-stesso-comando]';
+/** Due comandi con lo stesso valore dell'attributo sono una serie voluta (le carte delle mosse), anche se sono nodi diversi. */
+const stessaSerie = (a: Element, b: Element): boolean =>
+  a.matches(STESSO) && a.getAttribute('data-stesso-comando') === b.getAttribute('data-stesso-comando');
 
 /** Che comando è: la scritta, senza i numeri («Mostra altri (6)» resta «Mostra altri»). */
 const nome = (c: Element): string =>
@@ -42,7 +45,7 @@ export function proteggiTocchiRipetuti(doc: Document = document): () => void {
     const ripetuto = (e as PointerEvent).pointerType === 'touch' || e.detail > 1;
     if (ripetuto && primo && comando && e.timeStamp - primo.t < RIPETIZIONE_MS
       && Math.hypot(e.clientX - primo.x, e.clientY - primo.y) <= RIPETIZIONE_PX
-      && primo.presenti.get(comando) !== nome(comando) && !alSuoPosto(primo)) {
+      && primo.presenti.get(comando) !== nome(comando) && !stessaSerie(primo.comando, comando) && !alSuoPosto(primo)) {
       e.preventDefault();
       e.stopImmediatePropagation();
       return;

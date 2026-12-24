@@ -34,7 +34,8 @@
 .impo-volume-valore { min-width: 4ch; text-align: right; font-size: 0.875rem; line-height: 1.25rem; font-variant-numeric: tabular-nums; color: var(--colore-testo-secondario); }
 
 /* Stili della scacchiera: tre miniature (colori come in src/board/scacchiera.css) */
-.impo-stili { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--spazio-3); }
+/* Con il testo molto grande le miniature scendono di riga: i nomi non si spezzano. */
+.impo-stili { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.25rem), 1fr)); gap: var(--spazio-3); }
 .impo-stile {
   position: relative;
   display: flex;

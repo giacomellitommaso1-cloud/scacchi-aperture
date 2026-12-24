@@ -1121,3 +1121,11 @@ L'utente vuole provare l'app sul telefono prima della fine della versione 1. Il 
 - **Repertorio di un livello che non ha quell'apertura:** la frase non promette più un cambio e c'è «Scegli un altro repertorio» (porta alle proposte).
 - **Motore completo senza rete:** il manifest non si chiede (niente errore in console).
 - **Segmentato:** se le voci non stanno in fila vanno una sotto l’altra (si misura il testo vero). Tolti i limiti del carattere in `vmin`, tarati sui nostri caratteri.
+
+## V1-061 e V1-073…V1-077: chiusura (director, 2026-12-24) — DA RIVEDERE
+- **V1-061 superato al quarto giro** sul commit 2cf2964 (telefono 360 e 390, 740x360, tablet, PC): nessun problema bloccante o importante aperto; tre minori corretti dopo.
+- **Limiti accettati e scritti in REPORT:** nessun «sistema» del Bianco (indice S sotto 0,6 in tutti gli alberi), arrocco «non disponibile» nelle schede dei piani, lezioni in attesa dell'utente.
+- **V1-049:** il Gambetto di Donna al livello 2 resta con le spiegazioni automatiche, perché è una proposta del livello 3 ed è escluso dalla definizione delle dieci famiglie.
+- **V1-075:** campione del chess-validator (60 spiegazioni, 15 confutazioni, 8 schede): un solo difetto, la regola «apre la strada», corretto con TEMPLATE_VERSION 14.
+- **Validazione online:** dura circa 30 minuti (misurata due volte sul commit 7c14f62); il limite resta 120.
+- **Un rosso isolato online, non riprodotto:** `motore-completo.spec.ts` (tablet, commit d496e56, una corsa su due): la pagina di prova `?dev=motore` non si è disegnata dopo il ritorno in linea. Causa non trovata; qui 6 prove su 6 passano. La pagina non esiste nella build pubblicata. Se si ripete, va indagato.
