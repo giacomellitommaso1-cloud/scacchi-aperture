@@ -1058,3 +1058,12 @@ L'utente vuole provare l'app sul telefono prima della fine della versione 1. Il 
 - **Posizione:** un pulsante «Aggiungi» per ogni colore che ha la posizione nell'albero, prima chi ha la mossa; con più alberi dello stesso colore solo quello dell'apertura guardata; nessuno nella posizione iniziale.
 - **Puzzle:** nome italiano (da `openings`) con l'inglese sotto per ogni famiglia che lo ha.
 - **Ricerca di Esplora:** segnaposto «Nome o ECO», così si legge anche con il testo al 200%.
+
+## V1-077: testi delle schede dopo la revisione (frontend-dev, 2026-12-24) — DA RIVEDERE
+- **Solidità** è un cambio (posizione dopo le mosse di partenza meno posizione iniziale): la schermata dice «quasi invariata», «migliora/cala (un po’) per te», e nei pro e contro «Il computer la preferisce (meno)», che è un confronto tra proposte.
+- **S** è pesato con la probabilità delle linee: si parla di «partite preparate su 100», non di linee.
+- **Ripiego:** decide la sola classe della chiave; le proposte di ripiego vengono dopo le principali (ordine solo nella schermata).
+
+## V1-025 scheda del corso e fonte dei testi (data-engineer, 2026-12-24) — DA RIVEDERE
+- **Schede citate dal corso:** `data:piani` tiene, oltre alle chiavi delle proposte, le posizioni degli esempi del corso con fonte `lichess-masters`. Cambiando le proposte era sparita la scheda «Four Knights Game» usata dalla lezione `piani-01-spinta-centro`. Le schede pubblicate sono 6. Nessuna valutazione era andata persa.
+- **Fonte `team-text`:** l'indirizzo è la pagina «Crediti e licenze» dell'app pubblicata (V1-060).

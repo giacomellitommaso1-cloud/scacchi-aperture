@@ -101,7 +101,7 @@ describe('team-text', () => {
     expect(validateSourceRef(fonteTeamText())).toEqual([]);
     expect(fonteTeamText()).toEqual(fonteTeamText());
     expect(fonteTeamText().params['author']).toBe('coach-writer');
-    expect(fonteTeamText().url).toBe('data/manual');
+    expect(fonteTeamText().url).toBe('https://giacomellitommaso1-cloud.github.io/scacchi-aperture/#/impostazioni/crediti');
   });
   it('citazioniCartella legge i json e ignora il resto; cartella assente = vuoto', () => {
     scrivi('m/principi.json', JSON.stringify({ principles: [{ src: 'team-text' }] }));

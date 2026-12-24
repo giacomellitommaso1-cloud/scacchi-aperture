@@ -3,7 +3,6 @@
 // Nessun nome di apertura e nessun giudizio che i numeri non provino (Regola n.1).
 import type { Proposal, RepertoireTree, TreeMetrics } from '../core/model/types';
 import { COVERAGE_AT_MOVE, PROS_CONS_MIN_DIFF, WORD_SCALE_CP } from '../core/params';
-import { NO_CLASSIC_MESSAGE } from '../core/repertoire';
 
 export const MAX_PER_LATO = 2;
 
@@ -18,10 +17,11 @@ export function lineeCorte(albero: Pick<RepertoireTree, 'color' | 'nodes'>): boo
 const su100 = (q: number): string => (q > 0 && q < 0.01 ? 'meno di 1' : String(Math.round(q * 100)));
 export const pedoni = (cp: number): string => (cp / 100).toLocaleString('it-IT', { maximumFractionDigits: 2, signDisplay: 'exceptZero' });
 
+/** `cp` è un cambio (posizione dopo le mosse di partenza meno posizione iniziale), non la valutazione: non dice chi sta meglio. */
 export function testoSolidita(cp: number): string {
-  if (Math.abs(cp) < WORD_SCALE_CP.balanced) return 'in equilibrio';
-  const poco = Math.abs(cp) < WORD_SCALE_CP.slight ? 'un po’ ' : '';
-  return `${poco}${cp > 0 ? 'meglio' : 'peggio'} per te`;
+  if (Math.abs(cp) < WORD_SCALE_CP.balanced) return 'quasi invariata';
+  const poco = Math.abs(cp) < WORD_SCALE_CP.slight ? ' un po’' : '';
+  return `${cp > 0 ? 'migliora' : 'cala'}${poco} per te`;
 }
 
 export function testoPopolarita(q: number): string {
@@ -54,8 +54,8 @@ const VOCI: readonly Voce[] = [
   { metrica: 'theoryLoad', soglia: PROS_CONS_MIN_DIFF.theoryLoad, verso: -1, pro: 'Meno da studiare', contro: 'Più da studiare', mio: (x) => `${x} posizioni`, altro: String, seVuoi: 'studiare meno posizioni' },
   { metrica: 'coverage5', soglia: PROS_CONS_MIN_DIFF.coverage5, verso: 1, lunghe: true, pro: 'Più prevedibile', contro: 'Meno prevedibile', mio: partite, altro: su100, seVuoi: 'più partite dentro le tue linee' },
   { metrica: 'popularity', soglia: PROS_CONS_MIN_DIFF.popularity, verso: 1, pro: 'La scelgono di più', contro: 'La scelgono di meno', mio: testoPopolarita, altro: su100, seVuoi: 'le mosse che scelgono più giocatori' },
-  { metrica: 'solidityCp', soglia: PROS_CONS_MIN_DIFF.solidity, verso: 1, pro: 'Il computer la valuta meglio', contro: 'Il computer la valuta peggio', mio: (x) => `${pedoni(x)} pedoni`, altro: pedoni, seVuoi: 'la posizione che il computer valuta meglio' },
-  { metrica: 'S', soglia: PROS_CONS_MIN_DIFF.S, verso: 1, lunghe: true, pro: 'Mosse più ripetitive', contro: 'Mosse meno ripetitive', mio: (x) => `le prime ${COVERAGE_AT_MOVE} uguali in ${su100(x)} linee su 100`, altro: su100, seVuoi: 'ripetere più spesso le stesse mosse' },
+  { metrica: 'solidityCp', soglia: PROS_CONS_MIN_DIFF.solidity, verso: 1, pro: 'Il computer la preferisce', contro: 'Il computer la preferisce meno', mio: (x) => `${pedoni(x)} pedoni dalla partenza`, altro: pedoni, seVuoi: 'la posizione che il computer preferisce' },
+  { metrica: 'S', soglia: PROS_CONS_MIN_DIFF.S, verso: 1, lunghe: true, pro: 'Mosse più ripetitive', contro: 'Mosse meno ripetitive', mio: (x) => `stesse tue prime ${COVERAGE_AT_MOVE} mosse in ${partite(x)} preparate`, altro: su100, seVuoi: 'ripetere più spesso le stesse mosse' },
 ];
 
 export interface TestiScheda {
@@ -87,7 +87,7 @@ export function testiScheda(mia: Confronto, altre: readonly Confronto[]): TestiS
   }
   const sceglila = seVuoi.length > 0
     ? `Sceglila se vuoi ${seVuoi.join(' e ')}.`
-    : `Nei numeri non è avanti ${altre.length === 1 ? 'all’altra' : 'alle altre'}: sceglila se ti piace di più la sua posizione.`;
+    : `Nei numeri non ha un vantaggio netto ${altre.length === 1 ? 'sull’altra' : 'su tutte le altre'}: sceglila se ti piace di più la sua posizione.`;
   return { sceglila, pro, contro };
 }
 
@@ -101,7 +101,7 @@ export function testiProposta(albero: RepertoireTree, alberi: readonly Repertoir
 /** La nota di una proposta di ripiego (SPEC 3.6.4), detta in positivo; `null` se non è un ripiego. */
 export function testoRipiego(p: Proposal): string | null {
   if (!p.fallback) return null;
-  // La classe della chiave è quella vera: se è un sistema mancava la classica e tattica, altrimenti il sistema.
-  if (p.fallback.keyClass === 'sistema' && p.fallback.message === NO_CLASSIC_MESSAGE) return 'Proposta come alternativa: qui ripeti quasi sempre le stesse mosse.';
+  // Decide la classe vera della chiave: fuori da «sistema» (indice S sotto soglia) le mosse cambiano di più.
+  if (p.fallback.keyClass === 'sistema') return 'Proposta come alternativa: qui ripeti spesso le stesse mosse.';
   return 'Proposta come alternativa: qui le tue mosse dipendono di più da cosa fa l’avversario.';
 }

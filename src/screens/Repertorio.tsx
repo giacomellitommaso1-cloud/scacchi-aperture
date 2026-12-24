@@ -24,7 +24,7 @@ import { mostraToast, svuotaToast } from '../ui/toast';
 import { hashAllenamento } from './allenamento-dati';
 import { clicSemplice, fraseErrore, mosseDi, MosseCompatte, tornaSu, useTitolo } from './esplora-comune';
 import { FEN_INIZIALE, giocaMosse } from './esplora-ricerca';
-import { AVVISI, haMosseCambiate, leggiScelti, lineaDiPartenza, notaConsigliate, nomeAlbero, risolvi, scegli, sostituiti, togli, type Scelto } from './repertorio-dati';
+import { AVVISI, haMosseCambiate, leggiScelti, lineaDiPartenza, notaConsigliate, nomeAlbero, principaliPrima, risolvi, scegli, sostituiti, togli, type Scelto } from './repertorio-dati';
 import { Albero } from './Albero';
 import { INTRO, TestaInAttesa } from './intro';
 import { lineeCorte, pedoni, testiProposta, testoCopertura, testoPopolarita, testoRipiego, testoSolidita } from './repertorio-testi';
@@ -291,9 +291,10 @@ function ComeLeggere() {
       <ul>
         <li><strong>Da studiare</strong>: quante posizioni devi imparare. Più sono, più c’è da studiare.</li>
         <li><strong>La scelgono</strong>: quanto spesso i giocatori della tua fascia fanno queste mosse (solo quelle del tuo colore). Non dice quante volte vedrai la posizione: dipende anche dall’avversario.</li>
-        <li><strong>Solidità</strong>: di quanto cambia per te la valutazione del computer dopo le mosse di partenza. «In equilibrio» vuol dire poco o niente. Il valore in pedoni è nei dettagli.</li>
+        <li><strong>Solidità</strong>: di quanto cambia per te la valutazione del computer tra l’inizio della partita e la posizione dopo le mosse di partenza. Non dice chi sta meglio. «Quasi invariata» vuol dire che cambia poco. Il valore in pedoni è nei dettagli.</li>
         <li><strong>Copertura</strong>: se giochi le mosse preparate, quante partite restano nelle linee fino alla tua 5ª mossa. Con il Nero si contano tutte le partite, anche quelle in cui il Bianco comincia con un’altra mossa.</li>
-        <li><strong>Sistema</strong>: giochi quasi sempre le stesse mosse. <strong>Classica e tattica</strong>: le mosse dipendono di più da cosa fa l’avversario.</li>
+        <li><strong>Mosse ripetitive</strong>: in quante partite preparate, su 100, le tue prime 5 mosse (in qualunque ordine) sono la combinazione più comune. Se una linea si ferma prima, contano quelle che ci sono.</li>
+        <li><strong>Sistema</strong>: giochi spesso le stesse mosse. <strong>Classica e tattica</strong>: le mosse dipendono di più da cosa fa l’avversario.</li>
       </ul>
     </details>
   );
@@ -516,10 +517,10 @@ function Elenco({ c, livello, onCambia, onRiprova, riprovo }: PropsVista) {
   // Con il Nero un gruppo per ogni prima mossa del Bianco.
   const gruppi = [...new Set(alberi.map((t) => t.firstMove))].map((mossa) => {
     const suoi = alberi.filter((t) => t.firstMove === mossa);
-    const proposte = suoi.flatMap((albero) => {
+    const proposte = principaliPrima(suoi.flatMap((albero) => {
       const proposta = c.file!.proposals.find((p) => p.treeId === albero.id);
       return proposta ? [{ albero, proposta }] : [];
-    });
+    }));
     const altri = suoi.filter((t) => !proposte.some((p) => p.albero === t)).sort((a, b) => b.metrics.popularity - a.metrics.popularity);
     return { mossa, proposte, altri };
   });

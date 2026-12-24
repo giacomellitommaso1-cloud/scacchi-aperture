@@ -7,6 +7,7 @@ import type { RepertoireTree } from '../../src/core/model/types';
 import type { Dati } from '../../src/data';
 import { alternativeAlla, chiaviApertura } from '../../src/screens/albero-dati';
 import { lineeCorte, testiProposta, testoCopertura, testoPopolarita, testoRipiego, testoSolidita } from '../../src/screens/repertorio-testi';
+import { principaliPrima } from '../../src/screens/repertorio-dati';
 import type { Proposal } from '../../src/core/model/types';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 
@@ -77,6 +78,9 @@ test('proposte con indicatori, pro e contro; scegli, sostituisci, togli; resta d
     await expect(c.getByTestId('rep-linea').locator('.espl-mossa')).toHaveCount(linea(t)!.length);
     await expect(c).not.toContainText('[[');
   }
+  // Le proposte di ripiego vengono dopo le principali.
+  const ordine = principaliPrima(proposti('w').map((t) => ({ id: t.id, proposta: REP.proposals.find((p) => p.treeId === t.id)! }))).map((x) => x.id);
+  expect(await page.locator('.rep-proposta').evaluateAll((l) => l.map((x) => x.getAttribute('data-albero')))).toEqual(ordine);
   for (const t of proposti('w')) {
     const c = carta(page, t);
     const p = REP.proposals.find((x) => x.treeId === t.id)!;

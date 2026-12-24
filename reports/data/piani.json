@@ -2,11 +2,11 @@
   "dati": {
     "chiavi": {
       "arroccoNonCalcolabile": 15,
-      "calcolate": 21,
-      "completi": 21,
+      "calcolate": 22,
+      "completi": 22,
       "incomplete": 0,
       "poche_partite": 0,
-      "totale": 21
+      "totale": 22
     },
     "elenco": [
       {
@@ -18,6 +18,14 @@
           "Lion Defense: Anti-Philidor"
         ],
         "scheda": "Scheda non ancora disponibile: valutazione-fine-mancante"
+      },
+      {
+        "key": "r1bqkb1r/pppp1ppp/2n2n2/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R w KQkq -",
+        "livelli": [],
+        "nomi": [
+          "Four Knights Game"
+        ],
+        "scheda": "ok"
       },
       {
         "key": "r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq -",
@@ -289,10 +297,10 @@
         "sha256": "4d5007de392d56263db9b12429d95013a7146fa433f5224140443e1324a395e3"
       },
       "piani": {
-        "byte": 3274,
+        "byte": 3709,
         "percorso": "public/data/piani.json.gz",
-        "schede": 5,
-        "sha256": "3c77127ac7aba7e7a24cf90dd8a522e7cb1c79d4f62fcebd0d0984f163169abd"
+        "schede": 6,
+        "sha256": "158ac9d3aaa398ddcceb78a65f92a46a117eeb3f6f6df0cf8ad19fea94306093"
       }
     },
     "livelliElaborati": [
@@ -314,7 +322,7 @@
     },
     "richieste": {
       "assenti": 0,
-      "cache": 443,
+      "cache": 446,
       "nota": "cresce con la cache: dipende da quanto è già stato scaricato",
       "rete": 0
     },
@@ -323,7 +331,7 @@
         "arrocco-non-calcolabile": 15,
         "valutazione-fine-mancante": 1
       },
-      "pubblicabili": 5
+      "pubblicabili": 6
     },
     "stato": "schede pubblicate in public/data/piani.json.gz (solo le complete)"
   },

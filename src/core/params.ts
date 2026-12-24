@@ -111,7 +111,7 @@ export const COVERAGE_AT_MOVE = 5;
 /**
  * Pro e contro (SPEC 3.6.4): differenza minima tra due proposte perché diventi un pro o un contro; sotto, non si dice niente.
  * Scelte del team per un giocatore di circa 1000, DA RIVEDERE (DECISIONS, V1-077):
- *  - `solidity` 30 cp: è la soglia `WORD_SCALE_CP.balanced`, sotto la quale l'app stessa chiama una posizione «in equilibrio»;
+ *  - `solidity` 30 cp: è la soglia `WORD_SCALE_CP.balanced`, sotto la quale la schermata chiama il cambio «quasi invariato»;
  *  - `popularity`, `coverage5`, `T` 5 punti percentuali: meno di una partita in venti di differenza non si nota;
  *  - `theoryLoad` 10 posizioni: meno di così è la differenza di una sola sessione di studio;
  *  - `S` 15 punti percentuali: è un indice grossolano (insiemi di prime mosse), differenze piccole non cambiano come si studia.

@@ -1,14 +1,14 @@
 {
   "dati": {
     "analisiNonDisponibile": 0,
-    "byte": 10979731,
+    "byte": 10980023,
     "coach": {
       "cadute": [],
       "pubblicate": 331
     },
     "conFattoMateriale": 42,
     "conStatistiche": 12269,
-    "conValutazione": 42268,
+    "conValutazione": 42271,
     "esplora": {
       "livelliConStatistiche": [
         1,
@@ -525,7 +525,7 @@
           "senzaValutazione": false
         }
       ],
-      "posizioniDopoLeMosseMostrate": 48443,
+      "posizioniDopoLeMosseMostrate": 48446,
       "posizioniLineeConNome": 7983,
       "primeSenzaValore": [
         {
@@ -551,8 +551,8 @@
       "errore-avversario": 78,
       "mossa": 4291
     },
-    "pianiConSpiegazione": 5,
-    "posizioni": 42269,
+    "pianiConSpiegazione": 6,
+    "posizioni": 42272,
     "quotaDisponibili": 1,
     "secchi": 256,
     "secchioMassimo": 62186,

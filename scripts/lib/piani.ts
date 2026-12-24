@@ -134,6 +134,8 @@ export interface ChiavePiano {
 export function chiaviPerPiani(o: {
   alberi: ReadonlyMap<Level, readonly EsitoChiave[]>; candidate: readonly ChiaveCandidata[]; fenIniziale: string;
   soloCompleti?: boolean; famiglie?: ReadonlySet<string>;
+  /** Posizioni che il corso cita dai Maestri (`posizioniDelCorso`): entrano anche se l'apertura non è tra le proposte. */
+  corso?: readonly { fen: string; nomi: readonly string[] }[];
 }): ChiavePiano[] {
   const perPosizione = new Map<string, { fen: string; nomi: Set<string>; livelli: Set<Level> }>();
   /** Linea della chiave di un albero: un nome può avere una chiave del Bianco e una del Nero (V1-073). */
@@ -160,7 +162,27 @@ export function chiaviPerPiani(o: {
   const corte = new Map<string, readonly string[]>();
   for (const c of o.candidate) if (o.famiglie?.has(c.nome) && (corte.get(c.nome)?.length ?? Infinity) > c.linea.length) corte.set(c.nome, c.linea);
   for (const [nome, linea] of corte) aggiungi(nome, linea, undefined);
+  for (const c of o.corso ?? []) {
+    const key = positionKey(c.fen);
+    const v = perPosizione.get(key) ?? { fen: c.fen, nomi: new Set<string>(), livelli: new Set<Level>() };
+    for (const nome of c.nomi) v.nomi.add(nome);
+    perPosizione.set(key, v);
+  }
   return [...perPosizione].sort(([a], [b]) => ordina(a, b)).map(([key, v]) => ({ key, fen: v.fen, nomi: [...v.nomi].sort(ordina), livelli: [...v.livelli].sort((a, b) => a - b) }));
+}
+
+/**
+ * Posizioni degli esempi del corso con fonte `lichess-masters`: la loro scheda deve esistere anche quando le proposte cambiano, o la lezione
+ * resta senza i fatti che cita. Il nome viene da `chess-openings` (`nomi`: posizione -> nomi); una posizione senza nome ferma tutto.
+ */
+export function posizioniDelCorso(file: readonly unknown[], nomi: ReadonlyMap<string, readonly string[]>): { fen: string; nomi: string[] }[] {
+  const lezioni = file.flatMap((f) => (f as { lessons: { id: string; steps: { fen?: string; src?: string }[] }[] }).lessons);
+  return lezioni.flatMap((l) => l.steps.flatMap((s) => {
+    if (s.src !== ID_FONTE_MASTERS || s.fen === undefined) return [];
+    const n = nomi.get(positionKey(s.fen));
+    if (!n) throw new Error(`Lezione ${l.id}: la posizione citata dai Maestri non ha un nome in chess-openings`);
+    return [{ fen: s.fen, nomi: [...n] }];
+  }));
 }
 
 // ---- File dei conteggi (data/riferimento/masters-piani.json.gz) -----------------------------------------------------

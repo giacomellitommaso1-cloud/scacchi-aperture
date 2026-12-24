@@ -228,3 +228,8 @@ export function alberiPerPosizione(alberi: readonly RepertoireTree[], posizione:
     return suoi.length === 1 ? suoi : [];
   });
 }
+
+/** Le proposte di ripiego dopo quelle piene; per il resto l'ordine dei dati non cambia. */
+export function principaliPrima<T extends { proposta: { fallback?: unknown } }>(proposte: readonly T[]): T[] {
+  return [...proposte].sort((a, b) => Number(!!a.proposta.fallback) - Number(!!b.proposta.fallback));
+}

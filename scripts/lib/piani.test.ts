@@ -18,7 +18,7 @@ import type { ChiaveCandidata } from './grafo';
 import { ClientHttp } from './http';
 import {
   FonteMasters, SCHEDA_NON_DISPONIBILE, calcolaChiave, chiaviPerPiani, controllaFileMasters, costruisciFileMasters, costruisciFilePiani, costruisciScheda,
-  attesaInterrompibile, codiceUscitaErrore, decidiPubblicazione, erroriFormatoPiani, posizioniDeiPiani, escludiIdDoppi, fonteMasters, fornitoreDaFile, leggiFileMasters, posizioneDaRisposta, scriviMastersGz, urlMasters,
+  attesaInterrompibile, codiceUscitaErrore, decidiPubblicazione, erroriFormatoPiani, posizioniDeiPiani, escludiIdDoppi, fonteMasters, posizioniDelCorso, fornitoreDaFile, leggiFileMasters, posizioneDaRisposta, scriviMastersGz, urlMasters,
 } from './piani';
 import type { ChiavePiano } from './piani';
 import type { EsitoChiave } from './repertori';
@@ -255,6 +255,17 @@ describe('chiavi per i piani', () => {
     expect(c[0]!.key).toBe(positionKey(c[0]!.fen));
   });
   const chiave2 = (nome: string): string => { const l = cand.find((x) => x.nome === nome)!.linea; return chiave(l); };
+
+  it('le posizioni del corso citate dai Maestri restano anche se nessuna proposta le porta', () => {
+    const fen = ['d2d4', 'g8f6'].reduce((f, u) => applicaUci(f, u), INITIAL_FEN);
+    const lezione = (src: string) => ({ lessons: [{ id: 'l', steps: [{ type: 'concetto' }, { type: 'esempio', fen, src }] }] });
+    const nomi = new Map([[positionKey(fen), ['Indian Defense']]]);
+    const corso = posizioniDelCorso([lezione('lichess-masters'), lezione('team-chessjs')], nomi);
+    expect(corso).toEqual([{ fen, nomi: ['Indian Defense'] }]);
+    const c = chiaviPerPiani({ alberi, candidate: cand, fenIniziale: INITIAL_FEN, corso });
+    expect(c.find((x) => x.key === positionKey(fen))).toMatchObject({ nomi: ['Indian Defense'], livelli: [] });
+    expect(() => posizioniDelCorso([lezione('lichess-masters')], new Map())).toThrow(/senza|non ha un nome/);
+  });
 
   it('solo-completi toglie gli alberi incompleti; la linea più corta di ogni chiave dà la posizione', () => {
     const c = chiaviPerPiani({ alberi, candidate: cand, fenIniziale: INITIAL_FEN, soloCompleti: true });
