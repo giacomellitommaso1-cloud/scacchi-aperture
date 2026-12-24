@@ -19,6 +19,7 @@ import { Scacchiera } from '../ui/Scacchiera';
 import { StatoVuoto } from '../ui/StatoVuoto';
 import { AggiungiRepertorio } from './AggiungiRepertorio';
 import { clicSemplice, fraseErrore, MosseCompatte, mosseDi, nomeDi, passaggio, tornaSu, useTitolo } from './esplora-comune';
+import { NotaArrocco } from './nota-arrocco';
 import { cercaAperture, FEN_INIZIALE, giocaMosse, PASSO_ELENCO, preparaIndice, PRIME_MOSSE, raggruppa } from './esplora-ricerca';
 import type { FiltroPrimaMossa, VoceIndice } from './esplora-ricerca';
 import { Posizione } from './Posizione';
@@ -381,17 +382,20 @@ function Scheda({ apertura }: { apertura: Opening }) {
         </section>
         <div data-testid="espl-piano">
           {piano.stato === 'pronto' && piano.piano ? (
-            <PannelloSpiegazioni
-              titolo="Obiettivo e piani"
-              spiegazione={piano.piano.explanation}
-              notazione={imp.notazione}
-              modoIniziale={imp.spiegazione}
-              forma="colonna"
-              scorciatoie
-              onLinea={(l) => { scacchiera.current?.scrollIntoView?.({ block: 'nearest' }); anteprima.mostra(l); }}
-              lineaAttiva={anteprima.attiva}
-              onRipristina={anteprima.ripristina}
-            />
+            <>
+              <PannelloSpiegazioni
+                titolo="Obiettivo e piani"
+                spiegazione={piano.piano.explanation}
+                notazione={imp.notazione}
+                modoIniziale={imp.spiegazione}
+                forma="colonna"
+                scorciatoie
+                onLinea={(l) => { scacchiera.current?.scrollIntoView?.({ block: 'nearest' }); anteprima.mostra(l); }}
+                lineaAttiva={anteprima.attiva}
+                onRipristina={anteprima.ripristina}
+              />
+              <NotaArrocco piano={piano.piano} />
+            </>
           ) : (
             <section aria-labelledby="espl-piano-t">
               <h2 id="espl-piano-t" class="espl-titolo-gruppo">Obiettivo e piani</h2>

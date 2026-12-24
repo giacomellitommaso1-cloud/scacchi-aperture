@@ -202,7 +202,7 @@ export interface PlanRecord {
   src: string[]; // fonti `lichess-masters` usate
   mainLine: string[]; // UCI, al massimo 12 semimosse
   pawnPushes: { uci: string; weight: number }[];
-  castling: { w: number; b: number }; // quote 0..1
+  castling: { w: number; b: number } | null; // quote 0..1; `null` = non calcolabile dai dati (mai uno zero)
   structure: { centralPawns: number; openFiles: string[]; halfOpenFiles: string[]; isolated: string[]; doubled: string[]; passed: string[] };
   pieceSquares: { piece: 'N' | 'B'; square: string; weight: number }[];
   evalKey: Evaluation;

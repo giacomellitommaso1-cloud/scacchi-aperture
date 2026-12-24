@@ -8,12 +8,15 @@ interface Apertura { id: string; eco: string; name: string; nameIt?: string; fam
 // I dati si rigenerano: tutto ciò che il test si aspetta si ricava dagli stessi file che l'app legge.
 const leggi = <T>(file: string): T => JSON.parse(gunzipSync(readFileSync(`public/data/${file}`)).toString()) as T;
 const APERTURE = leggi<{ openings: Apertura[] }>('openings.json.gz').openings;
-const PIANI = new Set(leggi<{ plans: { key: string }[] }>('piani.json.gz').plans.map((p) => p.key));
+const SCHEDE = leggi<{ plans: { key: string; castling: object | null }[] }>('piani.json.gz').plans;
+const PIANI = new Set(SCHEDE.map((p) => p.key));
 // L'elenco ha una riga per nome (la linea più corta); le altre linee stanno sotto «+N linee».
 const chiave = (a: Apertura) => `${a.nameIt ?? ''}|${a.name}`;
 const righe = (l: Apertura[]) => new Set(l.map(chiave)).size;
 const TRADOTTA = APERTURE.find((a) => a.nameIt && a.nameIt !== a.name && APERTURE.every((b) => chiave(b) !== chiave(a) || b === a))!;
 const CON_PIANO = APERTURE.find((a) => PIANI.has(a.key));
+const PARZIALI = new Set(SCHEDE.filter((p) => p.castling === null).map((p) => p.key));
+const CON_PARZIALE = APERTURE.find((a) => PARZIALI.has(a.key));
 const SENZA_PIANO = APERTURE.find((a) => !PIANI.has(a.key))!;
 const NON_DISPONIBILE = 'Scheda non ancora disponibile per questa apertura';
 
@@ -300,6 +303,18 @@ test('errore di rete sull’elenco: «Riprova» ricarica', async ({ page }) => {
   await page.unroute('**/data/openings.json.gz');
   await page.getByRole('button', { name: 'Riprova' }).click();
   await expect(voci(page).first()).toBeVisible();
+});
+
+test('scheda parziale: i fatti che ci sono e, per l’arrocco, «dato non disponibile»', async ({ page }) => {
+  test.skip(!CON_PARZIALE, 'nessuna scheda parziale nei dati');
+  const errori = ascolta(page);
+  await page.goto(`${BASE}#/esplora/${CON_PARZIALE!.id}`);
+  const pannello = page.getByRole('region', { name: 'Obiettivo e piani' });
+  await expect(pannello.locator('.pannello-paragrafo').first()).toBeVisible();
+  await expect(page.getByText('Arrocco: dato non disponibile')).toBeVisible();
+  await expect(page.getByText(NON_DISPONIBILE)).toHaveCount(0);
+  await senzaScorrimento(page);
+  expect(errori).toEqual([]);
 });
 
 test('errore di rete sulla scheda: la pagina resta, «Riprova» ricarica i piani', async ({ page }) => {

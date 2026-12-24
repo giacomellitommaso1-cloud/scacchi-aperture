@@ -236,7 +236,8 @@ export function validatePlanRecord(v: unknown, ctx: SourceCtx, p = 'plan'): Erro
     only(xo, xp, e, ['uci', 'weight']);
     fUci(xo, xp, 'uci', e); fNum(xo, xp, 'weight', e, 0, 1);
   });
-  const c = fObj(o, p, 'castling', e);
+  // `null` = arrocco non calcolabile (scheda parziale); il campo mancante resta un errore.
+  const c = o['castling'] === null ? undefined : fObj(o, p, 'castling', e);
   if (c) { only(c, at(p, 'castling'), e, ['w', 'b']); fNum(c, at(p, 'castling'), 'w', e, 0, 1); fNum(c, at(p, 'castling'), 'b', e, 0, 1); }
   const s = fObj(o, p, 'structure', e);
   if (s) {

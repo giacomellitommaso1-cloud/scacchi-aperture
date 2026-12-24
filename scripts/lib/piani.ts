@@ -313,9 +313,9 @@ function fattoValutazione(pos: string, e: Evaluation): Extract<Fact, { type: 'va
  * Scheda di una chiave dai fatti e dalle valutazioni note. Senza i dati che servono, `ok: false` con il motivo: la scheda resta
  * «non ancora disponibile» (mai un riempitivo). Il testo viene dai modelli di frase (`generaSpiegazione`, con la verifica dei fatti):
  * dice solo la linea più giocata e le valutazioni; spinte, arrocco, struttura e case sono nei dati, non ancora nel testo (mancano i tipi di fatto).
+ * Scheda parziale: se l'arrocco non è calcolabile resta `castling: null` (l'app lo dichiara non disponibile); gli altri fatti si pubblicano.
  */
 export function costruisciScheda(chiave: ChiavePiano, fatti: FattiPiano, valutazioni: ReadonlyMap<string, Evaluation>, lessico: Lexicon): EsitoScheda {
-  if (fatti.castling === null) return { ok: false, motivo: 'arrocco-non-calcolabile: nessuna posizione a 12 semimosse con almeno il 5% delle partite' };
   const evKey = valutazioni.get(chiave.key);
   if (!usableEval(evKey)) return { ok: false, motivo: 'valutazione-chiave-mancante' };
   const evFine = valutazioni.get(fatti.mainLineEnd);
@@ -352,13 +352,24 @@ export function erroriFormatoPiani(file: PlansFile, fonti: readonly SourceRef[])
 
 export const esisteFile = (p: string): boolean => existsSync(p);
 
+/**
+ * Il nome di `chess-openings` può stare su due posizioni. In quel caso la scheda parziale (`castling: null`) prende un suffisso
+ * con chi ha il tratto, così non toglie dall'app la scheda completa con lo stesso nome; la completa tiene il suo `id`.
+ */
+function distinguiParziali(piani: readonly PlanRecord[]): PlanRecord[] {
+  const quanti = new Map<string, number>();
+  for (const p of piani) quanti.set(p.id, (quanti.get(p.id) ?? 0) + 1);
+  return piani.map((p) => (quanti.get(p.id)! > 1 && p.castling === null ? { ...p, id: `${p.id}-tratto-${p.key.split(' ')[1]}` } : p));
+}
+
 /** Rimuove le schede il cui `id` è già preso da un'altra chiave: nessuna delle due si pubblica (non si sceglie «a gusto»), con il motivo per chiave. */
 export function escludiIdDoppi(piani: readonly PlanRecord[]): { piani: PlanRecord[]; scartati: { key: string; motivo: string }[] } {
+  const distinti = distinguiParziali(piani);
   const perId = new Map<string, PlanRecord[]>();
-  for (const p of piani) perId.set(p.id, [...(perId.get(p.id) ?? []), p]);
+  for (const p of distinti) perId.set(p.id, [...(perId.get(p.id) ?? []), p]);
   const ok: PlanRecord[] = [];
   const scartati: { key: string; motivo: string }[] = [];
-  for (const p of piani) {
+  for (const p of distinti) {
     const gruppo = perId.get(p.id)!;
     if (gruppo.length === 1) { ok.push(p); continue; }
     scartati.push({ key: p.key, motivo: `id-doppio: «${p.id}» è condiviso con ${gruppo.length - 1} altre chiavi` });

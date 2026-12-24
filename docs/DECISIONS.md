@@ -1078,3 +1078,9 @@ L'utente vuole provare l'app sul telefono prima della fine della versione 1. Il 
 - **Arrocco non calcolabile:** la scheda si pubblica con `castling: null` e l'app scrive «Arrocco: dato non disponibile». Soglie e regole di calcolo invariate; V8 accetta `null` solo se l'arrocco non è davvero calcolabile.
 - **Stesso nome su due posizioni:** la scheda parziale prende il suffisso `-tratto-w/b`, la completa tiene il suo `id` (prima si sarebbero escluse a vicenda).
 - **Schede ora:** 14 su 22 (le 6 di prima sono identiche). Alle altre 8 manca anche la valutazione della fine della linea, che non è nei dati né in cache.
+
+## Validazione in CI: durata misurata e limite del job (tempi-validate, 2026-12-24) — DA RIVEDERE
+- **Misura:** `npm run validate` controlla ogni regola in fila. Tempi per regola con la macchina carica (4 processi in parallelo, quindi gonfiati): V14 confutazioni 20 min, V6 spiegazioni 9 min, V3 posizioni 3,7 min, V13 1 min, V5 1 min, V7 40 s, il resto pochi secondi. Somma circa 36 min; l'ultima prova intera misurata dall'utente era circa 56 min.
+- **Scelta:** `timeout-minutes` del job `validate` da 30 a 120 (più del doppio di 56 min), nome «circa 60 minuti». Nessun controllo tolto, campionato o indebolito.
+- **Perché non ancora più veloce:** dividere le regole su 4 processi porterebbe il tempo a circa 20 min (lo fa solo V14, che non si divide senza toccare il controllo). Non è stato fatto: il limite di 40 minuti di lavoro è stato superato. Prossimo passo se serve: far girare le regole in processi separati in `scripts/lib/validate/esegui.ts`, e poi cercare il costo di V14 (`spiegaConfutazione` per ogni confutazione).
+- **Rigenerazione:** dopo `data:piani` è servito anche `data:spiegazioni` (le linee delle schede nuove devono avere valutazione e statistiche nei dati, o V8 le rifiuta): cambiano alcuni secchi `pos/` (9 posizioni nuove, 57 con statistiche complete) e `valutazioni-mosse.json.gz`. Nessuna richiesta in rete.

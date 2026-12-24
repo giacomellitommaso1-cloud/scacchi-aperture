@@ -124,7 +124,8 @@ export function scheda(d: DatiScheda): string {
     for (const s of [d.piano.evalKey.src, d.piano.evalEnd.src, ...d.piano.src]) usate.add(s);
     testa.push('', '## Obiettivo e piani', '', `- Linea più giocata dai Maestri: ${linea(fenDi(d.piano.key), d.piano.mainLine)}`,
       `- Spinte di pedone: ${d.piano.pawnPushes.slice(0, 6).map((x) => `${x.uci} ${(x.weight * 100).toFixed(0)}%`).join(', ') || 'nessuna'}`,
-      `- Arrocco corto o lungo entro 12 semimosse: Bianco ${(d.piano.castling.w * 100).toFixed(0)}%, Nero ${(d.piano.castling.b * 100).toFixed(0)}%`,
+      d.piano.castling === null ? '- Arrocco: dato non disponibile'
+        : `- Arrocco corto o lungo entro 12 semimosse: Bianco ${(d.piano.castling.w * 100).toFixed(0)}%, Nero ${(d.piano.castling.b * 100).toFixed(0)}%`,
       `- Case dei pezzi leggeri: ${d.piano.pieceSquares.slice(0, 6).map((x) => `${x.piece}${x.square} ${(x.weight * 100).toFixed(0)}%`).join(', ') || 'nessuna'}`,
       `- Struttura alla fine della linea: ${JSON.stringify(d.piano.structure)}`, ...righeSpiegazione(d.piano.explanation));
   } else testa.push('', '## Obiettivo e piani', '', 'Scheda non ancora disponibile per questa apertura.');

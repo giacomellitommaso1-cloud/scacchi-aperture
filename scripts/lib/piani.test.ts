@@ -334,14 +334,17 @@ describe('schede per l\'app: «Scheda non ancora disponibile» dove mancano i da
     expect(SCHEDA_NON_DISPONIBILE).toBe('Scheda non ancora disponibile');
   });
 
-  it('senza nodi a 12 semimosse (arrocco non calcolabile) la scheda non c\'è', async () => {
+  it('senza nodi a 12 semimosse (arrocco non calcolabile): scheda parziale, `castling: null` e gli altri fatti', async () => {
     const m = mondoLungo();
     m.delete(MA(RUY.slice(0, 9)));
     const r = await calcolaFattiPiano(INITIAL_FEN, (k) => m.get(k) ?? null);
     if (r.stato !== 'completo') throw new Error('atteso completo');
+    expect(r.fatti.castling).toBeNull();
     const s = costruisciScheda(CH, r.fatti, new Map([[MA([]), ev(20)], [r.fatti.mainLineEnd, ev(20)]]), lessico);
-    expect(s.ok).toBe(false);
-    expect(!s.ok && s.motivo).toMatch(/^arrocco-non-calcolabile/);
+    if (!s.ok) throw new Error(`attesa una scheda: ${s.motivo}`);
+    expect(s.piano.castling).toBeNull();
+    expect(s.piano.mainLine).toEqual(RUY.slice(0, 9));
+    expect(erroriFormatoPiani(costruisciFilePiani([s.piano]), [fonteMasters('2026-12-20T00:00:00.000Z'), fontiEval, fonteTeamText()])).toEqual([]);
   });
 });
 
@@ -374,6 +377,12 @@ describe('pubblicazione, id doppi, codici di uscita, attesa interrompibile', () 
     expect(r.scartati.map((x) => x.key)).toEqual(['k1', 'k3']);
     expect(r.scartati[0]!.motivo).toMatch(/id-doppio.*piano-a/);
     expect(escludiIdDoppi([p('piano-a', 'k1')]).scartati).toEqual([]);
+  });
+  it('id doppio con una scheda parziale: la completa tiene l\'id, la parziale prende il tratto', () => {
+    const p = (key: string, castling: PlanRecord['castling']): PlanRecord => ({ id: 'piano-a', key, castling }) as PlanRecord;
+    const r = escludiIdDoppi([p('k1 w', { w: 1, b: 0 }), p('k2 b', null)]);
+    expect(r.piani.map((x) => x.id)).toEqual(['piano-a', 'piano-a-tratto-b']);
+    expect(r.scartati).toEqual([]);
   });
   it('uscita 2 per token assente o rifiutato, 1 per il resto', () => {
     let errore: unknown;

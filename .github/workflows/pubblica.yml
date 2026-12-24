@@ -68,9 +68,11 @@ jobs:
           grep -q '/scacchi-aperture/assets/' dist/index.html
 
   validate:
-    name: Validazione dei contenuti (senza cache locale, circa 13 minuti)
+    # Durata misurata: circa 56 minuti con la macchina carica (il controllo più lungo, V14 confutazioni, da solo ne richiede circa 20).
+    # Il limite è più del doppio di quella durata: non deve scattare per una macchina lenta.
+    name: Validazione dei contenuti (senza cache locale, circa 60 minuti)
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 120
     steps:
       - name: Scarica il codice
         uses: actions/checkout@v4.2.2

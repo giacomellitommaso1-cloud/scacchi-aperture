@@ -312,6 +312,8 @@ describe('Obiettivo e piani', () => {
     ok(M.validatePlansFile({ formatVersion: 1, plans: [plan()] }, ctx));
     bad(M.validatePlanRecord({ ...plan(), src: ['S2'] }, ctx), 'src[0]'); // solo Maestri
     bad(M.validatePlanRecord({ ...plan(), castling: { w: 2, b: 0 } }, ctx), 'castling.w');
+    ok(M.validatePlanRecord({ ...plan(), castling: null }, ctx)); // scheda parziale
+    bad(M.validatePlanRecord({ ...plan(), castling: undefined } as unknown as M.PlanRecord, ctx), 'castling');
     bad(M.validatePlanRecord({ ...plan(), mainLine: Array(13).fill('e2e4') }, ctx), 'mainLine');
     bad(M.validatePlanRecord({ ...plan(), evalEnd: { ...evaluation(), depth: undefined } }, ctx), 'evalEnd.depth');
   });

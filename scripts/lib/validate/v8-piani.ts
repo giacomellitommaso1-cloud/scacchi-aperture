@@ -2,7 +2,8 @@
 //  - i fatti (linea più giocata, spinte di pedone, arrocco, case dei pezzi leggeri, struttura dei pedoni) si RICALCOLANO con
 //    `calcolaFattiPiano` (core/plans) dal file dei conteggi dei Maestri `data/riferimento/masters-piani.json.gz`, con
 //    `fornitoreDaFile` (lo stesso lettore di data:piani). La struttura dei pedoni viene da `strutturaPedoni` (V1-067), dentro i fatti.
-//    Un fatto che non si ricalcola, o che non coincide con quello della scheda, è uno scarto.
+//    Un fatto che non si ricalcola, o che non coincide con quello della scheda, è uno scarto. L'arrocco è `null` se e solo se
+//    non è calcolabile (scheda parziale).
 //  - la fonte è `lichess-masters`; la data del registro delle fonti è quella del file dei conteggi;
 //  - le valutazioni della posizione della chiave e della fine della linea coincidono con quelle dei dati pubblicati.
 // Se il file dei conteggi manca: in modalità severa ogni scheda è uno scarto; con `--locale` è un avviso (esito non definitivo).
@@ -79,12 +80,16 @@ export function confrontaFatti(pl: Obj, fatti: FattiPiano): string[] {
   const attesi: [string, unknown, string][] = [
     ['mainLine', fatti.mainLine, 'linea più giocata'],
     ['pawnPushes', fatti.pawnPushes, 'spinte di pedone'],
-    ['castling', fatti.castling, 'arrocco'],
     ['pieceSquares', fatti.pieceSquares, 'case dei pezzi leggeri'],
   ];
   for (const [campo, atteso, nome] of attesi) {
     if (jsonStabile(pl[campo]) !== jsonStabile(atteso)) motivi.push(`${nome} diversa da quella ricalcolata dai conteggi dei Maestri`);
   }
+  // Arrocco: `null` (dato non disponibile) solo se davvero non è calcolabile; se lo è, le quote devono coincidere.
+  if (fatti.castling === null) {
+    if (pl['castling'] !== null) motivi.push('arrocco presente ma non calcolabile dai conteggi dei Maestri (deve essere null)');
+  } else if (pl['castling'] === null) motivi.push('arrocco segnato non disponibile ma calcolabile dai conteggi dei Maestri');
+  else if (jsonStabile(pl['castling']) !== jsonStabile(fatti.castling)) motivi.push('arrocco diversa da quella ricalcolata dai conteggi dei Maestri');
   const s = fatti.structure;
   const strutturaAttesa = { centralPawns: s.centralPawns, openFiles: s.openFiles, halfOpenFiles: s.halfOpenFiles, isolated: s.isolated, doubled: s.doubled, passed: s.passed };
   if (jsonStabile(pl['structure']) !== jsonStabile(strutturaAttesa)) motivi.push('struttura dei pedoni diversa da quella ricalcolata (V1-067)');
@@ -108,7 +113,6 @@ export async function controllaPiano(
     return [...motivi, `fatti non ricalcolabili: ${esito.partite} partite dei Maestri, il minimo è ${PARAMETRI_PIANI.minGamesPosition}`];
   }
   if (esito.stato === 'incompleto') return [...motivi, `fatti non ricalcolabili: ${esito.mancanti.length} posizioni assenti dal file dei conteggi`];
-  if (esito.fatti.castling === null) return [...motivi, 'fatti non ricalcolabili: arrocco non calcolabile dai conteggi'];
   motivi.push(...confrontaFatti(pl, esito.fatti));
   if (isObj(pl['evalKey'])) motivi.push(...confrontaValutazione(idx.posizioni.get(chiave), pl['evalKey'], 'valutazione della posizione della chiave'));
   if (isObj(pl['evalEnd'])) motivi.push(...confrontaValutazione(idx.posizioni.get(esito.fatti.mainLineEnd), pl['evalEnd'], 'valutazione della fine della linea'));

@@ -111,6 +111,48 @@ describe('V8: fatti ricalcolati che non coincidono', () => {
   });
 });
 
+describe('V8: scheda parziale (arrocco non calcolabile)', () => {
+  /** Conteggi in cui la linea si ferma a 5 semimosse (K[5] senza partite): nessun nodo a 12, l'arrocco non esiste. */
+  const corti = (): FileMastersPiani => {
+    const f = masters();
+    return { ...f, posizioni: { ...f.posizioni, [K[5]!]: [0, []] } };
+  };
+  async function parziale(): Promise<Obj> {
+    const esito = await calcolaFattiPiano(fenDaChiave(CHIAVE), fornitoreDaFile(corti()));
+    if (esito.stato !== 'completo') throw new Error(`fixture non completa: ${esito.stato}`);
+    const f = esito.fatti;
+    const s = f.structure;
+    return {
+      ...(await pianoValido()), mainLine: f.mainLine, pawnPushes: f.pawnPushes, castling: f.castling, pieceSquares: f.pieceSquares,
+      structure: { centralPawns: s.centralPawns, openFiles: s.openFiles, halfOpenFiles: s.halfOpenFiles, isolated: s.isolated, doubled: s.doubled, passed: s.passed },
+    };
+  }
+  const controlla = (piano: Obj, riferimento: FileMastersPiani) => v8Piani.esegui({
+    ...ctxProva({
+      'public/data/pos/00.json.gz': { records: [{ key: CHIAVE, eval: ev(20) }, { key: K[5], eval: ev(30) }, { key: K[12], eval: ev(30) }] },
+      'public/data/piani.json.gz': { formatVersion: 1, plans: [piano] },
+      [RIFERIMENTO_PIANI]: riferimento,
+    }),
+    registro: registryFrom([FONTE_MASTERS]),
+  });
+
+  it('arrocco null quando non è calcolabile: nessuno scarto', async () => {
+    const p = await parziale();
+    expect(p['castling']).toBeNull();
+    expect((await controlla(p, corti())).scarti).toEqual([]);
+  });
+
+  it('arrocco presente quando non è calcolabile: scarto (anche se a zero)', async () => {
+    const p = { ...(await parziale()), castling: { w: 0, b: 0 } };
+    expect(motivi(await controlla(p, corti()))).toEqual([expect.stringMatching(/arrocco presente ma non calcolabile/)]);
+  });
+
+  it('arrocco null quando è calcolabile: scarto', async () => {
+    const p = { ...(await pianoValido()), castling: null };
+    expect(motivi(await controlla(p, masters()))).toEqual([expect.stringMatching(/arrocco segnato non disponibile ma calcolabile/)]);
+  });
+});
+
 describe('V8: fonte e data', () => {
   it('fonte lichess-masters assente dal piano: scarto', async () => {
     const p = await pianoValido();

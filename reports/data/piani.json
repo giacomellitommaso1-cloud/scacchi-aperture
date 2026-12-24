@@ -52,7 +52,7 @@
         "nomi": [
           "Italian Game"
         ],
-        "scheda": "Scheda non ancora disponibile: arrocco-non-calcolabile: nessuna posizione a 12 semimosse con almeno il 5% delle partite"
+        "scheda": "ok"
       },
       {
         "key": "r1bqkbnr/pppp1ppp/2n5/4p3/3PP3/5N2/PPP2PPP/RNBQKB1R b KQkq -",
@@ -89,7 +89,7 @@
         "nomi": [
           "King's Indian Defense"
         ],
-        "scheda": "Scheda non ancora disponibile: arrocco-non-calcolabile: nessuna posizione a 12 semimosse con almeno il 5% delle partite"
+        "scheda": "ok"
       },
       {
         "key": "rnbqkb1r/pppppppp/5n2/8/3P4/8/PPP1PPPP/RNBQKBNR w KQkq -",
@@ -103,7 +103,7 @@
         "nomi": [
           "Indian Defense"
         ],
-        "scheda": "Scheda non ancora disponibile: arrocco-non-calcolabile: nessuna posizione a 12 semimosse con almeno il 5% delle partite"
+        "scheda": "ok"
       },
       {
         "key": "rnbqkbnr/pp1ppppp/2p5/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -",
@@ -117,7 +117,7 @@
         "nomi": [
           "Caro-Kann Defense"
         ],
-        "scheda": "Scheda non ancora disponibile: arrocco-non-calcolabile: nessuna posizione a 12 semimosse con almeno il 5% delle partite"
+        "scheda": "Scheda non ancora disponibile: valutazione-fine-mancante"
       },
       {
         "key": "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -",
@@ -131,7 +131,7 @@
         "nomi": [
           "Sicilian Defense"
         ],
-        "scheda": "Scheda non ancora disponibile: arrocco-non-calcolabile: nessuna posizione a 12 semimosse con almeno il 5% delle partite"
+        "scheda": "ok"
       },
       {
         "key": "rnbqkbnr/ppp1pppp/3p4/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -",
@@ -145,7 +145,7 @@
         "nomi": [
           "Pirc Defense"
         ],
-        "scheda": "Scheda non ancora disponibile: arrocco-non-calcolabile: nessuna posizione a 12 semimosse con almeno il 5% delle partite"
+        "scheda": "Scheda non ancora disponibile: valutazione-fine-mancante"
       },
       {
         "key": "rnbqkbnr/ppp1pppp/8/3p4/2PP4/8/PP2PPPP/RNBQKBNR b KQkq -",
@@ -158,7 +158,7 @@
         "nomi": [
           "Queen's Gambit"
         ],
-        "scheda": "Scheda non ancora disponibile: arrocco-non-calcolabile: nessuna posizione a 12 semimosse con almeno il 5% delle partite"
+        "scheda": "Scheda non ancora disponibile: valutazione-fine-mancante"
       },
       {
         "key": "rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq -",
@@ -170,7 +170,7 @@
         "nomi": [
           "Queen's Pawn Game: Accelerated London System"
         ],
-        "scheda": "Scheda non ancora disponibile: arrocco-non-calcolabile: nessuna posizione a 12 semimosse con almeno il 5% delle partite"
+        "scheda": "Scheda non ancora disponibile: valutazione-fine-mancante"
       },
       {
         "key": "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq -",
@@ -184,7 +184,7 @@
         "nomi": [
           "Queen's Pawn Game"
         ],
-        "scheda": "Scheda non ancora disponibile: arrocco-non-calcolabile: nessuna posizione a 12 semimosse con almeno il 5% delle partite"
+        "scheda": "Scheda non ancora disponibile: valutazione-fine-mancante"
       },
       {
         "key": "rnbqkbnr/pppp1ppp/4p3/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -",
@@ -198,7 +198,7 @@
         "nomi": [
           "French Defense"
         ],
-        "scheda": "Scheda non ancora disponibile: arrocco-non-calcolabile: nessuna posizione a 12 semimosse con almeno il 5% delle partite"
+        "scheda": "ok"
       },
       {
         "key": "rnbqkbnr/pppp1ppp/8/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR b KQkq -",
@@ -211,7 +211,7 @@
         "nomi": [
           "Bishop's Opening"
         ],
-        "scheda": "Scheda non ancora disponibile: arrocco-non-calcolabile: nessuna posizione a 12 semimosse con almeno il 5% delle partite"
+        "scheda": "Scheda non ancora disponibile: valutazione-fine-mancante"
       },
       {
         "key": "rnbqkbnr/pppp1ppp/8/4p3/4P3/2N5/PPPP1PPP/R1BQKBNR b KQkq -",
@@ -221,7 +221,7 @@
         "nomi": [
           "Vienna Game"
         ],
-        "scheda": "Scheda non ancora disponibile: arrocco-non-calcolabile: nessuna posizione a 12 semimosse con almeno il 5% delle partite"
+        "scheda": "Scheda non ancora disponibile: valutazione-fine-mancante"
       },
       {
         "key": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq -",
@@ -263,7 +263,7 @@
         "nomi": [
           "Queen's Pawn Game"
         ],
-        "scheda": "Scheda non ancora disponibile: arrocco-non-calcolabile: nessuna posizione a 12 semimosse con almeno il 5% delle partite"
+        "scheda": "ok"
       },
       {
         "key": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -",
@@ -277,7 +277,7 @@
         "nomi": [
           "King's Pawn Game"
         ],
-        "scheda": "Scheda non ancora disponibile: arrocco-non-calcolabile: nessuna posizione a 12 semimosse con almeno il 5% delle partite"
+        "scheda": "ok"
       },
       {
         "key": "rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq -",
@@ -287,7 +287,7 @@
         "nomi": [
           "Zukertort Opening"
         ],
-        "scheda": "Scheda non ancora disponibile: arrocco-non-calcolabile: nessuna posizione a 12 semimosse con almeno il 5% delle partite"
+        "scheda": "ok"
       }
     ],
     "file": {
@@ -297,10 +297,10 @@
         "sha256": "4d5007de392d56263db9b12429d95013a7146fa433f5224140443e1324a395e3"
       },
       "piani": {
-        "byte": 3709,
+        "byte": 7353,
         "percorso": "public/data/piani.json.gz",
-        "schede": 6,
-        "sha256": "158ac9d3aaa398ddcceb78a65f92a46a117eeb3f6f6df0cf8ad19fea94306093"
+        "schede": 14,
+        "sha256": "53283bf0da61377d4583a9fcdfd1f8bf25b7c800402edfe3a2c90b561ccb3acc"
       }
     },
     "livelliElaborati": [
@@ -328,10 +328,9 @@
     },
     "schede": {
       "nonDisponibili": {
-        "arrocco-non-calcolabile": 15,
-        "valutazione-fine-mancante": 1
+        "valutazione-fine-mancante": 8
       },
-      "pubblicabili": 6
+      "pubblicabili": 14
     },
     "stato": "schede pubblicate in public/data/piani.json.gz (solo le complete)"
   },

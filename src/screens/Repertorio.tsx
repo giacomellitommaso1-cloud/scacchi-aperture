@@ -1,6 +1,7 @@
 // Schermata Repertorio (DESIGN 3.6; V1-041): il mio repertorio, le proposte del livello, gli altri repertori e il dettaglio.
 // Indirizzi: `#/repertorio` e `#/repertorio/<id albero>`. Nessun testo scacchistico qui: nomi, numeri, pro, contro e piani
 // vengono da `rep/`, `piani` e `openings`; qui c'è solo la spiegazione di che cosa vuol dire ogni numero.
+import { computed } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { impostazioni, impostazioniPronte } from '../app/impostazioni';
@@ -28,6 +29,7 @@ import { AVVISI, haMosseCambiate, leggiScelti, lineaDiPartenza, notaConsigliate,
 import { Albero } from './Albero';
 import { INTRO, TestaInAttesa } from './intro';
 import { lineeCorte, pedoni, testiProposta, testoCopertura, testoPopolarita, testoRipiego, testoSolidita } from './repertorio-testi';
+import { NotaArrocco } from './nota-arrocco';
 import './repertorio.css';
 
 interface Contenuto {
@@ -44,6 +46,8 @@ interface Contenuto {
 
 /** Colore guardato: vive fuori dai componenti, così si ritrova tornando indietro. */
 let coloreScelto: Color | null = null;
+// Cambiato il colore da studiare (Impostazioni, primo avvio, backup importato), vale quello.
+computed(() => impostazioni.value.colore).subscribe(() => { coloreScelto = null; });
 /** Gruppi di «Altri repertori» aperti per intero (colore e prima mossa): anche questo si ritrova tornando indietro. */
 const aperti = new Set<string>();
 /** Quanti «altri repertori» si vedono prima di «Mostra altri»; se ne resterebbe fuori uno solo, si mostrano tutti. */
@@ -705,16 +709,19 @@ function Obiettivo({ albero, aperture, planId }: { albero: RepertoireTree; apert
         </div>
       )}
       {piano.stato === 'pronto' && piano.piano ? (
-        <PannelloSpiegazioni
-          titolo="Obiettivo e piani"
-          spiegazione={piano.piano.explanation}
-          notazione={imp.notazione}
-          modoIniziale={imp.spiegazione}
-          forma="colonna"
-          onLinea={(l) => { tavola.current?.scrollIntoView?.({ block: 'nearest' }); anteprima.mostra(l); }}
-          lineaAttiva={anteprima.attiva}
-          onRipristina={anteprima.ripristina}
-        />
+        <div>
+          <PannelloSpiegazioni
+            titolo="Obiettivo e piani"
+            spiegazione={piano.piano.explanation}
+            notazione={imp.notazione}
+            modoIniziale={imp.spiegazione}
+            forma="colonna"
+            onLinea={(l) => { tavola.current?.scrollIntoView?.({ block: 'nearest' }); anteprima.mostra(l); }}
+            lineaAttiva={anteprima.attiva}
+            onRipristina={anteprima.ripristina}
+          />
+          <NotaArrocco piano={piano.piano} />
+        </div>
       ) : (
         <div>
           <h2>Obiettivo e piani</h2>
