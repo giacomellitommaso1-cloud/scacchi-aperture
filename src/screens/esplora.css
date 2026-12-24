@@ -74,7 +74,7 @@
   .espl-scheda-testa h1 { font-size: 1.25rem; line-height: 1.5rem; }
   .espl-scheda-testa .espl-indietro { min-height: 44px; }
   .espl-sottotitolo { margin: 0; }
-  .espl-scheda-corpo { grid-column: 2; grid-row: 2; align-self: stretch; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .espl-scheda-corpo { grid-column: 2; grid-row: 2; align-self: stretch; min-height: 0; overflow-y: auto; }
   .espl-scheda-corpo .pannello-colonna { max-height: none; }
   .espl-scheda-corpo > * { flex: none; }
   .espl-scheda-azioni { grid-column: 2; grid-row: 3; }

@@ -104,6 +104,6 @@
   .pos-tavola .barra-val-verticale { --pista: 12px; width: 32px; min-height: 0; font-size: 0.75rem; }
   .pos-testa { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--spazio-3); }
   .pos-testa h1 { font-size: 1.125rem; line-height: 1.5rem; }
-  .pos-corpo { align-self: stretch; min-height: 0; overflow-y: auto; overscroll-behavior: contain; gap: var(--spazio-2); }
+  .pos-corpo { align-self: stretch; min-height: 0; overflow-y: auto; gap: var(--spazio-2); }
   .pos-corpo > * { flex: none; }
 }

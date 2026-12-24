@@ -406,6 +406,13 @@ function Anello({ quota }: { quota: number }) {
 /** Dopo aver tolto un repertorio il fuoco va qui: con nessuno scelto la sezione «Il mio repertorio» non c'è. */
 const TITOLO_MIO = '.rep .intro';
 
+/** Porta alle proposte del livello (stesso colore di quelle in vista): lì «Scegli» chiede conferma prima di sostituire. */
+function vaiAlleProposte(): void {
+  const titolo = document.getElementById('rep-proposte-t');
+  titolo?.scrollIntoView?.({ block: 'start' });
+  titolo?.focus({ preventScroll: true });
+}
+
 function Mio({ s, c, livello, azioni }: { s: Scelto; c: Contenuto; livello: Level; azioni: Azioni }) {
   const notazione = impostazioni.value.notazione;
   const a = s.albero;
@@ -435,11 +442,22 @@ function Mio({ s, c, livello, azioni }: { s: Scelto; c: Contenuto; livello: Leve
       )}
       {s.motivo && <p class="rep-nota">{AVVISI[s.motivo]}</p>}
       {notaConsigliate(s) && <p class="rep-nota" data-testid="rep-nota-consigliate">{notaConsigliate(s)}</p>}
-      {a.level !== livello && <p class="rep-nota" data-testid="rep-altro-livello">Scelto con il Livello {a.level}. Le linee restano quelle finché non le cambi.</p>}
+      {a.level !== livello && (
+        <p class="rep-nota" data-testid="rep-altro-livello">
+          {nuovo
+            ? `Scelto con il Livello ${a.level}. Le linee restano quelle finché non le cambi.`
+            : `Scelto con il Livello ${a.level}. Per il Livello ${livello} questo repertorio non c’è: le linee restano quelle.`}
+        </p>
+      )}
       <div class="rep-azioni">
         {nuovo && (
           <Pulsante onClick={() => azioni.scegliAlbero(nuovo, `.rep-mio[data-albero="${nuovo.id}"] .rep-nome`)} aria-label={`Usa le linee del Livello ${livello}: ${nome}`}>
             {`Usa le linee del Livello ${livello}`}
+          </Pulsante>
+        )}
+        {a.level !== livello && !nuovo && c.file?.trees.some((t) => t.color === a.color) && (
+          <Pulsante onClick={vaiAlleProposte} aria-label={`Scegli un altro repertorio al posto di: ${nome}`} data-testid="rep-altro-repertorio">
+            Scegli un altro repertorio
           </Pulsante>
         )}
         <Pulsante variante="testuale" href={`${indirizzo(a)}/albero`} aria-label={`Albero delle linee: ${nome}`} data-testid="rep-albero">Albero delle linee</Pulsante>
@@ -559,7 +577,7 @@ function Elenco({ c, livello, onCambia, onRiprova, riprovo }: PropsVista) {
       )}
 
       <section aria-labelledby="rep-proposte-t" class="rep-sezione">
-        <h2 id="rep-proposte-t">Proposte per il tuo livello</h2>
+        <h2 id="rep-proposte-t" tabIndex={-1}>Proposte per il tuo livello</h2>
         {alberi.length === 0 ? (
           <StatoNonDisponibile testo={`Le proposte con il ${lato} per il Livello ${livello} non sono ancora disponibili. Puoi scegliere un altro livello nelle impostazioni.`} />
         ) : (

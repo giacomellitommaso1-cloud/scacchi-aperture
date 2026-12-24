@@ -337,7 +337,8 @@ Superficie, raggio 12, padding 16, titolo + contenuto + al massimo un'azione. Sc
 - `apple-touch-icon` 180: come `any`, ma a piena area senza angoli arrotondati.
 - Il manifest elenca 192 e 512 sia `any` sia `maskable` (quattro voci, `purpose` separati). Le icone si generano da script con la path del logo, senza immagini esterne.
 - **Manifest:** `background_color` #F7F5F0 (la schermata di avvio chiara non lampeggia di scuro; quella scura, rara, è accettata); `theme_color` #2F6B4F.
-- **Avviso «Nuova versione pronta»:** telefono: pulsanti **affiancati** sulla stessa riga («Più tardi» testuale a sinistra, «Aggiorna» primario a destra), titolo sopra; altezza massima 112 px (padding 16, titolo 24, riga pulsanti 44, spazio 8), margine 8 px sopra la barra inferiore. Tablet e PC (>= 600 px) e telefono in orizzontale: larghezza massima 360 px, in **basso a destra**, margine 16 px dai bordi (sopra la barra laterale non serve: a destra), mai in alto. `role=status`, non sparisce da solo.
+- **Avviso «Nuova versione pronta»:** nel flusso della pagina, sotto la testata (nel primo avvio in cima): ha un posto suo e non copre comandi né testo. Titolo e pulsanti vanno a capo se non ci stanno. `role=status`, non sparisce da solo.
+- **Tocco ripetuto, testo grande, scorrimento:** se un comando prende il posto di quello appena toccato, il secondo tocco (o doppio clic) entro 750 ms e 48 px non vale (`src/ui/tocco-ripetuto.ts`). Le parole dei pulsanti non si spezzano. Niente `overscroll-behavior` verticale sui riquadri. La scacchiera ferma non riceve il dito.
 
 ### 4.12 Altri componenti
 - **Chip** (filtri, prime mosse): 44 px di area, 32 visibili. **Segmentato:** 44 px, scelta singola, la parte attiva scorre in 150 ms.

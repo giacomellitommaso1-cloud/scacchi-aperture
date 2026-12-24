@@ -625,9 +625,10 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
     const riempimento = parseFloat(stile.paddingLeft) + parseFloat(stile.paddingRight);
     esterno.style.maxWidth = `${(p.latoMassimo ?? 640) + riempimento}px`;
     const lato = latoScacchiera(esterno.clientWidth - riempimento, p.latoMassimo ?? 640);
+    // Basta cambiare la misura: Chessground osserva il suo contenitore e ripiazza pezzi e caselle. `redrawAll()` qui
+    // ricreerebbe `cg-board` a ogni ridimensionamento (anche solo in altezza), sotto il dito dell'utente.
     tavola.style.width = `${lato}px`;
     tavola.style.height = `${lato}px`;
-    cg.redrawAll();
     ancora();
     colora();
   };

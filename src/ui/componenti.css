@@ -142,7 +142,7 @@ button.scheda-link { width: 100%; font: inherit; font-weight: 600; text-align: l
   /* Con il testo ingrandito le parole non si spezzano: il carattere si ferma dove «Bianco» o «Automatico» ci stanno. */
   font-size: min(1rem, 4.6vmin);
   line-height: 1.25;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -221,7 +221,7 @@ button.scheda-link { width: 100%; font: inherit; font-weight: 600; text-align: l
 }
 .pannello-testata { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spazio-2) var(--spazio-3); padding: var(--spazio-4) var(--spazio-4) var(--spazio-2); }
 .pannello-titolo { margin: 0; font-size: 1.125rem; line-height: 1.5rem; font-weight: 600; }
-.pannello-corpo { display: flex; flex-direction: column; align-items: flex-start; gap: var(--spazio-3); padding: var(--spazio-2) var(--spazio-4) var(--spazio-4); overflow-y: auto; overscroll-behavior: contain; }
+.pannello-corpo { display: flex; flex-direction: column; align-items: flex-start; gap: var(--spazio-3); padding: var(--spazio-2) var(--spazio-4) var(--spazio-4); overflow-y: auto; }
 .pannello-corpo > * { max-width: min(70ch, 100%); }
 .pannello-corpo > .non-disponibile { align-self: stretch; }
 .pannello-paragrafo { line-height: 1.75rem; }
@@ -399,8 +399,11 @@ button.scheda-link { width: 100%; font: inherit; font-weight: 600; text-align: l
   box-shadow: var(--ombra-2);
 }
 /* Mai più alto della finestra: scorre il corpo e i pulsanti restano in vista; se non bastasse, scorre tutto il riquadro. */
-.dialogo { display: flex; flex-direction: column; max-width: 420px; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere; padding: var(--spazio-5) var(--spazio-4) var(--spazio-4); border-radius: var(--raggio-scheda); }
-.dialogo-corpo { flex: 0 1 auto; min-height: 64px; overflow-y: auto; overscroll-behavior: contain; }
+/* Niente `overscroll-behavior` sui riquadri: chi non ha nulla da scorrere fermerebbe il dito e la rotella sul testo.
+   Con un dialogo o foglio aperto lo sfondo è già fermo; qui si ferma solo il «trascina per ricaricare». */
+html:has(.velo) { overscroll-behavior-y: none; }
+.dialogo { display: flex; flex-direction: column; max-width: 420px; max-height: 100%; overflow-y: auto; overflow-wrap: anywhere; padding: var(--spazio-5) var(--spazio-4) var(--spazio-4); border-radius: var(--raggio-scheda); }
+.dialogo-corpo { flex: 0 1 auto; min-height: 64px; overflow-y: auto; }
 .dialogo:focus, .foglio:focus { outline: none; }
 .dialogo-titolo { margin: 0 0 var(--spazio-2); font-size: 1.25rem; line-height: 1.75rem; font-weight: 600; }
 .dialogo-frase { margin: 0 0 var(--spazio-4); }
@@ -411,7 +414,7 @@ button.scheda-link { width: 100%; font: inherit; font-weight: 600; text-align: l
 .foglio-maniglia { display: flex; align-items: center; justify-content: center; flex: none; min-height: 44px; cursor: grab; touch-action: none; }
 .foglio-testata { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--spazio-2); padding: 0 var(--spazio-2) 0 var(--spazio-4); margin-top: -12px; }
 .foglio-titolo { margin: 0; font-size: 1.125rem; line-height: 1.5rem; font-weight: 600; }
-.foglio-corpo { display: flex; flex-direction: column; gap: var(--spazio-2); min-height: 96px; padding: var(--spazio-2) var(--spazio-4) var(--spazio-4); overflow-y: auto; overscroll-behavior: contain; }
+.foglio-corpo { display: flex; flex-direction: column; gap: var(--spazio-2); min-height: 96px; padding: var(--spazio-2) var(--spazio-4) var(--spazio-4); overflow-y: auto; }
 @media (min-width: 600px) {
   .velo-foglio { align-items: center; padding: var(--spazio-4); }
   .foglio { max-width: 520px; border-width: 1px; border-radius: var(--raggio-scheda); padding-bottom: 0; }

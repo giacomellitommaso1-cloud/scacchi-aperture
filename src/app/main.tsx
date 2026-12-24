@@ -1,5 +1,6 @@
 import { render } from 'preact';
 import { avviaIndietro } from '../ui/indietro';
+import { proteggiTocchiRipetuti } from '../ui/tocco-ripetuto';
 import { App } from './App';
 import './stili.css';
 import './primo-avvio.css';
@@ -29,6 +30,7 @@ if (paginaDev === 'scacchiera') {
   });
 } else if (paginaDev === 'componenti') {
   avviaTema();
+  proteggiTocchiRipetuti(); // la galleria prova anche i comandi con la protezione dell'app
   void import('./dev/PaginaComponenti').then(({ PaginaComponenti }) => {
     render(<PaginaComponenti />, radice);
     performance.mark('app-pronta');
@@ -37,6 +39,7 @@ if (paginaDev === 'scacchiera') {
   // Prima di disegnare: la voce di cronologia rimasta da una ricarica con un foglio aperto si lascia subito. Gli effetti di
   // App partono dopo il primo disegno (tardi, su un telefono carico) e un «Indietro» premuto nel frattempo andrebbe perso.
   avviaIndietro();
+  proteggiTocchiRipetuti();
   render(<App />, radice);
   performance.mark('app-pronta');
 }

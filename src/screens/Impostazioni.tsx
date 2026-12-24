@@ -256,12 +256,14 @@ function SezioneInformazioni() {
         </div>
       </div>
       <FoglioInferiore aperto={tasti} titolo="Scorciatoie da tastiera" onChiudi={() => setTasti(false)}>
-        <dl class="impo-tasti">
-          <dt>G poi O, E, R, P, S</dt><dd>Vai a Oggi, Esplora, Repertorio, Puzzle, Statistiche</dd>
-          <dt>B / A</dt><dd>Spiegazione Base / Approfondita</dd>
-          <dt>/</dt><dd>Scrivi una mossa sulla scacchiera</dd>
-          <dt>Esc</dt><dd>Chiude un pannello o un dialogo</dd>
-        </dl>
+        <div class="impo-tasti-riquadro">
+          <dl class="impo-tasti">
+            <dt>G poi O, E, R, P, S</dt><dd>Vai a Oggi, Esplora, Repertorio, Puzzle, Statistiche</dd>
+            <dt>B / A</dt><dd>Spiegazione Base / Approfondita</dd>
+            <dt>/</dt><dd>Scrivi una mossa sulla scacchiera</dd>
+            <dt>Esc</dt><dd>Chiude un pannello o un dialogo</dd>
+          </dl>
+        </div>
       </FoglioInferiore>
     </Gruppo>
   );

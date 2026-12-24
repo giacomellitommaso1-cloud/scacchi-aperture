@@ -28,6 +28,12 @@
   .scacchiera { padding: 8px; background: var(--colore-superficie); border-radius: 8px; }
 }
 
+/* Scacchiera ferma (anteprime, esempi): non riceve il dito, così trascinando sopra la pagina o il foglio scorrono. */
+.scacchiera[data-bloccata='si'] cg-board { pointer-events: none; }
+/* Misure e posizioni valgono subito (le mosse le anima Chessground, non il CSS). Senza questa riga, con «movimento ridotto»
+   la transizione di 0,01 ms le lascia per un fotogramma a quelle di prima: la pagina scorre di lato o in basso. */
+.scacchiera-tavola, .scacchiera-tavola * { transition: none; }
+
 .scacchiera-tavola { position: relative; margin-inline: auto; }
 .scacchiera-tavola.cg-wrap { box-sizing: border-box; }
 .scacchiera cg-board {

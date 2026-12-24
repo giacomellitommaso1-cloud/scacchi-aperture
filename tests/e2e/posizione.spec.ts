@@ -61,6 +61,8 @@ const mosse = (page: Page) => page.locator('.pos-mossa');
 const linea = (page: Page) => page.getByTestId('pos-linea').locator('.espl-mossa');
 async function apriPosizione(page: Page, a: Apertura) {
   await page.goto(indirizzo(a));
+  // Cambiando solo l'indirizzo la schermata di prima resta finché non arriva la nuova: si aspetta il suo titolo.
+  await expect(page.locator('#titolo-pagina')).toHaveText(nome(a));
   await expect(page.getByTestId('posizione')).toHaveAttribute('data-pronta', 'si');
   await expect(page.locator('.scacchiera-radice[data-pronta="si"]')).toBeVisible();
 }

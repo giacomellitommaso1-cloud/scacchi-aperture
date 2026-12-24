@@ -60,10 +60,5 @@
 .motore-barra-testo { font-size: 0.875rem; line-height: 1.25rem; color: var(--colore-testo-secondario); }
 .motore-frase { color: var(--colore-testo-secondario); }
 
-/* Toast: sopra l'avviso di aggiornamento solo dove l'avviso sta in basso a tutta larghezza (telefono), e sopra la barra solo se la barra c'è.
-   Durante il primo avvio i toast stanno in alto, per non coprire i pulsanti in basso. */
-@media (max-width: 599px) {
-  .guscio:not(.senza-nav):has(.avviso-aggiornamento) .toast-area { bottom: calc(var(--altezza-barra) + var(--area-sicura-sotto) + 128px); }
-  .guscio.senza-nav:not(.guscio-primo-avvio):has(.avviso-aggiornamento) .toast-area { bottom: calc(var(--area-sicura-sotto) + 128px); }
-}
+/* Durante il primo avvio i toast stanno in alto, per non coprire i pulsanti in basso. */
 .guscio.guscio-primo-avvio .toast-area { top: calc(env(safe-area-inset-top, 0px) + 56px); bottom: auto; }

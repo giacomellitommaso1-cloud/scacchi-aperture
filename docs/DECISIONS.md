@@ -1114,3 +1114,9 @@ L'utente vuole provare l'app sul telefono prima della fine della versione 1. Il 
 - **Regola:** il fatto «apre» vale per un alfiere o per la donna solo se, oltre alle condizioni di prima (una linea chiusa dalla casa lasciata si allunga di almeno 2 case), le case raggiunte in tutto (vuote o con un avversario, su ogni linea) sono dopo la mossa più di prima. Si giudica solo l'effetto della mossa; gli altri pezzi della stessa frase si contano uno per uno. Il controllo indipendente rifà il conteggio per conto suo.
 - **Modelli:** `TEMPLATE_VERSION` 14.
 - **Arrocco (`minCastlingReach`):** la soglia resta 0,2 per scelta del director: le 7 quote pubblicate poggiano su 9-17 partite su 100.
+
+## Riprova finale dell'interfaccia (2026-12-24) — DA RIVEDERE
+- **Doppio tocco:** una protezione unica in cattura invece di una attesa per schermata: ignora solo il secondo tocco che cade su un comando nuovo, nello stesso punto. Vale per il dito e per il doppio clic (`detail` >= 2); due clic distinti del mouse sono due scelte. Restano le protezioni già presenti nelle schermate.
+- **Avviso di aggiornamento:** non più fisso in basso ma nel flusso in cima: chi è scorso in basso lo vede risalendo.
+- **Repertorio di un livello che non ha quell'apertura:** la frase non promette più un cambio e c'è «Scegli un altro repertorio» (porta alle proposte).
+- **Motore completo senza rete:** il manifest non si chiede (niente errore in console).

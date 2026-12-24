@@ -61,7 +61,13 @@
 
 /* Scorciatoie (solo PC) */
 .solo-pc { display: none; }
-.impo-tasti { display: grid; grid-template-columns: max-content 1fr; gap: var(--spazio-2) var(--spazio-4); margin: 0 0 var(--spazio-4); }
+.impo-tasti-riquadro { container-type: inline-size; }
+.impo-tasti { display: grid; grid-template-columns: fit-content(45%) minmax(0, 1fr); gap: var(--spazio-2) var(--spazio-4); margin: 0 0 var(--spazio-4); }
+/* Testo grande o font largo (rem = corpo del testo scelto): tasto e spiegazione uno sotto l'altra, niente scorrimento di lato. */
+@container (max-width: 18rem) {
+  .impo-tasti { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
+  .impo-tasti dd { margin-bottom: var(--spazio-2); }
+}
 .impo-tasti dt { font-weight: 600; font-variant-numeric: tabular-nums; }
 .impo-tasti dd { margin: 0; color: var(--colore-testo-secondario); }
 
@@ -87,4 +93,4 @@
 }
 
 /* Tre voci a 360 px: «Automatico» deve stare su una riga. */
-@media (max-width: 420px) { .impo .segmentato-parte { padding: 0 var(--spazio-1); font-size: 0.875rem; } }
+@media (max-width: 420px) { .impo .segmentato-parte { padding: 0 var(--spazio-1); font-size: min(0.875rem, 4vmin); } }

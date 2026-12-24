@@ -38,9 +38,9 @@
 .all-campo .scacchiera-radice { scroll-margin-top: 3.5rem; }
 .all-valutazione { min-height: 20px; }
 .all-azioni { display: flex; flex-wrap: wrap; gap: var(--spazio-2); }
-.all-azioni .pulsante { flex: 1 1 auto; width: auto; min-width: 0; min-height: 48px; margin: 0; padding-inline: var(--spazio-3); }
+.all-azioni .pulsante { flex: 1 1 auto; width: auto; min-width: min-content; min-height: 48px; margin: 0; padding-inline: var(--spazio-3); }
 .all-azioni .pulsante-primario { flex-grow: 2; }
-.all-pannello { position: relative; flex: 1 1 0; min-height: 96px; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: var(--spazio-2); }
+.all-pannello { position: relative; flex: 1 1 0; min-height: 96px; overflow-y: auto; display: flex; flex-direction: column; gap: var(--spazio-2); }
 .all-pannello > * { flex: none; }
 .all-pannello[data-altro='si']::after { content: ''; flex: none; position: sticky; bottom: 0; height: 32px; margin-top: calc(-32px - var(--spazio-2)); background: linear-gradient(transparent, var(--colore-sfondo)); pointer-events: none; }
 .all-pannello .pannello-colonna { max-height: none; position: static; }

@@ -55,7 +55,7 @@
   .puz-colonna-scacchiera .scacchiera-radice { grid-column: 1; grid-row: 1 / -1; align-self: start; margin-inline: 0; width: 100% !important; }
   .puz-progresso { grid-column: 2; grid-row: 1; }
   .puz-messaggio { grid-column: 2; grid-row: 2; min-height: 0; font-size: 1rem; line-height: 1.375rem; }
-  .puz-colonna-pannello { grid-column: 2; grid-row: 3; align-self: stretch; position: static; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .puz-colonna-pannello { grid-column: 2; grid-row: 3; align-self: stretch; position: static; min-height: 0; overflow-y: auto; }
   .puz-colonna-pannello .pannello-colonna { max-height: none; }
   .puz-azioni-gioco { grid-column: 2; grid-row: 4; align-self: end; min-height: 48px; }
   .puz-azioni-gioco .pulsante { flex: 1 1 auto; }
