@@ -229,6 +229,30 @@ test('doppio tocco su «+N linee»: resta aperto e non apre una scheda', async (
   await expect(page).toHaveURL(/#\/esplora$/);
 });
 
+test('doppio tocco con un disegno lento (più lungo della protezione): non apre una scheda', async ({ page }) => {
+  await vaiAElenco(page);
+  const b = page.getByTestId('espl-altre');
+  await b.scrollIntoViewIfNeeded();
+  const box = (await b.boundingBox())!;
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  const tocca = () => (test.info().project.use.hasTouch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+  // Il dispositivo lento: il thread resta occupato 900 ms appena le voci nuove sono nella pagina, prima che si vedano.
+  await page.evaluate(() => {
+    const o = new MutationObserver(() => {
+      if (document.querySelectorAll('.espl-voce').length <= 30) return;
+      o.disconnect();
+      const fine = performance.now() + 900;
+      while (performance.now() < fine) { /* occupato */ }
+    });
+    o.observe(document.body, { childList: true, subtree: true });
+  });
+  await tocca();
+  await tocca();
+  await expect(voci(page)).toHaveCount(60);
+  await page.waitForTimeout(200);
+  await expect(page).toHaveURL(/#\/esplora$/);
+});
+
 test('«Elenco» non aggiunge voci alla cronologia: Indietro non torna alla scheda', async ({ page }) => {
   await page.goto(`${BASE}#/oggi`);
   await page.evaluate(() => { window.location.hash = '#/esplora'; });

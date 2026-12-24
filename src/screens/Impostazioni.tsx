@@ -13,6 +13,7 @@ import type { Level } from '../core/model/types';
 import { Pulsante, Scheda, SchedaLink, SchedaScelta, Segmentato, Stepper } from '../ui/Componenti';
 import { Comprimibile, Interruttore } from '../ui/Controlli';
 import { MossaSan } from '../ui/MossaSan';
+import { useDoppioTocco } from '../ui/doppio-tocco';
 import { descriviSan } from '../ui/notazione';
 import { Dialogo, FoglioInferiore } from '../ui/Sovrapposti';
 import { mostraToast } from '../ui/toast';
@@ -56,7 +57,7 @@ function Riga({ nome, children, descrizione }: { nome: string; descrizione?: str
 
 function SezioneLivello({ i }: { i: Imp }) {
   const [scelto, setScelto] = useState<Level | null>(null);
-  const chiuso = useRef(0); // istante dell'ultima chiusura del dialogo: il secondo tocco di un doppio clic va ignorato
+  const chiuso = useDoppioTocco(400); // chiusura del dialogo: il secondo tocco di un doppio clic va ignorato
   const [versione, setVersione] = useState(0); // rimonta i pulsanti di scelta se si annulla (la scelta nativa tornerebbe indietro a mano)
   return (
     <Gruppo id="livello" titolo="Livello e colore" senzaScheda>
@@ -71,7 +72,7 @@ function SezioneLivello({ i }: { i: Imp }) {
             selezionata={i.livello === s.livello}
             onSeleziona={() => {
               if (s.livello === i.livello) return;
-              if (Date.now() - chiuso.current > 400) setScelto(s.livello);
+              if (!chiuso.troppoPresto(window.event)) setScelto(s.livello);
               else setVersione((v) => v + 1); // secondo tocco di un doppio clic: ignorato, e la scelta nativa torna com'era
             }}
           />
@@ -92,8 +93,8 @@ function SezioneLivello({ i }: { i: Imp }) {
         titolo="Cambiare livello?"
         frase={scelto === null ? '' : `Le nuove linee useranno la fascia ${fascia(scelto)}; i tuoi progressi restano. Se passi un repertorio alle nuove linee, le mosse che avevi cambiato vengono azzerate.`}
         etichettaConferma="Cambia livello"
-        onConferma={() => { const l = scelto; chiuso.current = Date.now(); setScelto(null); if (l !== null) { setVersione((v) => v + 1); void salva({ livello: l }); } }}
-        onAnnulla={() => { chiuso.current = Date.now(); setScelto(null); setVersione((v) => v + 1); }}
+        onConferma={() => { const l = scelto; chiuso.blocca(); setScelto(null); if (l !== null) { setVersione((v) => v + 1); void salva({ livello: l }); } }}
+        onAnnulla={() => { chiuso.blocca(); setScelto(null); setVersione((v) => v + 1); }}
       />
     </Gruppo>
   );

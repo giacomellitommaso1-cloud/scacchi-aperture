@@ -12,6 +12,7 @@ import {
 } from '../course';
 import type { Avanzamento, Esempio, Passo, Tema } from '../course';
 import { Pulsante, SchedaLink, StatoCaricamento, StatoErrore } from '../ui/Componenti';
+import { useDoppioTocco, type DoppioTocco } from '../ui/doppio-tocco';
 import { Scacchiera } from '../ui/Scacchiera';
 import { StatoVuoto } from '../ui/StatoVuoto';
 import { mostraToast } from '../ui/toast';
@@ -204,7 +205,7 @@ function Indice({ lezioni, avanzamento }: { lezioni: Lesson[]; avanzamento: Avan
 }
 
 /** Un doppio tocco non deve premere un pulsante appena comparso (da tastiera non si blocca nulla). */
-const troppoPresto = (e: MouseEvent, da: number): boolean => e.detail > 0 && Date.now() - da < 400;
+const troppoPresto = (e: MouseEvent, da: DoppioTocco): boolean => e.detail > 0 && da.troppoPresto(e);
 
 // ---- Un passo della lezione -----------------------------------------------------------------------
 
@@ -220,7 +221,7 @@ function PassoLezione({ lezione, indice, progresso, segna, apri }: PropsPasso) {
   const passo = lezione.steps[indice]!;
   const totale = lezione.steps.length;
   const ultimo = indice === totale - 1;
-  const comparso = useRef(Date.now());
+  const comparso = useDoppioTocco(400, { alMontaggio: true });
   const completando = useRef(false);
   const montato = useRef(true);
   useEffect(() => () => { montato.current = false; }, []);
@@ -243,7 +244,7 @@ function PassoLezione({ lezione, indice, progresso, segna, apri }: PropsPasso) {
     } else apri(`/${lezione.id}/${indice + 2}`);
   };
   const tocco = (e: MouseEvent): void => {
-    if (!troppoPresto(e, comparso.current)) avanti();
+    if (!troppoPresto(e, comparso)) avanti();
   };
   const etichettaAvanti = ultimo ? 'Completa la lezione' : 'Avanti';
 
@@ -344,7 +345,7 @@ function PassoEsempio({ lezione, indice, esempio, testa, indietro, etichetta, on
   const [messaggio, setMessaggio] = useState(gia ? 'Giusto!' : '');
   const [errori, setErrori] = useState(0);
   // Quando cambia la mossa compaiono «Rifai» e «Avanti» (o spariscono): la protezione riparte da lì.
-  const cambiata = useRef(0);
+  const cambiata = useDoppioTocco(400);
   const imp = impostazioni.value;
   const latoMassimo = useLatoMassimo();
   const lato = esempio.fen.split(' ')[1] === 'b' ? 'nero' : 'bianco';
@@ -354,7 +355,7 @@ function PassoEsempio({ lezione, indice, esempio, testa, indietro, etichetta, on
     const g = giudicaMossa(esempio, uci);
     if (g.tipo === 'giusta') {
       scriviMossa(lezione, indice, g.uci);
-      cambiata.current = Date.now();
+      cambiata.blocca();
       setMossa(g.uci);
       setMessaggio(mostrata ? MOSTRATA : 'Giusto!');
       return true;
@@ -407,8 +408,8 @@ function PassoEsempio({ lezione, indice, esempio, testa, indietro, etichetta, on
         {indietro}
         {mossa ? (
           <>
-            <Pulsante variante="secondario" onClick={(e: MouseEvent) => { if (!troppoPresto(e, cambiata.current)) rifai(); }}>Rifai</Pulsante>
-            <Pulsante variante="primario" onClick={(e: MouseEvent) => { if (!troppoPresto(e, cambiata.current)) onAvanti(e); }} data-testid="cor-principale">{etichetta}</Pulsante>
+            <Pulsante variante="secondario" onClick={(e: MouseEvent) => { if (!troppoPresto(e, cambiata)) rifai(); }}>Rifai</Pulsante>
+            <Pulsante variante="primario" onClick={(e: MouseEvent) => { if (!troppoPresto(e, cambiata)) onAvanti(e); }} data-testid="cor-principale">{etichetta}</Pulsante>
           </>
         ) : (
           errori >= 2 && <Pulsante variante="secondario" onClick={() => { gioca(esempio.expect[0]!, true); }} data-testid="cor-mostra">Mostrami una mossa</Pulsante>

@@ -1,7 +1,8 @@
 // Avvisi brevi (toast, DESIGN 4.12): un piccolo registro con i messaggi attuali. Chi mostra un avviso chiama `mostraToast`;
 // `AreaToast` (in `Sovrapposti.tsx`) li disegna. Mai per errori che richiedono un'azione.
 // Un avviso con lo stesso testo di uno già visibile non si duplica: si rinnova la durata (doppio clic rapido).
-// Con il puntatore o il fuoco sopra gli avvisi il tempo si ferma (WCAG 2.2.1) e riprende quando se ne vanno.
+// Con il puntatore (mosso davvero: non basta che l'avviso compaia sotto) o il fuoco sopra gli avvisi il tempo si ferma
+// (WCAG 2.2.1) e riprende quando se ne vanno. Un clic o un tocco chiude l'avviso.
 import { signal } from '@preact/signals';
 
 export interface MessaggioToast {
@@ -25,7 +26,8 @@ const attivi = new Map<number, Attivo>();
 const pausa = { puntatore: false, fuoco: false };
 const fermo = () => pausa.puntatore || pausa.fuoco;
 
-function togliId(id: number) {
+/** Toglie un avviso. */
+export function togliId(id: number) {
   const a = attivi.get(id);
   if (a) clearTimeout(a.timer);
   attivi.delete(id);

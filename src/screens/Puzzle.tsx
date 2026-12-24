@@ -13,6 +13,7 @@ import {
 import type { Difficolta, IndicePuzzle, Puzzle as DatiPuzzle, StatoPuzzle } from '../puzzles';
 import { Pulsante, SchedaScelta, Segmentato, StatoCaricamento, StatoErrore } from '../ui/Componenti';
 import { CampoRicerca } from '../ui/Controlli';
+import { useDoppioTocco } from '../ui/doppio-tocco';
 import { inOrizzontale, latoEntro } from '../ui/orizzontale';
 import { PannelloSpiegazioni } from '../ui/PannelloSpiegazioni';
 import { Scacchiera } from '../ui/Scacchiera';
@@ -445,7 +446,7 @@ export function GiocoPuzzle({ puzzle, numero, totale, onRegistra, onProssimo, no
 
   const vediSoluzione = (): void => {
     const s = soluzioneDaMostrare(statoRef.current);
-    comparsa.current = Date.now();
+    comparsa.blocca();
     setFase('soluzione');
     setMessaggio({ tipo: 'info', testo: 'Ecco la soluzione.' });
     setMossaMostrata(undefined);
@@ -470,11 +471,11 @@ export function GiocoPuzzle({ puzzle, numero, totale, onRegistra, onProssimo, no
   };
 
   // «Vedi la soluzione» e «Prossimo» compaiono nello stesso punto: un doppio tocco non deve saltare la soluzione.
-  const comparsa = useRef(0);
+  const comparsa = useDoppioTocco(400);
   const lato = useLatoMassimo();
   // Il blocco vale per il tocco e il clic; da tastiera (`detail` 0) l'Invio non si ignora in silenzio.
   const prossimo = (e: MouseEvent): void => {
-    if (e.detail !== 0 && Date.now() - comparsa.current < 400) return;
+    if (e.detail !== 0 && comparsa.troppoPresto(e)) return;
     if (avanzando.current) return;
     avanzando.current = true;
     const s = statoRef.current;

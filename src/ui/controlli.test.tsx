@@ -235,6 +235,9 @@ describe('toast', () => {
   });
 });
 
+const muoviSopra = (area: Element, x: number) =>
+  area.querySelector('.toast')!.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: x, clientY: 5 }));
+
 describe('rifiniture di V1-038 (revisione e collaudo di V1-035)', () => {
   it('interruttore: aria-labelledby punta solo al nome, la descrizione resta in aria-describedby', () => {
     const c = montato(<Interruttore acceso={false} onCambia={() => undefined} etichetta="Suoni" descrizione="Esempio" />);
@@ -359,7 +362,7 @@ describe('rifiniture di V1-038 (revisione e collaudo di V1-035)', () => {
     mostraToast('Uno');
     const c = montato(<AreaToast />);
     const area = c.querySelector('.toast-area')!;
-    area.dispatchEvent(new PointerEvent('pointerenter'));
+    muoviSopra(area, 10);
     area.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
     area.dispatchEvent(new PointerEvent('pointerleave'));
     vi.advanceTimersByTime(10_000);
@@ -377,11 +380,40 @@ describe('rifiniture di V1-038 (revisione e collaudo di V1-035)', () => {
     const c = montato(<AreaToast />);
     const area = c.querySelector('.toast-area')!;
     vi.advanceTimersByTime(DURATA_TOAST_MS - 500);
-    area.dispatchEvent(new PointerEvent('pointerenter'));
+    muoviSopra(area, 20);
     vi.advanceTimersByTime(10_000);
     expect(messaggiToast.value).toHaveLength(1); // fermo
     area.dispatchEvent(new PointerEvent('pointerleave'));
     vi.advanceTimersByTime(2000);
+    expect(messaggiToast.value).toHaveLength(0);
+  });
+
+  it('toast: comparso sotto un puntatore fermo (entra, o si muove senza spostarsi) il tempo non si ferma', async () => {
+    vi.useFakeTimers();
+    const c = montato(<AreaToast />);
+    const area = c.querySelector('.toast-area')!;
+    document.dispatchEvent(new PointerEvent('pointermove', { clientX: 30, clientY: 5 })); // il puntatore è già lì
+    mostraToast('Salvato');
+    await vi.advanceTimersByTimeAsync(0);
+    area.dispatchEvent(new PointerEvent('pointerenter'));
+    muoviSopra(area, 30);
+    await vi.advanceTimersByTimeAsync(DURATA_TOAST_MS);
+    expect(messaggiToast.value).toHaveLength(0);
+  });
+
+  it('toast: un clic chiude solo quell\'avviso e gli altri riprendono; nessun ruolo né fuoco nuovo', async () => {
+    vi.useFakeTimers();
+    const c = montato(<AreaToast />);
+    mostraToast('Uno');
+    mostraToast('Due');
+    await vi.advanceTimersByTimeAsync(0);
+    const area = c.querySelector('.toast-area')!;
+    muoviSopra(area, 40);
+    const primo = area.querySelector<HTMLElement>('.toast')!;
+    expect(primo.hasAttribute('role') || primo.hasAttribute('tabindex')).toBe(false);
+    primo.click();
+    expect(messaggiToast.value.map((m) => m.testo)).toEqual(['Due']);
+    await vi.advanceTimersByTimeAsync(DURATA_TOAST_MS);
     expect(messaggiToast.value).toHaveLength(0);
   });
 });

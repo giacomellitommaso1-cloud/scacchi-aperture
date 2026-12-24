@@ -16,6 +16,7 @@ import {
 import { BarraValutazione } from '../ui/BarraValutazione';
 import { Chip, Pulsante, StatoCaricamento, StatoErrore } from '../ui/Componenti';
 import { Comprimibile } from '../ui/Controlli';
+import { useDoppioTocco } from '../ui/doppio-tocco';
 import { apriStrato } from '../ui/indietro';
 import { Mossa, sanDi as san } from '../ui/Mossa';
 import { inOrizzontale, latoEntro } from '../ui/orizzontale';
@@ -244,7 +245,6 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
   const deviazione = useRef<FuoriRepertorio | null>(null);
   const animate = useRef(0); // mosse della deviazione già mostrate
   const occupato = useRef(false);
-  const cambiatoAl = useRef(0);
   const sempreRef = useRef(sempre);
   sempreRef.current = sempre;
   const daLeggere = useRef(false); // l'utente ha chiesto la spiegazione: non si va avanti da soli
@@ -255,13 +255,12 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
   const nonSalvata = useRef(false);
 
   const cambiaVista = (v: Vista) => { vistaRef.current = v; setVista(v); };
+  const protezione = useDoppioTocco(ARMA_MS, { poi: () => { arma.current = window.setTimeout(() => setArmato(true), ARMA_MS); } });
   const riarma = () => {
-    cambiatoAl.current = Date.now();
+    protezione.blocca();
     setArmato(false);
     clearTimeout(arma.current);
-    arma.current = window.setTimeout(() => setArmato(true), ARMA_MS);
   };
-  const troppoPresto = () => Date.now() - cambiatoAl.current < ARMA_MS;
   const fermaAvanzamento = () => { clearTimeout(avanzamento.current); avanzamento.current = undefined; };
 
   const avanzaDaGiusta = () => {
@@ -494,19 +493,19 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
 
   // ---- Comandi ------------------------------------------------------------------------------------
 
-  const conPausa = (f: () => void) => () => { if (!troppoPresto()) f(); };
-  const indizio = () => {
+  const conPausa = (f: () => void) => (e?: Event) => { if (!protezione.troppoPresto(e)) f(); };
+  const indizio = (e?: Event) => {
     const n = stato.current;
-    if (n?.fase !== 'domanda' || occupato.current || deviazione.current || troppoPresto()) return;
+    if (n?.fase !== 'domanda' || occupato.current || deviazione.current || protezione.troppoPresto(e)) return;
     if (salvata.current) ripristina();
     sessione.current.suggerimento();
   };
   const salta = conPausa(() => { if (!occupato.current) sessione.current.salta(); });
   const fermati = conPausa(() => sessione.current.fermati());
-  const avanti = () => {
+  const avanti = (e?: Event) => {
     const n = stato.current;
     if (n?.fase === 'giusta') avanzaDaGiusta();
-    else if (!troppoPresto()) sessione.current.avanti();
+    else if (!protezione.troppoPresto(e)) sessione.current.avanti();
   };
   const vediGiusta = conPausa(() => {
     const n = stato.current;
@@ -574,7 +573,7 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
     const t = e.target as HTMLElement;
     if (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
     const k = e.key.toLowerCase();
-    if (k === 's' && !e.shiftKey) indizio();
+    if (k === 's' && !e.shiftKey) indizio(e);
     else if (k === 'f' && !e.shiftKey) setGirata((g) => !g);
     else if (e.key === 'Enter' && !t.closest('button, a, [role="gridcell"], summary')) {
       document.querySelector<HTMLElement>('[data-primario]')?.click();

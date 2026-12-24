@@ -210,25 +210,32 @@ test.describe('primo avvio', () => {
 
   test('risposta lenta sul motore: «Continua» di «Colore» aspetta al massimo 2 secondi, poi si prosegue senza il passo', async ({ page }) => {
     const errori = ascolta(page);
-    await page.route('**/engine/full/manifest.json', async (route) => {
-      await new Promise((r) => setTimeout(r, 6000));
-      await route.abort().catch(() => undefined);
-    });
+    await page.route('**/engine/full/manifest.json', () => undefined); // non risponde mai
+    // Orologio comandato dal test: il tetto parte al montaggio, e sui dispositivi lenti i passi prima del tocco non lo consumano.
+    let trascorsi = 0;
+    const avanza = async (ms: number) => { trascorsi += ms; await page.clock.runFor(ms); };
+    await page.clock.install({ time: 0 });
+    await page.clock.pauseAt(1000);
     await page.goto(BASE);
+    await avanza(100);
     await pulsante(page, 'Inizia').click();
+    await avanza(100);
     await page.getByRole('radio', { name: /^Livello 2/ }).click();
+    await avanza(100);
     await pulsante(page, 'Continua').click();
+    await avanza(100);
     await page.getByRole('radio', { name: 'Bianco' }).click();
-    const t0 = Date.now();
+    await avanza(100);
     await pulsante(page, 'Continua').click();
     // Subito dopo il tocco si resta su «Colore», con il pulsante in attesa e i puntini non ancora mostrati.
+    await avanza(100);
     await expect(titolo(page, /colore/)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Un momento\u2026' })).toHaveAttribute('aria-busy', 'true');
     await expect(page.locator('.pa-progresso')).toHaveCSS('visibility', 'hidden');
-    await expect(titolo(page, 'Conserva i tuoi progressi')).toBeVisible({ timeout: 5000 });
-    const attesa = Date.now() - t0;
-    expect(attesa).toBeGreaterThanOrEqual(1500);
-    expect(attesa).toBeLessThan(4500);
+    await avanza(1800 - trascorsi); // a 1,8 s dall'apertura si aspetta ancora
+    await expect(titolo(page, /colore/)).toBeVisible();
+    await avanza(2300 - trascorsi); // passati i 2 s si prosegue
+    await expect(titolo(page, 'Conserva i tuoi progressi')).toBeVisible();
     await expect(page.getByText('Analisi più forte')).toHaveCount(0);
     await expect(page.locator('.pa-progresso [class="solo-lettori"]')).toHaveText(/^Passo \d di \d$/);
     expect(errori.filter((e) => !/Failed to load resource|net::ERR/.test(e))).toEqual([]);

@@ -5,7 +5,7 @@ import { useEffect, useId, useLayoutEffect, useRef } from 'preact/hooks';
 import { Pulsante, PulsanteIcona } from './Componenti';
 import { apriStrato } from './indietro';
 import { inCima, mettiInPila, togliDallaPila } from './pila';
-import { annuncioLettori, fermaToast, messaggiToast, riprendiToast, svuotaToast } from './toast';
+import { annuncioLettori, fermaToast, messaggiToast, riprendiToast, svuotaToast, togliId } from './toast';
 
 // Pannelli aperti che fermano lo scorrimento: l'ultimo che si chiude, in qualunque ordine, lo ripristina.
 let bloccati = 0;
@@ -258,19 +258,35 @@ export function FoglioInferiore(props: PropsFoglio) {
 
 /** Area degli avvisi: va montata una volta sola nella pagina e resta sempre presente (serve a `aria-live`). */
 export function AreaToast() {
+  const area = useRef<HTMLDivElement>(null);
+  // Il tempo si ferma solo con un movimento vero sull'avviso: se compare sotto un puntatore fermo non arriva nessun
+  // spostamento (un `pointerenter` sì, e bloccherebbe l'avviso per sempre).
+  useLayoutEffect(() => {
+    let x: number | undefined;
+    let y: number | undefined;
+    const muovi = (e: PointerEvent) => {
+      const spostato = e.clientX !== x || e.clientY !== y;
+      x = e.clientX;
+      y = e.clientY;
+      if (spostato && e.target !== area.current && area.current?.contains(e.target as Node)) fermaToast('puntatore');
+    };
+    document.addEventListener('pointermove', muovi, true);
+    return () => document.removeEventListener('pointermove', muovi, true);
+  }, []);
   return (
     <div
+      ref={area}
       class="toast-area"
       role="status"
       aria-live="polite"
       aria-atomic="false"
-      onPointerEnter={() => fermaToast('puntatore')}
       onPointerLeave={() => riprendiToast('puntatore')}
       onFocusIn={() => fermaToast('fuoco')}
       onFocusOut={() => riprendiToast('fuoco')}
     >
+      {/* Se si chiude l'avviso sotto il puntatore non arriva nessun «esce»: gli altri riprendono subito. */}
       {messaggiToast.value.map((m) => (
-        <p key={m.id} class="toast">{m.testo}</p>
+        <p key={m.id} class="toast" onClick={() => { togliId(m.id); riprendiToast('puntatore'); }}>{m.testo}</p>
       ))}
       <p class="solo-lettori">{annuncioLettori.value}</p>
     </div>

@@ -9,6 +9,7 @@ import { dati, type DatiError } from '../data';
 import { useAnteprimaLinea } from '../ui/anteprima';
 import { Chip, Pulsante, StatoCaricamento, StatoErrore, StatoNonDisponibile } from '../ui/Componenti';
 import { CampoRicerca } from '../ui/Controlli';
+import { useDoppioTocco } from '../ui/doppio-tocco';
 import { ElencoMosse } from '../ui/ElencoMosse';
 import { Icona } from '../ui/Icona';
 import { MossaSan } from '../ui/MossaSan';
@@ -86,8 +87,8 @@ function Elenco({ indice }: { indice: VoceIndice[] }) {
   const [mostrate, setMostrate] = useState(memoria.mostrate);
   const [scelta, setScelta] = useState(memoria.scelta);
   const [espansi, setEspansi] = useState(memoria.espansi);
-  const altreAl = useRef(0);
-  const lineeAl = useRef(0);
+  const altre = useDoppioTocco(DOPPIO_TOCCO_MS); // voci appena comparse
+  const linee = useDoppioTocco(DOPPIO_TOCCO_MS); // «+N linee»
   const lista = useRef<HTMLUListElement>(null);
   const nuova = useRef<number | null>(null);
   const spostaSuApri = useRef(false);
@@ -135,10 +136,11 @@ function Elenco({ indice }: { indice: VoceIndice[] }) {
   const cambiaPrima = (v: FiltroPrimaMossa) => { setPrima(prima === v ? null : v); setMostrate(PASSO_ELENCO); };
   const ricorda = (id: string) => { memoria.aperta = id; memoria.scorrimento = window.scrollY; passaggio.daElenco = id; };
 
-  const espandi = (id: string) => {
+  const espandi = (e: MouseEvent, id: string) => {
     // Doppio tocco su «+N linee»: il secondo non deve richiudere né aprire la scheda di una voce appena comparsa.
-    if (Date.now() - lineeAl.current < DOPPIO_TOCCO_MS) return;
-    lineeAl.current = altreAl.current = Date.now();
+    if (linee.troppoPresto(e)) return;
+    linee.blocca();
+    altre.blocca();
     const s = new Set(espansi);
     if (!s.delete(id)) s.add(id);
     setEspansi(s);
@@ -146,7 +148,7 @@ function Elenco({ indice }: { indice: VoceIndice[] }) {
 
   const clicVoce = (e: MouseEvent, a: Opening) => {
     // Doppio tocco su «Mostra altre» o «+N linee»: il secondo cade su una voce appena comparsa e non deve aprirla.
-    if (Date.now() - altreAl.current < DOPPIO_TOCCO_MS) {
+    if (altre.troppoPresto(e)) {
       e.preventDefault();
       return;
     }
@@ -221,26 +223,26 @@ function Elenco({ indice }: { indice: VoceIndice[] }) {
         <div class="espl-colonne">
           <div class="espl-sinistra">
             <ul class="espl-elenco" ref={lista} aria-label="Aperture">
-              {visibili.map(({ apertura: a, altre }) => {
+              {visibili.map(({ apertura: a, altre: varianti }) => {
                 const espanso = espansi.has(a.id);
                 return (
                   <li key={a.id}>
                     {voce(a)}
-                    {altre.length > 0 && (
+                    {varianti.length > 0 && (
                       <button
                         type="button"
                         class="pulsante pulsante-testuale espl-linee"
                         aria-expanded={espanso}
-                        aria-label={`${contoLinee(altre.length)}: ${nomeDi(a)}`}
-                        onClick={() => espandi(a.id)}
+                        aria-label={`${contoLinee(varianti.length)}: ${nomeDi(a)}`}
+                        onClick={(e: MouseEvent) => espandi(e, a.id)}
                       >
-                        {contoLinee(altre.length)}
+                        {contoLinee(varianti.length)}
                         <Icona nome={espanso ? 'su' : 'giu'} dimensione={20} />
                       </button>
                     )}
                     {espanso && (
                       <ul class="espl-elenco espl-sottoelenco" aria-label={`Altre linee: ${nomeDi(a)}`}>
-                        {altre.map((b) => <li key={b.id}>{voce(b, 'espl-sotto')}</li>)}
+                        {varianti.map((b) => <li key={b.id}>{voce(b, 'espl-sotto')}</li>)}
                       </ul>
                     )}
                   </li>
@@ -248,7 +250,7 @@ function Elenco({ indice }: { indice: VoceIndice[] }) {
               })}
             </ul>
             {trovate.length > visibili.length && (
-              <Pulsante class="espl-altre" onClick={() => { altreAl.current = Date.now(); nuova.current = visibili.length; setMostrate(mostrate + PASSO_ELENCO); }} data-testid="espl-altre">
+              <Pulsante class="espl-altre" onClick={() => { altre.blocca(); nuova.current = visibili.length; setMostrate(mostrate + PASSO_ELENCO); }} data-testid="espl-altre">
                 Mostra altre
               </Pulsante>
             )}

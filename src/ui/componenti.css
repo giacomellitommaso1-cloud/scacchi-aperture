@@ -446,6 +446,7 @@ button.scheda-link { width: 100%; font: inherit; font-weight: 600; text-align: l
   line-height: 1.5rem;
   box-shadow: var(--ombra-2);
   pointer-events: auto;
+  cursor: pointer;
   animation: sale var(--durata-media) var(--curva-esce);
 }
 :root[data-movimento='ridotto'] .toast { animation: none; }

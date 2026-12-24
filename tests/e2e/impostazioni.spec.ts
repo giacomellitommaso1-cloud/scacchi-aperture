@@ -187,6 +187,7 @@ test.describe('impostazioni', () => {
     await expect(tol.locator('output')).toHaveText('0,35 pedoni');
     await page.getByRole('button', { name: 'Diminuisci: Profondità massima delle linee' }).click();
     await expect.poll(() => profilo(page).then((p) => p?.advanced)).toMatchObject({ toleranceCp: 35, maxMoves: 19 });
+    await expect(page.locator('.toast')).toHaveCount(0, { timeout: 10_000 }); // «Salvato» può coprire il pulsante
     await page.getByRole('button', { name: 'Ripristina i valori predefiniti' }).click();
     await expect(tol.locator('output')).toHaveText('0,3 pedoni');
     await expect.poll(() => profilo(page).then((p) => p && 'advanced' in p)).toBe(false);
@@ -314,6 +315,32 @@ test.describe('impostazioni', () => {
     await expect(page.getByTestId('analisi-scarica')).toBeVisible();
   });
 
+  test('avviso: un clic lo chiude; sotto un puntatore fermo scade, con il puntatore mosso sopra resta', async ({ page }) => {
+    await page.clock.install();
+    await apri(page);
+    const avviso = page.locator('.toast');
+    const suoni = page.getByRole('switch', { name: 'Suoni' });
+    const salva = async () => { await suoni.press('Space'); await expect(avviso).toBeVisible(); };
+
+    await salva();
+    const riquadro = (await avviso.boundingBox())!;
+    await avviso.click();
+    await expect(avviso).toHaveCount(0, { timeout: 1500 }); // meno della durata dell'avviso
+
+    // Il puntatore è fermo dove è avvenuto il clic: il nuovo avviso gli compare sotto e scade lo stesso.
+    await salva();
+    await page.clock.runFor(4000);
+    await expect(avviso).toHaveCount(0);
+
+    await salva();
+    await page.mouse.move(riquadro.x + riquadro.width / 2 + 3, riquadro.y + riquadro.height / 2);
+    await page.clock.runFor(10_000);
+    await expect(avviso).toBeVisible();
+    await page.mouse.move(1, 1);
+    await page.clock.runFor(4000);
+    await expect(avviso).toHaveCount(0);
+  });
+
   test('tastiera su PC: Tab, Invio, Spazio e freccia sul segmentato', async ({ page }, info) => {
     test.skip(info.project.name !== 'pc', 'solo PC');
     await apri(page);
@@ -326,6 +353,9 @@ test.describe('impostazioni', () => {
     await page.getByRole('switch', { name: 'Suoni' }).focus();
     await page.keyboard.press('Space');
     await expect(page.getByRole('switch', { name: 'Suoni' })).toHaveAttribute('aria-checked', 'false');
+    // L'avviso «Salvato» sta sopra il pulsante delle scorciatoie: si aspetta che se ne vada.
+    await expect.poll(() => profilo(page).then((p) => p?.sound)).toMatchObject({ enabled: false });
+    await expect(page.locator('.toast')).toHaveCount(0, { timeout: 10_000 });
     // Indice delle sezioni a sinistra (solo PC) e scorciatoie.
     await expect(page.getByRole('navigation', { name: 'Sezioni delle impostazioni' })).toBeVisible();
     await page.getByRole('button', { name: 'Scorciatoie da tastiera' }).click();
