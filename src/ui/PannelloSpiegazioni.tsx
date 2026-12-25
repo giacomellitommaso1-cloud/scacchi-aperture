@@ -6,6 +6,7 @@ import { Chip, Segmentato, StatoNonDisponibile } from './Componenti';
 import { Icona } from './Icona';
 import { MossaSan } from './MossaSan';
 import { etichettaMosse, type Notazione } from './notazione';
+import { parlaATu } from './seconda-persona';
 import { segmentiDaMarkup, type DatiSpiegazione, type Paragrafo, type Segmento } from './spiegazioni';
 import type { LineaDaMostrare } from './anteprima';
 import { pannelloAperto } from './pila';
@@ -39,6 +40,20 @@ interface Props {
   scorciatoie?: boolean;
   /** Contenuto mostrato in più nel modo Approfondita (es. «Alternative» e «Linee concrete»): lo prepara chi usa il pannello, con dati veri. */
   approfondimento?: ComponentChildren;
+  /**
+   * Colore che l'utente sta studiando in questa schermata (`null`: nessuno, come in Esplora). Se il testo dice «tu» a un
+   * colore diverso si scrive quale. Assente: la nota non serve.
+   */
+  contestoColore?: 'w' | 'b' | null;
+}
+
+/**
+ * La riga che dice chi è «tu»: solo se il testo in vista (`testo`) si rivolge a qualcuno e quel qualcuno non è il colore che
+ * si studia (`null`: nessuno).
+ */
+export function NotaTu({ you, colore, testo }: { you: 'w' | 'b' | undefined; colore: 'w' | 'b' | null; testo: string }) {
+  if (!you || you === colore || !parlaATu(testo)) return null;
+  return <p class="pannello-tu" data-testid="pannello-tu">Qui «tu» è chi gioca il {you === 'w' ? 'Bianco' : 'Nero'}.</p>;
 }
 
 /** Vero sotto i 600 px (telefono): la forma `auto` diventa scheda dal basso. */
@@ -105,6 +120,7 @@ function Testo({ paragrafi, notazione, onLinea }: { paragrafi: Paragrafo[]; nota
 export function PannelloSpiegazioni({
   titolo, spiegazione, conValutazione = false, notazione = 'simboli', modoIniziale = 'base', onModo,
   onLinea, lineaAttiva = false, onRipristina, forma = 'auto', scorciatoie = false, approfondimento,
+  contestoColore,
 }: Props) {
   const [modo, setModo] = useState<ModoSpiegazione>(modoIniziale);
   const [aperta, setAperta] = useState(true); // solo per la scheda (telefono)
@@ -169,6 +185,7 @@ export function PannelloSpiegazioni({
         <Segmentato opzioni={OPZIONI} valore={modo} onCambia={cambia} etichetta="Livello della spiegazione" />
       </header>
       <div class="pannello-corpo" id={idCorpo} data-testid="pannello-corpo">
+        {paragrafi && contestoColore !== undefined && <NotaTu you={spiegazione?.you} colore={contestoColore} testo={testo} />}
         {paragrafi ? (
           <Testo paragrafi={paragrafi} notazione={notazione} onLinea={onLinea} />
         ) : (

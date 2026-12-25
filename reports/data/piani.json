@@ -1,45 +1,72 @@
 {
   "dati": {
     "chiavi": {
-      "arroccoNonCalcolabile": 4,
-      "calcolate": 18,
-      "completi": 7,
-      "incomplete": 11,
+      "arroccoNonCalcolabile": 15,
+      "calcolate": 22,
+      "completi": 22,
+      "incomplete": 0,
       "poche_partite": 0,
-      "totale": 18
+      "totale": 22
     },
     "elenco": [
       {
+        "key": "r1bqkb1r/pppnpppp/3p1n2/8/3PPP2/2N5/PPP3PP/R1BQKBNR b KQkq -",
+        "livelli": [
+          5
+        ],
+        "nomi": [
+          "Lion Defense: Anti-Philidor"
+        ],
+        "scheda": "ok"
+      },
+      {
+        "key": "r1bqkb1r/pppp1ppp/2n2n2/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R w KQkq -",
+        "livelli": [],
+        "nomi": [
+          "Four Knights Game"
+        ],
+        "scheda": "ok"
+      },
+      {
         "key": "r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq -",
         "livelli": [
-          2
+          2,
+          3,
+          4,
+          5
         ],
         "nomi": [
           "Ruy Lopez"
         ],
-        "scheda": "Scheda non ancora disponibile: conteggi dei Maestri ancora da scaricare"
+        "scheda": "ok"
       },
       {
         "key": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq -",
         "livelli": [
           1,
-          2
+          2,
+          3,
+          4,
+          5
         ],
         "nomi": [
           "Italian Game"
         ],
-        "scheda": "Scheda non ancora disponibile: arrocco-non-calcolabile: nessuna posizione a 12 semimosse con almeno il 5% delle partite"
+        "scheda": "ok"
       },
       {
         "key": "r1bqkbnr/pppp1ppp/2n5/4p3/3PP3/5N2/PPP2PPP/RNBQKB1R b KQkq -",
         "livelli": [
           1,
-          2
+          2,
+          3,
+          4,
+          5
         ],
         "nomi": [
           "Scotch Game"
         ],
-        "scheda": "Scheda non ancora disponibile: conteggi dei Maestri ancora da scaricare"
+        "scheda": "ok"
       },
       {
         "key": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R b KQkq -",
@@ -53,102 +80,138 @@
         "scheda": "ok"
       },
       {
+        "key": "rnbqkb1r/pppppp1p/5np1/8/2PP4/2N5/PP2PPPP/R1BQKBNR b KQkq -",
+        "livelli": [
+          3,
+          4,
+          5
+        ],
+        "nomi": [
+          "King's Indian Defense"
+        ],
+        "scheda": "ok"
+      },
+      {
         "key": "rnbqkb1r/pppppppp/5n2/8/3P4/8/PPP1PPPP/RNBQKBNR w KQkq -",
         "livelli": [
           1,
-          2
+          2,
+          3,
+          4,
+          5
         ],
         "nomi": [
           "Indian Defense"
         ],
-        "scheda": "Scheda non ancora disponibile: arrocco-non-calcolabile: nessuna posizione a 12 semimosse con almeno il 5% delle partite"
+        "scheda": "ok"
       },
       {
         "key": "rnbqkbnr/pp1ppppp/2p5/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -",
         "livelli": [
           1,
-          2
+          2,
+          3,
+          4,
+          5
         ],
         "nomi": [
           "Caro-Kann Defense"
         ],
-        "scheda": "Scheda non ancora disponibile: conteggi dei Maestri ancora da scaricare"
+        "scheda": "ok"
       },
       {
         "key": "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -",
         "livelli": [
           1,
-          2
+          2,
+          3,
+          4,
+          5
         ],
         "nomi": [
           "Sicilian Defense"
         ],
-        "scheda": "Scheda non ancora disponibile: conteggi dei Maestri ancora da scaricare"
+        "scheda": "ok"
       },
       {
         "key": "rnbqkbnr/ppp1pppp/3p4/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -",
         "livelli": [
           1,
-          2
+          2,
+          3,
+          4,
+          5
         ],
         "nomi": [
           "Pirc Defense"
         ],
-        "scheda": "Scheda non ancora disponibile: conteggi dei Maestri ancora da scaricare"
+        "scheda": "ok"
       },
       {
         "key": "rnbqkbnr/ppp1pppp/8/3p4/2PP4/8/PP2PPPP/RNBQKBNR b KQkq -",
         "livelli": [
-          2
+          2,
+          3,
+          4,
+          5
         ],
         "nomi": [
           "Queen's Gambit"
         ],
-        "scheda": "Scheda non ancora disponibile: conteggi dei Maestri ancora da scaricare"
+        "scheda": "ok"
       },
       {
         "key": "rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq -",
         "livelli": [
           1,
-          2
+          2,
+          3
         ],
         "nomi": [
           "Queen's Pawn Game: Accelerated London System"
         ],
-        "scheda": "Scheda non ancora disponibile: conteggi dei Maestri ancora da scaricare"
+        "scheda": "ok"
       },
       {
         "key": "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq -",
         "livelli": [
           1,
-          2
+          2,
+          3,
+          4,
+          5
         ],
         "nomi": [
           "Queen's Pawn Game"
         ],
-        "scheda": "Scheda non ancora disponibile: conteggi dei Maestri ancora da scaricare"
+        "scheda": "ok"
       },
       {
         "key": "rnbqkbnr/pppp1ppp/4p3/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -",
         "livelli": [
           1,
-          2
+          2,
+          3,
+          4,
+          5
         ],
         "nomi": [
           "French Defense"
         ],
-        "scheda": "Scheda non ancora disponibile: conteggi dei Maestri ancora da scaricare"
+        "scheda": "ok"
       },
       {
         "key": "rnbqkbnr/pppp1ppp/8/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR b KQkq -",
         "livelli": [
           1,
-          2
+          2,
+          3,
+          4
         ],
         "nomi": [
           "Bishop's Opening"
         ],
-        "scheda": "Scheda non ancora disponibile: conteggi dei Maestri ancora da scaricare"
+        "scheda": "ok"
       },
       {
         "key": "rnbqkbnr/pppp1ppp/8/4p3/4P3/2N5/PPPP1PPP/R1BQKBNR b KQkq -",
@@ -158,13 +221,16 @@
         "nomi": [
           "Vienna Game"
         ],
-        "scheda": "Scheda non ancora disponibile: conteggi dei Maestri ancora da scaricare"
+        "scheda": "ok"
       },
       {
         "key": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq -",
         "livelli": [
           1,
-          2
+          2,
+          3,
+          4,
+          5
         ],
         "nomi": [
           "King's Knight Opening"
@@ -175,7 +241,10 @@
         "key": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -",
         "livelli": [
           1,
-          2
+          2,
+          3,
+          4,
+          5
         ],
         "nomi": [
           "King's Pawn Game"
@@ -186,36 +255,60 @@
         "key": "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq -",
         "livelli": [
           1,
-          2
+          2,
+          3,
+          4,
+          5
         ],
         "nomi": [
           "Queen's Pawn Game"
         ],
-        "scheda": "Scheda non ancora disponibile: arrocco-non-calcolabile: nessuna posizione a 12 semimosse con almeno il 5% delle partite"
+        "scheda": "ok"
       },
       {
         "key": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -",
         "livelli": [
           1,
-          2
+          2,
+          3,
+          4,
+          5
         ],
         "nomi": [
           "King's Pawn Game"
         ],
-        "scheda": "Scheda non ancora disponibile: arrocco-non-calcolabile: nessuna posizione a 12 semimosse con almeno il 5% delle partite"
+        "scheda": "ok"
+      },
+      {
+        "key": "rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq -",
+        "livelli": [
+          5
+        ],
+        "nomi": [
+          "Zukertort Opening"
+        ],
+        "scheda": "ok"
       }
     ],
     "file": {
       "masters": {
-        "byte": 14328,
+        "byte": 26836,
         "percorso": "data/riferimento/masters-piani.json.gz",
-        "sha256": "fa55668dec898e2759c3593b8bcc78506ae7b3d49123d307a11b5a1514fc2925"
+        "sha256": "4d5007de392d56263db9b12429d95013a7146fa433f5224140443e1324a395e3"
       },
-      "piani": null
+      "piani": {
+        "byte": 11529,
+        "percorso": "public/data/piani.json.gz",
+        "schede": 22,
+        "sha256": "452127c2f4d2e331e4b70010f96fed9c4a6d7c9ca64d26d398d36fc13c3225ca"
+      }
     },
     "livelliElaborati": [
       1,
-      2
+      2,
+      3,
+      4,
+      5
     ],
     "livelliSaltati": [],
     "parametri": {
@@ -228,18 +321,16 @@
       "topGames": 0
     },
     "richieste": {
-      "assenti": 34,
-      "cache": 164,
+      "assenti": 0,
+      "cache": 446,
       "nota": "cresce con la cache: dipende da quanto è già stato scaricato",
       "rete": 0
     },
     "schede": {
-      "nonDisponibili": {
-        "arrocco-non-calcolabile": 4
-      },
-      "pubblicabili": 3
+      "nonDisponibili": {},
+      "pubblicabili": 22
     },
-    "stato": "PUBBLICAZIONE RIFIUTATA: Pubblicazione rifiutata: 11 chiavi hanno conteggi ancora da scaricare. public/data/piani.json.gz resta com'è."
+    "stato": "schede pubblicate in public/data/piani.json.gz (solo le complete)"
   },
   "fonti": [
     "chess-openings",

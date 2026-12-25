@@ -132,6 +132,31 @@ function leggi(pos: string, uci: string): Mossa | undefined {
   }
 }
 
+/** Materiale per `c` quando chi muove ha finito di prendere (o si è fermato): scritto a parte da `saldoQuiete`. Sotto scacco: tutte le risposte. */
+function scambiFiniti(fen: string, c: Lato): number {
+  const g = new Chess(fen);
+  const conto = (lato: Lato): number => g.board().flat().reduce((n, q) => n + (q && q.type !== 'k' ? VAL[q.type]! * (q.color === lato ? 1 : -1) : 0), 0);
+  const cerca = (resta: number, alfa: number, beta: number): number => {
+    const scacco = g.inCheck();
+    const fermo = conto(g.turn() as Lato);
+    if (resta === 0) return fermo;
+    let meglio = scacco ? -Infinity : fermo;
+    if (meglio >= beta) return meglio;
+    const mosse = g.moves({ verbose: true }).filter((x) => scacco || x.captured !== undefined || x.promotion !== undefined);
+    if (mosse.length === 0) return scacco ? -1000 : fermo;
+    for (const x of mosse) {
+      g.move(x);
+      const v = -cerca(resta - 1, -beta, -Math.max(alfa, meglio));
+      g.undo();
+      meglio = Math.max(meglio, v);
+      if (meglio >= beta) break;
+    }
+    return meglio;
+  };
+  const v = cerca(8, -Infinity, Infinity);
+  return g.turn() === c ? v : -v;
+}
+
 /** Il fatto `effetto` è vero? Restituisce il motivo del rifiuto, o `undefined`. */
 export function controllaEffetto(f: FattoLetto): string | undefined {
   const uci = String(f['uci']), kind = String(f['kind']);
@@ -173,7 +198,7 @@ export function controllaEffetto(f: FattoLetto): string | undefined {
       const casa = p['casa'];
       if (!presa || !casa || !tipo(P, casa, p['preso']) || P.get(casa)!.c === io || p['preso'] !== presa || p['pezzo'] !== pezzo) return no;
       const riprende = catture(Q, b, opposto(io)).length > 0 ? 'si' : 'no';
-      const conto = materiale(P, io) < 0 && materiale(Q, io) === 0 ? 'uguale' : '';
+      const conto = materiale(P, io) < 0 && materiale(Q, io) === 0 && (riprende === 'no' || scambiFiniti(m.fenQ, io) === 0) ? 'uguale' : '';
       return se(p['riprende'] === riprende && p['conto'] === conto);
     }
     case 'mette-in-salvo': {
@@ -243,7 +268,10 @@ export function controllaEffetto(f: FattoLetto): string | undefined {
           }
           return n;
         };
-        return lungo(Q) - lungo(P) >= 2;
+        // In tutto il pezzo deve raggiungere più case: contate una per una, vuote o con un avversario.
+        const portata = (s: Scacchiera): number => Array.from({ length: 64 }, (_, i) => nome(i % 8, Math.floor(i / 8)))
+          .filter((c) => s.get(c)?.c !== io && batte(s, q, c)).length;
+        return lungo(Q) - lungo(P) >= 2 && portata(Q) > portata(P);
       }));
     case 'perde-arrocco': {
       const diritti = (fen: string): string[] => ['K', 'Q'].filter((x) => fen.split(' ')[2]!.includes(io === 'w' ? x : x.toLowerCase()));

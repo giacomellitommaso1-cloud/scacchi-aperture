@@ -6,7 +6,7 @@ import { openStorage } from '../storage';
 import { indicatoreVisibile, osservaAvvisiMotore, percentuale, soglia } from './motore-avvisi';
 import {
   CHIAVE_PASSO, CHIAVE_PRIMO_AVVIO, COLORE_PREDEFINITO, LIVELLO_PREDEFINITO, TETTO_MOTORE_MS, attendiConTetto, codaScritture, dimenticaPasso,
-  passiPrimoAvvio, passoSalvato, salvaPasso, scelteEffettive, primoAvvioFatto, propostaMotore, prossimoPasso, salvaScelte, schedeLivello, segnaPrimoAvvioFatto,
+  passiPrimoAvvio, passoSalvato, salvaPasso, scelteEffettive, primoAvvioFatto, propostaMotore, prossimoPasso, schedeLivello, segnaPrimoAvvioFatto,
 } from './primo-avvio';
 
 const memoria = () => {
@@ -51,26 +51,6 @@ describe('memoria del primo avvio', () => {
   it('senza memoria non lancia', () => {
     expect(primoAvvioFatto(undefined)).toBe(false);
     expect(() => segnaPrimoAvvioFatto(undefined)).not.toThrow();
-  });
-});
-
-describe('salvataggio nel profilo', () => {
-  it('salva livello e colore e conserva gli altri campi', async () => {
-    const st = await openStorage({ name: 'primo-avvio-1' });
-    await st.profile.put({ notation: 'lettere' });
-    await salvaScelte(st, { livello: 3, colore: 'b' });
-    expect(await st.profile.get()).toMatchObject({ level: 3, color: 'b', notation: 'lettere' });
-    await salvaScelte(st, { colore: 'entrambi' });
-    const p = (await st.profile.get())!;
-    expect(p.level).toBe(3);
-    expect(p.color).toBeUndefined();
-    st.close();
-  });
-  it('senza scelte non scrive nulla', async () => {
-    const st = await openStorage({ name: 'primo-avvio-2' });
-    await salvaScelte(st, {});
-    expect(await st.profile.get()).toBeUndefined();
-    st.close();
   });
 });
 

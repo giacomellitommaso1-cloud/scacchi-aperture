@@ -1,0 +1,272 @@
+# Scheda dei fatti (ridotta: linea principale ed errori utili): Three Knights Opening (Bianco, livello 1)
+
+Generata da `npm run data:schede`: non si modifica a mano. Il testo per il coach usa solo i fatti di questa scheda.
+
+- Proposta: `prop:w1-three-knights-opening` (classica-tattica), albero `w1-three-knights-opening`
+- Mosse da spiegare (segnate DA SPIEGARE): 15
+- Metriche: solidità -7 cp, popolarità 11.0%, posizioni da imparare 12, copertura alla mossa 5 16.6%, S 0.54, T 0.06
+- Pro: Scelta più comune: i giocatori della tua fascia fanno queste mosse di partenza con una frequenza dell'11%, contro una del 4% per «Sistema Londra accelerato» [[f:1]][[f:2]].
+  - Fatti: [1] {"metric":"popularity","treeId":"w1-three-knights-opening","type":"metrica","value":0.11047229272058502} [2] {"metric":"popularity","treeId":"w1-queen-s-pawn-game-accelerated-london-system","type":"metrica","value":0.037090418529330905}
+- Pro: Più prevedibile: il 17% delle partite segue le tue linee fino alla tua 5ª mossa, contro il 3% di «Sistema Londra accelerato» [[f:1]][[f:2]].
+  - Fatti: [1] {"metric":"coverage5","treeId":"w1-three-knights-opening","type":"metrica","value":0.16620767707680367} [2] {"metric":"coverage5","treeId":"w1-queen-s-pawn-game-accelerated-london-system","type":"metrica","value":0.02713630646996216}
+- Pro: Schema più ripetitivo: le tue prime 5 mosse sono le stesse nel 54% delle linee, contro il 29% di «Sistema Londra accelerato» [[f:1]][[f:2]].
+  - Fatti: [1] {"metric":"S","treeId":"w1-three-knights-opening","type":"metrica","value":0.5430484628728836} [2] {"metric":"S","treeId":"w1-queen-s-pawn-game-accelerated-london-system","type":"metrica","value":0.2850610501251969}
+
+## Obiettivo e piani
+
+- Linea più giocata dai Maestri: Nf6 Bb5 Bb4 O-O O-O d3 d6 Bg5 Bxc3 bxc3 Qe7 Re1
+- Spinte di pedone (i pesi sono limiti inferiori, non percentuali esatte): d2d4 35%, e5d4 32%, d7d5 25%, e4d5 23%, c6d5 13%
+- Arrocco corto o lungo a 12 semimosse dalla chiave, sui rami con reach >= 5% che ci arrivano (reach totale 0.169304): Bianco 100%, Nero 30%
+- Case dei pezzi leggeri (i pesi sono limiti inferiori, non percentuali esatte): Nero Nf6 93%, Nero Bb4 41%, Bianco Bb5 37%, Bianco Nd4 29%, Bianco Nc6 27%, Bianco Bd3 27%
+- Struttura alla fine della linea: {"centralPawns":4,"doubled":["c2","c3"],"halfOpenFiles":["w:b"],"isolated":["a2"],"openFiles":[],"passed":[]}
+  - Base (piano): Una linea possibile da questa posizione è [[l:P:g8f6 f1b5 f8b4 e1g1 e8g8 d2d3 d7d6 c1g5 b4c3 b2c3 d8e7 f1e1]]. Qui la posizione è in equilibrio [[f:1]].
+  - Approfondita: Una linea possibile da questa posizione è [[l:P:g8f6 f1b5 f8b4 e1g1 e8g8 d2d3 d7d6 c1g5 b4c3 b2c3 d8e7 f1e1]]. Qui la posizione è in equilibrio [[f:1]]. Alla fine di questa linea le due parti sono in equilibrio [[f:2]].
+  - Fatti: [1] {"pos":"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R b KQkq -","scale":"equilibrio","side":"w","type":"valutazione"} [2] {"pos":"r1b2rk1/ppp1qppp/2np1n2/1B2p1B1/4P3/2PP1N2/P1P2PPP/R2QR1K1 b - -","scale":"equilibrio","side":"w","type":"valutazione"}
+
+## Fonti
+
+- `chess-openings`: https://github.com/lichess-org/chess-openings, scaricata il 2026-12-18T01:48:41.547Z, versione 48a8c0e733facfdc9a3723fe882e51ec28014074
+- `explorer-l1`: https://explorer.lichess.ovh/lichess, scaricata il 2026-12-18T02:23:10.377Z, versione finestra 2025-12..2026-11
+- `lichess-cloud-eval`: https://lichess.org/api/cloud-eval, scaricata il 2026-12-22T19:30:10Z, versione API cloud-eval (risposte salvate in cache)
+- `lichess-eval-archive`: https://database.lichess.org/lichess_db_eval.jsonl.zst, scaricata il 2026-12-22T19:26:17Z, versione etag "6b0fc34a-54046f32a"; last-modified Wed, 02 Dec 2026 07:05:46 GMT
+- `lichess-masters`: https://explorer.lichess.ovh/masters, scaricata il 2026-12-22T16:29:51.217Z, versione Opening Explorer, /masters (archivio dei Maestri)
+- `repertori-l1`: scripts/data-repertori.ts, scaricata il 2026-12-18T02:23:10.377Z, versione data:repertori formato 1
+
+## Posizione 0: posizione iniziale
+
+- FEN: `rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -`
+- Valutazione (dal Bianco), profondità 75, fonte `lichess-eval-archive`:
+  - +0.19: e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Bc5 O-O d6
+  - +0.15: d4 Nf6 Nf3 e6 c4 d5 Nc3 Bb4 Qa4+ Nc6
+  - +0.14: Nf3 d5 d4 e6 c4 Nf6 Nc3 Bb4 Qa4+ Nc6
+- Fascia: 21991758 partite; vince il Bianco 49.3%, patta 5.4%, vince il Nero 45.4%
+- Mosse più giocate: e4 69.7%, d4 17.9%, e3 3.0%, Nf3 2.6%, c4 1.1%
+- La tua mossa: **e4** (regola: identita) — DA SPIEGARE
+  - Base (mossa): Il pedone in e4 occupa il centro e controlla la casa d5 [[f:1]][[f:2]]. Lasciando e2, apre la strada all'alfiere in f1 e alla donna in d1 [[f:3]].
+  - Approfondita: Un pedone si piazza subito al centro, in e4 [[f:1]]. Da lì ha l'occhio su d5 [[f:2]]. La risposta che si vede di più è [[l:Q:e7e5]] [[f:4]]. Il Nero ha anche [[l:Q:c7c5]], che dal fianco controlla la casa d4 [[f:5]].
+  - Fatti: [1] {"kind":"occupa-centro","params":{"casa":"e4","pezzo":"p"},"pos":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -","type":"effetto","uci":"e2e4"} [2] {"kind":"controlla-centro","params":{"case":"d5","da":"e4","pezzo":"p"},"pos":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -","type":"effetto","uci":"e2e4"} [3] {"kind":"apre","params":{"pezzi":"bf1 qd1"},"pos":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -","type":"effetto","uci":"e2e4"} [4] {"level":2,"percent":60.0237314154908,"pos":"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -","top":true,"type":"frequenza","uci":"e7e5"} [5] {"kind":"controlla-centro","params":{"case":"d4","da":"c5","pezzo":"p"},"pos":"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -","type":"effetto","uci":"c7c5"}
+
+## Posizione 1: 1. e4
+
+- FEN: `rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -`
+- Valutazione (dal Bianco), profondità 60, fonte `lichess-eval-archive`:
+  - +0.22: e5 Nf3 Nc6 Bb5 Nf6 O-O Nxe4 Re1 Nd6 Nxe5
+  - +0.27: c6 d4 d5 e5 c5 Nf3 cxd4 Nxd4 Nc6 Nxc6
+  - +0.32: c5 Nf3 Nc6 Bb5 e6 O-O Nge7 d4 cxd4 Nxd4
+  - +0.40: e6 d4 d5 Nc3 dxe4 Nxe4 Nd7 Nf3 Ngf6 Nxf6+
+  - +0.45: d6 d4 Nf6 Nc3 e5 Nf3 Nbd7 a4 Be7 Bc4
+- Fascia: 15329835 partite; vince il Bianco 50.2%, patta 5.1%, vince il Nero 44.7%
+- Mosse più giocate: e5 66.9%, d5 9.6%, e6 5.0%, c5 3.6%, c6 3.6%
+- Avversario: **e5** (66.9%, 10249468 partite, solida) — DA SPIEGARE
+  - Base (mossa): Il Nero risponde a tono: il suo pedone in e5 occupa il centro e controlla d4 [[f:1]][[f:2]]. Lasciando e7, apre la strada all'alfiere in f8 e alla donna in d8 [[f:3]].
+  - Approfondita: Il pedone in e5 si mette di fronte a quello bianco [[f:1]]. Da lì controlla la casa d4 [[f:2]]. La mossa più frequente del Bianco è [[l:Q:g1f3]] [[f:4]]. Quel cavallo attacca subito il pedone in e5, che nessun pezzo protegge [[f:5]]. Se il Bianco gioca [[l:Q:g1f3]], la tua mossa è [[l:Q:g1f3 b8c6]], che difende il pedone [[f:6]].
+  - Fatti: [1] {"kind":"occupa-centro","params":{"casa":"e5","pezzo":"p"},"pos":"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -","type":"effetto","uci":"e7e5"} [2] {"kind":"controlla-centro","params":{"case":"d4","da":"e5","pezzo":"p"},"pos":"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -","type":"effetto","uci":"e7e5"} [3] {"kind":"apre","params":{"pezzi":"bf8 qd8"},"pos":"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -","type":"effetto","uci":"e7e5"} [4] {"level":2,"percent":65.13952765056794,"pos":"rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -","top":true,"type":"frequenza","uci":"g1f3"} [5] {"kind":"attacca","params":{"casa":"e5","con":"n","da":"f3","difensori":"nessuno","motivo":"","perche":"senza-difesa","pezzo":"p"},"pos":"rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -","type":"effetto","uci":"g1f3"} [6] {"kind":"difende","params":{"attaccante":"f3","casa":"e5","chi":"n","con":"n","da":"c6","pezzo":"p","stato":"attaccato"},"pos":"rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq -","type":"effetto","uci":"b8c6"}
+
+## Posizione 2: 1. e4 e5
+
+- FEN: `rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -`
+- Valutazione (dal Bianco), profondità 55, fonte `lichess-eval-archive`:
+  - +0.20: Nf3 Nc6 Bb5 Nf6 O-O Nxe4 Re1 Nd6 Nxe5 Nxe5
+  - +0.13: Nc3 Nc6 Nf3 Nf6 d4 exd4 Nxd4 Bb4 Nxc6 bxc6
+  - +0.11: Bc4 Nf6 Nc3 Nc6 d3 Bb4 Nf3 d6 O-O Bxc3
+  - -0.03: d3 Nc6 Nf3 Nf6 c4 Bc5 Be2 O-O O-O d6
+  - -0.04: d4 exd4 Qxd4 Nc6 Qe3 Nf6 Bd2 Be7 Nc3 d5
+- Fascia: 10205714 partite; vince il Bianco 50.5%, patta 5.1%, vince il Nero 44.4%
+- Mosse più giocate: Nf3 52.7%, Bc4 14.3%, Qh5 10.6%, Nc3 5.9%, d4 5.0%
+- La tua mossa: **Nf3** (regola: identita) — DA SPIEGARE
+  - Base (mossa): Il cavallo esce in f3 e attacca subito il pedone in e5, che nessun pezzo protegge [[f:1]]. Controlla anche il centro, con le case d4 ed e5 [[f:2]].
+  - Approfondita: Sviluppare e attaccare insieme: ecco il bello di questa mossa [[f:3]][[f:1]]. Il cavallo in f3 punta il pedone in e5 senza difensori e guarda anche d4 [[f:1]][[f:2]]. Il Nero di solito protegge il pedone con [[l:Q:b8c6]] [[f:4]][[f:5]]. Si vede anche [[l:Q:g8f6]], che invece di difendere contrattacca [[f:6]][[f:7]].
+  - Fatti: [1] {"kind":"attacca","params":{"casa":"e5","con":"n","da":"f3","difensori":"nessuno","motivo":"","perche":"senza-difesa","pezzo":"p"},"pos":"rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -","type":"effetto","uci":"g1f3"} [2] {"kind":"controlla-centro","params":{"case":"d4 e5","da":"f3","pezzo":"n"},"pos":"rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -","type":"effetto","uci":"g1f3"} [3] {"kind":"sviluppa","params":{"a":"f3","da":"g1","pezzo":"n"},"pos":"rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -","type":"effetto","uci":"g1f3"} [4] {"level":2,"percent":67.25030165554247,"pos":"rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq -","top":true,"type":"frequenza","uci":"b8c6"} [5] {"kind":"difende","params":{"attaccante":"f3","casa":"e5","chi":"n","con":"n","da":"c6","pezzo":"p","stato":"attaccato"},"pos":"rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq -","type":"effetto","uci":"b8c6"} [6] {"level":2,"percent":9.503014844650522,"pos":"rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq -","type":"frequenza","uci":"g8f6"} [7] {"kind":"attacca","params":{"casa":"e4","con":"n","da":"f6","difensori":"nessuno","motivo":"","perche":"senza-difesa","pezzo":"p"},"pos":"rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq -","type":"effetto","uci":"g8f6"}
+
+## Posizione 3: 1. e4 e5 2. Nf3
+
+- FEN: `rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq -`
+- Valutazione (dal Bianco), profondità 57, fonte `lichess-eval-archive`:
+  - +0.13: Nc6 Bb5 Nf6 O-O Nxe4 Re1 Nd6 Nxe5 Be7 Bf1
+  - +0.27: Nf6 Nxe5 d6 Nf3 Nxe4 d4 d5 Bd3 Bd6 O-O
+  - +0.52: d6 d4 exd4 Nxd4 Be7 Nc3 Nf6 g3 O-O Bg2
+- Fascia: 5370451 partite; vince il Bianco 52.0%, patta 5.0%, vince il Nero 43.0%
+- Mosse più giocate: Nc6 52.7%, Nf6 17.6%, d6 9.0%, Bc5 6.8%, f6 3.4%
+- Avversario: **Nc6** (52.7%, 2827794 partite, solida) — DA SPIEGARE
+  - Base (mossa): Il cavallo in c6 difende il pedone in e5, attaccato dal cavallo in f3 [[f:1]]. Intanto il Nero fa uscire un pezzo e controlla la casa d4 [[f:2]][[f:3]].
+  - Approfondita: È la mossa che fa due cose: protegge e5 e mette in gioco il cavallo [[f:1]][[f:2]]. Da c6 il cavallo controlla anche la casa d4 [[f:3]]. La risposta più comune del Bianco è [[l:Q:f1c4]] [[f:4]]. Si vedono anche [[l:Q:b1c3]], [[l:Q:d2d4]] e [[l:Q:f1b5]] [[f:5]][[f:6]][[f:7]].
+  - Fatti: [1] {"kind":"difende","params":{"attaccante":"f3","casa":"e5","chi":"n","con":"n","da":"c6","pezzo":"p","stato":"attaccato"},"pos":"rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq -","type":"effetto","uci":"b8c6"} [2] {"kind":"sviluppa","params":{"a":"c6","da":"b8","pezzo":"n"},"pos":"rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq -","type":"effetto","uci":"b8c6"} [3] {"kind":"controlla-centro","params":{"case":"d4","da":"c6","pezzo":"n"},"pos":"rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq -","type":"effetto","uci":"b8c6"} [4] {"level":2,"percent":43.690646542346514,"pos":"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq -","top":true,"type":"frequenza","uci":"f1c4"} [5] {"level":2,"percent":17.47753190861205,"pos":"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq -","type":"frequenza","uci":"b1c3"} [6] {"level":2,"percent":16.390654773336692,"pos":"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq -","type":"frequenza","uci":"d2d4"} [7] {"level":2,"percent":15.225370694042503,"pos":"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq -","type":"frequenza","uci":"f1b5"}
+
+## Posizione 4: 1. e4 e5 2. Nf3 Nc6
+
+- FEN: `r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq -`
+- Valutazione (dal Bianco), profondità 65, fonte `lichess-eval-archive`:
+  - +0.22: Bb5 Nf6 O-O Nxe4 Re1 Nd6 Nxe5 Nxe5 Rxe5+ Be7
+  - +0.19: Bc4 Nf6 d3 Bc5 c3 O-O O-O d6 Re1 a5
+  - +0.08: Nc3 Nf6 d4 exd4 Nxd4 Bb4 Nxc6 bxc6 Bd3 d5
+  - +0.07: d4 exd4 Nxd4 Nf6 Nxc6 bxc6 Nc3 Bb4 Bd3 O-O
+  - 0.00: h3 Nf6 Nc3 d5 exd5 Nxd5 Bb5 Nxc3 bxc3 Bd6
+- Fascia: 2862585 partite; vince il Bianco 49.7%, patta 4.8%, vince il Nero 45.4%
+- Mosse più giocate: Bc4 38.9%, Nc3 30.1%, d4 10.9%, Bb5 9.8%, d3 3.0%
+- La tua mossa: **Nc3** (regola: identita) — DA SPIEGARE
+  - Base (mossa): Anche il secondo cavallo entra in gioco: da c3 protegge il pedone in e4 e guarda la casa d5 [[f:1]][[f:2]][[f:3]]. Nasce così la «Partita dei Tre Cavalli» («Three Knights Opening») [[f:7]].
+  - Approfondita: Il cavallo esce in c3, protegge e4 e controlla d5 [[f:1]][[f:2]][[f:3]]. Il Nero risponde più spesso con [[l:Q:g8f6]] [[f:4]]. Anche quel cavallo controlla il centro [[f:5]]. Se il Nero gioca [[l:Q:g8f6]], la tua mossa è [[l:Q:g8f6 d2d4]], che apre il gioco [[f:6]].
+  - Fatti: [1] {"kind":"sviluppa","params":{"a":"c3","da":"b1","pezzo":"n"},"pos":"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq -","type":"effetto","uci":"b1c3"} [2] {"kind":"difende","params":{"attaccante":"","casa":"e4","chi":"","con":"n","da":"c3","pezzo":"p","stato":"scoperto"},"pos":"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq -","type":"effetto","uci":"b1c3"} [3] {"kind":"controlla-centro","params":{"case":"d5","da":"c3","pezzo":"n"},"pos":"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq -","type":"effetto","uci":"b1c3"} [4] {"level":2,"percent":55.75816840776947,"pos":"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R b KQkq -","top":true,"type":"frequenza","uci":"g8f6"} [5] {"kind":"controlla-centro","params":{"case":"d5 e4","da":"f6","pezzo":"n"},"pos":"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R b KQkq -","type":"effetto","uci":"g8f6"} [6] {"kind":"sfida-centro","params":{"casa":"e5","da":"d4"},"pos":"r1bqkb1r/pppp1ppp/2n2n2/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R w KQkq -","type":"effetto","uci":"d2d4"} [7] {"openingId":"8dd17036a8","pos":"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R b KQkq -","type":"nome"}
+
+## Posizione 6: 1. e4 e5 2. Nf3 Nc6 3. Nc3
+
+- FEN: `r1bqkbnr/pppp1ppp/2n5/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R b KQkq -`
+- Valutazione (dal Bianco), profondità 50, fonte `lichess-eval-archive`:
+  - +0.12: Nf6 d4 exd4 Nxd4 Bb4 Nxc6 bxc6 Bd3 O-O O-O
+  - +0.44: Bb4 Nd5 Nf6 Nxb4 Nxb4 d4 exd4 e5 Ne4 Nxd4
+  - +0.56: Be7 d4 exd4 Nxd4 Nf6 Nxc6 dxc6 Qxd8+ Bxd8 Bf4
+- Fascia: 962891 partite; vince il Bianco 47.5%, patta 5.4%, vince il Nero 47.1%
+- Mosse più giocate: Nf6 61.9%, Bc5 18.1%, d6 5.8%, Bb4 5.4%, Nd4 1.4%
+- Avversario: **Nf6** (61.9%, 595978 partite, solida) — DA SPIEGARE
+  - Base (mossa): Il Nero sviluppa il cavallo in f6 e controlla d5 ed e4 [[f:1]][[f:2]]. La tua risposta è [[l:Q:d2d4]], che sfida subito il pedone in e5 [[f:3]].
+  - Approfondita: Il cavallo nero entra in gioco e controlla d5 ed e4 [[f:1]][[f:2]]. La tua risposta è [[l:Q:d2d4]]: il pedone sfida quello in e5 [[f:4]][[f:3]]. Lasciando d2, apre anche la strada all'alfiere in c1 e alla donna in d1 [[f:5]]. Molti giocano invece [[l:Q:f1c4]] o [[l:Q:f1b5]], ma il repertorio apre il centro [[f:6]][[f:7]][[f:3]].
+  - Fatti: [1] {"kind":"sviluppa","params":{"a":"f6","da":"g8","pezzo":"n"},"pos":"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R b KQkq -","type":"effetto","uci":"g8f6"} [2] {"kind":"controlla-centro","params":{"case":"d5 e4","da":"f6","pezzo":"n"},"pos":"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R b KQkq -","type":"effetto","uci":"g8f6"} [3] {"kind":"sfida-centro","params":{"casa":"e5","da":"d4"},"pos":"r1bqkb1r/pppp1ppp/2n2n2/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R w KQkq -","type":"effetto","uci":"d2d4"} [4] {"pos":"r1bqkb1r/pppp1ppp/2n2n2/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R w KQkq -","type":"migliore","uci":"d2d4"} [5] {"kind":"apre","params":{"pezzi":"bc1 qd1"},"pos":"r1bqkb1r/pppp1ppp/2n2n2/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R w KQkq -","type":"effetto","uci":"d2d4"} [6] {"level":2,"percent":45.48394046181425,"pos":"r1bqkb1r/pppp1ppp/2n2n2/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R w KQkq -","top":true,"type":"frequenza","uci":"f1c4"} [7] {"level":2,"percent":18.950867754629307,"pos":"r1bqkb1r/pppp1ppp/2n2n2/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R w KQkq -","type":"frequenza","uci":"f1b5"}
+
+## Posizione 8: 1. e4 e5 2. Nf3 Nc6 3. Nc3 Nf6
+
+- FEN: `r1bqkb1r/pppp1ppp/2n2n2/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R w KQkq -`
+- Valutazione (dal Bianco), profondità 60, fonte `lichess-eval-archive`:
+  - +0.05: d4 exd4 Nxd4 Bb4 Nxc6 bxc6 Bd3 O-O O-O d5
+  - 0.00: h3 Bb4 Nd5 Nxd5 exd5 e4 dxc6 exf3 Qxf3 dxc6
+  - 0.00: Bb5 Nd4 Nxd4 exd4 e5 dxc3 exf6 Qxf6 dxc3 Bc5
+  - 0.00: a4 Bb4 Bd3 O-O O-O a5 Nd5 Bc5 c3 d6
+  - 0.00: Nd5 d6 d4 Nxe4 Bb5 Nf6 Bg5 Be7 Nxe7 Qxe7
+- Fascia: 868962 partite; vince il Bianco 49.1%, patta 5.7%, vince il Nero 45.3%
+- Mosse più giocate: Bc4 51.3%, Bb5 16.6%, d4 12.6%, d3 8.5%, Nxe5 2.1%
+- La tua mossa: **d4** (regola: migliore) — DA SPIEGARE
+  - Base (mossa): È il momento di aprire il centro: il pedone in d4 sfida quello in e5 [[f:1]]. Lasciando d2, apre la strada all'alfiere in c1 e alla donna in d1 [[f:2]].
+  - Approfondita: Il pedone in d4 sfida quello in e5: si discute il centro, e a voce alta [[f:1]]. La risposta più frequente è [[l:Q:e5d4]], con il pedone nero che elimina il tuo e punta il cavallo in c3 [[f:3]][[f:4]][[f:5]]. Se il Nero gioca [[l:Q:e5d4]], la tua mossa è [[l:Q:e5d4 f3d4]] [[f:6]]. Il cavallo riprende e il materiale torna uguale [[f:6]].
+  - Fatti: [1] {"kind":"sfida-centro","params":{"casa":"e5","da":"d4"},"pos":"r1bqkb1r/pppp1ppp/2n2n2/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R w KQkq -","type":"effetto","uci":"d2d4"} [2] {"kind":"apre","params":{"pezzi":"bc1 qd1"},"pos":"r1bqkb1r/pppp1ppp/2n2n2/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R w KQkq -","type":"effetto","uci":"d2d4"} [3] {"level":2,"percent":60.79108488178987,"pos":"r1bqkb1r/pppp1ppp/2n2n2/4p3/3PP3/2N2N2/PPP2PPP/R1BQKB1R b KQkq -","top":true,"type":"frequenza","uci":"e5d4"} [4] {"kind":"cattura","params":{"casa":"d4","conto":"","pezzo":"p","preso":"p","riprende":"si"},"pos":"r1bqkb1r/pppp1ppp/2n2n2/4p3/3PP3/2N2N2/PPP2PPP/R1BQKB1R b KQkq -","type":"effetto","uci":"e5d4"} [5] {"kind":"attacca","params":{"casa":"c3","con":"p","da":"d4","perche":"vale-di-piu","pezzo":"n"},"pos":"r1bqkb1r/pppp1ppp/2n2n2/4p3/3PP3/2N2N2/PPP2PPP/R1BQKB1R b KQkq -","type":"effetto","uci":"e5d4"} [6] {"kind":"cattura","params":{"casa":"d4","conto":"uguale","pezzo":"n","preso":"p","riprende":"si"},"pos":"r1bqkb1r/pppp1ppp/2n2n2/8/3pP3/2N2N2/PPP2PPP/R1BQKB1R w KQkq -","type":"effetto","uci":"f3d4"}
+
+## Posizione 11: 1. e4 e5 2. Nf3 Nc6 3. Nc3 Nf6 4. d4
+
+- FEN: `r1bqkb1r/pppp1ppp/2n2n2/4p3/3PP3/2N2N2/PPP2PPP/R1BQKB1R b KQkq -`
+- Valutazione (dal Bianco), profondità 60, fonte `lichess-eval-archive`:
+  - +0.11: exd4 Nxd4 Bb4 Nxc6 bxc6 Bd3 d5 exd5 O-O O-O
+  - +0.27: Bb4 Nxe5 Bxc3+ bxc3 Qe7 f3 Nxe5 dxe5 Qxe5 Qd4
+  - +0.54: d6 Bb5 exd4 Nxd4 Bd7 Bxc6 bxc6 Qf3 Qb8 O-O
+  - +0.84: Bd6 dxe5 Nxe5 Nb5 Nxf3+ gxf3 Be7 Rg1 O-O Bh6
+  - +0.93: d5 Nxe5 Nxe4 Qh5 Nxe5 Qxe5+ Be6 Nxe4 dxe4 Qxe4
+- Fascia: 119290 partite; vince il Bianco 51.5%, patta 5.6%, vince il Nero 43.0%
+- Mosse più giocate: exd4 49.9%, d5 14.5%, d6 14.0%, Bb4 10.2%, Bd6 4.0%
+- Avversario: **exd4** (49.9%, 59467 partite, solida) — DA SPIEGARE
+  - Base (mossa): Il Nero prende in d4 e il suo pedone attacca il cavallo in c3 [[f:1]][[f:2]]. Non preoccuparti: con [[l:Q:f3d4]] ti riprendi il pedone [[f:3]].
+  - Approfondita: Il pedone nero si installa in d4 e da lì punta il cavallo in c3 [[f:1]][[f:2]]. La risposta che arriva quasi sempre è [[l:Q:f3d4]] [[f:4]]. Il cavallo si prende il pedone e il materiale torna uguale [[f:3]]. Dopo la tua [[l:Q:f3d4]], tieni d'occhio [[l:Q:f3d4 f8b4]], che inchioda il tuo cavallo in c3 al re [[f:5]].
+  - Fatti: [1] {"kind":"cattura","params":{"casa":"d4","conto":"","pezzo":"p","preso":"p","riprende":"si"},"pos":"r1bqkb1r/pppp1ppp/2n2n2/4p3/3PP3/2N2N2/PPP2PPP/R1BQKB1R b KQkq -","type":"effetto","uci":"e5d4"} [2] {"kind":"attacca","params":{"casa":"c3","con":"p","da":"d4","perche":"vale-di-piu","pezzo":"n"},"pos":"r1bqkb1r/pppp1ppp/2n2n2/4p3/3PP3/2N2N2/PPP2PPP/R1BQKB1R b KQkq -","type":"effetto","uci":"e5d4"} [3] {"kind":"cattura","params":{"casa":"d4","conto":"uguale","pezzo":"n","preso":"p","riprende":"si"},"pos":"r1bqkb1r/pppp1ppp/2n2n2/8/3pP3/2N2N2/PPP2PPP/R1BQKB1R w KQkq -","type":"effetto","uci":"f3d4"} [4] {"level":2,"percent":96.08165084354164,"pos":"r1bqkb1r/pppp1ppp/2n2n2/8/3pP3/2N2N2/PPP2PPP/R1BQKB1R w KQkq -","top":true,"type":"frequenza","uci":"f3d4"} [5] {"kind":"inchioda","params":{"con":"b","contro":"k","da":"b4","dietro":"e1","pezzo":"n","su":"c3"},"pos":"r1bqkb1r/pppp1ppp/2n2n2/8/3NP3/2N5/PPP2PPP/R1BQKB1R b KQkq -","type":"effetto","uci":"f8b4"}
+
+## Posizione 14: 1. e4 e5 2. Nf3 Nc6 3. Nc3 Nf6 4. d4 exd4
+
+- FEN: `r1bqkb1r/pppp1ppp/2n2n2/8/3pP3/2N2N2/PPP2PPP/R1BQKB1R w KQkq -`
+- Valutazione (dal Bianco), profondità 48, fonte `lichess-eval-archive`:
+  - +0.09: Nxd4 Bb4 Nxc6 bxc6 Bd3 d5 exd5 O-O O-O cxd5
+  - -0.23: Nd5 Nb4 Nxf6+ Qxf6 a3 Nc6 Bd3 d6 Bb5 Bg4
+  - -1.28: Nb5 Nxe4 Bd3 Bb4+ c3 dxc3 O-O d5 bxc3 Nxc3
+  - -1.77: Ne2 Nxe4 Nfxd4 Bc5 Be3 O-O g3 d5 Bg2 Ne5
+- Fascia: 59515 partite; vince il Bianco 49.5%, patta 5.3%, vince il Nero 45.2%
+- Mosse più giocate: Nxd4 89.5%, Nd5 3.3%, Nb5 2.2%, e5 1.3%, Ne2 0.9%
+- La tua mossa: **Nxd4** (regola: migliore) — DA SPIEGARE
+  - Base (mossa): Il cavallo riprende il pedone in d4 e il materiale torna uguale [[f:1]]. Un bel cavallo nel mezzo della scacchiera [[f:1]].
+  - Approfondita: Il cavallo si piazza in d4 e il materiale torna uguale [[f:1]]. Lasciando f3, offre anche una nuova via alla donna [[f:2]]. La risposta più comune è [[l:Q:c6d4]], che però è un errore [[f:3]][[f:4]]. Ti possono capitare anche [[l:Q:f8b4]], che inchioda il tuo cavallo in c3 al re, e [[l:Q:f8c5]] [[f:5]][[f:6]][[f:7]]. Se il Nero gioca [[l:Q:f8b4]], una possibile continuazione è [[l:Q:f8b4 d4c6 b7c6 f1d3]] [[f:8]][[f:9]].
+  - Fatti: [1] {"kind":"cattura","params":{"casa":"d4","conto":"uguale","pezzo":"n","preso":"p","riprende":"si"},"pos":"r1bqkb1r/pppp1ppp/2n2n2/8/3pP3/2N2N2/PPP2PPP/R1BQKB1R w KQkq -","type":"effetto","uci":"f3d4"} [2] {"kind":"apre","params":{"pezzi":"qd1"},"pos":"r1bqkb1r/pppp1ppp/2n2n2/8/3pP3/2N2N2/PPP2PPP/R1BQKB1R w KQkq -","type":"effetto","uci":"f3d4"} [3] {"level":2,"percent":45.25369080146937,"pos":"r1bqkb1r/pppp1ppp/2n2n2/8/3NP3/2N5/PPP2PPP/R1BQKB1R b KQkq -","top":true,"type":"frequenza","uci":"c6d4"} [4] {"minCp":74,"pos":"r1bqkb1r/pppp1ppp/2n2n2/8/3NP3/2N5/PPP2PPP/R1BQKB1R b KQkq -","type":"perdita","uci":"c6d4"} [5] {"level":2,"percent":21.426165255936564,"pos":"r1bqkb1r/pppp1ppp/2n2n2/8/3NP3/2N5/PPP2PPP/R1BQKB1R b KQkq -","type":"frequenza","uci":"f8b4"} [6] {"kind":"inchioda","params":{"con":"b","contro":"k","da":"b4","dietro":"e1","pezzo":"n","su":"c3"},"pos":"r1bqkb1r/pppp1ppp/2n2n2/8/3NP3/2N5/PPP2PPP/R1BQKB1R b KQkq -","type":"effetto","uci":"f8b4"} [7] {"level":2,"percent":19.804939605066867,"pos":"r1bqkb1r/pppp1ppp/2n2n2/8/3NP3/2N5/PPP2PPP/R1BQKB1R b KQkq -","type":"frequenza","uci":"f8c5"} [8] {"pos":"r1bqk2r/pppp1ppp/2n2n2/8/1b1NP3/2N5/PPP2PPP/R1BQKB1R w KQkq -","type":"migliore","uci":"d4c6"} [9] {"pos":"r1bqk2r/p1pp1ppp/2p2n2/8/1b2P3/2N5/PPP2PPP/R1BQKB1R w KQkq -","type":"migliore","uci":"f1d3"}
+
+## Posizione 16: 1. e4 e5 2. Nf3 Nc6 3. Nc3 Nf6 4. d4 exd4 5. Nxd4
+
+- FEN: `r1bqkb1r/pppp1ppp/2n2n2/8/3NP3/2N5/PPP2PPP/R1BQKB1R b KQkq -`
+- Valutazione (dal Bianco), profondità 55, fonte `lichess-eval-archive`:
+  - +0.04: Bb4 Nxc6 bxc6 Bd3 O-O O-O d5 exd5 cxd5 h3
+  - +0.15: Nxe4 Nxe4 Qe7 f3 d5 Bb5 Bd7 Bxc6 bxc6 O-O
+  - +0.30: Bc5 Be3 Bb6 Qd2 O-O O-O-O Re8 f3 d5 exd5
+- Fascia: 55558 partite; vince il Bianco 51.0%, patta 5.2%, vince il Nero 43.8%
+- Mosse più giocate: Nxd4 55.0%, Bc5 18.4%, Bb4 10.2%, d5 5.0%, Ne5 2.5%
+- Avversario: **Nxd4** (55.0%, 30560 partite, errore-utile: vantaggio, tattica) — DA SPIEGARE
+  - Base (errore-avversario): Il Nero scambia i cavalli, ma è un errore [[f:1]]. Con [[l:Q:d1d4]] la tua donna si installa in d4 [[f:2]]. Il Bianco ha un leggero vantaggio [[f:3]].
+  - Approfondita: Lo scambio sembra innocuo, ma l'analisi lo considera un errore [[f:1]]. Riprendi con [[l:Q:d1d4]]: la donna si piazza al centro e il materiale torna uguale [[f:2]]. Da lì controlla le case d5 ed e5 e difende e4 dal cavallo in f6 [[f:4]][[f:5]]. Il Bianco ha un leggero vantaggio [[f:3]]. La risposta più frequente del Nero è [[l:Q:d1d4 d7d6]], e a quel punto continui con [[l:Q:d1d4 d7d6 f2f3]] [[f:6]].
+  - Fatti: [1] {"minCp":74,"pos":"r1bqkb1r/pppp1ppp/2n2n2/8/3NP3/2N5/PPP2PPP/R1BQKB1R b KQkq -","type":"perdita","uci":"c6d4"} [2] {"kind":"cattura","params":{"casa":"d4","conto":"uguale","pezzo":"q","preso":"n","riprende":"no"},"pos":"r1bqkb1r/pppp1ppp/5n2/8/3nP3/2N5/PPP2PPP/R1BQKB1R w KQkq -","type":"effetto","uci":"d1d4"} [3] {"pos":"r1bqkb1r/pppp1ppp/5n2/8/3nP3/2N5/PPP2PPP/R1BQKB1R w KQkq -","scale":"leggero-vantaggio","side":"w","type":"valutazione"} [4] {"kind":"controlla-centro","params":{"case":"d5 e5","da":"d4","pezzo":"q"},"pos":"r1bqkb1r/pppp1ppp/5n2/8/3nP3/2N5/PPP2PPP/R1BQKB1R w KQkq -","type":"effetto","uci":"d1d4"} [5] {"kind":"difende","params":{"attaccante":"f6","casa":"e4","chi":"n","con":"q","da":"d4","pezzo":"p","stato":"attaccato"},"pos":"r1bqkb1r/pppp1ppp/5n2/8/3nP3/2N5/PPP2PPP/R1BQKB1R w KQkq -","type":"effetto","uci":"d1d4"} [6] {"level":2,"percent":24.78612267648574,"pos":"r1bqkb1r/pppp1ppp/5n2/8/3QP3/2N5/PPP2PPP/R1B1KB1R b KQkq -","top":true,"type":"frequenza","uci":"d7d6"}
+
+## Posizione 18: 1. e4 e5 2. Nf3 Nc6 3. Nc3 Nf6 4. d4 exd4 5. Nxd4 Nxd4
+
+- FEN: `r1bqkb1r/pppp1ppp/5n2/8/3nP3/2N5/PPP2PPP/R1BQKB1R w KQkq -`
+- Valutazione (dal Bianco), profondità 34, fonte `lichess-eval-archive`:
+  - +0.78: Qxd4 d6 Bf4 Be7 O-O-O O-O f3 a6 g4 b5
+  - -1.17: e5 Ne6 exf6 Qxf6 Bd3 b6 Ne4 Qd4 Qf3 Bb7
+  - -3.14: g4 Bc5 g5 Ng4 b4 Nxc2+ Qxc2 Bxf2+ Ke2 Bb6
+- Fascia: 30539 partite; vince il Bianco 54.0%, patta 5.5%, vince il Nero 40.5%
+- Mosse più giocate: Qxd4 96.8%, Be3 0.6%, e5 0.6%, Qd3 0.4%, Bg5 0.4%
+- La tua mossa: **Qxd4** (regola: punizione) — DA SPIEGARE
+  - Base (mossa): La donna riprende in d4 e si siede al centro: il materiale torna uguale [[f:1]]. Da lì difende e4 dal cavallo in f6 [[f:2]].
+  - Approfondita: La donna in d4 riprende il cavallo e si mette al centro della scena [[f:1]][[f:3]]. Da lì sostiene anche il pedone in e4 [[f:2]]. Il Nero continua più spesso con [[l:Q:d7d6]] [[f:4]]. Se il Nero gioca [[l:Q:d7d6]], la tua mossa è [[l:Q:d7d6 f2f3]]: lasciando f2, il pedone apre una strada alla donna [[f:5]].
+  - Fatti: [1] {"kind":"cattura","params":{"casa":"d4","conto":"uguale","pezzo":"q","preso":"n","riprende":"no"},"pos":"r1bqkb1r/pppp1ppp/5n2/8/3nP3/2N5/PPP2PPP/R1BQKB1R w KQkq -","type":"effetto","uci":"d1d4"} [2] {"kind":"difende","params":{"attaccante":"f6","casa":"e4","chi":"n","con":"q","da":"d4","pezzo":"p","stato":"attaccato"},"pos":"r1bqkb1r/pppp1ppp/5n2/8/3nP3/2N5/PPP2PPP/R1BQKB1R w KQkq -","type":"effetto","uci":"d1d4"} [3] {"kind":"controlla-centro","params":{"case":"d5 e5","da":"d4","pezzo":"q"},"pos":"r1bqkb1r/pppp1ppp/5n2/8/3nP3/2N5/PPP2PPP/R1BQKB1R w KQkq -","type":"effetto","uci":"d1d4"} [4] {"level":2,"percent":24.78612267648574,"pos":"r1bqkb1r/pppp1ppp/5n2/8/3QP3/2N5/PPP2PPP/R1B1KB1R b KQkq -","top":true,"type":"frequenza","uci":"d7d6"} [5] {"kind":"apre","params":{"pezzi":"qd4"},"pos":"r1bqkb1r/ppp2ppp/3p1n2/8/3QP3/2N5/PPP2PPP/R1B1KB1R w KQkq -","type":"effetto","uci":"f2f3"}
+
+## Posizione 19: 1. e4 e5 2. Nf3 Nc6 3. Nc3 Nf6 4. d4 exd4 5. Nxd4 Nxd4 6. Qxd4
+
+- FEN: `r1bqkb1r/pppp1ppp/5n2/8/3QP3/2N5/PPP2PPP/R1B1KB1R b KQkq -`
+- Valutazione (dal Bianco), profondità 50, fonte `lichess-eval-archive`:
+  - +0.94: d6 Bf4 Be7 O-O-O O-O f3 Be6 Kb1 Nd7 h4
+  - +1.54: Bd6 Nb5 O-O Nxd6 cxd6 Bd3 Qa5+ c3 Re8 O-O
+  - +1.80: Qe7 Bf4 Qb4 O-O-O Qxd4 Rxd4 c6 e5 Nh5 Bd2
+  - +1.83: d5 Bg5 dxe4 Qxd8+ Kxd8 O-O-O+ Bd6 Nxe4 Ke7 g3
+  - +1.88: c5 Qd3 d6 Bf4 a6 O-O-O Be6 Bxd6 Bxd6 Qxd6
+- Fascia: 36074 partite; vince il Bianco 54.8%, patta 5.4%, vince il Nero 39.8%
+- Mosse più giocate: d6 18.2%, c5 17.2%, b6 13.6%, Bd6 11.4%, d5 9.4%
+- Avversario: **d6** (18.2%, 6577 partite, solida) — DA SPIEGARE
+  - Base (mossa): Il Nero spinge un pedone: da d6 controlla la casa e5 [[f:1]]. La tua risposta è [[l:Q:f2f3]] [[f:2]].
+  - Approfondita: Il Nero spinge un pedone in d6 [[f:1]]. Da lì controlla la casa e5 [[f:1]]. Una possibile continuazione è [[l:Q:f2f3]] [[f:2]]. Lasciando f2, quel pedone apre la strada alla donna in d4 [[f:3]].
+  - Fatti: [1] {"kind":"controlla-centro","params":{"case":"e5","da":"d6","pezzo":"p"},"pos":"r1bqkb1r/pppp1ppp/5n2/8/3QP3/2N5/PPP2PPP/R1B1KB1R b KQkq -","type":"effetto","uci":"d7d6"} [2] {"pos":"r1bqkb1r/ppp2ppp/3p1n2/8/3QP3/2N5/PPP2PPP/R1B1KB1R w KQkq -","type":"migliore","uci":"f2f3"} [3] {"kind":"apre","params":{"pezzi":"qd4"},"pos":"r1bqkb1r/ppp2ppp/3p1n2/8/3QP3/2N5/PPP2PPP/R1B1KB1R w KQkq -","type":"effetto","uci":"f2f3"}
+
+## Posizione 20: 1. e4 e5 2. Nf3 Nc6 3. Nc3 Nf6 4. d4 exd4 5. Nxd4 Nxd4 6. Qxd4 d6
+
+- FEN: `r1bqkb1r/ppp2ppp/3p1n2/8/3QP3/2N5/PPP2PPP/R1B1KB1R w KQkq -`
+- Valutazione (dal Bianco), profondità 40, fonte `lichess-eval-archive`:
+  - +0.92: f3 Be7 Bf4 Be6 O-O-O Nd7 Nd5 Bf6 Nxf6+ Qxf6
+  - +0.85: Bf4 Be7 O-O-O O-O f3 Be6 Kb1 Nd7 h4 Bf6
+  - +0.83: Be2 Be7 Bf4 O-O O-O-O Re8 h4 Ng4 Bxg4 Bxg4
+- Fascia: 8409 partite; vince il Bianco 49.2%, patta 5.6%, vince il Nero 45.2%
+- Mosse più giocate: e5 25.3%, Bg5 21.5%, Bb5+ 11.4%, Bc4 10.2%, Nd5 7.8%
+- La tua mossa: **f3** (regola: migliore) — DA SPIEGARE
+  - Base (mossa): Lasciando f2, il pedone in f3 apre alla donna in d4 una nuova strada [[f:1]]. È una mossa che si vede di rado, ma l'analisi la mette al primo posto [[f:2]][[f:3]].
+  - Approfondita: Qui si gioca quasi sempre altro, ma l'analisi preferisce [[l:P:f2f3]] [[f:3]][[f:2]]. Il Nero può sviluppare l'alfiere con [[l:Q:f8e7]]. Così si libera anche la strada all'arrocco corto del Nero [[f:4]]. Se il Nero gioca [[l:Q:f8e7]], la tua mossa è [[l:Q:f8e7 c1f4]]: fuori l'alfiere [[f:5]].
+  - Fatti: [1] {"kind":"apre","params":{"pezzi":"qd4"},"pos":"r1bqkb1r/ppp2ppp/3p1n2/8/3QP3/2N5/PPP2PPP/R1B1KB1R w KQkq -","type":"effetto","uci":"f2f3"} [2] {"level":2,"percent":1.0291027935569217,"pos":"r1bqkb1r/ppp2ppp/3p1n2/8/3QP3/2N5/PPP2PPP/R1B1KB1R w KQkq -","type":"frequenza","uci":"f2f3"} [3] {"pos":"r1bqkb1r/ppp2ppp/3p1n2/8/3QP3/2N5/PPP2PPP/R1B1KB1R w KQkq -","type":"migliore","uci":"f2f3"} [4] {"kind":"libera-arrocco","params":{"lato":"corto"},"pos":"r1bqkb1r/ppp2ppp/3p1n2/8/3QP3/2N2P2/PPP3PP/R1B1KB1R b KQkq -","type":"effetto","uci":"f8e7"} [5] {"kind":"sviluppa","params":{"a":"f4","da":"c1","pezzo":"b"},"pos":"r1bqk2r/ppp1bppp/3p1n2/8/3QP3/2N2P2/PPP3PP/R1B1KB1R w KQkq -","type":"effetto","uci":"c1f4"}
+
+## Posizione 21: 1. e4 e5 2. Nf3 Nc6 3. Nc3 Nf6 4. d4 exd4 5. Nxd4 Nxd4 6. Qxd4 d6 7. f3
+
+- FEN: `r1bqkb1r/ppp2ppp/3p1n2/8/3QP3/2N2P2/PPP3PP/R1B1KB1R b KQkq -`
+- Valutazione (dal Bianco), profondità 25, fonte `lichess-cloud-eval`:
+  - +0.82: Be7 Be3 a6 g4 b5 g5 c5 Qd2 b4 Na4
+  - +0.83: Be6 Bf4 Be7 O-O-O Nd7 Nd5 O-O Nxe7+ Qxe7 h4
+  - +0.92: a6 g4 Be6 Bd2 Nd7 O-O-O c6 Nd5 Ne5 f4
+  - +1.14: Nd7 Be3 c6 O-O-O Qb6 Qd2 Qa5 Kb1 Nb6 f4
+  - +1.14: c6 Bf4 Be6 O-O-O Qa5 Bxd6 O-O-O Qe5 Qxe5 Bxe5
+- Fascia: 186 partite; vince il Bianco 46.2%, patta 5.4%, vince il Nero 48.4%
+- Mosse più giocate: c5 40.9%, Be7 20.4%, Be6 16.1%, d5 9.7%, c6 3.2%
+- Avversario: **c5** (40.9%, 76 partite, errore-utile: vantaggio) — DA SPIEGARE
+  - Base (mossa): Il Nero spinge in c5, ma è un errore [[f:1]]. La tua mossa è [[l:Q:f1b5]], che dà scacco al re [[f:2]][[f:3]].
+  - Approfondita: La spinta del pedone in c5 sembra comoda, e invece è un errore [[f:1]]. Non correre a spostare la donna: hai uno scacco [[f:3]]. La tua mossa è [[l:Q:f1b5]], e intanto l'alfiere entra in gioco [[f:2]][[f:4]]. Dopo la spinta in c5 il Bianco ha un vantaggio chiaro [[f:5]].
+  - Fatti: [1] {"minCp":119,"pos":"r1bqkb1r/ppp2ppp/3p1n2/8/3QP3/2N2P2/PPP3PP/R1B1KB1R b KQkq -","type":"perdita","uci":"c7c5"} [2] {"pos":"r1bqkb1r/pp3ppp/3p1n2/2p5/3QP3/2N2P2/PPP3PP/R1B1KB1R w KQkq -","type":"migliore","uci":"f1b5"} [3] {"kind":"scacco","params":{"da":"b5","pezzo":"b"},"pos":"r1bqkb1r/pp3ppp/3p1n2/2p5/3QP3/2N2P2/PPP3PP/R1B1KB1R w KQkq -","type":"effetto","uci":"f1b5"} [4] {"kind":"sviluppa","params":{"a":"b5","da":"f1","pezzo":"b"},"pos":"r1bqkb1r/pp3ppp/3p1n2/2p5/3QP3/2N2P2/PPP3PP/R1B1KB1R w KQkq -","type":"effetto","uci":"f1b5"} [5] {"pos":"r1bqkb1r/pp3ppp/3p1n2/2p5/3QP3/2N2P2/PPP3PP/R1B1KB1R w KQkq -","scale":"vantaggio-chiaro","side":"w","type":"valutazione"}
+
+## Posizione 22: 1. e4 e5 2. Nf3 Nc6 3. Nc3 Nf6 4. d4 exd4 5. Nxd4 Nxd4 6. Qxd4 d6 7. f3 c5
+
+- FEN: `r1bqkb1r/pp3ppp/3p1n2/2p5/3QP3/2N2P2/PPP3PP/R1B1KB1R w KQkq -`
+- Valutazione (dal Bianco), profondità 21, fonte `lichess-cloud-eval`:
+  - +2.01: Bb5+ Bd7 Qd3 Bxb5 Nxb5 a6 Nc3 Be7 Bf4 b5
+  - +1.81: Qf2 a6 Bf4 b5 O-O-O b4 Na4 Be6 Qe3 Qa5
+  - +1.60: Qd3 a6 Bf4 Be6 O-O-O Qa5 g4 h6 h4 O-O-O
+  - +1.51: Qg1 Be6 g4 a6 g5 Nd7 Bf4 g6 O-O-O Qa5
+  - +1.31: Qa4+ Bd7 Qb3 Rb8 a4 Be7 Bc4 O-O O-O a6
+- Fascia: 76 partite; vince il Bianco 48.7%, patta 3.9%, vince il Nero 47.4%
+- Mosse più giocate: Qa4+ 39.5%, Qd1 15.8%, Qc4 14.5%, Qe3 13.2%, Qf2 6.6%
+- La tua mossa: **Bb5+** (regola: punizione) — DA SPIEGARE
+  - Base (mossa): L'alfiere esce in b5 e dà scacco al re [[f:1]][[f:2]]. Ora la strada tra il tuo re e la torre in h1 è libera: l'arrocco corto è più vicino [[f:3]].
+  - Approfondita: Prima lo scacco, poi si pensa al resto [[f:2]]. Con la stessa mossa l'alfiere esce e ti avvicina all'arrocco corto [[f:1]][[f:3]]. La posizione che ne esce dà al Bianco un vantaggio chiaro [[f:4]]. Una possibile continuazione per il Nero è [[l:Q:c8d7]], che mette in gioco un alfiere [[f:5]][[f:6]].
+  - Fatti: [1] {"kind":"sviluppa","params":{"a":"b5","da":"f1","pezzo":"b"},"pos":"r1bqkb1r/pp3ppp/3p1n2/2p5/3QP3/2N2P2/PPP3PP/R1B1KB1R w KQkq -","type":"effetto","uci":"f1b5"} [2] {"kind":"scacco","params":{"da":"b5","pezzo":"b"},"pos":"r1bqkb1r/pp3ppp/3p1n2/2p5/3QP3/2N2P2/PPP3PP/R1B1KB1R w KQkq -","type":"effetto","uci":"f1b5"} [3] {"kind":"libera-arrocco","params":{"lato":"corto"},"pos":"r1bqkb1r/pp3ppp/3p1n2/2p5/3QP3/2N2P2/PPP3PP/R1B1KB1R w KQkq -","type":"effetto","uci":"f1b5"} [4] {"pos":"r1bqkb1r/pp3ppp/3p1n2/1Bp5/3QP3/2N2P2/PPP3PP/R1B1K2R b KQkq -","scale":"vantaggio-chiaro","side":"w","type":"valutazione"} [5] {"pos":"r1bqkb1r/pp3ppp/3p1n2/1Bp5/3QP3/2N2P2/PPP3PP/R1B1K2R b KQkq -","type":"migliore","uci":"c8d7"} [6] {"kind":"sviluppa","params":{"a":"d7","da":"c8","pezzo":"b"},"pos":"r1bqkb1r/pp3ppp/3p1n2/1Bp5/3QP3/2N2P2/PPP3PP/R1B1K2R b KQkq -","type":"effetto","uci":"c8d7"}
+
+## Posizione 23: 1. e4 e5 2. Nf3 Nc6 3. Nc3 Nf6 4. d4 exd4 5. Nxd4 Nxd4 6. Qxd4 d6 7. f3 c5 8. Bb5+
+
+- FEN: `r1bqkb1r/pp3ppp/3p1n2/1Bp5/3QP3/2N2P2/PPP3PP/R1B1K2R b KQkq -`
+- Valutazione (dal Bianco), profondità 21, fonte `lichess-cloud-eval`:
+  - +1.15: Bd7 Qd3 Bxb5 Nxb5 a6 Nc3 Be7 Bf4 b5 O-O-O
+  - +1.42: Nd7 Qd3 a6 Bxd7+ Bxd7 Bf4 Be6 O-O-O Qa5 Nd5
+  - +1.72: Ke7 Qd3 a6 Bc4 b5 Bd5 Ra7 Bg5 Ke8 Bc6+
+  - +5.65: Qd7 Bxd7+ Bxd7 Qd3 O-O-O Bg5 d5 Nxd5 Nxd5 Bxd8
+- Fascia: 1 partite; vince il Bianco 0.0%, patta 0.0%, vince il Nero 100.0%
+- Mosse più giocate: Bd7 100.0%
+- Fine della linea: dati-insufficienti

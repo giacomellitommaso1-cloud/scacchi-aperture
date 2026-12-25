@@ -197,6 +197,8 @@ export function leggiFileFrequenze(percorso: string, level: Level): FileFrequenz
   if (JSON.stringify(f.fonte.params) !== JSON.stringify(attesa.params) || f.fonte.id !== attesa.id) {
     throw new Error(`${percorso}: parametri della fonte diversi da quelli attuali di params.ts (serve una nuova versione dei dati)`);
   }
+  if (typeof f.entries !== 'object' || f.entries === null) throw new Error(`${percorso}: mancano le voci (entries): cancellalo e rilancia`);
+  if (f.src !== idFonteLivello(level)) throw new Error(`${percorso}: la fonte delle voci è "${f.src}", attesa "${idFonteLivello(level)}"`);
   const ctx = { sources: registryFrom([f.fonte]) };
   for (const [k, v] of Object.entries(f.entries)) {
     const errori = validateLevelStats(espandi(v, f.src), ctx);

@@ -1,19 +1,23 @@
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { expect, test, type Page, type Locator } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { senzaScorrimentoDiLato, testoDoppio } from './allenare';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 
 const BASE = '/scacchi-aperture/';
-interface Apertura { id: string; eco: string; name: string; nameIt?: string; family: string; key: string; firstMove: string }
+interface Apertura { id: string; eco: string; name: string; nameIt?: string; family: string; key: string; firstMove: string; uci: string[]; pop?: number[] }
 // I dati si rigenerano: tutto ciò che il test si aspetta si ricava dagli stessi file che l'app legge.
 const leggi = <T>(file: string): T => JSON.parse(gunzipSync(readFileSync(`public/data/${file}`)).toString()) as T;
 const APERTURE = leggi<{ openings: Apertura[] }>('openings.json.gz').openings;
-const PIANI = new Set(leggi<{ plans: { key: string }[] }>('piani.json.gz').plans.map((p) => p.key));
+const SCHEDE = leggi<{ plans: { key: string; castling: object | null }[] }>('piani.json.gz').plans;
+const PIANI = new Set(SCHEDE.map((p) => p.key));
 // L'elenco ha una riga per nome (la linea più corta); le altre linee stanno sotto «+N linee».
 const chiave = (a: Apertura) => `${a.nameIt ?? ''}|${a.name}`;
 const righe = (l: Apertura[]) => new Set(l.map(chiave)).size;
 const TRADOTTA = APERTURE.find((a) => a.nameIt && a.nameIt !== a.name && APERTURE.every((b) => chiave(b) !== chiave(a) || b === a))!;
 const CON_PIANO = APERTURE.find((a) => PIANI.has(a.key));
+const PARZIALI = new Set(SCHEDE.filter((p) => p.castling === null).map((p) => p.key));
+const CON_PARZIALE = APERTURE.find((a) => PARZIALI.has(a.key));
 const SENZA_PIANO = APERTURE.find((a) => !PIANI.has(a.key))!;
 const NON_DISPONIBILE = 'Scheda non ancora disponibile per questa apertura';
 
@@ -42,6 +46,19 @@ async function apri(page: Page, id: string) {
   if (!page.url().includes(id)) await page.getByTestId('espl-apri').click();
   await expect(page).toHaveURL(new RegExp(`#/esplora/${id}$`));
 }
+/** Il riquadro dopo lo scorrimento, quando non si muove più: le voci entrate nello schermo prendono l'altezza vera. */
+async function riquadroFermo(b: Locator) {
+  let prima = '';
+  await expect.poll(async () => {
+    await b.scrollIntoViewIfNeeded();
+    await b.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const ora = JSON.stringify(await b.boundingBox());
+    const fermo = ora === prima;
+    prima = ora;
+    return fermo;
+  }).toBe(true);
+  return (await b.boundingBox())!;
+}
 const contoAtteso = (n: number) => (n === 1 ? '1 apertura' : `${n} aperture`);
 
 test('elenco a pagine da 30, «Mostra altre» con il fuoco sulla prima voce nuova', async ({ page }) => {
@@ -55,6 +72,15 @@ test('elenco a pagine da 30, «Mostra altre» con il fuoco sulla prima voce nuov
   await senzaScorrimento(page);
   for (const box of [await voci(page).first().boundingBox(), await page.getByTestId('espl-altre').boundingBox()]) expect(box!.height).toBeGreaterThanOrEqual(44);
   expect(errori).toEqual([]);
+});
+
+test('senza ricerca in cima ci sono le aperture più giocate alla fascia dell’utente', async ({ page }) => {
+  // Senza profilo vale il livello predefinito (2). La riga di un nome porta alla sua linea più corta.
+  const piuGiocata = APERTURE.reduce((m, a) => ((a.pop?.[1] ?? 0) > (m.pop?.[1] ?? 0) ? a : m));
+  const corta = APERTURE.filter((a) => chiave(a) === chiave(piuGiocata)).sort((a, b) => a.uci.length - b.uci.length)[0]!;
+  await vaiAElenco(page);
+  await expect(voci(page).first()).toHaveAttribute('data-id', corta.id);
+  await expect(page.getByRole('link', { name: /Amar Opening|Amsterdam Attack/ })).toHaveCount(0);
 });
 
 test('ricerca: italiano, inglese, ECO, maiuscole e accenti; stato vuoto', async ({ page }) => {
@@ -200,20 +226,6 @@ test('«+N linee» apre le altre linee con lo stesso nome, anche tornando indiet
   expect(errori).toEqual([]);
 });
 
-/** Il riquadro dopo lo scorrimento, quando non si muove più: le voci entrate nello schermo prendono l'altezza vera. */
-async function riquadroFermo(b: Locator) {
-  let prima = '';
-  await expect.poll(async () => {
-    await b.scrollIntoViewIfNeeded();
-    await b.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-    const ora = JSON.stringify(await b.boundingBox());
-    const fermo = ora === prima;
-    prima = ora;
-    return fermo;
-  }).toBe(true);
-  return (await b.boundingBox())!;
-}
-
 test('doppio tocco su «Mostra altre»: non apre una scheda', async ({ page }) => {
   await vaiAElenco(page);
   const b = page.getByTestId('espl-altre');
@@ -292,6 +304,18 @@ test('errore di rete sull’elenco: «Riprova» ricarica', async ({ page }) => {
   await page.unroute('**/data/openings.json.gz');
   await page.getByRole('button', { name: 'Riprova' }).click();
   await expect(voci(page).first()).toBeVisible();
+});
+
+test('scheda parziale: i fatti che ci sono e, per l’arrocco, «dato non disponibile»', async ({ page }) => {
+  test.skip(!CON_PARZIALE, 'nessuna scheda parziale nei dati');
+  const errori = ascolta(page);
+  await page.goto(`${BASE}#/esplora/${CON_PARZIALE!.id}`);
+  const pannello = page.getByRole('region', { name: 'Obiettivo e piani' });
+  await expect(pannello.locator('.pannello-paragrafo').first()).toBeVisible();
+  await expect(page.getByText('Arrocco: dato non disponibile')).toBeVisible();
+  await expect(page.getByText(NON_DISPONIBILE)).toHaveCount(0);
+  await senzaScorrimento(page);
+  expect(errori).toEqual([]);
 });
 
 test('errore di rete sulla scheda: la pagina resta, «Riprova» ricarica i piani', async ({ page }) => {
@@ -381,4 +405,51 @@ test('filtro attivo e zero risultati: lo dice e offre di togliere il filtro', as
   await page.getByRole('button', { name: 'Togli il filtro' }).click();
   await expect(voci(page).first().locator('.espl-eco')).toHaveText(conE4.eco);
   await expect(campo(page)).toHaveValue(conE4.eco);
+});
+
+// ---- Fatti della scheda sotto il testo ---------------------------------------------------------------
+interface Scheda { key: string; castlingReach?: number; castling: { w: number; b: number } | null; pieceSquares: { color: 'w' | 'b'; piece: string; square: string; weight: number }[]; pawnPushes: unknown[] }
+const COMPLETE = leggi<{ plans: Scheda[] }>('piani.json.gz').plans;
+const apertureCon = (p: (s: Scheda) => boolean) => COMPLETE.filter(p).map((s) => APERTURE.find((a) => a.key === s.key)!).filter(Boolean);
+
+test('scheda: i fatti sotto il testo, e toccando una voce la casa si accende', async ({ page }, info) => {
+  const errori = ascolta(page);
+  const [con] = apertureCon((s) => s.castling !== null && (s.pieceSquares as { color: string; weight: number }[]).some((x) => x.color === 'b' && x.weight >= 0.1) && (s.pawnPushes as { weight: number }[]).some((x) => x.weight >= 0.1));
+  expect(con, 'nessuna scheda con case e spinte nei dati').toBeDefined();
+  await page.goto(`${BASE}#/esplora/${con!.id}`);
+  const fatti = page.getByTestId('piano-fatti');
+  await expect(fatti.getByRole('heading', { name: 'Nelle partite dei maestri, dopo questa apertura' })).toBeVisible();
+  // La quota si mostra solo se il record dice che poggia su abbastanza partite (`PLAN_CARD.minCastlingReach`).
+  const scheda0 = COMPLETE.find((s) => s.key === con!.key)!;
+  if ((scheda0.castlingReach ?? 0) >= 0.2) {
+    await expect(page.getByTestId('fatti-arrocco')).toContainText('Bianco:');
+    await expect(page.getByTestId('fatti-arrocco')).toContainText('partite su 100');
+  } else await expect(page.getByTestId('piano-senza-arrocco')).toHaveText('Arrocco: dato non disponibile');
+  await expect(page.getByTestId('piano-riassunto')).toContainText('Nelle linee più giocate, ');
+  await expect(fatti).not.toContainText(/lichess/i);
+  await scacchieraPronta(page);
+  const scheda = page.locator('.espl-scheda');
+  const cerchi = scheda.locator('.scacchiera-segni .segno-cerchio');
+  await expect(cerchi).toHaveCount(0);
+  const voce = page.getByTestId('fatti-pezzi').getByRole('button').first();
+  expect((await voce.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await voce.focus();
+  await page.keyboard.press('Enter');
+  await expect(voce).toHaveAttribute('aria-pressed', 'true');
+  await expect(cerchi).toHaveCount(1);
+  await page.keyboard.press('Enter');
+  await expect(voce).toHaveAttribute('aria-pressed', 'false');
+  await expect(cerchi).toHaveCount(0);
+  await page.getByTestId('fatti-pedoni').getByRole('button').first().click();
+  await expect(scheda.locator('.scacchiera-segni .segno-freccia')).toHaveCount(1);
+  await senzaScorrimento(page);
+  if (info.project.name === 'telefono') {
+    await page.screenshot({ path: `${info.outputDir}/scheda-fatti-390.png`, fullPage: true });
+  }
+  if (info.project.name === 'telefono-piccolo') {
+    await testoDoppio(page);
+    await senzaScorrimentoDiLato(page);
+    await page.screenshot({ path: `${info.outputDir}/scheda-fatti-360-200.png`, fullPage: true });
+  }
+  expect(errori).toEqual([]);
 });

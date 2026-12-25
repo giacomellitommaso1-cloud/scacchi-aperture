@@ -344,7 +344,7 @@ export function analyzeText(text: string, c: TextContext): TextAnalysis {
     const matHit = matEntries.length > 0 || (moreLess && hasPieceWord);
     // Nei pro e contro i «pedoni» sono l'unità della valutazione (fatto `metrica`), non materiale preso.
     const diMetrica = !matHit && metriche.length > 0;
-    errs.push(...(diMetrica ? controllaFraseMetrica(testo, metriche) : controllaPrese(testo, citati)), ...controllaAffermazioni(testo, citati));
+    errs.push(...(diMetrica ? controllaFraseMetrica(testo, metriche) : controllaPrese(testo, citati, subject)), ...controllaAffermazioni(testo, citati));
     const qty = diMetrica ? undefined : materialQuantity(testo, matHit);
     // Pronomi di parte ("l'avversario", "suo", "loro"...) in una frase con un lato e senza colore: il soggetto non è chi muove.
     const hasLato = hits.some((h) => h.entry.lato !== undefined && !isNegated(s.text, h.index));

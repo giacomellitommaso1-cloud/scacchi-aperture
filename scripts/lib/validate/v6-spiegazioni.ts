@@ -44,6 +44,8 @@ function spiegazioniDi(ctx: Contesto): Sorgente[] {
         lista(pr['pros']).forEach((x, j) => out.push({ file: rel, id: `${id} pro ${j + 1}`, x }));
         lista(pr['cons']).forEach((x, j) => out.push({ file: rel, id: `${id} contro ${j + 1}`, x }));
       });
+    } else if (tipo.nome === 'spiegazioni-coach') {
+      vociDi(tipo, l.valore).forEach((x, i) => out.push({ file: rel, id: `#${i}`, x }));
     } else if (tipo.nome === 'piani') {
       const file = isObj(l.valore) ? l.valore : {};
       lista(file['plans']).forEach((pl, i) => {
@@ -59,6 +61,28 @@ export function fontiNelTesto(x: Explanation): string[] {
   const testo = [typeof x.base === 'string' ? x.base : '', typeof x.deep === 'string' ? x.deep : ''].join(' ');
   const parole = new Set(words(testo));
   return FORBIDDEN_TEXT_WORDS.filter((w) => parole.has(w));
+}
+
+const idTesto = (x: Explanation): string => JSON.stringify([x.pos, x.move, x.base, x.deep]);
+
+/** Testo del coach → colori dei file d'origine (l'iniziale del nome) in cui compare. */
+function coloriDOrigine(sorgenti: readonly Sorgente[]): Map<string, Set<string>> {
+  const out = new Map<string, Set<string>>();
+  for (const s of sorgenti) {
+    if (tipoDi(s.file)?.nome !== 'spiegazioni-coach' || !isObj(s.x)) continue;
+    const k = idTesto(s.x as unknown as Explanation);
+    const colore = s.file.slice(s.file.lastIndexOf('/') + 1)[0]!;
+    out.set(k, (out.get(k) ?? new Set()).add(colore));
+  }
+  return out;
+}
+
+/** `you` delle spiegazioni del coach pubblicate legate a una mossa: il file d'origine deve esserci e avere quel colore. */
+function controllaColore(s: Sorgente, x: Explanation, origine: ReadonlyMap<string, ReadonlySet<string>>): string[] {
+  if (tipoDi(s.file)?.nome !== 'posizioni' || x.author !== 'coach' || x.move === undefined) return [];
+  const colori = origine.get(idTesto(x));
+  if (!colori) return ['testo del coach che non è in data/manual/spiegazioni: colore del «tu» non verificabile'];
+  return x.you !== undefined && colori.has(x.you) ? [] : [`you: «${String(x.you)}» non coincide con il colore del file d'origine (${[...colori].sort().join(', ')})`];
 }
 
 export const v6Spiegazioni: Controllo = {
@@ -97,6 +121,7 @@ export const v6Spiegazioni: Controllo = {
       history: (k) => idx.storia.get(k),
     };
 
+    const origine = coloriDOrigine(sorgenti);
     if (lessico !== undefined) {
       for (const s of sorgenti) {
         if (!isObj(s.x)) {
@@ -109,6 +134,7 @@ export const v6Spiegazioni: Controllo = {
         if (!r.ok) motivi.push(...r.issues.map((i) => (i.path === '' ? i.reason : `${i.path}: ${i.reason}`)));
         // Secondo controllo, con regole riscritte a parte (V1-075).
         motivi.push(...controllaEffetti(s.x));
+        motivi.push(...controllaColore(s, x, origine));
         const fonti = fontiNelTesto(x);
         if (fonti.length > 0) motivi.push(`nome di fonte nel testo: ${fonti.join(', ')}`);
         if (motivi.length > 0) scarto(s.file, s.id, 'spiegazione', `${motivi.slice(0, 3).join('; ')}${motivi.length > 3 ? `; e altri ${motivi.length - 3}` : ''}`);

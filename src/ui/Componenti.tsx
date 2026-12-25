@@ -1,7 +1,7 @@
 // Componenti condivisi (DESIGN 3.12 e 4.4-4.9, 4.12): pulsanti, schede, chip, segmentato, stepper e stati.
 // Gli stili stanno in `componenti.css` e usano solo i token di `app/stili.css`. Tutto è usabile da tastiera, con aree di tocco >= 44 px.
 import type { ComponentChildren } from 'preact';
-import { useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { Icona } from './Icona';
 import type { NomeIcona } from './icone';
 
@@ -24,7 +24,10 @@ interface PropsPulsante {
   children: ComponentChildren;
   'aria-label'?: string;
   'aria-pressed'?: boolean;
+  'aria-expanded'?: boolean;
   'data-testid'?: string;
+  /** La scritta cambia ma il comando è lo stesso: il tocco ripetuto vale (src/ui/tocco-ripetuto.ts). */
+  'data-stesso-comando'?: boolean;
 }
 
 /** Pulsante o collegamento con l'aspetto di un pulsante. Disabilitato = `aria-disabled` (resta nell'ordine del Tab), il clic non fa nulla. */
@@ -145,6 +148,8 @@ export function SchedaLink({ titolo, descrizione, icona, href, onClick, selezion
 
 interface PropsSchedaScelta {
   titolo: string;
+  /** Nome originale inglese, quando il titolo è quello italiano. */
+  originale?: string | undefined;
   descrizione?: string;
   /** Nome del gruppo (come l'attributo `name` dei pulsanti di scelta). */
   gruppo: string;
@@ -153,12 +158,13 @@ interface PropsSchedaScelta {
 }
 
 /** Scheda di scelta singola (DESIGN 3.1): pulsante di scelta vero, nascosto sotto la scheda. Bordo 2 px + spunta solo se scelta; niente freccia. */
-export function SchedaScelta({ titolo, descrizione, gruppo, selezionata, onSeleziona }: PropsSchedaScelta) {
+export function SchedaScelta({ titolo, originale, descrizione, gruppo, selezionata, onSeleziona }: PropsSchedaScelta) {
   return (
     <label class={`scheda-link scheda-scelta${selezionata ? ' scheda-selezionata' : ''}`}>
       <input type="radio" class="scheda-scelta-input" name={gruppo} checked={selezionata} onChange={onSeleziona} />
       <span class="scheda-testo">
         <span class="scheda-nome">{titolo}</span>
+        {originale && <span class="scheda-desc" lang="en">{originale}</span>}
         {descrizione && <span class="scheda-desc">{descrizione}</span>}
       </span>
       <span class="scheda-spunta" aria-hidden="true">{selezionata && <Icona nome="spunta" />}</span>
@@ -209,8 +215,44 @@ interface PropsSegmentato<T extends string> {
 }
 
 /** Scelta singola con frecce (gruppo `radiogroup`): la parte attiva scorre in 150 ms. */
+/**
+ * Le voci stanno in fila solo se ognuna entra intera nella sua parte, altrimenti vanno una sotto l'altra. Si misura il
+ * testo vero: nessuna soglia legata a un carattere o a una larghezza di schermo.
+ */
+function useInColonna(radice: { current: HTMLDivElement | null }): void {
+  const misura = () => {
+    const g = radice.current;
+    if (!g) return;
+    const parti = [...g.querySelectorAll<HTMLElement>('.segmentato-parte')];
+    // Lo spazio di una voce in fila si ricava dal gruppo, così non serve cambiare disposizione per misurare.
+    const parte = g.clientWidth / parti.length;
+    const stretta = parte > 0 && parti.some((p) => {
+      const s = getComputedStyle(p);
+      const testo = p.firstElementChild as HTMLElement;
+      testo.style.whiteSpace = 'nowrap'; // larghezza del testo su una riga sola, anche se ora va a capo
+      testo.style.maxWidth = 'none';
+      const serve = testo.offsetWidth;
+      testo.style.whiteSpace = testo.style.maxWidth = '';
+      return serve > parte - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) + 1;
+    });
+    if (stretta) g.dataset['colonna'] = 'si';
+    else delete g.dataset['colonna'];
+  };
+  useLayoutEffect(misura);
+  useEffect(() => {
+    const g = radice.current;
+    if (!g || typeof ResizeObserver === 'undefined') return;
+    // Cambiano la larghezza del gruppo o quella dei testi (dimensione del carattere, carattere caricato dopo).
+    let giro = 0;
+    const oss = new ResizeObserver(() => { cancelAnimationFrame(giro); giro = requestAnimationFrame(misura); });
+    [g, ...g.querySelectorAll('.segmentato-testo')].forEach((e) => oss.observe(e));
+    return () => { cancelAnimationFrame(giro); oss.disconnect(); };
+  }, []);
+}
+
 export function Segmentato<T extends string>({ opzioni, valore, onCambia, etichetta }: PropsSegmentato<T>) {
   const radice = useRef<HTMLDivElement>(null);
+  useInColonna(radice);
   const indice = Math.max(0, opzioni.findIndex((o) => o.valore === valore));
   const vaiA = (i: number) => {
     onCambia(opzioni[i]!.valore);
@@ -243,7 +285,7 @@ export function Segmentato<T extends string>({ opzioni, valore, onCambia, etiche
           class="segmentato-parte"
           onClick={() => onCambia(o.valore)}
         >
-          {o.etichetta}
+          <span class="segmentato-testo">{o.etichetta}</span>
         </button>
       ))}
     </div>

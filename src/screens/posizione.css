@@ -68,9 +68,14 @@
   .contenuto:has(> .pos) { padding-top: var(--spazio-1); }
 }
 
-/* PC e tablet largo: barra verticale, scacchiera a sinistra, mosse e spiegazione a destra (almeno 320 px).
+/* Tablet in verticale: l'ordine del telefono, scacchiera fino a 640 px al centro. */
+@media (min-width: 600px) and (max-width: 1023px) and (orientation: portrait) {
+  .contenuto > .pos { max-width: 640px; }
+}
+
+/* PC e tablet in orizzontale: barra verticale, scacchiera a sinistra, mosse e spiegazione a destra (almeno 320 px).
    Quando manca spazio si restringe prima la scacchiera. */
-@media (min-width: 900px) and (min-height: 501px) {
+@media (min-width: 1024px) and (min-height: 501px), (min-width: 900px) and (orientation: landscape) and (min-height: 501px) {
   .contenuto > .pos { max-width: 1136px; }
   .pos {
     grid-template-columns: minmax(0, clamp(360px, calc(100dvh - 200px), 692px)) minmax(320px, 1fr);
@@ -99,6 +104,6 @@
   .pos-tavola .barra-val-verticale { --pista: 12px; width: 32px; min-height: 0; font-size: 0.75rem; }
   .pos-testa { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--spazio-3); }
   .pos-testa h1 { font-size: 1.125rem; line-height: 1.5rem; }
-  .pos-corpo { align-self: stretch; min-height: 0; overflow-y: auto; overscroll-behavior: contain; gap: var(--spazio-2); }
+  .pos-corpo { align-self: stretch; min-height: 0; overflow-y: auto; gap: var(--spazio-2); }
   .pos-corpo > * { flex: none; }
 }

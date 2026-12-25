@@ -109,8 +109,8 @@ test.describe('primo avvio', () => {
     await expect(page.getByTestId('indicatore-motore')).toBeVisible();
     await pulsante(page, 'Installa').dblclick();
     await expect(titolo(page, 'Conserva i tuoi progressi')).toBeVisible();
-    await expect(pulsante(page, 'Consenti')).toBeVisible();
-    await pulsante(page, 'Consenti').click();
+    await expect(pulsante(page, 'Proteggi i progressi')).toBeVisible();
+    await pulsante(page, 'Proteggi i progressi').click();
     await expect(page.getByTestId('pa-persistenza')).toHaveText(/Fatto|non ha accettato/);
     await pulsante(page, 'Vai a Oggi').click();
     await oggi(page);
@@ -199,9 +199,9 @@ test.describe('primo avvio', () => {
     expect(errori).toEqual([]);
   });
 
-  test('«Più tardi» già al benvenuto chiude tutto', async ({ page }) => {
+  test('«Salta» al benvenuto chiude tutto', async ({ page }) => {
     await page.goto(BASE);
-    await pulsante(page, 'Più tardi').click();
+    await pulsante(page, 'Salta').click();
     await oggi(page);
     await expect(titolo(page, 'Oggi')).toBeFocused();
     await page.reload();

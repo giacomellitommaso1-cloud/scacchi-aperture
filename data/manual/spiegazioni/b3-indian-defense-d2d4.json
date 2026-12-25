@@ -1,0 +1,1034 @@
+{
+ "formatVersion": 1,
+ "explanations": [
+  {
+   "pos": "rnbqkb1r/pppppppp/5n2/8/3P4/8/PPP1PPPP/RNBQKBNR w KQkq -",
+   "move": "c2c4",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il pedone bianco in c4 controlla la casa d5 [[f:1]]. La tua risposta è [[l:Q:g7g6]], e lasciando g7 apre la strada all'alfiere in f8 [[f:2]].",
+   "deep": "Il pedone in c4 allarga il controllo del Bianco sul centro, puntato su d5 [[f:1]]. La casa c2 si libera e si apre la strada alla donna in d1 [[f:3]]. Se il tuo cavallo in f6 si mette in d5, può essere preso [[f:4]]. La tua mossa è [[l:Q:g7g6]]. Per l'analisi il Bianco aveva anche [[l:P:g1f3]], appena davanti [[f:5]][[f:6]].",
+   "facts": [
+    {
+     "kind": "controlla-centro",
+     "params": {
+      "case": "d5",
+      "da": "c4",
+      "pezzo": "p"
+     },
+     "pos": "rnbqkb1r/pppppppp/5n2/8/3P4/8/PPP1PPPP/RNBQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "c2c4"
+    },
+    {
+     "kind": "apre",
+     "params": {
+      "pezzi": "bf8"
+     },
+     "pos": "rnbqkb1r/pppppppp/5n2/8/2PP4/8/PP2PPPP/RNBQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "g7g6"
+    },
+    {
+     "kind": "apre",
+     "params": {
+      "pezzi": "qd1"
+     },
+     "pos": "rnbqkb1r/pppppppp/5n2/8/3P4/8/PPP1PPPP/RNBQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "c2c4"
+    },
+    {
+     "kind": "controlla-casa",
+     "params": {
+      "casa": "d5",
+      "chi": "f6",
+      "da": "c4",
+      "pezzo": "n"
+     },
+     "pos": "rnbqkb1r/pppppppp/5n2/8/3P4/8/PPP1PPPP/RNBQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "c2c4"
+    },
+    {
+     "pos": "rnbqkb1r/pppppppp/5n2/8/3P4/8/PPP1PPPP/RNBQKBNR w KQkq -",
+     "type": "migliore",
+     "uci": "g1f3"
+    },
+    {
+     "a": "g1f3",
+     "b": "c2c4",
+     "distacco": "minimo",
+     "pos": "rnbqkb1r/pppppppp/5n2/8/3P4/8/PPP1PPPP/RNBQKBNR w KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "rnbqkb1r/pppppppp/5n2/8/2PP4/8/PP2PPPP/RNBQKBNR b KQkq -",
+   "move": "g7g6",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il tuo pedone in g6 fa un passo piccolo sul lato. La casa g7 si libera per l'alfiere in f8 [[f:1]].",
+   "deep": "Niente scontro immediato al centro: lasciando g7, il pedone libera una casa sulla strada del tuo alfiere [[f:1]]. Prima il posto per l'alfiere, poi il resto. La posizione ha il nome «Indian Defense: West Indian Defense» [[f:2]]. L'analisi guarda anche a [[l:P:e7e6]], e la differenza è minima [[f:3]][[f:4]]. Se il Bianco spinge sul lato con [[l:Q:h2h4]], sappi che è una delle strade possibili [[f:5]].",
+   "facts": [
+    {
+     "kind": "apre",
+     "params": {
+      "pezzi": "bf8"
+     },
+     "pos": "rnbqkb1r/pppppppp/5n2/8/2PP4/8/PP2PPPP/RNBQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "g7g6"
+    },
+    {
+     "openingId": "02fe1e4433",
+     "pos": "rnbqkb1r/pppppp1p/5np1/8/2PP4/8/PP2PPPP/RNBQKBNR w KQkq -",
+     "type": "nome"
+    },
+    {
+     "pos": "rnbqkb1r/pppppppp/5n2/8/2PP4/8/PP2PPPP/RNBQKBNR b KQkq -",
+     "type": "migliore",
+     "uci": "e7e6"
+    },
+    {
+     "a": "e7e6",
+     "b": "g7g6",
+     "distacco": "minimo",
+     "pos": "rnbqkb1r/pppppppp/5n2/8/2PP4/8/PP2PPPP/RNBQKBNR b KQkq -",
+     "secondo": false,
+     "type": "confronto"
+    },
+    {
+     "pos": "rnbqkb1r/pppppp1p/5np1/8/2PP4/8/PP2PPPP/RNBQKBNR w KQkq -",
+     "type": "migliore",
+     "uci": "h2h4"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "rnbqkb1r/pppppp1p/5np1/8/2PP4/8/PP2PPPP/RNBQKBNR w KQkq -",
+   "move": "b1c3",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il cavallo bianco esce in c3 e controlla le case d5 ed e4 [[f:1]][[f:2]]. La tua risposta è [[l:Q:d7d5]], che attacca il pedone in c4 [[f:3]].",
+   "deep": "Un cavallo in campo, puntato sul centro [[f:1]][[f:2]]. La tua mossa è [[l:Q:d7d5]]: il pedone in c4 non ha difensori e finisce sotto tiro [[f:7]][[f:3]]. Siamo nella «Difesa Indiana di Re» («King's Indian Defense») [[f:4]]. Per l'analisi il Bianco aveva anche [[l:P:h2h4]], poco davanti [[f:5]][[f:6]].",
+   "facts": [
+    {
+     "kind": "sviluppa",
+     "params": {
+      "a": "c3",
+      "da": "b1",
+      "pezzo": "n"
+     },
+     "pos": "rnbqkb1r/pppppp1p/5np1/8/2PP4/8/PP2PPPP/RNBQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "b1c3"
+    },
+    {
+     "kind": "controlla-centro",
+     "params": {
+      "case": "d5 e4",
+      "da": "c3",
+      "pezzo": "n"
+     },
+     "pos": "rnbqkb1r/pppppp1p/5np1/8/2PP4/8/PP2PPPP/RNBQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "b1c3"
+    },
+    {
+     "kind": "attacca",
+     "params": {
+      "casa": "c4",
+      "con": "p",
+      "da": "d5",
+      "difensori": "nessuno",
+      "motivo": "",
+      "perche": "senza-difesa",
+      "pezzo": "p"
+     },
+     "pos": "rnbqkb1r/pppppp1p/5np1/8/2PP4/2N5/PP2PPPP/R1BQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "d7d5"
+    },
+    {
+     "openingId": "1f603578a1",
+     "pos": "rnbqkb1r/pppppp1p/5np1/8/2PP4/2N5/PP2PPPP/R1BQKBNR b KQkq -",
+     "type": "nome"
+    },
+    {
+     "pos": "rnbqkb1r/pppppp1p/5np1/8/2PP4/8/PP2PPPP/RNBQKBNR w KQkq -",
+     "type": "migliore",
+     "uci": "h2h4"
+    },
+    {
+     "a": "h2h4",
+     "b": "b1c3",
+     "distacco": "minimo",
+     "pos": "rnbqkb1r/pppppp1p/5np1/8/2PP4/8/PP2PPPP/RNBQKBNR w KQkq -",
+     "secondo": false,
+     "type": "confronto"
+    },
+    {
+     "pos": "rnbqkb1r/pppppp1p/5np1/8/2PP4/2N5/PP2PPPP/R1BQKBNR b KQkq -",
+     "type": "migliore",
+     "uci": "d7d5"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "rnbqkb1r/pppppp1p/5np1/8/2PP4/2N5/PP2PPPP/R1BQKBNR b KQkq -",
+   "move": "d7d5",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il tuo pedone in d5 attacca il pedone in c4, che non ha difensori [[f:1]]. E intanto occupi la casa d5, in pieno centro [[f:2]].",
+   "deep": "Ecco il colpo al centro: il pedone in d5 punta il pedone in c4, rimasto senza difesa [[f:1]]. Da d5 controlla anche la casa e4 [[f:2]][[f:3]]. Lasciando d7, apre la strada all'alfiere in c8 e alla donna in d8 [[f:4]]. Questa è la «Difesa Grünfeld» («Grünfeld Defense») [[f:5]]. L'analisi la mette davanti a [[l:P:d7d6]], di poco [[f:6]][[f:7]]. Il Bianco può continuare con [[l:Q:g1f3]] [[f:8]].",
+   "facts": [
+    {
+     "kind": "attacca",
+     "params": {
+      "casa": "c4",
+      "con": "p",
+      "da": "d5",
+      "difensori": "nessuno",
+      "motivo": "",
+      "perche": "senza-difesa",
+      "pezzo": "p"
+     },
+     "pos": "rnbqkb1r/pppppp1p/5np1/8/2PP4/2N5/PP2PPPP/R1BQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "d7d5"
+    },
+    {
+     "kind": "occupa-centro",
+     "params": {
+      "casa": "d5",
+      "pezzo": "p"
+     },
+     "pos": "rnbqkb1r/pppppp1p/5np1/8/2PP4/2N5/PP2PPPP/R1BQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "d7d5"
+    },
+    {
+     "kind": "controlla-centro",
+     "params": {
+      "case": "e4",
+      "da": "d5",
+      "pezzo": "p"
+     },
+     "pos": "rnbqkb1r/pppppp1p/5np1/8/2PP4/2N5/PP2PPPP/R1BQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "d7d5"
+    },
+    {
+     "kind": "apre",
+     "params": {
+      "pezzi": "bc8 qd8"
+     },
+     "pos": "rnbqkb1r/pppppp1p/5np1/8/2PP4/2N5/PP2PPPP/R1BQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "d7d5"
+    },
+    {
+     "openingId": "19be6816ef",
+     "pos": "rnbqkb1r/ppp1pp1p/5np1/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR w KQkq -",
+     "type": "nome"
+    },
+    {
+     "pos": "rnbqkb1r/pppppp1p/5np1/8/2PP4/2N5/PP2PPPP/R1BQKBNR b KQkq -",
+     "type": "migliore",
+     "uci": "d7d5"
+    },
+    {
+     "a": "d7d5",
+     "b": "d7d6",
+     "distacco": "piccolo",
+     "pos": "rnbqkb1r/pppppp1p/5np1/8/2PP4/2N5/PP2PPPP/R1BQKBNR b KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "rnbqkb1r/ppp1pp1p/5np1/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR w KQkq -",
+     "type": "migliore",
+     "uci": "g1f3"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "rnbqkb1r/ppp1pp1p/5np1/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR w KQkq -",
+   "move": "c4d5",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il Bianco prende il pedone in d5, e tu puoi riprenderlo [[f:1]]. La tua risposta è [[l:Q:f6d5]] [[f:2]][[f:3]].",
+   "deep": "Il pedone in c4 lascia il suo posto e prende quello in d5 [[f:1]]. La tua mossa è [[l:Q:f6d5]]: il cavallo si riprende il pedone [[f:3]]. Così il materiale torna uguale e il cavallo arriva al centro [[f:3]]. Per l'analisi il Bianco aveva anche [[l:P:g1f3]], appena davanti [[f:4]][[f:5]].",
+   "facts": [
+    {
+     "kind": "cattura",
+     "params": {
+      "casa": "d5",
+      "conto": "",
+      "pezzo": "p",
+      "preso": "p",
+      "riprende": "si"
+     },
+     "pos": "rnbqkb1r/ppp1pp1p/5np1/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "c4d5"
+    },
+    {
+     "level": 3,
+     "percent": 97.01649175412294,
+     "pos": "rnbqkb1r/ppp1pp1p/5np1/3P4/3P4/2N5/PP2PPPP/R1BQKBNR b KQkq -",
+     "top": true,
+     "type": "frequenza",
+     "uci": "f6d5"
+    },
+    {
+     "kind": "cattura",
+     "params": {
+      "casa": "d5",
+      "conto": "uguale",
+      "pezzo": "n",
+      "preso": "p",
+      "riprende": "si"
+     },
+     "pos": "rnbqkb1r/ppp1pp1p/5np1/3P4/3P4/2N5/PP2PPPP/R1BQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "f6d5"
+    },
+    {
+     "pos": "rnbqkb1r/ppp1pp1p/5np1/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR w KQkq -",
+     "type": "migliore",
+     "uci": "g1f3"
+    },
+    {
+     "a": "g1f3",
+     "b": "c4d5",
+     "distacco": "minimo",
+     "pos": "rnbqkb1r/ppp1pp1p/5np1/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR w KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "explorer-l3",
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "rnbqkb1r/ppp1pp1p/5np1/3P4/3P4/2N5/PP2PPPP/R1BQKBNR b KQkq -",
+   "move": "f6d5",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il tuo cavallo prende il pedone in d5 e il materiale torna uguale [[f:1]]. Attenzione: il Bianco può riprendere sulla stessa casa [[f:1]].",
+   "deep": "Il cavallo si piazza al centro prendendo il pedone [[f:1]]. Siamo nella variante di cambio della Grünfeld («Grünfeld Defense: Exchange Variation») [[f:2]]. L'alternativa [[l:P:f8g7]] resta più indietro [[f:3]][[f:4]]. Il Bianco può rispondere con [[l:Q:e2e4]] [[f:5]].",
+   "facts": [
+    {
+     "kind": "cattura",
+     "params": {
+      "casa": "d5",
+      "conto": "uguale",
+      "pezzo": "n",
+      "preso": "p",
+      "riprende": "si"
+     },
+     "pos": "rnbqkb1r/ppp1pp1p/5np1/3P4/3P4/2N5/PP2PPPP/R1BQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "f6d5"
+    },
+    {
+     "openingId": "684b3847b6",
+     "pos": "rnbqkb1r/ppp1pp1p/6p1/3n4/3P4/2N5/PP2PPPP/R1BQKBNR w KQkq -",
+     "type": "nome"
+    },
+    {
+     "pos": "rnbqkb1r/ppp1pp1p/5np1/3P4/3P4/2N5/PP2PPPP/R1BQKBNR b KQkq -",
+     "type": "migliore",
+     "uci": "f6d5"
+    },
+    {
+     "a": "f6d5",
+     "b": "f8g7",
+     "distacco": "sensibile",
+     "pos": "rnbqkb1r/ppp1pp1p/5np1/3P4/3P4/2N5/PP2PPPP/R1BQKBNR b KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "rnbqkb1r/ppp1pp1p/6p1/3n4/3P4/2N5/PP2PPPP/R1BQKBNR w KQkq -",
+     "type": "migliore",
+     "uci": "e2e4"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "rnbqkb1r/ppp1pp1p/6p1/3n4/3P4/2N5/PP2PPPP/R1BQKBNR w KQkq -",
+   "move": "e2e4",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il pedone bianco in e4 attacca il tuo cavallo in d5, che vale più di un pedone [[f:1]]. La tua risposta è [[l:Q:d5c3]] [[f:2]].",
+   "deep": "Il Bianco costruisce il centro e intanto punta il tuo cavallo [[f:1]][[f:3]]. La tua mossa è [[l:Q:d5c3]]: il cavallo prende quello in c3 [[f:2]]. Lasciando e2, il pedone apre la strada all'alfiere in f1 e alla donna in d1 [[f:4]]. Controlla anche f5: se il tuo alfiere in c8 si mette lì, può essere preso [[f:5]].",
+   "facts": [
+    {
+     "kind": "attacca",
+     "params": {
+      "casa": "d5",
+      "con": "p",
+      "da": "e4",
+      "perche": "vale-di-piu",
+      "pezzo": "n"
+     },
+     "pos": "rnbqkb1r/ppp1pp1p/6p1/3n4/3P4/2N5/PP2PPPP/R1BQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "e2e4"
+    },
+    {
+     "kind": "cattura",
+     "params": {
+      "casa": "c3",
+      "conto": "",
+      "pezzo": "n",
+      "preso": "n",
+      "riprende": "si"
+     },
+     "pos": "rnbqkb1r/ppp1pp1p/6p1/3n4/3PP3/2N5/PP3PPP/R1BQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "d5c3"
+    },
+    {
+     "kind": "occupa-centro",
+     "params": {
+      "casa": "e4",
+      "pezzo": "p"
+     },
+     "pos": "rnbqkb1r/ppp1pp1p/6p1/3n4/3P4/2N5/PP2PPPP/R1BQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "e2e4"
+    },
+    {
+     "kind": "apre",
+     "params": {
+      "pezzi": "bf1 qd1"
+     },
+     "pos": "rnbqkb1r/ppp1pp1p/6p1/3n4/3P4/2N5/PP2PPPP/R1BQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "e2e4"
+    },
+    {
+     "kind": "controlla-casa",
+     "params": {
+      "casa": "f5",
+      "chi": "c8",
+      "da": "e4",
+      "pezzo": "b"
+     },
+     "pos": "rnbqkb1r/ppp1pp1p/6p1/3n4/3P4/2N5/PP2PPPP/R1BQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "e2e4"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "rnbqkb1r/ppp1pp1p/6p1/3n4/3PP3/2N5/PP3PPP/R1BQKBNR b KQkq -",
+   "move": "d5c3",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il tuo cavallo prende il cavallo in c3, e il Bianco può riprendere [[f:1]]. Così il cavallo esce dal tiro del pedone senza ritirarsi.",
+   "deep": "Invece di ritirarti, scambi: il cavallo in d5 prende quello in c3 [[f:1]]. Lasciando d5, la mossa apre la strada alla donna in d8 [[f:2]]. La ritirata [[l:P:d5b6]] resta più indietro [[f:3]][[f:4]]. Per il Bianco una possibile continuazione è [[l:Q:b2c3]] [[f:5]].",
+   "facts": [
+    {
+     "kind": "cattura",
+     "params": {
+      "casa": "c3",
+      "conto": "",
+      "pezzo": "n",
+      "preso": "n",
+      "riprende": "si"
+     },
+     "pos": "rnbqkb1r/ppp1pp1p/6p1/3n4/3PP3/2N5/PP3PPP/R1BQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "d5c3"
+    },
+    {
+     "kind": "apre",
+     "params": {
+      "pezzi": "qd8"
+     },
+     "pos": "rnbqkb1r/ppp1pp1p/6p1/3n4/3PP3/2N5/PP3PPP/R1BQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "d5c3"
+    },
+    {
+     "pos": "rnbqkb1r/ppp1pp1p/6p1/3n4/3PP3/2N5/PP3PPP/R1BQKBNR b KQkq -",
+     "type": "migliore",
+     "uci": "d5c3"
+    },
+    {
+     "a": "d5c3",
+     "b": "d5b6",
+     "distacco": "sensibile",
+     "pos": "rnbqkb1r/ppp1pp1p/6p1/3n4/3PP3/2N5/PP3PPP/R1BQKBNR b KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "rnbqkb1r/ppp1pp1p/6p1/8/3PP3/2n5/PP3PPP/R1BQKBNR w KQkq -",
+     "type": "migliore",
+     "uci": "b2c3"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "rnbqkb1r/ppp1pp1p/6p1/8/3PP3/2n5/PP3PPP/R1BQKBNR w KQkq -",
+   "move": "b2c3",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il Bianco prende il cavallo in c3 con il pedone e il materiale torna uguale [[f:1]]. Il pedone in c3 difende anche il pedone in d4 [[f:2]].",
+   "deep": "Il pedone in b2 prende in c3 [[f:1]]. Da lì difende il pedone in d4, che la tua donna guardava [[f:2]]. La casa b2 si libera e l'alfiere in c1 ha strada [[f:3]]. La tua mossa è [[l:Q:f8g7]], che mette in gioco l'alfiere [[f:4]][[f:5]].",
+   "facts": [
+    {
+     "kind": "cattura",
+     "params": {
+      "casa": "c3",
+      "conto": "uguale",
+      "pezzo": "p",
+      "preso": "n",
+      "riprende": "no"
+     },
+     "pos": "rnbqkb1r/ppp1pp1p/6p1/8/3PP3/2n5/PP3PPP/R1BQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "b2c3"
+    },
+    {
+     "kind": "difende",
+     "params": {
+      "attaccante": "d8",
+      "casa": "d4",
+      "chi": "q",
+      "con": "p",
+      "da": "c3",
+      "pezzo": "p",
+      "stato": "attaccato"
+     },
+     "pos": "rnbqkb1r/ppp1pp1p/6p1/8/3PP3/2n5/PP3PPP/R1BQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "b2c3"
+    },
+    {
+     "kind": "apre",
+     "params": {
+      "pezzi": "bc1"
+     },
+     "pos": "rnbqkb1r/ppp1pp1p/6p1/8/3PP3/2n5/PP3PPP/R1BQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "b2c3"
+    },
+    {
+     "pos": "rnbqkb1r/ppp1pp1p/6p1/8/3PP3/2P5/P4PPP/R1BQKBNR b KQkq -",
+     "type": "migliore",
+     "uci": "f8g7"
+    },
+    {
+     "kind": "sviluppa",
+     "params": {
+      "a": "g7",
+      "da": "f8",
+      "pezzo": "b"
+     },
+     "pos": "rnbqkb1r/ppp1pp1p/6p1/8/3PP3/2P5/P4PPP/R1BQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "f8g7"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "rnbqkb1r/ppp1pp1p/6p1/8/3PP3/2P5/P4PPP/R1BQKBNR b KQkq -",
+   "move": "f8g7",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il tuo alfiere si sistema in g7 e controlla le case d4 ed e5 [[f:1]][[f:2]]. La strada tra il tuo re e la torre è libera: l'arrocco corto è più vicino [[f:3]].",
+   "deep": "Il pedone in g6 aveva fatto spazio, e ora l'alfiere lo occupa [[f:1]]. Da g7 guarda dritto al centro [[f:2]]. Con la stessa mossa ti avvicini all'arrocco corto [[f:3]]. C'è anche [[l:P:c7c5]], che per l'analisi vale quasi lo stesso [[f:4]][[f:5]]. Il Bianco può continuare con [[l:Q:g1f3]] [[f:6]].",
+   "facts": [
+    {
+     "kind": "sviluppa",
+     "params": {
+      "a": "g7",
+      "da": "f8",
+      "pezzo": "b"
+     },
+     "pos": "rnbqkb1r/ppp1pp1p/6p1/8/3PP3/2P5/P4PPP/R1BQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "f8g7"
+    },
+    {
+     "kind": "controlla-centro",
+     "params": {
+      "case": "d4 e5",
+      "da": "g7",
+      "pezzo": "b"
+     },
+     "pos": "rnbqkb1r/ppp1pp1p/6p1/8/3PP3/2P5/P4PPP/R1BQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "f8g7"
+    },
+    {
+     "kind": "libera-arrocco",
+     "params": {
+      "lato": "corto"
+     },
+     "pos": "rnbqkb1r/ppp1pp1p/6p1/8/3PP3/2P5/P4PPP/R1BQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "f8g7"
+    },
+    {
+     "pos": "rnbqkb1r/ppp1pp1p/6p1/8/3PP3/2P5/P4PPP/R1BQKBNR b KQkq -",
+     "type": "migliore",
+     "uci": "f8g7"
+    },
+    {
+     "a": "f8g7",
+     "b": "c7c5",
+     "distacco": "minimo",
+     "pos": "rnbqkb1r/ppp1pp1p/6p1/8/3PP3/2P5/P4PPP/R1BQKBNR b KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "rnbqk2r/ppp1ppbp/6p1/8/3PP3/2P5/P4PPP/R1BQKBNR w KQkq -",
+     "type": "migliore",
+     "uci": "g1f3"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "rnbqk2r/ppp1ppbp/6p1/8/3PP3/2P5/P4PPP/R1BQKBNR w KQkq -",
+   "move": "g1f3",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il cavallo bianco esce in f3 e difende il pedone in d4 [[f:1]][[f:2]]. La tua risposta è [[l:Q:c7c5]], che sfida il centro [[f:3]].",
+   "deep": "Il Bianco rinforza il centro: il cavallo in f3 protegge il pedone in d4, che la tua donna guardava [[f:1]]. Da f3 il cavallo controlla anche la casa e5 [[f:2]][[f:4]]. La tua mossa è [[l:Q:c7c5]], un colpo diretto contro il pedone in d4 [[f:3]]. Il nome della posizione è «Grünfeld Defense: Exchange Variation, Modern Exchange Variation» [[f:5]].",
+   "facts": [
+    {
+     "kind": "difende",
+     "params": {
+      "attaccante": "d8",
+      "casa": "d4",
+      "chi": "q",
+      "con": "n",
+      "da": "f3",
+      "pezzo": "p",
+      "stato": "attaccato"
+     },
+     "pos": "rnbqk2r/ppp1ppbp/6p1/8/3PP3/2P5/P4PPP/R1BQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "g1f3"
+    },
+    {
+     "kind": "sviluppa",
+     "params": {
+      "a": "f3",
+      "da": "g1",
+      "pezzo": "n"
+     },
+     "pos": "rnbqk2r/ppp1ppbp/6p1/8/3PP3/2P5/P4PPP/R1BQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "g1f3"
+    },
+    {
+     "kind": "sfida-centro",
+     "params": {
+      "casa": "d4",
+      "da": "c5"
+     },
+     "pos": "rnbqk2r/ppp1ppbp/6p1/8/3PP3/2P2N2/P4PPP/R1BQKB1R b KQkq -",
+     "type": "effetto",
+     "uci": "c7c5"
+    },
+    {
+     "kind": "controlla-centro",
+     "params": {
+      "case": "e5",
+      "da": "f3",
+      "pezzo": "n"
+     },
+     "pos": "rnbqk2r/ppp1ppbp/6p1/8/3PP3/2P5/P4PPP/R1BQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "g1f3"
+    },
+    {
+     "openingId": "6cc5c9d889",
+     "pos": "rnbqk2r/ppp1ppbp/6p1/8/3PP3/2P2N2/P4PPP/R1BQKB1R b KQkq -",
+     "type": "nome"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "rnbqk2r/ppp1ppbp/6p1/8/3PP3/2P2N2/P4PPP/R1BQKB1R b KQkq -",
+   "move": "c7c5",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il tuo pedone in c5 sfida il pedone bianco in d4 [[f:1]]. Il centro del Bianco non resta in pace.",
+   "deep": "Ecco il contrattacco dal fianco: il pedone in c5 contro il pedone in d4 [[f:1]]. Lasciando c7, apre la strada alla donna in d8 [[f:2]]. L'alternativa [[l:P:c8g4]] resta poco indietro [[f:3]][[f:4]]. Il pedone in d4 adesso è sotto tiro [[f:1]].",
+   "facts": [
+    {
+     "kind": "sfida-centro",
+     "params": {
+      "casa": "d4",
+      "da": "c5"
+     },
+     "pos": "rnbqk2r/ppp1ppbp/6p1/8/3PP3/2P2N2/P4PPP/R1BQKB1R b KQkq -",
+     "type": "effetto",
+     "uci": "c7c5"
+    },
+    {
+     "kind": "apre",
+     "params": {
+      "pezzi": "qd8"
+     },
+     "pos": "rnbqk2r/ppp1ppbp/6p1/8/3PP3/2P2N2/P4PPP/R1BQKB1R b KQkq -",
+     "type": "effetto",
+     "uci": "c7c5"
+    },
+    {
+     "pos": "rnbqk2r/ppp1ppbp/6p1/8/3PP3/2P2N2/P4PPP/R1BQKB1R b KQkq -",
+     "type": "migliore",
+     "uci": "c7c5"
+    },
+    {
+     "a": "c7c5",
+     "b": "c8g4",
+     "distacco": "piccolo",
+     "pos": "rnbqk2r/ppp1ppbp/6p1/8/3PP3/2P2N2/P4PPP/R1BQKB1R b KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "rnbqk2r/pp2ppbp/6p1/2p5/3PP3/2P2N2/P4PPP/R1BQKB1R w KQkq -",
+   "move": "c1e3",
+   "type": "mossa",
+   "author": "coach",
+   "base": "L'alfiere bianco esce in e3 e difende il pedone in d4, attaccato dal pedone in c5 [[f:1]][[f:2]]. La tua risposta è [[l:Q:d8a5]] [[f:3]].",
+   "deep": "L'alfiere in e3 entra in gioco e protegge il centro [[f:1]][[f:2]]. Lasciando c1, apre la strada alla donna in d1 [[f:4]]. La tua mossa è [[l:Q:d8a5]]: la donna attacca il pedone in c3, che non ha difensori [[f:7]][[f:3]]. L'analisi avrebbe messo un filo più su [[l:P:h2h3]]: differenza minima [[f:5]][[f:6]].",
+   "facts": [
+    {
+     "kind": "sviluppa",
+     "params": {
+      "a": "e3",
+      "da": "c1",
+      "pezzo": "b"
+     },
+     "pos": "rnbqk2r/pp2ppbp/6p1/2p5/3PP3/2P2N2/P4PPP/R1BQKB1R w KQkq -",
+     "type": "effetto",
+     "uci": "c1e3"
+    },
+    {
+     "kind": "difende",
+     "params": {
+      "attaccante": "c5",
+      "casa": "d4",
+      "chi": "p",
+      "con": "b",
+      "da": "e3",
+      "pezzo": "p",
+      "stato": "attaccato"
+     },
+     "pos": "rnbqk2r/pp2ppbp/6p1/2p5/3PP3/2P2N2/P4PPP/R1BQKB1R w KQkq -",
+     "type": "effetto",
+     "uci": "c1e3"
+    },
+    {
+     "kind": "attacca",
+     "params": {
+      "casa": "c3",
+      "con": "q",
+      "da": "a5",
+      "difensori": "nessuno",
+      "motivo": "",
+      "perche": "senza-difesa",
+      "pezzo": "p"
+     },
+     "pos": "rnbqk2r/pp2ppbp/6p1/2p5/3PP3/2P1BN2/P4PPP/R2QKB1R b KQkq -",
+     "type": "effetto",
+     "uci": "d8a5"
+    },
+    {
+     "kind": "apre",
+     "params": {
+      "pezzi": "qd1"
+     },
+     "pos": "rnbqk2r/pp2ppbp/6p1/2p5/3PP3/2P2N2/P4PPP/R1BQKB1R w KQkq -",
+     "type": "effetto",
+     "uci": "c1e3"
+    },
+    {
+     "pos": "rnbqk2r/pp2ppbp/6p1/2p5/3PP3/2P2N2/P4PPP/R1BQKB1R w KQkq -",
+     "type": "migliore",
+     "uci": "h2h3"
+    },
+    {
+     "a": "h2h3",
+     "b": "c1e3",
+     "distacco": "minimo",
+     "pos": "rnbqk2r/pp2ppbp/6p1/2p5/3PP3/2P2N2/P4PPP/R1BQKB1R w KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "rnbqk2r/pp2ppbp/6p1/2p5/3PP3/2P1BN2/P4PPP/R2QKB1R b KQkq -",
+     "type": "migliore",
+     "uci": "d8a5"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "rnbqk2r/pp2ppbp/6p1/2p5/3PP3/2P1BN2/P4PPP/R2QKB1R b KQkq -",
+   "move": "d8a5",
+   "type": "mossa",
+   "author": "coach",
+   "base": "La tua donna esce in a5 e attacca il pedone in c3, che non ha difensori [[f:1]]. Da lì difende anche il pedone in c5 [[f:2]].",
+   "deep": "La donna trova una casa attiva: da a5 punta il pedone in c3 [[f:1]]. Intanto protegge il pedone in c5, che il pedone in d4 stava guardando [[f:2]]. Attacco e difesa in una sola mossa [[f:1]][[f:2]]. L'analisi la mette appena davanti a [[l:P:b8c6]] [[f:3]][[f:4]].",
+   "facts": [
+    {
+     "kind": "attacca",
+     "params": {
+      "casa": "c3",
+      "con": "q",
+      "da": "a5",
+      "difensori": "nessuno",
+      "motivo": "",
+      "perche": "senza-difesa",
+      "pezzo": "p"
+     },
+     "pos": "rnbqk2r/pp2ppbp/6p1/2p5/3PP3/2P1BN2/P4PPP/R2QKB1R b KQkq -",
+     "type": "effetto",
+     "uci": "d8a5"
+    },
+    {
+     "kind": "difende",
+     "params": {
+      "attaccante": "d4",
+      "casa": "c5",
+      "chi": "p",
+      "con": "q",
+      "da": "a5",
+      "pezzo": "p",
+      "stato": "attaccato"
+     },
+     "pos": "rnbqk2r/pp2ppbp/6p1/2p5/3PP3/2P1BN2/P4PPP/R2QKB1R b KQkq -",
+     "type": "effetto",
+     "uci": "d8a5"
+    },
+    {
+     "pos": "rnbqk2r/pp2ppbp/6p1/2p5/3PP3/2P1BN2/P4PPP/R2QKB1R b KQkq -",
+     "type": "migliore",
+     "uci": "d8a5"
+    },
+    {
+     "a": "d8a5",
+     "b": "b8c6",
+     "distacco": "minimo",
+     "pos": "rnbqk2r/pp2ppbp/6p1/2p5/3PP3/2P1BN2/P4PPP/R2QKB1R b KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "rnb1k2r/pp2ppbp/6p1/q1p5/3PP3/2P1BN2/P4PPP/R2QKB1R w KQkq -",
+   "move": "d1d2",
+   "type": "mossa",
+   "author": "coach",
+   "base": "La donna bianca si mette in d2 e difende il pedone in a2 [[f:1]]. Con l'alfiere già uscito, anche l'arrocco lungo è più vicino [[f:2]].",
+   "deep": "La donna fa un passo per coprire il pedone in a2, che la tua donna guardava [[f:1]]. Libera anche la strada per l'arrocco lungo [[f:2]]. L'analisi la mette appena davanti a [[l:P:f3d2]] [[f:3]][[f:4]]. La tua mossa può essere [[l:Q:e8g8]], l'arrocco corto [[f:5]][[f:6]].",
+   "facts": [
+    {
+     "kind": "difende",
+     "params": {
+      "attaccante": "a5",
+      "casa": "a2",
+      "chi": "q",
+      "con": "q",
+      "da": "d2",
+      "pezzo": "p",
+      "stato": "attaccato"
+     },
+     "pos": "rnb1k2r/pp2ppbp/6p1/q1p5/3PP3/2P1BN2/P4PPP/R2QKB1R w KQkq -",
+     "type": "effetto",
+     "uci": "d1d2"
+    },
+    {
+     "kind": "libera-arrocco",
+     "params": {
+      "lato": "lungo"
+     },
+     "pos": "rnb1k2r/pp2ppbp/6p1/q1p5/3PP3/2P1BN2/P4PPP/R2QKB1R w KQkq -",
+     "type": "effetto",
+     "uci": "d1d2"
+    },
+    {
+     "pos": "rnb1k2r/pp2ppbp/6p1/q1p5/3PP3/2P1BN2/P4PPP/R2QKB1R w KQkq -",
+     "type": "migliore",
+     "uci": "d1d2"
+    },
+    {
+     "a": "d1d2",
+     "b": "f3d2",
+     "distacco": "minimo",
+     "pos": "rnb1k2r/pp2ppbp/6p1/q1p5/3PP3/2P1BN2/P4PPP/R2QKB1R w KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "rnb1k2r/pp2ppbp/6p1/q1p5/3PP3/2P1BN2/P2Q1PPP/R3KB1R b KQkq -",
+     "type": "migliore",
+     "uci": "e8g8"
+    },
+    {
+     "kind": "arrocco",
+     "params": {
+      "lato": "corto",
+      "re": "g8",
+      "torre": "f8"
+     },
+     "pos": "rnb1k2r/pp2ppbp/6p1/q1p5/3PP3/2P1BN2/P2Q1PPP/R3KB1R b KQkq -",
+     "type": "effetto",
+     "uci": "e8g8"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "rnb1k2r/pp2ppbp/6p1/q1p5/3PP3/2P1BN2/P2Q1PPP/R3KB1R b KQkq -",
+   "move": "e8g8",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Arrocco corto: il re in g8 e la torre in f8 [[f:1]]. Il re si toglie dal centro e la torre esce dall'angolo.",
+   "deep": "Con l'arrocco il re va al riparo dietro l'alfiere e la torre si avvicina al centro [[f:1]]. Una sola mossa sistema re e torre [[f:1]]. Tra questa mossa e [[l:P:b8c6]] l'analisi vede una differenza minima [[f:2]][[f:3]]. Se il Bianco gioca [[l:Q:a1c1]], la torre va a difendere il pedone in c3 [[f:4]][[f:5]].",
+   "facts": [
+    {
+     "kind": "arrocco",
+     "params": {
+      "lato": "corto",
+      "re": "g8",
+      "torre": "f8"
+     },
+     "pos": "rnb1k2r/pp2ppbp/6p1/q1p5/3PP3/2P1BN2/P2Q1PPP/R3KB1R b KQkq -",
+     "type": "effetto",
+     "uci": "e8g8"
+    },
+    {
+     "pos": "rnb1k2r/pp2ppbp/6p1/q1p5/3PP3/2P1BN2/P2Q1PPP/R3KB1R b KQkq -",
+     "type": "migliore",
+     "uci": "e8g8"
+    },
+    {
+     "a": "e8g8",
+     "b": "b8c6",
+     "distacco": "minimo",
+     "pos": "rnb1k2r/pp2ppbp/6p1/q1p5/3PP3/2P1BN2/P2Q1PPP/R3KB1R b KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "rnb2rk1/pp2ppbp/6p1/q1p5/3PP3/2P1BN2/P2Q1PPP/R3KB1R w KQ -",
+     "type": "migliore",
+     "uci": "a1c1"
+    },
+    {
+     "kind": "difende",
+     "params": {
+      "attaccante": "a5",
+      "casa": "c3",
+      "chi": "q",
+      "con": "r",
+      "da": "c1",
+      "pezzo": "p",
+      "stato": "attaccato"
+     },
+     "pos": "rnb2rk1/pp2ppbp/6p1/q1p5/3PP3/2P1BN2/P2Q1PPP/R3KB1R w KQ -",
+     "type": "effetto",
+     "uci": "a1c1"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-cloud-eval",
+    "team-text"
+   ]
+  }
+ ]
+}

@@ -309,7 +309,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "Il cavallo esce in f6 e attacca subito il pedone in e4, che nessuno protegge [[f:1]]. Il Nero sviluppa e nello stesso tempo mette il Bianco al lavoro [[f:2]].",
-   "deep": "Il cavallo in f6 attacca il pedone in e4 e guarda anche la casa d5 [[f:1]][[f:3]]. Il Bianco spesso protegge quel pedone con [[l:Q:b1c3]] o con [[l:Q:d2d3]] [[f:4]][[f:5]][[f:6]][[f:7]]. Occhio anche a [[l:Q:f3g5]], che punta il pedone in f7 [[f:8]][[f:9]]. Se il Bianco gioca [[l:Q:f3g5]], una possibile continuazione è [[l:Q:f3g5 e7e6]], che chiude la diagonale dell'alfiere [[f:10]].",
+   "deep": "Il cavallo in f6 attacca il pedone in e4 e guarda anche la casa d5 [[f:1]][[f:3]]. Il Bianco può proteggere quel pedone con [[l:Q:b1c3]] o con [[l:Q:d2d3]] [[f:4]][[f:5]][[f:6]][[f:7]]. Occhio anche a [[l:Q:f3g5]], che attacca il pedone in f7 [[f:9]]. Se il Bianco gioca [[l:Q:f3g5]], una possibile continuazione è [[l:Q:f3g5 e7e6]] [[f:10]].",
    "facts": [
     {
      "type": "effetto",
@@ -434,7 +434,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "Il cavallo in c3 protegge il pedone in e4 e controlla d5 [[f:1]][[f:2]][[f:3]]. La tua risposta è [[l:Q:e7e6]], che sorveglia d5 con un pedone [[f:4]].",
-   "deep": "Esce il secondo cavallo, in c3: serve a difendere e4 e a guardare d5 [[f:1]][[f:2]][[f:3]]. Molti giocatori qui fanno [[l:Q:g7g6]], ma per l'analisi è un errore [[f:5]][[f:6]]. Il guaio si vede in [[l:Q:g7g6 e4e5]], con il pedone bianco che avanza [[f:7]]. Tu invece gioca [[l:Q:e7e6]], con il pedone che controlla d5 [[f:4]][[f:8]].",
+   "deep": "Esce il secondo cavallo, in c3: serve a difendere e4 e a guardare d5 [[f:1]][[f:2]][[f:3]]. Molti giocatori qui fanno [[l:Q:g7g6]], ma è un errore [[f:5]][[f:6]]. Il guaio si vede in [[l:Q:g7g6 e4e5]], con il pedone bianco che avanza [[f:7]]. Tu invece gioca [[l:Q:e7e6]], con il pedone che controlla d5 [[f:4]][[f:8]].",
    "facts": [
     {
      "type": "effetto",
@@ -521,7 +521,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "Il pedone in e6 controlla la casa d5 [[f:1]]. Meglio di [[l:P:g7g6]], la scelta più popolare, che per l'analisi è un errore [[f:2]][[f:3]][[f:4]].",
-   "deep": "Da e6 il pedone si mette di guardia alla casa d5 [[f:1]]. Se ti viene voglia di [[l:P:g7g6]], sappi che è la mossa più giocata qui ma che l'analisi la giudica un errore [[f:2]][[f:3]]. Il Bianco può continuare con [[l:Q:d2d3]], la risposta più frequente [[f:5]]. Anche quel pedone dà un difensore a e4 [[f:6]].",
+   "deep": "Da e6 il pedone si mette di guardia alla casa d5 [[f:1]]. Se ti viene voglia di [[l:P:g7g6]], sappi che è la mossa più giocata qui ma che l'analisi la giudica un errore [[f:2]][[f:3]]. Il Bianco può continuare con [[l:Q:d2d3]] [[f:5]]. Anche quel pedone dà un difensore a e4 [[f:6]].",
    "facts": [
     {
      "type": "effetto",
@@ -589,7 +589,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "Il pedone in d3 protegge il pedone in e4, attaccato dal cavallo in f6 [[f:1]]. La risposta è [[l:Q:a7a6]], che toglie al cavallo bianco la casa b5 [[f:2]].",
-   "deep": "Il Bianco difende e4 con un pedone [[f:1]]. Lasciando d2, dà anche più spazio al suo alfiere in c1 [[f:3]]. La mossa del repertorio è [[l:Q:a7a6]]: il pedone controlla b5, dove il cavallo in c3 non potrà più stare tranquillo [[f:2]]. È la prima scelta dell'analisi, anche se molti preferiscono [[l:Q:f8e7]] [[f:4]][[f:5]].",
+   "deep": "Il Bianco difende e4 con un pedone [[f:1]]. Lasciando d2, dà anche più spazio al suo alfiere in c1 [[f:3]]. La mossa del repertorio è [[l:Q:a7a6]]: il pedone controlla b5, dove il cavallo in c3 non potrà più stare tranquillo [[f:2]]. Molti però preferiscono [[l:Q:f8e7]] [[f:5]].",
    "facts": [
     {
      "type": "effetto",
@@ -654,7 +654,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "Il pedone in a6 toglie al cavallo in c3 la casa b5 [[f:1]]. Un passettino che gli chiude una porta in faccia [[f:1]].",
-   "deep": "Il pedone avanza di un passo sul bordo e controlla la casa b5: il cavallo in c3 lì non può più fermarsi senza farsi prendere [[f:1]]. La risposta che vedrai più spesso è [[l:Q:c1g5]], che inchioda il cavallo in f6 alla donna [[f:2]][[f:3]]. Niente paura: l'alfiere si può subito disturbare. Se il Bianco gioca [[l:Q:c1g5]], la tua mossa è [[l:Q:c1g5 h7h6]] [[f:4]].",
+   "deep": "Il pedone avanza di un passo sul bordo e controlla la casa b5: il cavallo in c3 lì non può più fermarsi senza farsi prendere [[f:1]]. Una risposta possibile è [[l:Q:c1g5]], che inchioda il cavallo in f6 alla donna [[f:2]][[f:3]]. Niente paura: l'alfiere si può subito disturbare. Se il Bianco gioca [[l:Q:c1g5]], la tua mossa è [[l:Q:c1g5 h7h6]] [[f:4]].",
    "facts": [
     {
      "type": "effetto",
@@ -715,8 +715,8 @@
    "move": "c1g5",
    "type": "mossa",
    "author": "coach",
-   "base": "L'alfiere bianco esce in g5 e inchioda il cavallo in f6 alla donna [[f:1]]. Chiedigli subito le sue intenzioni con [[l:Q:h7h6]], che lo attacca [[f:2]].",
-   "deep": "Il cavallo in f6 ora è inchiodato: se si muove, dietro c'è la donna [[f:1]]. La tua mossa è [[l:Q:h7h6]]: il pedone attacca l'alfiere e gli chiede di scegliere una strada [[f:2]]. È la prima scelta dell'analisi [[f:3]]. La risposta più comune tra i giocatori della tua fascia è invece [[l:Q:f8e7]], che fa uscire l'alfiere ma lascia in pace quello bianco [[f:4]][[f:5]].",
+   "base": "L'alfiere bianco esce in g5 e inchioda il cavallo in f6 alla donna [[f:1]]. Attaccalo subito con [[l:Q:h7h6]]: il pedone vale meno dell'alfiere [[f:2]].",
+   "deep": "Il cavallo in f6 ora è inchiodato: se si muove, dietro c'è la donna [[f:1]]. La tua mossa è [[l:Q:h7h6]]: il pedone attacca l'alfiere in g5 [[f:2]]. È la prima scelta dell'analisi [[f:3]]. Puoi giocare anche [[l:Q:f8e7]], che fa uscire l'alfiere ma lascia in pace quello bianco [[f:4]][[f:5]].",
    "facts": [
     {
      "type": "effetto",
@@ -859,7 +859,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "L'alfiere si ritira in h4, al sicuro [[f:1]]. Continua a dargli la caccia con [[l:Q:g7g5]] [[f:2]].",
-   "deep": "Il Bianco mette al sicuro l'alfiere in h4 [[f:1]]. La mossa dell'analisi è [[l:Q:g7g5]], che lo attacca di nuovo [[f:3]][[f:2]]. Puoi vedere anche [[l:Q:f8e7]], che sviluppa un pezzo senza cacciare l'alfiere [[f:4]]. Con [[l:Q:g7g5]] invece l'inseguimento va avanti [[f:2]].",
+   "deep": "Il Bianco mette al sicuro l'alfiere in h4 [[f:1]]. La tua risposta è [[l:Q:g7g5]], che lo attacca di nuovo [[f:3]][[f:2]]. Puoi vedere anche [[l:Q:f8e7]], che sviluppa un pezzo senza cacciare l'alfiere [[f:4]]. Con [[l:Q:g7g5]] invece l'inseguimento va avanti [[f:2]].",
    "facts": [
     {
      "type": "effetto",
@@ -915,8 +915,8 @@
    "move": "g7g5",
    "type": "mossa",
    "author": "coach",
-   "base": "Il pedone in g5 insegue l'alfiere in h4, che vale molto più del pedone [[f:1]]. Un'altra spinta, un altro grattacapo per il Bianco [[f:1]].",
-   "deep": "Il secondo pedone avanzato continua la caccia: l'alfiere in h4 è di nuovo sotto attacco [[f:1]]. L'analisi si aspetta che il Bianco ripieghi con [[l:Q:h4g3]] [[f:2]][[f:3]]. Se il Bianco gioca [[l:Q:h4g3]], una possibile continuazione è [[l:Q:h4g3 f6h5]], con il tuo cavallo che avanza sul bordo [[f:2]]. Qui finisce la parte da memorizzare: ricorda come i tuoi pedoni hanno inseguito l'alfiere [[f:1]].",
+   "base": "Il pedone in g5 insegue l'alfiere in h4, che vale molto più del pedone [[f:1]]. Ora l'alfiere bianco è sotto attacco [[f:1]].",
+   "deep": "Il secondo pedone avanzato continua la caccia: l'alfiere in h4 è di nuovo sotto attacco [[f:1]]. Una possibile continuazione è che il Bianco ripieghi con [[l:Q:h4g3]] [[f:2]][[f:3]]. Se il Bianco gioca [[l:Q:h4g3]], una possibile continuazione è [[l:Q:h4g3 f6h5]], con il tuo cavallo che avanza sul bordo [[f:2]]. Qui finisce la parte da memorizzare: ricorda come i tuoi pedoni hanno inseguito l'alfiere [[f:1]].",
    "facts": [
     {
      "type": "effetto",

@@ -2,7 +2,7 @@
 // così si vede subito, prima del codice della schermata e dei dati, e resta allo stesso posto quando arrivano.
 export const INTRO = {
   esplora: 'Cerca un’apertura per nome o scegli la prima mossa, poi guarda come si gioca, una mossa alla volta.',
-  repertorio: 'Il repertorio sono le aperture che hai scelto di studiare: una con il Bianco e le risposte con il Nero. Scegline una, poi la impari mossa per mossa.',
+  repertorio: 'Scegli che cosa studiare: un’apertura con il Bianco e, con il Nero, una per ogni prima mossa del Bianco.',
 };
 
 export type PaginaConIntro = keyof typeof INTRO;

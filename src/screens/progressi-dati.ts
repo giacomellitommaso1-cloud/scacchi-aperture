@@ -2,7 +2,7 @@
 // `core/srs` e `storage`; qui si mettono insieme. Nessun testo scacchistico.
 import type { RepertoireTree } from '../core/model/types';
 import { BACKUP_REMINDER_DAYS, TIME_PER_CARD } from '../core/params';
-import { endOfLocalDay, estimateMinutes, localDay, startOfLocalDay, type TimePerCard } from '../core/srs';
+import { endOfLocalDay, minutiPiano, localDay, startOfLocalDay, type TimePerCard } from '../core/srs';
 import type { Dati } from '../data';
 import { backupReminderDue } from '../storage/backup';
 import type { Storage } from '../storage';
@@ -30,6 +30,8 @@ export interface DatiOggi {
   prossimo: string | null;
   statistiche: Statistiche | null;
   backup: boolean;
+  /** Non è mai stata salvata una copia. */
+  maiSalvato: boolean;
 }
 
 export async function caricaOggi(
@@ -37,7 +39,7 @@ export async function caricaOggi(
 ): Promise<DatiOggi> {
   const vuoto: DatiOggi = {
     stato: 'senza-repertorio', ripassi: 0, nuove: 0, altriRipassi: 0, altreNuove: 0,
-    tempi: { review: TIME_PER_CARD.reviewSeconds, new: TIME_PER_CARD.newSeconds }, fattoOggi: false, prossimo: null, statistiche: null, backup: false,
+    tempi: { review: TIME_PER_CARD.reviewSeconds, new: TIME_PER_CARD.newSeconds }, fattoOggi: false, prossimo: null, statistiche: null, backup: false, maiSalvato: false,
   };
   const backup = await backupReminderDue(storage, adesso, fuso, BACKUP_REMINDER_DAYS).catch(() => false);
   const { scelto, alberi } = await mieLinee(storage, dati);
@@ -50,10 +52,13 @@ export async function caricaOggi(
     prossimoRipasso(storage, indicizza(alberi), adesso),
   ]);
   const n = quante(o);
+  const maiSalvato = !(await storage.meta.get()).lastBackupAt;
+  // Senza nessuna copia, il primo giorno di uso non si chiede nulla: serve almeno una risposta di un giorno prima.
+  const daRicordare = backup && (!maiSalvato || (await storage.reviews.count()) > oggi.length);
   return {
     stato: 'pronto', ripassi: n.ripassi, nuove: n.nuove,
     altriRipassi: o.piano.overflowReviews.length, altreNuove: o.piano.overflowNews.length,
-    tempi: o.tempi, fattoOggi: oggi.length > 0, prossimo, statistiche, backup,
+    tempi: o.tempi, fattoOggi: oggi.length > 0, prossimo, statistiche, backup: daRicordare, maiSalvato,
   };
 }
 
@@ -67,7 +72,7 @@ export function modoScelto(d: Pick<DatiOggi, 'ripassi' | 'nuove'>, s: Selezione)
 }
 
 export function minutiScelti(d: Pick<DatiOggi, 'ripassi' | 'nuove' | 'tempi'>, s: Selezione): number {
-  return estimateMinutes(s.ripassi ? d.ripassi : 0, s.nuove ? d.nuove : 0, d.tempi);
+  return minutiPiano(s.ripassi ? d.ripassi : 0, s.nuove ? d.nuove : 0, d.tempi).totale;
 }
 
 /** Vero se la stima viene tutta dai tempi dell'utente (`core/srs` li usa solo con abbastanza risposte), non dai valori di partenza. */

@@ -1,0 +1,124 @@
+{
+ "formatVersion": 1,
+ "explanations": [
+  {
+   "pos": "rnb2rk1/ppp1ppbp/6p1/7q/3P4/2N2N2/PPP2PPP/R1BQ1RK1 w - -",
+   "move": "c1f4",
+   "type": "errore-avversario",
+   "author": "coach",
+   "base": "L'alfiere in f4 è un errore [[f:1]]. La risposta è [[l:Q:c8g4]], che inchioda il cavallo in f3 [[f:2]][[f:3]].",
+   "deep": "Il Bianco sviluppa l'alfiere in f4, ma l'analisi la considera un errore [[f:1]]. La risposta è [[l:Q:c8g4]] [[f:2]]. L'alfiere esce in g4 [[f:4]]. Il cavallo in f3 resta inchiodato, perché dietro c'è la donna in d1 [[f:3]]. Il Nero ha un leggero vantaggio [[f:5]].",
+   "facts": [
+    {
+     "minCp": 72,
+     "pos": "rnb2rk1/ppp1ppbp/6p1/7q/3P4/2N2N2/PPP2PPP/R1BQ1RK1 w - -",
+     "type": "perdita",
+     "uci": "c1f4"
+    },
+    {
+     "pos": "rnb2rk1/ppp1ppbp/6p1/7q/3P1B2/2N2N2/PPP2PPP/R2Q1RK1 b - -",
+     "type": "migliore",
+     "uci": "c8g4"
+    },
+    {
+     "kind": "inchioda",
+     "params": {
+      "con": "b",
+      "contro": "q",
+      "da": "g4",
+      "dietro": "d1",
+      "pezzo": "n",
+      "su": "f3"
+     },
+     "pos": "rnb2rk1/ppp1ppbp/6p1/7q/3P1B2/2N2N2/PPP2PPP/R2Q1RK1 b - -",
+     "type": "effetto",
+     "uci": "c8g4"
+    },
+    {
+     "kind": "sviluppa",
+     "params": {
+      "a": "g4",
+      "da": "c8",
+      "pezzo": "b"
+     },
+     "pos": "rnb2rk1/ppp1ppbp/6p1/7q/3P1B2/2N2N2/PPP2PPP/R2Q1RK1 b - -",
+     "type": "effetto",
+     "uci": "c8g4"
+    },
+    {
+     "pos": "rnb2rk1/ppp1ppbp/6p1/7q/3P1B2/2N2N2/PPP2PPP/R2Q1RK1 b - -",
+     "scale": "leggero-vantaggio",
+     "side": "b",
+     "type": "valutazione"
+    }
+   ],
+   "src": [
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "rnb2rk1/ppp1ppbp/6p1/7q/3P1B2/2N2N2/PPP2PPP/R2Q1RK1 b - -",
+   "move": "c8g4",
+   "type": "mossa",
+   "author": "coach",
+   "base": "L'alfiere esce in g4 e inchioda il cavallo in f3: dietro c'è la donna in d1 [[f:1]]. Il Nero ha un leggero vantaggio [[f:2]].",
+   "deep": "L'alfiere di c8 entra in gioco in g4 [[f:3]]. Il cavallo in f3 è inchiodato, perché alle sue spalle c'è la donna [[f:1]]. L'analisi la mette al primo posto: [[l:P:b7b6]] resta più indietro [[f:4]][[f:5]]. Il Nero ha un leggero vantaggio [[f:2]]. Una possibile continuazione per il Bianco è [[l:Q:d4d5]] [[f:6]].",
+   "facts": [
+    {
+     "kind": "inchioda",
+     "params": {
+      "con": "b",
+      "contro": "q",
+      "da": "g4",
+      "dietro": "d1",
+      "pezzo": "n",
+      "su": "f3"
+     },
+     "pos": "rnb2rk1/ppp1ppbp/6p1/7q/3P1B2/2N2N2/PPP2PPP/R2Q1RK1 b - -",
+     "type": "effetto",
+     "uci": "c8g4"
+    },
+    {
+     "pos": "rn3rk1/ppp1ppbp/6p1/7q/3P1Bb1/2N2N2/PPP2PPP/R2Q1RK1 w - -",
+     "scale": "leggero-vantaggio",
+     "side": "b",
+     "type": "valutazione"
+    },
+    {
+     "kind": "sviluppa",
+     "params": {
+      "a": "g4",
+      "da": "c8",
+      "pezzo": "b"
+     },
+     "pos": "rnb2rk1/ppp1ppbp/6p1/7q/3P1B2/2N2N2/PPP2PPP/R2Q1RK1 b - -",
+     "type": "effetto",
+     "uci": "c8g4"
+    },
+    {
+     "pos": "rnb2rk1/ppp1ppbp/6p1/7q/3P1B2/2N2N2/PPP2PPP/R2Q1RK1 b - -",
+     "type": "migliore",
+     "uci": "c8g4"
+    },
+    {
+     "a": "c8g4",
+     "b": "b7b6",
+     "distacco": "sensibile",
+     "pos": "rnb2rk1/ppp1ppbp/6p1/7q/3P1B2/2N2N2/PPP2PPP/R2Q1RK1 b - -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "rn3rk1/ppp1ppbp/6p1/7q/3P1Bb1/2N2N2/PPP2PPP/R2Q1RK1 w - -",
+     "type": "migliore",
+     "uci": "d4d5"
+    }
+   ],
+   "src": [
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  }
+ ]
+}

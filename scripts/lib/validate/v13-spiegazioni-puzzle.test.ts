@@ -140,6 +140,25 @@ describe('V13 nel controllo (esegui)', () => {
     expect(r.scarti[0]!.motivo).toMatch(motivo);
   });
 
+  it('gruppi «t-<tema>»: controlla anche la frase con il tema della lezione', async () => {
+    const { generaSpiegazione: vero } = await vi.importActual<typeof import('../../../src/core/explain')>('../../../src/core/explain');
+    // Si guasta solo la frase che nomina l'inchiodatura: compare soltanto se la lezione è «pin».
+    const due = { ...FORCHETTA, themes: ['fork', 'pin'] };
+    vi.mocked(generaSpiegazione).mockImplementation((...a) => (a[1].tema?.theme === 'pin'
+      ? { ok: false, testo: 'Analisi non disponibile', motivo: 'guasto di prova' }
+      : vero(...a)));
+    try {
+      const esegui = (file: string) => v13SpiegazioniPuzzle.esegui(ctxDi({ [file]: fileDi([due]), [FILE_LESSICO]: LESSICO_JSON })).scarti;
+      expect(esegui(FILE_FORCHETTE)).toEqual([]);
+      expect(esegui('public/data/puzzles/f-caro_kann_defense.json.gz')).toEqual([]);
+      const s = esegui('public/data/puzzles/t-pin.json.gz');
+      expect(s).toHaveLength(1);
+      expect(s[0]!.motivo).toMatch(/tema della lezione «pin».*guasto di prova/);
+    } finally {
+      vi.mocked(generaSpiegazione).mockImplementation(vero);
+    }
+  });
+
   it('senza puzzle, un lessico assente non dà scarti', () => {
     expect(v13SpiegazioniPuzzle.esegui(ctxDi({})).scarti).toEqual([]);
   });

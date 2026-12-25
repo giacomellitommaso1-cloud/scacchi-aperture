@@ -18,7 +18,7 @@ import type { ChiaveCandidata } from './grafo';
 import { ClientHttp } from './http';
 import {
   FonteMasters, SCHEDA_NON_DISPONIBILE, calcolaChiave, chiaviPerPiani, controllaFileMasters, costruisciFileMasters, costruisciFilePiani, costruisciScheda,
-  attesaInterrompibile, codiceUscitaErrore, decidiPubblicazione, erroriFormatoPiani, posizioniDeiPiani, escludiIdDoppi, fonteMasters, fornitoreDaFile, leggiFileMasters, posizioneDaRisposta, scriviMastersGz, urlMasters,
+  attesaInterrompibile, codiceUscitaErrore, decidiPubblicazione, erroriFormatoPiani, posizioniDeiPiani, escludiIdDoppi, fonteMasters, posizioniDelCorso, fornitoreDaFile, leggiFileMasters, posizioneDaRisposta, scriviMastersGz, urlMasters, vociDaValutare,
 } from './piani';
 import type { ChiavePiano } from './piani';
 import type { EsitoChiave } from './repertori';
@@ -256,6 +256,17 @@ describe('chiavi per i piani', () => {
   });
   const chiave2 = (nome: string): string => { const l = cand.find((x) => x.nome === nome)!.linea; return chiave(l); };
 
+  it('le posizioni del corso citate dai Maestri restano anche se nessuna proposta le porta', () => {
+    const fen = ['d2d4', 'g8f6'].reduce((f, u) => applicaUci(f, u), INITIAL_FEN);
+    const lezione = (src: string) => ({ lessons: [{ id: 'l', steps: [{ type: 'concetto' }, { type: 'esempio', fen, src }] }] });
+    const nomi = new Map([[positionKey(fen), ['Indian Defense']]]);
+    const corso = posizioniDelCorso([lezione('lichess-masters'), lezione('team-chessjs')], nomi);
+    expect(corso).toEqual([{ fen, nomi: ['Indian Defense'] }]);
+    const c = chiaviPerPiani({ alberi, candidate: cand, fenIniziale: INITIAL_FEN, corso });
+    expect(c.find((x) => x.key === positionKey(fen))).toMatchObject({ nomi: ['Indian Defense'], livelli: [] });
+    expect(() => posizioniDelCorso([lezione('lichess-masters')], new Map())).toThrow(/senza|non ha un nome/);
+  });
+
   it('solo-completi toglie gli alberi incompleti; la linea più corta di ogni chiave dà la posizione', () => {
     const c = chiaviPerPiani({ alberi, candidate: cand, fenIniziale: INITIAL_FEN, soloCompleti: true });
     expect(c.map((x) => x.key).sort()).toEqual([chiave(['d2d4', 'd7d5', 'c1f4']), chiave(['d2d4', 'd7d5', 'g1f3'])].sort());
@@ -323,14 +334,17 @@ describe('schede per l\'app: «Scheda non ancora disponibile» dove mancano i da
     expect(SCHEDA_NON_DISPONIBILE).toBe('Scheda non ancora disponibile');
   });
 
-  it('senza nodi a 12 semimosse (arrocco non calcolabile) la scheda non c\'è', async () => {
+  it('senza nodi a 12 semimosse (arrocco non calcolabile): scheda parziale, `castling: null` e gli altri fatti', async () => {
     const m = mondoLungo();
     m.delete(MA(RUY.slice(0, 9)));
     const r = await calcolaFattiPiano(INITIAL_FEN, (k) => m.get(k) ?? null);
     if (r.stato !== 'completo') throw new Error('atteso completo');
+    expect(r.fatti.castling).toBeNull();
     const s = costruisciScheda(CH, r.fatti, new Map([[MA([]), ev(20)], [r.fatti.mainLineEnd, ev(20)]]), lessico);
-    expect(s.ok).toBe(false);
-    expect(!s.ok && s.motivo).toMatch(/^arrocco-non-calcolabile/);
+    if (!s.ok) throw new Error(`attesa una scheda: ${s.motivo}`);
+    expect(s.piano.castling).toBeNull();
+    expect(s.piano.mainLine).toEqual(RUY.slice(0, 9));
+    expect(erroriFormatoPiani(costruisciFilePiani([s.piano]), [fonteMasters('2026-12-20T00:00:00.000Z'), fontiEval, fonteTeamText()])).toEqual([]);
   });
 });
 
@@ -363,6 +377,12 @@ describe('pubblicazione, id doppi, codici di uscita, attesa interrompibile', () 
     expect(r.scartati.map((x) => x.key)).toEqual(['k1', 'k3']);
     expect(r.scartati[0]!.motivo).toMatch(/id-doppio.*piano-a/);
     expect(escludiIdDoppi([p('piano-a', 'k1')]).scartati).toEqual([]);
+  });
+  it('id doppio con una scheda parziale: la completa tiene l\'id, la parziale prende il tratto', () => {
+    const p = (key: string, castling: PlanRecord['castling']): PlanRecord => ({ id: 'piano-a', key, castling }) as PlanRecord;
+    const r = escludiIdDoppi([p('k1 w', { w: 1, b: 0 }), p('k2 b', null)]);
+    expect(r.piani.map((x) => x.id)).toEqual(['piano-a', 'piano-a-tratto-b']);
+    expect(r.scartati).toEqual([]);
   });
   it('uscita 2 per token assente o rifiutato, 1 per il resto', () => {
     let errore: unknown;
@@ -407,5 +427,15 @@ describe('V1-023: conteggi salvati come riserva', () => {
     expect(con.retrievedAt).toBe('2026-12-01T00:00:00.000Z');
     expect(await con.stats(chiave(['e2e4']))).toBeUndefined();
     expect(chiamate).toHaveLength(0);
+  });
+});
+
+describe('vociDaValutare (data:piani --calcola)', () => {
+  it('la chiave e la fine della linea senza valutazione usabile, senza ripetizioni, con 3 linee', () => {
+    const esito = (key: string, mainLineEnd: string) => ({ chiave: { key }, esito: { stato: 'completo', fatti: { mainLineEnd } } }) as unknown as Parameters<typeof vociDaValutare>[0][number];
+    const note = new Map([['a w - -', { src: 'S', depth: 30, multipv: 1, pvs: [{ cp: 1, moves: ['e2e4'] }] } as Evaluation]]);
+    expect(vociDaValutare([esito('a w - -', 'c w - -'), esito('b w - -', 'c w - -')], note)).toEqual([
+      { chiave: 'b w - -', gruppi: ['piani'], linee: 3, pesoC4: null }, { chiave: 'c w - -', gruppi: ['piani'], linee: 3, pesoC4: null },
+    ]);
   });
 });

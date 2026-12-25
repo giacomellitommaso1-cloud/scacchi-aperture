@@ -1,0 +1,745 @@
+{
+ "formatVersion": 1,
+ "explanations": [
+  {
+   "pos": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq -",
+   "move": "d2d3",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il Bianco, con il pedone in d3, difende il pedone in e4 attaccato dal cavallo in f6 [[f:1]]. Lasciando d2, apre la strada all'alfiere in c1 [[f:2]].",
+   "deep": "Una mossa tranquilla e utile: il pedone in e4 era attaccato dal cavallo in f6, e ora è difeso [[f:1]]. La casa d2 si libera, con più spazio per l'alfiere in c1 [[f:2]]. La tua risposta è [[l:Q:f8c5]], che porta fuori l'alfiere [[f:4]]. La posizione ha un nome lungo, «Italian Game: Two Knights Defense, Modern Bishop's Opening» [[f:3]].",
+   "facts": [
+    {
+     "kind": "difende",
+     "params": {
+      "attaccante": "f6",
+      "casa": "e4",
+      "chi": "n",
+      "con": "p",
+      "da": "d3",
+      "pezzo": "p",
+      "stato": "attaccato"
+     },
+     "pos": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq -",
+     "type": "effetto",
+     "uci": "d2d3"
+    },
+    {
+     "kind": "apre",
+     "params": {
+      "pezzi": "bc1"
+     },
+     "pos": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq -",
+     "type": "effetto",
+     "uci": "d2d3"
+    },
+    {
+     "openingId": "ce9e077303",
+     "pos": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R b KQkq -",
+     "type": "nome"
+    },
+    {
+     "pos": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R b KQkq -",
+     "type": "migliore",
+     "uci": "f8c5"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R b KQkq -",
+   "move": "f8c5",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il tuo alfiere esce in c5 e da lì controlla la casa d4 [[f:1]][[f:2]]. La strada tra il tuo re e la torre è libera: l'arrocco corto è più vicino [[f:3]].",
+   "deep": "Alfiere in c5, a guardare dritto verso il centro [[f:1]][[f:2]]. Con la stessa mossa ti avvicini all'arrocco corto [[f:3]]. Il nome della posizione è «Italian Game: Giuoco Pianissimo, Normal» [[f:4]]. L'analisi la mette appena davanti a [[l:P:a7a6]] [[f:5]][[f:6]].",
+   "facts": [
+    {
+     "kind": "sviluppa",
+     "params": {
+      "a": "c5",
+      "da": "f8",
+      "pezzo": "b"
+     },
+     "pos": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R b KQkq -",
+     "type": "effetto",
+     "uci": "f8c5"
+    },
+    {
+     "kind": "controlla-centro",
+     "params": {
+      "case": "d4",
+      "da": "c5",
+      "pezzo": "b"
+     },
+     "pos": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R b KQkq -",
+     "type": "effetto",
+     "uci": "f8c5"
+    },
+    {
+     "kind": "libera-arrocco",
+     "params": {
+      "lato": "corto"
+     },
+     "pos": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R b KQkq -",
+     "type": "effetto",
+     "uci": "f8c5"
+    },
+    {
+     "openingId": "75fe97079a",
+     "pos": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R w KQkq -",
+     "type": "nome"
+    },
+    {
+     "pos": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R b KQkq -",
+     "type": "migliore",
+     "uci": "f8c5"
+    },
+    {
+     "a": "f8c5",
+     "b": "a7a6",
+     "distacco": "minimo",
+     "pos": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R b KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R w KQkq -",
+   "move": "e1g1",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il Bianco fa l'arrocco corto: il re si sistema in g1 e la torre in f1 [[f:1]]. La tua risposta è [[l:Q:e8g8]], lo stesso arrocco dall'altra parte [[f:2]][[f:3]].",
+   "deep": "Il re bianco si mette al riparo, con la torre in f1 accanto [[f:1]]. La tua mossa è [[l:Q:e8g8]]: arrocchi anche tu [[f:6]][[f:3]]. Così il tuo re lascia il centro, con la torre in f8 accanto [[f:3]]. La prima scelta dell'analisi per il Bianco era [[l:P:c2c3]], con una differenza minima [[f:4]][[f:5]].",
+   "facts": [
+    {
+     "kind": "arrocco",
+     "params": {
+      "lato": "corto",
+      "re": "g1",
+      "torre": "f1"
+     },
+     "pos": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R w KQkq -",
+     "type": "effetto",
+     "uci": "e1g1"
+    },
+    {
+     "level": 3,
+     "percent": 39.36696009193248,
+     "pos": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 b kq -",
+     "top": true,
+     "type": "frequenza",
+     "uci": "e8g8"
+    },
+    {
+     "kind": "arrocco",
+     "params": {
+      "lato": "corto",
+      "re": "g8",
+      "torre": "f8"
+     },
+     "pos": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 b kq -",
+     "type": "effetto",
+     "uci": "e8g8"
+    },
+    {
+     "pos": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R w KQkq -",
+     "type": "migliore",
+     "uci": "c2c3"
+    },
+    {
+     "a": "c2c3",
+     "b": "e1g1",
+     "distacco": "minimo",
+     "pos": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R w KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 b kq -",
+     "type": "migliore",
+     "uci": "e8g8"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "explorer-l3",
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 b kq -",
+   "move": "e8g8",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Arrocco corto anche per te: il re in g8, la torre in f8 [[f:1]]. Il tuo re lascia il centro.",
+   "deep": "Con l'arrocco il re va al riparo e la torre si avvicina al centro, in f8 [[f:1]]. Anche [[l:P:d7d6]] si può giocare: è quasi allo stesso livello [[f:2]][[f:3]]. Il Bianco può mettere la torre in e1, con [[l:Q:f1e1]] [[f:4]]. Da lì la torre difende il pedone in e4 [[f:5]].",
+   "facts": [
+    {
+     "kind": "arrocco",
+     "params": {
+      "lato": "corto",
+      "re": "g8",
+      "torre": "f8"
+     },
+     "pos": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 b kq -",
+     "type": "effetto",
+     "uci": "e8g8"
+    },
+    {
+     "pos": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 b kq -",
+     "type": "migliore",
+     "uci": "e8g8"
+    },
+    {
+     "a": "e8g8",
+     "b": "d7d6",
+     "distacco": "minimo",
+     "pos": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 b kq -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 w - -",
+     "type": "migliore",
+     "uci": "f1e1"
+    },
+    {
+     "kind": "difende",
+     "params": {
+      "attaccante": "f6",
+      "casa": "e4",
+      "chi": "n",
+      "con": "r",
+      "da": "e1",
+      "pezzo": "p",
+      "stato": "attaccato"
+     },
+     "pos": "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 w - -",
+     "type": "effetto",
+     "uci": "f1e1"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 w - -",
+   "move": "c1g5",
+   "type": "mossa",
+   "author": "coach",
+   "base": "L'alfiere bianco esce in g5 e inchioda il cavallo in f6 contro la tua donna [[f:1]][[f:2]]. La tua risposta è [[l:Q:h7h6]] [[f:3]][[f:4]].",
+   "deep": "Ecco un'inchiodatura: l'alfiere in g5 guarda il cavallo in f6. Dietro il cavallo c'è la tua donna in d8 [[f:2]]. La tua mossa è [[l:Q:h7h6]], che chiede subito conto all'alfiere [[f:4]]. Per l'analisi il Bianco aveva di poco meglio in [[l:P:f1e1]] [[f:5]][[f:6]].",
+   "facts": [
+    {
+     "kind": "sviluppa",
+     "params": {
+      "a": "g5",
+      "da": "c1",
+      "pezzo": "b"
+     },
+     "pos": "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 w - -",
+     "type": "effetto",
+     "uci": "c1g5"
+    },
+    {
+     "kind": "inchioda",
+     "params": {
+      "con": "b",
+      "contro": "q",
+      "da": "g5",
+      "dietro": "d8",
+      "pezzo": "n",
+      "su": "f6"
+     },
+     "pos": "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 w - -",
+     "type": "effetto",
+     "uci": "c1g5"
+    },
+    {
+     "level": 3,
+     "percent": 51.422187849101995,
+     "pos": "r1bq1rk1/pppp1ppp/2n2n2/2b1p1B1/2B1P3/3P1N2/PPP2PPP/RN1Q1RK1 b - -",
+     "top": true,
+     "type": "frequenza",
+     "uci": "h7h6"
+    },
+    {
+     "pos": "r1bq1rk1/pppp1ppp/2n2n2/2b1p1B1/2B1P3/3P1N2/PPP2PPP/RN1Q1RK1 b - -",
+     "type": "migliore",
+     "uci": "h7h6"
+    },
+    {
+     "pos": "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 w - -",
+     "type": "migliore",
+     "uci": "f1e1"
+    },
+    {
+     "a": "f1e1",
+     "b": "c1g5",
+     "distacco": "piccolo",
+     "pos": "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 w - -",
+     "secondo": false,
+     "type": "confronto"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "explorer-l3",
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "r1bq1rk1/pppp1ppp/2n2n2/2b1p1B1/2B1P3/3P1N2/PPP2PPP/RN1Q1RK1 b - -",
+   "move": "h7h6",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il pedone in h6 attacca l'alfiere in g5, che vale più di un pedone [[f:1]]. Ora tocca al Bianco scegliere: l'alfiere resta o se ne va?",
+   "deep": "Un colpetto di pedone sul lato e l'alfiere in g5 è attaccato [[f:1]]. L'alfiere vale più del pedone che lo attacca [[f:1]]. Si può giocare anche [[l:P:d7d6]]: per l'analisi la differenza è minima [[f:2]][[f:3]]. Una ritirata possibile per l'alfiere è [[l:Q:g5h4]] [[f:4]].",
+   "facts": [
+    {
+     "kind": "attacca",
+     "params": {
+      "casa": "g5",
+      "con": "p",
+      "da": "h6",
+      "perche": "vale-di-piu",
+      "pezzo": "b"
+     },
+     "pos": "r1bq1rk1/pppp1ppp/2n2n2/2b1p1B1/2B1P3/3P1N2/PPP2PPP/RN1Q1RK1 b - -",
+     "type": "effetto",
+     "uci": "h7h6"
+    },
+    {
+     "pos": "r1bq1rk1/pppp1ppp/2n2n2/2b1p1B1/2B1P3/3P1N2/PPP2PPP/RN1Q1RK1 b - -",
+     "type": "migliore",
+     "uci": "h7h6"
+    },
+    {
+     "a": "h7h6",
+     "b": "d7d6",
+     "distacco": "minimo",
+     "pos": "r1bq1rk1/pppp1ppp/2n2n2/2b1p1B1/2B1P3/3P1N2/PPP2PPP/RN1Q1RK1 b - -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "level": 3,
+     "percent": 80.68096469999165,
+     "pos": "r1bq1rk1/pppp1pp1/2n2n1p/2b1p1B1/2B1P3/3P1N2/PPP2PPP/RN1Q1RK1 w - -",
+     "top": true,
+     "type": "frequenza",
+     "uci": "g5h4"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "explorer-l3",
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "r1bq1rk1/pppp1pp1/2n2n1p/2b1p1B1/2B1P3/3P1N2/PPP2PPP/RN1Q1RK1 w - -",
+   "move": "g5h4",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il Bianco ritira l'alfiere in h4 e lo mette in salvo dal pedone in h6 [[f:1]]. La tua risposta è [[l:Q:c5e7]] [[f:4]].",
+   "deep": "L'alfiere attaccato si sposta di una casa, in h4, dove il pedone in h6 non lo tocca più [[f:1]]. La tua mossa è [[l:Q:c5e7]], con l'alfiere che lascia c5 per e7 [[f:4]]. Per il Bianco la ritirata in h4 è la scelta dell'analisi [[f:2]]. Tornare in e3 con [[l:P:g5e3]] resta poco indietro [[f:3]].",
+   "facts": [
+    {
+     "kind": "mette-in-salvo",
+     "params": {
+      "a": "h4",
+      "attaccante": "h6",
+      "con": "p",
+      "da": "g5",
+      "pezzo": "b"
+     },
+     "pos": "r1bq1rk1/pppp1pp1/2n2n1p/2b1p1B1/2B1P3/3P1N2/PPP2PPP/RN1Q1RK1 w - -",
+     "type": "effetto",
+     "uci": "g5h4"
+    },
+    {
+     "pos": "r1bq1rk1/pppp1pp1/2n2n1p/2b1p1B1/2B1P3/3P1N2/PPP2PPP/RN1Q1RK1 w - -",
+     "type": "migliore",
+     "uci": "g5h4"
+    },
+    {
+     "a": "g5h4",
+     "b": "g5e3",
+     "distacco": "piccolo",
+     "pos": "r1bq1rk1/pppp1pp1/2n2n1p/2b1p1B1/2B1P3/3P1N2/PPP2PPP/RN1Q1RK1 w - -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "r1bq1rk1/pppp1pp1/2n2n1p/2b1p3/2B1P2B/3P1N2/PPP2PPP/RN1Q1RK1 b - -",
+     "type": "migliore",
+     "uci": "c5e7"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "r1bq1rk1/pppp1pp1/2n2n1p/2b1p3/2B1P2B/3P1N2/PPP2PPP/RN1Q1RK1 b - -",
+   "move": "c5e7",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il tuo alfiere si sistema in e7, davanti al re. Per l'analisi è la prima scelta in questa posizione [[f:1]].",
+   "deep": "L'alfiere lascia c5 e si sistema in e7. Non è l'unica strada: [[l:P:g7g5]] è quasi allo stesso livello [[f:1]][[f:2]]. Il Bianco può rispondere spostando l'alfiere, con [[l:Q:h4g3]] [[f:3]]. Da g3 quell'alfiere controlla la casa e5 [[f:4]].",
+   "facts": [
+    {
+     "pos": "r1bq1rk1/pppp1pp1/2n2n1p/2b1p3/2B1P2B/3P1N2/PPP2PPP/RN1Q1RK1 b - -",
+     "type": "migliore",
+     "uci": "c5e7"
+    },
+    {
+     "a": "c5e7",
+     "b": "g7g5",
+     "distacco": "minimo",
+     "pos": "r1bq1rk1/pppp1pp1/2n2n1p/2b1p3/2B1P2B/3P1N2/PPP2PPP/RN1Q1RK1 b - -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "r1bq1rk1/ppppbpp1/2n2n1p/4p3/2B1P2B/3P1N2/PPP2PPP/RN1Q1RK1 w - -",
+     "type": "migliore",
+     "uci": "h4g3"
+    },
+    {
+     "kind": "controlla-centro",
+     "params": {
+      "case": "e5",
+      "da": "g3",
+      "pezzo": "b"
+     },
+     "pos": "r1bq1rk1/ppppbpp1/2n2n1p/4p3/2B1P2B/3P1N2/PPP2PPP/RN1Q1RK1 w - -",
+     "type": "effetto",
+     "uci": "h4g3"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-cloud-eval",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "r1bq1rk1/ppppbpp1/2n2n1p/4p3/2B1P2B/3P1N2/PPP2PPP/RN1Q1RK1 w - -",
+   "move": "b1c3",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il cavallo bianco esce in c3 e difende il pedone in e4 [[f:1]][[f:2]]. La tua risposta è [[l:Q:d7d6]] [[f:3]].",
+   "deep": "Il pedone in e4 era nel mirino del cavallo in f6: ora il cavallo in c3 lo difende [[f:1]]. Nello stesso tempo il Bianco mette in gioco un cavallo, che guarda la casa d5 [[f:2]][[f:4]]. La tua mossa è [[l:Q:d7d6]] [[f:3]]. Appena sopra, per l'analisi, c'era [[l:P:h4g3]] [[f:5]][[f:6]].",
+   "facts": [
+    {
+     "kind": "difende",
+     "params": {
+      "attaccante": "f6",
+      "casa": "e4",
+      "chi": "n",
+      "con": "n",
+      "da": "c3",
+      "pezzo": "p",
+      "stato": "attaccato"
+     },
+     "pos": "r1bq1rk1/ppppbpp1/2n2n1p/4p3/2B1P2B/3P1N2/PPP2PPP/RN1Q1RK1 w - -",
+     "type": "effetto",
+     "uci": "b1c3"
+    },
+    {
+     "kind": "sviluppa",
+     "params": {
+      "a": "c3",
+      "da": "b1",
+      "pezzo": "n"
+     },
+     "pos": "r1bq1rk1/ppppbpp1/2n2n1p/4p3/2B1P2B/3P1N2/PPP2PPP/RN1Q1RK1 w - -",
+     "type": "effetto",
+     "uci": "b1c3"
+    },
+    {
+     "pos": "r1bq1rk1/ppppbpp1/2n2n1p/4p3/2B1P2B/2NP1N2/PPP2PPP/R2Q1RK1 b - -",
+     "type": "migliore",
+     "uci": "d7d6"
+    },
+    {
+     "kind": "controlla-centro",
+     "params": {
+      "case": "d5",
+      "da": "c3",
+      "pezzo": "n"
+     },
+     "pos": "r1bq1rk1/ppppbpp1/2n2n1p/4p3/2B1P2B/3P1N2/PPP2PPP/RN1Q1RK1 w - -",
+     "type": "effetto",
+     "uci": "b1c3"
+    },
+    {
+     "pos": "r1bq1rk1/ppppbpp1/2n2n1p/4p3/2B1P2B/3P1N2/PPP2PPP/RN1Q1RK1 w - -",
+     "type": "migliore",
+     "uci": "h4g3"
+    },
+    {
+     "a": "h4g3",
+     "b": "b1c3",
+     "distacco": "minimo",
+     "pos": "r1bq1rk1/ppppbpp1/2n2n1p/4p3/2B1P2B/3P1N2/PPP2PPP/RN1Q1RK1 w - -",
+     "secondo": false,
+     "type": "confronto"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-cloud-eval",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "r1bq1rk1/ppppbpp1/2n2n1p/4p3/2B1P2B/2NP1N2/PPP2PPP/R2Q1RK1 b - -",
+   "move": "d7d6",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il pedone in d6 difende il tuo pedone in e5, attaccato dal cavallo in f3 [[f:1]]. Lasciando d7, apre la strada all'alfiere in c8 [[f:2]].",
+   "deep": "Il pedone in e5, che il cavallo in f3 attaccava, ora è difeso [[f:1]]. Inoltre la casa d7 si libera e l'alfiere in c8 ha strada [[f:2]]. L'analisi la mette appena davanti a [[l:P:a7a6]] [[f:3]][[f:4]]. Se il Bianco spinge sul lato con [[l:Q:a2a4]], sappi che è una delle strade possibili [[f:5]].",
+   "facts": [
+    {
+     "kind": "difende",
+     "params": {
+      "attaccante": "f3",
+      "casa": "e5",
+      "chi": "n",
+      "con": "p",
+      "da": "d6",
+      "pezzo": "p",
+      "stato": "attaccato"
+     },
+     "pos": "r1bq1rk1/ppppbpp1/2n2n1p/4p3/2B1P2B/2NP1N2/PPP2PPP/R2Q1RK1 b - -",
+     "type": "effetto",
+     "uci": "d7d6"
+    },
+    {
+     "kind": "apre",
+     "params": {
+      "pezzi": "bc8"
+     },
+     "pos": "r1bq1rk1/ppppbpp1/2n2n1p/4p3/2B1P2B/2NP1N2/PPP2PPP/R2Q1RK1 b - -",
+     "type": "effetto",
+     "uci": "d7d6"
+    },
+    {
+     "pos": "r1bq1rk1/ppppbpp1/2n2n1p/4p3/2B1P2B/2NP1N2/PPP2PPP/R2Q1RK1 b - -",
+     "type": "migliore",
+     "uci": "d7d6"
+    },
+    {
+     "a": "d7d6",
+     "b": "a7a6",
+     "distacco": "minimo",
+     "pos": "r1bq1rk1/ppppbpp1/2n2n1p/4p3/2B1P2B/2NP1N2/PPP2PPP/R2Q1RK1 b - -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "r1bq1rk1/ppp1bpp1/2np1n1p/4p3/2B1P2B/2NP1N2/PPP2PPP/R2Q1RK1 w - -",
+     "type": "migliore",
+     "uci": "a2a4"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-cloud-eval",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "r1bq1rk1/ppp1bpp1/2np1n1p/4p3/2B1P2B/2NP1N2/PPP2PPP/R2Q1RK1 w - -",
+   "move": "h2h3",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il pedone in h3 controlla la casa g4: se l'alfiere in c8 si mette lì, può essere preso [[f:1]]. La tua risposta è [[l:Q:c6a5]] [[f:2]].",
+   "deep": "Una piccola mossa di pedone che toglie al tuo alfiere la casa g4 [[f:1]]. La tua mossa è [[l:Q:c6a5]]. Il cavallo va sul bordo [[f:2]]. Il Bianco poteva anche giocare [[l:P:a2a4]], che l'analisi mette appena davanti [[f:3]][[f:4]].",
+   "facts": [
+    {
+     "kind": "controlla-casa",
+     "params": {
+      "casa": "g4",
+      "chi": "c8",
+      "da": "h3",
+      "pezzo": "b"
+     },
+     "pos": "r1bq1rk1/ppp1bpp1/2np1n1p/4p3/2B1P2B/2NP1N2/PPP2PPP/R2Q1RK1 w - -",
+     "type": "effetto",
+     "uci": "h2h3"
+    },
+    {
+     "pos": "r1bq1rk1/ppp1bpp1/2np1n1p/4p3/2B1P2B/2NP1N1P/PPP2PP1/R2Q1RK1 b - -",
+     "type": "migliore",
+     "uci": "c6a5"
+    },
+    {
+     "pos": "r1bq1rk1/ppp1bpp1/2np1n1p/4p3/2B1P2B/2NP1N2/PPP2PPP/R2Q1RK1 w - -",
+     "type": "migliore",
+     "uci": "a2a4"
+    },
+    {
+     "a": "a2a4",
+     "b": "h2h3",
+     "distacco": "minimo",
+     "pos": "r1bq1rk1/ppp1bpp1/2np1n1p/4p3/2B1P2B/2NP1N2/PPP2PPP/R2Q1RK1 w - -",
+     "secondo": false,
+     "type": "confronto"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-cloud-eval",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "r1bq1rk1/ppp1bpp1/2np1n1p/4p3/2B1P2B/2NP1N1P/PPP2PP1/R2Q1RK1 b - -",
+   "move": "c6a5",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il tuo cavallo si sposta sul bordo, in a5. Per l'analisi è la prima scelta qui [[f:1]].",
+   "deep": "Il cavallo lascia c6 per a5, sul lato della scacchiera. L'alternativa [[l:P:g7g5]] per l'analisi vale quasi lo stesso [[f:1]][[f:2]]. Il Bianco può spostare l'alfiere con [[l:Q:c4b3]] [[f:3]]. Per il Bianco quella mossa è la migliore [[f:3]].",
+   "facts": [
+    {
+     "pos": "r1bq1rk1/ppp1bpp1/2np1n1p/4p3/2B1P2B/2NP1N1P/PPP2PP1/R2Q1RK1 b - -",
+     "type": "migliore",
+     "uci": "c6a5"
+    },
+    {
+     "a": "c6a5",
+     "b": "g7g5",
+     "distacco": "minimo",
+     "pos": "r1bq1rk1/ppp1bpp1/2np1n1p/4p3/2B1P2B/2NP1N1P/PPP2PP1/R2Q1RK1 b - -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "r1bq1rk1/ppp1bpp1/3p1n1p/n3p3/2B1P2B/2NP1N1P/PPP2PP1/R2Q1RK1 w - -",
+     "type": "migliore",
+     "uci": "c4b3"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-cloud-eval",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "r1bq1rk1/ppp1bpp1/3p1n1p/n3p3/2B1P2B/2NP1N1P/PPP2PP1/R2Q1RK1 w - -",
+   "move": "c4b3",
+   "type": "mossa",
+   "author": "coach",
+   "base": "L'alfiere bianco si ritrova in b3, sulla diagonale di prima. La tua risposta è [[l:Q:a5b3]] [[f:1]][[f:2]].",
+   "deep": "L'alfiere lascia c4 e si mette in b3, ancora sulla stessa diagonale. La tua mossa è [[l:Q:a5b3]]: il cavallo prende l'alfiere, e il Bianco può riprendere [[f:2]]. Scambi così il cavallo con l'alfiere [[f:2]]. Per l'analisi il Bianco aveva anche [[l:P:f3d2]], quasi allo stesso livello [[f:3]][[f:4]].",
+   "facts": [
+    {
+     "pos": "r1bq1rk1/ppp1bpp1/3p1n1p/n3p3/4P2B/1BNP1N1P/PPP2PP1/R2Q1RK1 b - -",
+     "type": "migliore",
+     "uci": "a5b3"
+    },
+    {
+     "kind": "cattura",
+     "params": {
+      "casa": "b3",
+      "conto": "",
+      "pezzo": "n",
+      "preso": "b",
+      "riprende": "si"
+     },
+     "pos": "r1bq1rk1/ppp1bpp1/3p1n1p/n3p3/4P2B/1BNP1N1P/PPP2PP1/R2Q1RK1 b - -",
+     "type": "effetto",
+     "uci": "a5b3"
+    },
+    {
+     "pos": "r1bq1rk1/ppp1bpp1/3p1n1p/n3p3/2B1P2B/2NP1N1P/PPP2PP1/R2Q1RK1 w - -",
+     "type": "migliore",
+     "uci": "c4b3"
+    },
+    {
+     "a": "c4b3",
+     "b": "f3d2",
+     "distacco": "minimo",
+     "pos": "r1bq1rk1/ppp1bpp1/3p1n1p/n3p3/2B1P2B/2NP1N1P/PPP2PP1/R2Q1RK1 w - -",
+     "secondo": true,
+     "type": "confronto"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-cloud-eval",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "r1bq1rk1/ppp1bpp1/3p1n1p/n3p3/4P2B/1BNP1N1P/PPP2PP1/R2Q1RK1 b - -",
+   "move": "a5b3",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il tuo cavallo prende l'alfiere in b3, e il Bianco può riprendere [[f:1]]. Per l'analisi è la prima scelta [[f:2]].",
+   "deep": "Qui scambi il cavallo con l'alfiere [[f:1]]. Il cavallo in a5 prende in b3, e il Bianco può riprendere [[f:1]]. Con [[l:P:g7g5]] la differenza sarebbe minima [[f:2]][[f:3]]. Una possibile continuazione per il Bianco è [[l:Q:a2b3]] [[f:4]].",
+   "facts": [
+    {
+     "kind": "cattura",
+     "params": {
+      "casa": "b3",
+      "conto": "",
+      "pezzo": "n",
+      "preso": "b",
+      "riprende": "si"
+     },
+     "pos": "r1bq1rk1/ppp1bpp1/3p1n1p/n3p3/4P2B/1BNP1N1P/PPP2PP1/R2Q1RK1 b - -",
+     "type": "effetto",
+     "uci": "a5b3"
+    },
+    {
+     "pos": "r1bq1rk1/ppp1bpp1/3p1n1p/n3p3/4P2B/1BNP1N1P/PPP2PP1/R2Q1RK1 b - -",
+     "type": "migliore",
+     "uci": "a5b3"
+    },
+    {
+     "a": "a5b3",
+     "b": "g7g5",
+     "distacco": "minimo",
+     "pos": "r1bq1rk1/ppp1bpp1/3p1n1p/n3p3/4P2B/1BNP1N1P/PPP2PP1/R2Q1RK1 b - -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "r1bq1rk1/ppp1bpp1/3p1n1p/4p3/4P2B/1nNP1N1P/PPP2PP1/R2Q1RK1 w - -",
+     "type": "migliore",
+     "uci": "a2b3"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-cloud-eval",
+    "team-text"
+   ]
+  }
+ ]
+}

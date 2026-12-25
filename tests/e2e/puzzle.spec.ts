@@ -74,7 +74,7 @@ async function senzaScorrimento(page: Page) {
 
 async function scegliFamiglia(page: Page, ricerca: string, nome: string) {
   await page.getByRole('searchbox', { name: "Cerca un'apertura" }).fill(ricerca);
-  await page.getByRole('radio', { name: new RegExp(`^${nome}`) }).check({ force: true });
+  await page.getByRole('radio', { name: new RegExp(`(^|\\s)${nome}`) }).check({ force: true });
 }
 
 async function inizia(page: Page, ricerca = 'Sicilian', nome = 'Sicilian Defense') {
@@ -130,6 +130,25 @@ async function mossaSbagliata(page: Page, id: string): Promise<string> {
 }
 
 test.describe('puzzle', () => {
+  test('risolto giusto: «Perché» si apre a richiesta, «Prossimo» resta il pulsante principale', async ({ page }) => {
+    const errori = ascolta(page);
+    await inizia(page);
+    await risolvi(page, (await idCorrente(page))!);
+    const prossimo = page.getByTestId('puz-principale');
+    await expect(prossimo).toBeFocused();
+    const perche = page.getByTestId('puz-perche');
+    const pannello = page.getByRole('region', { name: 'Perché' });
+    await expect(pannello).toHaveCount(0);
+    await perche.click();
+    await expect(perche).toHaveAttribute('aria-expanded', 'true');
+    await expect(pannello.getByTestId('pannello-corpo')).toContainText(/\S/);
+    await expect(prossimo).toBeInViewport();
+    await prossimo.click();
+    await expect(page.getByTestId('puz-progresso')).toHaveText('Puzzle 2 di 5');
+    await expect(pannello).toHaveCount(0);
+    expect(errori).toEqual([]);
+  });
+
   test('«Le mie aperture» con un repertorio vero: i puzzle sono della famiglia del repertorio', async ({ page }) => {
     const errori = ascolta(page);
     await preparaDati(page, 3, true);
@@ -203,7 +222,7 @@ test.describe('puzzle', () => {
     await diff.getByRole('radio', { name: 'Facile' }).click();
     await expect(diff.getByRole('radio', { name: 'Facile' })).toBeChecked();
     await page.getByRole('searchbox', { name: "Cerca un'apertura" }).fill('sicil');
-    await expect(page.getByRole('radio', { name: /^Sicilian Defense/ })).toBeVisible();
+    await expect(page.getByRole('radio', { name: /Sicilian Defense/ })).toBeVisible();
     await expect(page.getByRole('radio', { name: /^Qualsiasi apertura/ })).toHaveCount(0);
     await senzaScorrimento(page);
     expect(errori).toEqual([]);
@@ -279,6 +298,32 @@ test.describe('puzzle', () => {
     await expect(page.getByTestId('puz-principale')).toHaveText(/Prossimo/);
     await page.getByTestId('puz-principale').click();
     await expect(page.getByTestId('puz-progresso')).toHaveText('Puzzle 2 di 5');
+    expect(errori).toEqual([]);
+  });
+
+  test('«Vedi la soluzione» durante il puzzle: soluzione mostrata, puzzle non risolto', async ({ page }) => {
+    const errori = ascolta(page);
+    await inizia(page);
+    const id = (await idCorrente(page))!;
+    const tentativi = () => page.evaluate(() => new Promise<{ puzzleId: string; solved: boolean }[]>((ok, ko) => {
+      const r = indexedDB.open('scacchi-aperture');
+      r.onerror = () => ko(r.error);
+      r.onsuccess = () => {
+        const g = r.result.transaction('puzzleAttempts').objectStore('puzzleAttempts').getAll();
+        g.onsuccess = () => { r.result.close(); ok(g.result.map(({ puzzleId, solved }: { puzzleId: string; solved: boolean }) => ({ puzzleId, solved }))); };
+      };
+    }));
+    await page.getByTestId('puz-soluzione').click();
+    await expect(page.getByTestId('puz-messaggio')).toHaveText('Ecco la soluzione.');
+    await expect(page.getByTestId('pannello-corpo')).toBeVisible();
+    await expect(page.getByTestId('puz-soluzione')).toHaveCount(0);
+    await page.waitForTimeout(500);
+    await page.getByTestId('puz-principale').click();
+    await expect(page.getByTestId('puz-progresso')).toHaveText('Puzzle 2 di 5');
+    await page.getByRole('button', { name: 'Esci' }).click();
+    await expect(page.getByTestId('puz-statistiche')).toHaveText('Non hai ancora risolto nessun puzzle.');
+    // Un solo tentativo, non risolto: né «Prossimo» né «Esci» ne aggiungono.
+    expect(await tentativi()).toEqual([{ puzzleId: id, solved: false }]);
     expect(errori).toEqual([]);
   });
 

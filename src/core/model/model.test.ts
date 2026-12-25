@@ -219,6 +219,17 @@ describe('Fact ed Explanation', () => {
     bad(M.validateExplanation({ ...explanation(), src: [] }, ctx), 'src');
     bad(M.validateExplanation({ ...explanation(), src: ['S99'] }, ctx), 'src[0]');
     bad(M.validateExplanation({ ...explanation(), author: 'coach', template: undefined }, ctx), 'src'); // manca team-text
+    const coach = { ...explanation(), author: 'coach' as const, template: undefined, src: ['S3', 'S4'] };
+    ok(M.validateExplanation({ ...coach, you: 'b' }, ctx));
+    bad(M.validateExplanation({ ...coach, you: 'x' } as unknown as M.Explanation, ctx), 'you');
+    bad(M.validateExplanation({ ...explanation(), you: 'w' }, ctx), 'you'); // solo il coach
+    // Nei dati pubblicati il colore è obbligatorio per il coach (nei file d'origine non c'è).
+    bad(M.validatePositionRecord({ ...position(), explanations: { e2e4: coach } }, ctx), 'explanations.e2e4.you');
+    const errore = { ...coach, type: 'errore-avversario' as const };
+    bad(M.validatePositionRecord({ ...position(), explanations: { e2e4: errore } }, ctx), 'explanations.e2e4.you');
+    ok(M.validatePositionRecord({ ...position(), explanations: { e2e4: { ...errore, you: 'b' } } }, ctx));
+    bad(M.validateExplanation({ ...coach, type: 'piano', move: undefined, you: 'w' } as unknown as M.Explanation, ctx), 'you');
+    ok(M.validatePositionRecord({ ...position(), explanations: { e2e4: { ...coach, you: 'w' } } }, ctx));
     bad(M.validateExplanation({ ...explanation(), template: undefined }, ctx), 'template');
     bad(M.validateExplanation({ ...explanation(), move: undefined }, ctx), 'move');
     bad(M.validateExplanation({ ...explanation(), type: 'pro' }, ctx), 'move');
@@ -303,8 +314,9 @@ describe('Obiettivo e piani', () => {
   const plan = (): M.PlanRecord => ({
     id: 'pl1', key: KEY, src: ['S6'], mainLine: ['e2e4', 'e7e5'], pawnPushes: [{ uci: 'd2d4', weight: 0.3 }],
     castling: { w: 0.8, b: 0.7 },
+    castlingReach: 0.4,
     structure: { centralPawns: 2, openFiles: [], halfOpenFiles: ['e'], isolated: [], doubled: [], passed: [] },
-    pieceSquares: [{ piece: 'N', square: 'f3', weight: 0.9 }], evalKey: evaluation(), evalEnd: evaluation(),
+    pieceSquares: [{ piece: 'N', color: 'w', square: 'f3', weight: 0.9 }], evalKey: evaluation(), evalEnd: evaluation(),
     explanation: { ...explanation(), type: 'piano', move: undefined },
   });
   it('valido e rotto', () => {
@@ -312,8 +324,14 @@ describe('Obiettivo e piani', () => {
     ok(M.validatePlansFile({ formatVersion: 1, plans: [plan()] }, ctx));
     bad(M.validatePlanRecord({ ...plan(), src: ['S2'] }, ctx), 'src[0]'); // solo Maestri
     bad(M.validatePlanRecord({ ...plan(), castling: { w: 2, b: 0 } }, ctx), 'castling.w');
+    ok(M.validatePlanRecord({ ...plan(), castling: null, castlingReach: undefined } as unknown as M.PlanRecord, ctx)); // scheda parziale
+    bad(M.validatePlanRecord({ ...plan(), castling: null }, ctx), 'castlingReach');
+    bad(M.validatePlanRecord({ ...plan(), castlingReach: undefined } as unknown as M.PlanRecord, ctx), 'castlingReach');
+    bad(M.validatePlanRecord({ ...plan(), castlingReach: 1.2 }, ctx), 'castlingReach');
+    bad(M.validatePlanRecord({ ...plan(), castling: undefined } as unknown as M.PlanRecord, ctx), 'castling');
     bad(M.validatePlanRecord({ ...plan(), mainLine: Array(13).fill('e2e4') }, ctx), 'mainLine');
     bad(M.validatePlanRecord({ ...plan(), evalEnd: { ...evaluation(), depth: undefined } }, ctx), 'evalEnd.depth');
+    bad(M.validatePlanRecord({ ...plan(), pieceSquares: [{ piece: 'N', square: 'f3', weight: 0.9 }] } as unknown as M.PlanRecord, ctx), 'pieceSquares[0].color');
   });
 });
 

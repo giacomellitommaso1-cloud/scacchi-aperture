@@ -3,7 +3,7 @@
 // Regola n.1: qui non c'è testo; i fatti vengono dalle analisi e da chess.js, le frasi da `templates.ts`, che li ricontrolla.
 import { applicaUci, attacchiDifese, materiale, positionKey, uciToSan } from '../chess';
 import type { Color, Evaluation, Level, PositionRecord } from '../model';
-import { LIVE_ENGINE, MATERIAL_VALUES, MIN_EVAL_DEPTH, MIN_TOLERANCE_CP } from '../params';
+import { ERROR_MIN_ADVANTAGE_CP, LIVE_ENGINE, MATERIAL_VALUES, MIN_EVAL_DEPTH, MIN_TOLERANCE_CP } from '../params';
 import { findLine, lineScore, otherColor, povScore, sideToMove, usableEval } from '../repertoire/score';
 import { difesaDi } from './difesa';
 import { effettiDellaMossa } from './effetti';
@@ -74,7 +74,8 @@ export function fattiConfutazione(x: IngressoConfutazione): { fatti: FattiSpiega
     const punti = netto(linea.reduce((f, m) => applicaUci(f, m), fenQ)) - netto(fenQ);
     // Se la mia mossa ha già preso qualcosa (o promosso), contare solo da qui direbbe «vince un pezzo» di una semplice
     // ripresa: di quel caso parla la punizione, che dice anche che cosa è stato preso prima.
-    if (punti > 0 && netto(fenQ) === netto(`${p} 0 1`)) fatti.materiale = { type: 'materiale', base: q, line: linea, side: lui, points: punti };
+    // Stessa soglia di `materialeDellaLinea`: un guadagno che il motore considera compensato non si presenta come «vinto».
+    if (punti > 0 && povScore(bianco, lui) >= ERROR_MIN_ADVANTAGE_CP && netto(fenQ) === netto(`${p} 0 1`)) fatti.materiale = { type: 'materiale', base: q, line: linea, side: lui, points: punti };
   }
   // Un mio pezzo senza difesa che la linea del motore prende subito.
   const presa = pv.moves[0]?.slice(2, 4);

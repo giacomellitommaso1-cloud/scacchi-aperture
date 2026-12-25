@@ -2,7 +2,7 @@
 // Legge gli alberi e le posizioni pubblicati, le analisi del checkpoint, quelle proprie (data/checkpoint/valutazioni-conf.json.gz)
 // e, se c'è, la cache dei figli dell'archivio (copiando nel file proprio ciò che usa, così si rifà anche senza cache).
 // Con --calcola le analisi che mancano si calcolano con Stockfish (un processo, nodi fissi: stessi risultati). Nessuna richiesta.
-// Uso: npx tsx scripts/data-confutazioni.ts [--calcola] [--max=N]     (dopo data:spiegazioni, prima di data:bundle)
+// Uso: npx tsx scripts/data-confutazioni.ts [--calcola] [--max=N] [--accetta-calo]     (dopo data:spiegazioni, prima di data:bundle)
 import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
@@ -12,6 +12,7 @@ import type { Evaluation, Level, PositionRecord, RefutationSet, SourceRef } from
 import { MIN_EVAL_DEPTH } from '../src/core/params';
 import { usableEval } from '../src/core/repertoire';
 import { leggiFontiNote } from './lib/bundle';
+import { controllaCalo } from './lib/calo';
 import { dopo, entroTolleranza, mieScelte, mosseDiverse, perConf, perditaDaSalvare, perditaDi, sopraSoglia } from './lib/confutazioni';
 import { leggiRepertori } from './lib/dati-pubblicati';
 import { registraFonte, scriviRiepilogo } from './lib/fonti';
@@ -30,7 +31,7 @@ const quota = (a: number, b: number): number | null => (b > 0 ? Math.round((a / 
 
 async function main(): Promise<void> {
   const argv = process.argv.slice(2);
-  for (const a of argv) if (a !== '--calcola' && !/^--max=\d+$/.test(a)) throw new Error(`Opzione sconosciuta: ${a}`);
+  for (const a of argv) if (a !== '--calcola' && a !== '--accetta-calo' && !/^--max=\d+$/.test(a)) throw new Error(`Opzione sconosciuta: ${a}`);
   const calcola = argv.includes('--calcola');
   const max = argv.find((a) => a.startsWith('--max='))?.slice(6);
 
@@ -89,12 +90,12 @@ async function main(): Promise<void> {
   const usate = new Set<string>();
 
   interface Conto {
-    miePosizioni: Set<string>; salvate: number; piccole: number; senzaAnalisi: number; partiteAltre: number; partiteCoperte: number;
+    miePosizioni: Set<string>; salvate: number; piccole: number; senzaSpiegazione: number; senzaAnalisi: number; partiteAltre: number; partiteCoperte: number;
     prime5: { totale: number; conSpiegazione: number; conMateriale: number; dalVivo: number; errori: number };
   }
   const perLivello = new Map<Level, Conto>();
   const conto = (l: Level): Conto => perLivello.get(l) ?? perLivello.set(l, {
-    miePosizioni: new Set(), salvate: 0, piccole: 0, senzaAnalisi: 0, partiteAltre: 0, partiteCoperte: 0,
+    miePosizioni: new Set(), salvate: 0, piccole: 0, senzaSpiegazione: 0, senzaAnalisi: 0, partiteAltre: 0, partiteCoperte: 0,
     prime5: { totale: 0, conSpiegazione: 0, conMateriale: 0, dalVivo: 0, errori: 0 },
   }).get(l)!;
   const contate = new Set<string>();
@@ -114,6 +115,9 @@ async function main(): Promise<void> {
       c.partiteAltre += w.partite;
       if (!e) { c.senzaAnalisi++; continue; }
       if (!perditaDaSalvare(perditaDi(s.p, w.uci, rec?.eval, e))) { c.piccole++; continue; }
+      // Stessa regola di `validate` (V14): entra solo ciò la cui spiegazione si genera.
+      const prova = spiegaConfutazione({ p: s.p, uci: w.uci, level: s.level, giusta: s.mia, valutazioneQ: perConf(e), ...(rec ? { recordP: rec } : {}) }, lessico);
+      if (!prova.ok) { c.senzaSpiegazione++; continue; }
       c.salvate++;
       c.partiteCoperte += w.partite;
       usate.add(e.src);
@@ -141,6 +145,9 @@ async function main(): Promise<void> {
   }
   const cartella = join(PUBBLICI, 'conf');
   const nuovi = new Set<string>();
+  const vecchie = existsSync(cartella) ? readdirSync(cartella).reduce((n, f) => n + (JSON.parse(gunzipSync(readFileSync(join(cartella, f))).toString('utf8')) as { sets: RefutationSet[] })
+    .sets.reduce((t, x) => t + Object.keys(x.byMove).length, 0), 0) : 0;
+  controllaCalo('confutazioni', vecchie, [...insiemi.values()].reduce((n, m) => n + m.size, 0), argv.includes('--accetta-calo'));
   let byte = 0, maxByte = 0;
   for (const bucket of [...secchi.keys()].sort(ordina)) {
     const file = { formatVersion: FORMAT_VERSION, bucket, sets: secchi.get(bucket)! };
@@ -160,7 +167,7 @@ async function main(): Promise<void> {
   const fonti: Record<string, number> = {};
   for (const m of insiemi.values()) for (const e of m.values()) fonti[e.src] = (fonti[e.src] ?? 0) + 1;
   const livelli = [...perLivello].sort(([a], [b]) => a - b).map(([level, c]) => [level, {
-    miePosizioni: c.miePosizioni.size, confutazioni: c.salvate, perditaPiccolaNonSalvata: c.piccole, senzaAnalisi: c.senzaAnalisi,
+    miePosizioni: c.miePosizioni.size, confutazioni: c.salvate, perditaPiccolaNonSalvata: c.piccole, senzaSpiegazioneNonSalvata: c.senzaSpiegazione, senzaAnalisi: c.senzaAnalisi,
     partiteConAltreMosseSopraSoglia: c.partiteAltre, partiteCoperte: c.partiteCoperte, quotaPartiteCoperte: quota(c.partiteCoperte, c.partiteAltre),
     cinqueMossePiuGiocate: { ...c.prime5, quotaConSpiegazionePronta: quota(c.prime5.conSpiegazione, c.prime5.totale) },
   }]);

@@ -1,5 +1,6 @@
 // Tabella dei tipi di file: quale validatore di `src/core/model` usa ogni file, quale elenco contiene i contenuti,
 // quale controllo di legalità (V3) si applica alle sue voci. Nuovi tipi (V1-021, V1-051, V1-056) si aggiungono qui.
+import { FORMAT_VERSION } from '../../../src/core/model';
 import {
   validateManifest,
   validateOpeningsFile,
@@ -11,10 +12,17 @@ import {
   validateRefutationBucket,
   validateRepertoireFile,
   validateCourseFile,
+  validateExplanation,
   validateLexiconFile,
   validateSourcesFile,
 } from '../../../src/core/model';
 import type { Errors, SourceCtx } from '../../../src/core/model';
+
+const validateCoachFile = (v: unknown, ctx: SourceCtx, p: string): Errors => {
+  const o = v as { formatVersion?: unknown; explanations?: unknown } | null;
+  if (typeof o !== 'object' || o === null || o.formatVersion !== FORMAT_VERSION || !Array.isArray(o.explanations)) return [{ path: p, reason: 'servono formatVersion e l\'elenco explanations' }];
+  return o.explanations.flatMap((x, i) => validateExplanation(x, ctx, `${p}.explanations[${i}]`));
+};
 
 /** Quale controllo di legalità si applica alle voci di un file (V3). */
 export type TipoVoce = 'apertura' | 'posizione' | 'confutazione' | 'piano' | 'puzzle' | 'lezione' | 'albero';
@@ -98,6 +106,13 @@ export const TIPI_FILE: readonly TipoFile[] = [
     riconosci: (r) => /^data\/manual\/corso\/[^/]+\.json$/.test(r),
     valida: (v, ctx, p) => validateCourseFile(v, ctx, p),
     collezione: 'lessons',
+  },
+  {
+    // Testi del coach (SPEC 3.8): V1 lo schema, V6 il contenuto. Entrano in `pos/` solo se passano (`data:spiegazioni`).
+    nome: 'spiegazioni-coach',
+    riconosci: (r) => /^data\/manual\/spiegazioni\/[^/]+\.json$/.test(r),
+    valida: (v, ctx, p) => validateCoachFile(v, ctx, p),
+    collezione: 'explanations',
   },
   {
     nome: 'puzzle-indice',

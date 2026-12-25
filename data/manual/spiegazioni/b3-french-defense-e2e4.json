@@ -1,0 +1,125 @@
+{
+ "formatVersion": 1,
+ "explanations": [
+  {
+   "pos": "r2qkb1r/pp1n1pp1/4pn1p/2pp2B1/3P4/2P2N2/PP3PPP/RN1Q1RK1 w kq -",
+   "move": "g5h4",
+   "type": "mossa",
+   "author": "coach",
+   "base": "L'alfiere si ritira in h4 e si toglie dall'attacco del pedone in h6 [[f:1]]. Il Nero ha un vantaggio chiaro [[f:2]].",
+   "deep": "L'alfiere bianco scappa in h4, lontano dal pedone in h6 [[f:1]]. L'analisi preferisce [[l:P:g5f6]], con una differenza minima [[f:3]][[f:4]]. Il Nero ha un vantaggio chiaro [[f:2]]. Una possibile continuazione è [[l:Q:f8e7]] [[f:5]].",
+   "facts": [
+    {
+     "kind": "mette-in-salvo",
+     "params": {
+      "a": "h4",
+      "attaccante": "h6",
+      "con": "p",
+      "da": "g5",
+      "pezzo": "b"
+     },
+     "pos": "r2qkb1r/pp1n1pp1/4pn1p/2pp2B1/3P4/2P2N2/PP3PPP/RN1Q1RK1 w kq -",
+     "type": "effetto",
+     "uci": "g5h4"
+    },
+    {
+     "pos": "r2qkb1r/pp1n1pp1/4pn1p/2pp4/3P3B/2P2N2/PP3PPP/RN1Q1RK1 b kq -",
+     "scale": "vantaggio-chiaro",
+     "side": "b",
+     "type": "valutazione"
+    },
+    {
+     "pos": "r2qkb1r/pp1n1pp1/4pn1p/2pp2B1/3P4/2P2N2/PP3PPP/RN1Q1RK1 w kq -",
+     "type": "migliore",
+     "uci": "g5f6"
+    },
+    {
+     "a": "g5f6",
+     "b": "g5h4",
+     "distacco": "minimo",
+     "pos": "r2qkb1r/pp1n1pp1/4pn1p/2pp2B1/3P4/2P2N2/PP3PPP/RN1Q1RK1 w kq -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "r2qkb1r/pp1n1pp1/4pn1p/2pp4/3P3B/2P2N2/PP3PPP/RN1Q1RK1 b kq -",
+     "type": "migliore",
+     "uci": "f8e7"
+    }
+   ],
+   "src": [
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "r2qkb1r/pp1n1pp1/4pn1p/2pp4/3P3B/2P2N2/PP3PPP/RN1Q1RK1 b kq -",
+   "move": "f8e7",
+   "type": "mossa",
+   "author": "coach",
+   "base": "L'alfiere di f8 esce in e7 [[f:1]]. E l'arrocco corto è più vicino [[f:2]].",
+   "deep": "Il Nero sviluppa l'ultimo alfiere in e7 [[f:1]]. Tra il re e la torre non restano pezzi, quindi l'arrocco corto si avvicina [[f:2]]. L'analisi la mette al primo posto, con [[l:P:c5d4]] quasi allo stesso livello [[f:3]][[f:4]]. Il Nero ha un vantaggio chiaro [[f:5]]. Una possibile continuazione per il Bianco è [[l:Q:f1e1]], con la torre che controlla le case e4 ed e5 [[f:6]][[f:7]].",
+   "facts": [
+    {
+     "kind": "sviluppa",
+     "params": {
+      "a": "e7",
+      "da": "f8",
+      "pezzo": "b"
+     },
+     "pos": "r2qkb1r/pp1n1pp1/4pn1p/2pp4/3P3B/2P2N2/PP3PPP/RN1Q1RK1 b kq -",
+     "type": "effetto",
+     "uci": "f8e7"
+    },
+    {
+     "kind": "libera-arrocco",
+     "params": {
+      "lato": "corto"
+     },
+     "pos": "r2qkb1r/pp1n1pp1/4pn1p/2pp4/3P3B/2P2N2/PP3PPP/RN1Q1RK1 b kq -",
+     "type": "effetto",
+     "uci": "f8e7"
+    },
+    {
+     "pos": "r2qkb1r/pp1n1pp1/4pn1p/2pp4/3P3B/2P2N2/PP3PPP/RN1Q1RK1 b kq -",
+     "type": "migliore",
+     "uci": "f8e7"
+    },
+    {
+     "a": "f8e7",
+     "b": "c5d4",
+     "distacco": "minimo",
+     "pos": "r2qkb1r/pp1n1pp1/4pn1p/2pp4/3P3B/2P2N2/PP3PPP/RN1Q1RK1 b kq -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "r2qk2r/pp1nbpp1/4pn1p/2pp4/3P3B/2P2N2/PP3PPP/RN1Q1RK1 w kq -",
+     "scale": "vantaggio-chiaro",
+     "side": "b",
+     "type": "valutazione"
+    },
+    {
+     "pos": "r2qk2r/pp1nbpp1/4pn1p/2pp4/3P3B/2P2N2/PP3PPP/RN1Q1RK1 w kq -",
+     "type": "migliore",
+     "uci": "f1e1"
+    },
+    {
+     "kind": "controlla-centro",
+     "params": {
+      "case": "e4 e5",
+      "da": "e1",
+      "pezzo": "r"
+     },
+     "pos": "r2qk2r/pp1nbpp1/4pn1p/2pp4/3P3B/2P2N2/PP3PPP/RN1Q1RK1 w kq -",
+     "type": "effetto",
+     "uci": "f1e1"
+    }
+   ],
+   "src": [
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  }
+ ]
+}

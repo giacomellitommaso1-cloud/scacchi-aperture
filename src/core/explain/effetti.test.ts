@@ -88,3 +88,21 @@ describe('frasi degli effetti', () => {
     expect(conArticolo('al', '7,5')).toBe('al 7,5%');
   });
 });
+
+describe('«apre»: solo se il pezzo raggiunge in tutto più case', () => {
+  const apre = (pos: string, uci: string) => effettiDellaMossa(pos, uci).find((f) => f.kind === 'apre');
+
+  it('c1-d2: la donna guadagna due case in riga e ne perde due in colonna, quindi nessun «apre»', () => {
+    const pos = 'rnbqkb1r/ppp1pp1p/6p1/3n4/3P4/2N5/PP2PPPP/R1BQKBNR w KQkq -';
+    expect(apre(pos, 'c1d2')).toBeUndefined();
+    expect(verifyFact({ type: 'effetto', pos, uci: 'c1d2', kind: 'apre', params: { pezzi: 'qd1' } }, dati).ok).toBe(false);
+  });
+  it('e2-e4: alfiere e donna raggiungono più case', () => {
+    expect(apre(INIZIO, 'e2e4')!.params).toEqual({ pezzi: 'bf1 qd1' });
+  });
+  it('c2-c4: tra alfiere e donna vale solo la donna', () => {
+    const pos = 'r1bqk2r/pppn1ppp/3bpn2/3p4/3P4/3BPN2/PPPN1PPP/R1BQK2R w KQkq -';
+    expect(apre(pos, 'c2c4')!.params).toEqual({ pezzi: 'qd1' });
+    expect(verifyFact({ type: 'effetto', pos, uci: 'c2c4', kind: 'apre', params: { pezzi: 'bd3 qd1' } }, dati).ok).toBe(false);
+  });
+});

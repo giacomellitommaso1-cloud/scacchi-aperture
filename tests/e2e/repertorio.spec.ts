@@ -6,6 +6,9 @@ import { applicaUci, positionKey } from '../../src/core/chess';
 import type { RepertoireTree } from '../../src/core/model/types';
 import type { Dati } from '../../src/data';
 import { alternativeAlla, chiaviApertura } from '../../src/screens/albero-dati';
+import { lineeCorte, testiProposta, testoCopertura, testoPopolarita, testoRipiego, testoSolidita } from '../../src/screens/repertorio-testi';
+import { principaliPrima } from '../../src/screens/repertorio-dati';
+import type { Proposal } from '../../src/core/model/types';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 
 const BASE = '/scacchi-aperture/';
@@ -23,10 +26,6 @@ const BIANCHI = REP.trees.filter((t) => t.color === 'w');
 const NERI = REP.trees.filter((t) => t.color === 'b');
 const nome = (t: Albero) => APERTURE.find((a) => a.name === t.key && a.nameIt)?.nameIt ?? t.key!;
 const linea = (t: Albero) => keyLineOf(APERTURE, t.key!, t.color, t.firstMove);
-const percento = (q: number) => (q > 0 && q < 0.01 ? 'meno dell’1%' : `${Math.round(q * 100)}%`);
-const pedoni = (cp: number) => (cp / 100).toLocaleString('it-IT', { maximumFractionDigits: 2, signDisplay: 'exceptZero' });
-/** I pezzi di un testo dei dati che restano uguali a schermo (senza i segni `[[…]]`). */
-const frammenti = (x: Testo) => x.base.split(/\[\[.*?\]\]/).map((f) => f.trim()).filter((f) => f.length > 3);
 
 test.use({ serviceWorkers: 'block' });
 test.beforeEach(({ page }) => saltaPrimoAvvio(page));
@@ -63,19 +62,25 @@ const foto = async (page: Page, n: string, fullPage = false) => {
   if (process.env.SCREENSHOT) await page.screenshot({ path: `qa/screenshots/v1-041/${test.info().project.name}-${n}.png`, fullPage });
 };
 
-test('proposte con indicatori, pro e contro; scegli, sostituisci, togli; resta dopo la ricarica', async ({ page }) => {
+test('proposte con indicatori, pro e contro; scegli, sostituisci, togli; resta dopo la ricarica', async ({ page }, info) => {
   const errori = ascolta(page);
   await apri(page);
   await expect(page.getByTestId('rep-vuoto')).toBeVisible();
+  // «Livello 2» si tocca bene (almeno 44 px).
+  expect((await page.locator('.rep-fascia').boundingBox())!.height).toBeGreaterThanOrEqual(44);
   for (const t of BIANCHI) {
     const c = carta(page, t);
     const m = t.metrics;
-    await expect(c.locator('.rep-indicatore dd > span:last-child')).toHaveText(
-      [`${pedoni(m.solidityCp)} pedoni`, percento(m.popularity), `${m.theoryLoad} posizioni`, percento(m.coverage5)]);
+    const albero = t as unknown as RepertoireTree;
+    await expect(c.locator('.rep-indicatore dd')).toHaveText(
+      [`${m.theoryLoad} posizioni`, testoPopolarita(m.popularity), testoSolidita(m.solidityCp), testoCopertura(m.coverage5, lineeCorte(albero))]);
     await expect(c.locator('.miniatura-posizione i')).not.toHaveCount(0);
     await expect(c.getByTestId('rep-linea').locator('.espl-mossa')).toHaveCount(linea(t)!.length);
     await expect(c).not.toContainText('[[');
   }
+  // Le proposte di ripiego vengono dopo le principali.
+  const ordine = principaliPrima(proposti('w').map((t) => ({ id: t.id, proposta: REP.proposals.find((p) => p.treeId === t.id)! }))).map((x) => x.id);
+  expect(await page.locator('.rep-proposta').evaluateAll((l) => l.map((x) => x.getAttribute('data-albero')))).toEqual(ordine);
   for (const t of proposti('w')) {
     const c = carta(page, t);
     const p = REP.proposals.find((x) => x.treeId === t.id)!;
@@ -83,18 +88,14 @@ test('proposte con indicatori, pro e contro; scegli, sostituisci, togli; resta d
     await expect(c.getByTestId('rep-ripiego')).toHaveCount(p.fallback ? 1 : 0);
     const etichetta = p.fallback ? (p.fallback.keyClass === 'sistema' ? 'Sistema' : null) : p.category === 'sistema' ? 'Sistema' : 'Classica e tattica';
     await expect(c.locator('.rep-categoria')).toHaveText(etichetta ? [etichetta] : []);
-    const punti = (['solidity', 'popularity', 'theoryLoad'] as const).map((k) =>
-      `${scalePoints(k, k === 'solidity' ? t.metrics.solidityCp : t.metrics[k])} punti su 5`);
-    for (const [i, el] of (await c.locator('.rep-punti').all()).entries()) await expect(el).toHaveAttribute('aria-label', punti[i]!);
-    await expect(c.locator('.rep-punti')).toHaveCount(3);
-    // Senza voci niente intestazione (mai «Pro: nessuno»).
-    const colonne = ([['Pro', p.pros], ['Contro', p.cons]] as const).filter(([, v]) => v.length > 0);
-    await expect(c.locator('.rep-procontro h4')).toHaveText(colonne.map(([titolo]) => titolo));
-    for (const [i, [, voci]] of colonne.entries()) {
-      const colonna = c.locator('.rep-procontro > div').nth(i);
-      await expect(colonna.locator('li')).toHaveCount(voci.length);
-      for (const [j, x] of voci.entries()) for (const f of frammenti(x)) await expect(colonna.locator('li').nth(j)).toContainText(f);
-    }
+    // «Sceglila se…» in testa, poi pro e contro ricavati dai numeri.
+    const testi = testiProposta(t as unknown as RepertoireTree, REP.trees as unknown as RepertoireTree[], REP.proposals as unknown as Proposal[]);
+    await expect(c.getByTestId('rep-sceglila')).toHaveText(testi.sceglila);
+    const contro = testi.pro.length > 0 ? 'Contro' : 'Da sapere';
+    await expect(c.locator('.rep-procontro li')).toHaveText([...testi.pro.map((x) => `Pro ${x}`), ...testi.contro.map((x) => `${contro} ${x}`)]);
+    if (p.fallback) await expect(c.getByTestId('rep-ripiego')).toHaveText(testoRipiego(p as unknown as Proposal)!);
+    // Scheda bassa.
+    expect((await c.boundingBox())!.height).toBeLessThan(info.project.name.startsWith('telefono') ? 500 : 560);
   }
   // Gli altri repertori sono dal più popolare.
   const altri = await page.locator('.rep-altro').evaluateAll((li) => li.map((x) => x.getAttribute('data-albero')));
@@ -135,8 +136,32 @@ test('proposte con indicatori, pro e contro; scegli, sostituisci, togli; resta d
   await dialogo(page).getByRole('button', { name: 'Togli' }).click();
   await expect(mio(page)).toHaveCount(0);
   await expect(page.getByTestId('rep-vuoto')).toBeVisible();
-  await expect(page.locator('#rep-mio-t')).toBeFocused();
+  await expect(page.locator('.rep .intro')).toBeFocused();
   await expect(carta(page, secondo).getByTestId('rep-scegli')).toHaveAccessibleName(new RegExp(`: ${nome(secondo).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`));
+  expect(errori).toEqual([]);
+});
+
+test('«Inizia ad allenarti» si vede intero appena scelto il repertorio e porta all’allenamento', async ({ page }) => {
+  const errori = ascolta(page);
+  await apri(page);
+  const bottone = page.getByTestId('rep-allenati');
+  await expect(bottone).toHaveCount(0);
+  await carta(page, BIANCHI[0]!).getByTestId('rep-scegli').click();
+  const intero = async () => {
+    await expect(bottone).toBeInViewport({ ratio: 1 });
+    // Niente sopra: né la barra in basso né l'avviso di salvataggio.
+    await expect.poll(() => bottone.evaluate((b) => {
+      const r = b.getBoundingClientRect();
+      return [r.top + 2, r.bottom - 2].every((y) => b.contains(document.elementFromPoint(r.left + r.width / 2, y)));
+    })).toBe(true);
+  };
+  await intero();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await intero();
+  await senzaScorrimento(page);
+  await foto(page, 'inizia-ad-allenarti');
+  await bottone.click();
+  await expect(page).toHaveURL(/#\/allenamento\?.*modo=piano/);
   expect(errori).toEqual([]);
 });
 
@@ -170,6 +195,7 @@ test('dettaglio: obiettivo e piani, scegli, Indietro torna all’elenco', async 
   await expect(page.locator('#titolo-pagina')).toContainText(nome(t));
   const piano = page.getByTestId('rep-piano');
   await expect(piano.locator('.pannello, .non-disponibile')).toBeVisible();
+  await expect(piano.getByTestId('piano-fatti')).toBeVisible();
   await expect(piano.locator('.scacchiera-radice[data-pronta="si"]')).toBeVisible();
   await senzaScorrimento(page);
   await foto(page, 'dettaglio');
@@ -226,6 +252,39 @@ test('«Aggiungi al repertorio» nella Scheda e in Posizione, solo dove c’è u
   await expect(page.getByTestId('espl-esplora')).toBeVisible();
   await page.waitForLoadState('networkidle');
   await expect(page.getByTestId('rep-aggiungi')).toHaveCount(0);
+  expect(errori).toEqual([]);
+});
+
+test('i nomi dei numeri non si spezzano; la prima proposta si vede subito', async ({ page }, info) => {
+  test.skip(info.project.name !== 'telefono', 'una sola volta');
+  const errori = ascolta(page);
+  await page.goto(`${BASE}#/repertorio`);
+  await page.getByRole('radio', { name: 'Nero' }).click();
+  await expect(page.locator('.rep-proposta').first()).toBeVisible();
+  for (const [width, height] of [[360, 740], [390, 844], [740, 360], [1440, 900]] as const) {
+    await page.setViewportSize({ width, height });
+    if (width === 360) expect((await page.locator('.rep-proposta').first().boundingBox())!.y).toBeLessThan(420);
+    await mostraTutti(page);
+    const spezzati = await page.locator('.rep-indicatore dt').evaluateAll((l) => {
+      for (const e of l) e.scrollIntoView();
+      return l.filter((e) => e.getBoundingClientRect().height > parseFloat(getComputedStyle(e).lineHeight) * 1.5).map((e) => e.textContent);
+    });
+    expect(spezzati, `${width}x${height}`).toEqual([]);
+    await senzaScorrimento(page);
+  }
+  expect(errori).toEqual([]);
+});
+
+test('Posizione: «Aggiungi al repertorio» dice il colore di chi ha la mossa', async ({ page }) => {
+  const errori = ascolta(page);
+  const italiana = APERTURE.find((a) => a.name === 'Italian Game' && a.uci.length === 5)!;
+  await page.goto(`${BASE}#/esplora/${(italiana as Apertura).id}/posizione`);
+  const bottoni = page.getByTestId('rep-aggiungi');
+  await expect(bottoni.first()).toContainText('(Nero)');
+  await expect(bottoni.last()).toContainText('(Bianco)');
+  await bottoni.first().click();
+  await expect(page.getByTestId('rep-gia')).toBeFocused();
+  expect((await salvati(page)).map((r) => r.color)).toEqual(['b']);
   expect(errori).toEqual([]);
 });
 
@@ -345,6 +404,12 @@ test('albero: tutte le mosse, stati, rami, tastiera e posizione con spiegazione'
     await fotoAlbero(page, 'spiegazione');
   }
   await senzaScorrimento(page);
+  // Sul telefono la scacchiera ancorata sta intera sotto l'intestazione, anche dopo lo scorrimento.
+  if (info.project.name.startsWith('telefono')) {
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect.poll(() => page.evaluate(() =>
+      document.querySelector('.alb-lato .miniatura-posizione')!.getBoundingClientRect().top - document.querySelector('.testata')!.getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(0);
+  }
   await page.getByTestId('alb-allena').click();
   await expect(page).toHaveURL(/#\/allenamento\?repertorio=/);
   expect(errori).toEqual([]);
@@ -417,6 +482,7 @@ test('albero: le mosse dell’apertura non si cambiano', async ({ page }) => {
   await expect(page.getByTestId('alb-cambia')).toHaveCount(0);
   await senzaScorrimento(page);
   await fotoAlbero(page, 'mossa-di-apertura');
+  expect((await nota.getByRole('link', { name: 'scegli un altro repertorio' }).boundingBox())!.height).toBeGreaterThanOrEqual(48);
   await nota.getByRole('link', { name: 'scegli un altro repertorio' }).click();
   await expect(page.getByTestId('repertorio')).toBeVisible();
   await expect(page.locator('.toast')).toHaveCount(0);
@@ -495,4 +561,30 @@ test('«Mostra altri» dice contro quale prima mossa; «Togli» nel dettaglio di
   await expect(page.getByText(/non è disponibile per il Livello/)).toBeVisible();
   await expect(page.locator('#titolo-pagina')).toBeFocused();
   expect(errori).toEqual([]);
+});
+
+test('dettaglio su PC: le coordinate della scacchiera non salgono sopra la barra fissa', async ({ page }, info) => {
+  test.skip(info.project.name !== 'pc', 'una sola volta');
+  await apri(page);
+  await carta(page, BIANCHI[0]!).getByTestId('rep-scegli').click();
+  await mio(page).getByRole('link', { name: /^Vedi dettagli/ }).click();
+  await expect(page.getByTestId('rep-togli')).toBeVisible();
+  await expect(page.locator('.rep-tavola coords').first()).toBeAttached();
+  // La finestra si accorcia finché le lettere delle colonne cadono dentro la barra, ferma in basso.
+  await page.waitForLoadState('networkidle');
+  const fondo = await page.locator('.rep-tavola coords.files').evaluate((e) => Math.round(e.getBoundingClientRect().bottom + window.scrollY));
+  await page.setViewportSize({ width: 1440, height: fondo + 10 });
+  // Nel punto di ogni lettera deve esserci la barra, non la lettera.
+  // Le coordinate non ricevono il puntatore: per sapere chi è disegnato sopra glielo si ridà.
+  await page.addStyleTag({ content: '.rep-tavola coords, .rep-tavola coord { pointer-events: auto !important; }' });
+  await expect.poll(() => page.evaluate(() => {
+    const barra = document.querySelector('.rep-azione-fissa')!;
+    const b = barra.getBoundingClientRect();
+    return [...document.querySelector('.rep-tavola coords.files')!.children].map((c) => {
+      const r = c.getBoundingClientRect();
+      const y = r.top + r.height / 2;
+      if (y < b.top || y > b.bottom) return 'fuori dalla barra';
+      return barra.contains(document.elementFromPoint(r.left + r.width / 2, y)) ? 'barra' : 'coordinata';
+    });
+  })).toEqual(Array(8).fill('barra'));
 });

@@ -3,3 +3,5 @@
 import { signal } from '@preact/signals';
 
 export const schermoIntero = signal<(() => void) | null>(null);
+/** «Fermati qui» dell'allenamento: sta nella testata, accanto a «Esci». */
+export const fermatiQui = signal<(() => void) | null>(null);

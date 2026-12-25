@@ -278,7 +278,7 @@ Formato di ogni compito:
   - Da V1-012: `data:aperture` legge `data/manual/nomi-it.tsv` (formato sopra, in V1-021) e imposta `nameIt` solo sulle aperture con nome identico; da fare: le voci con `nameIt` citano anche `team-text` (oggi `data:bundle` registra `team-text` solo dalle citazioni dei `.json` di `data/manual/`, cioè da `principi.json`); `openings.json.gz` rigenerato e ripetibile.
   - Dalla revisione della fonte `team-text` (V1-006, `scripts/lib/bundle.ts`, `scripts/data-bundle.ts`): avviso a console per i file non `.json` presenti in `data/manual/` (oggi ignorati in silenzio da `citazioniCartella`); test del caso "nessun file cita `team-text` → la fonte non si pubblica" (l'`if` di `data-bundle.ts` ~riga 20 va reso testabile).
 
-- [~] V1-073 Proposte di repertorio davvero diverse e riconoscibili — responsabile: data-engineer — dipende da: V1-023
+- [x] V1-073 Proposte di repertorio davvero diverse e riconoscibili — responsabile: data-engineer — dipende da: V1-023
   Criteri di accettazione:
   - Problema visto sui dati veri del livello 2 (2026-12-22): le due proposte per il Bianco sono «King's Pawn Game» e «King's Knight Opening», cioè una contiene l'altra (1.e4 e 1.e4 e5 2.Cf3), con nomi troppo generici per un principiante; l'Italiana ha un albero completo ma non viene proposta. Lo stesso va controllato per il Nero («King's Knight Opening: Normal Variation» e «Four Knights Game»).
   - `selectProposals` non sceglie insieme due chiavi quando la posizione di una sta sulla linea dell'altra; a parità di criteri preferisce la chiave più specifica. La regola usa solo i dati (posizioni e metriche), nessuna preferenza scritta a mano. Se così le proposte scendono sotto 2 per colore, si dichiara e non si riempie.
@@ -290,7 +290,7 @@ Formato di ogni compito:
   - `fetch` + `DecompressionStream` (lettura diretta se il file non è gzip), secchi FNV-1a, cache in memoria, errore gestito ("Dati non ancora scaricati").
   - Test unitari sui file del lotto ridotto.
 
-- [~] V1-075 Spiegazioni automatiche: più «perché» — responsabile: data-engineer — dipende da: V1-023, V1-072
+- [x] V1-075 Spiegazioni automatiche: più «perché» — responsabile: data-engineer — dipende da: V1-023, V1-072
   Criteri di accettazione (VISION 1 e 3.4: il cuore dell'app è il perché di ogni mossa):
   - Problema visto dal director sul lotto vero del livello 2 (2026-12-22): i testi sono veri ma poveri. In 64 mosse su 239 la spiegazione base dice solo la valutazione («Dopo questa mossa la posizione è in equilibrio»).
   - Nuovi tipi di fatto calcolabili con chess.js e verificati da `verifyFact`, con il verificatore indipendente: case centrali controllate dalla mossa, linea aperta per alfiere o donna, arrocco fatto o reso possibile, pezzo che viene difeso, cattura e ricattura, pezzo inchiodato, principio seguito (riusando `src/core/chess/migliora.ts`). Solo fatti della posizione: mai intenzioni («vuole», «prepara») senza la linea del motore.
@@ -299,14 +299,14 @@ Formato di ogni compito:
   - Ritocco di lingua: «nel 11,4%» → «nell'11,4%» (anche 8 e 80-89, 1 e 11), nomi con forma italiana dove il glossario la prevede.
   - `npm run validate` al 100%, TEMPLATE_VERSION aumentata, test. Validazione del chess-validator su un campione.
 
-- [~] V1-076 Confutazioni precalcolate (`conf/`, SPEC 3.10.1) — responsabile: data-engineer — dipende da: V1-023, V1-032
+- [x] V1-076 Confutazioni precalcolate (`conf/`, SPEC 3.10.1) — responsabile: data-engineer — dipende da: V1-023, V1-032
   Criteri di accettazione:
   - Nessun compito generava i file `conf/<hh>.json.gz`: senza, ogni errore in allenamento dipende dal motore del telefono. Le valutazioni C4 del livello 2 ci sono già.
   - File nel formato di SPEC 3.10.1, nel manifest, entro i budget; `reports/data/confutazioni.json` con la quota di partite coperte; `npm run validate` rigenera e verifica le spiegazioni `confutazione` (V6) e controlla più di 0 contenuti.
   - L'allenamento usa la confutazione salvata quando esiste (test con un file vero).
   - Visto dal director in V1-043 (`telefono-errore.png`): 1.d4 d5 2.a3 dà «Non è questa» e «Spiegazione non disponibile». Una mossa imprecisa ma non punita con materiale deve avere comunque un perché vero: quanto perde rispetto alla mossa giusta (o che la differenza è piccola), che cosa concede secondo i fatti di V1-075, e che cosa fa invece la mossa giusta. Vale anche dal vivo. Obiettivo: «non disponibile» solo se manca davvero l'analisi; quota misurata sulle 5 mosse sbagliate più giocate di ogni mia posizione del livello 2.
 
-- [~] V1-025 Pipeline completa (tutti i livelli) — responsabile: data-engineer — dipende da: V1-023, V1-073, V1-075, V1-076
+- [x] V1-025 Pipeline completa (tutti i livelli) — responsabile: data-engineer — dipende da: V1-023, V1-073, V1-075, V1-076
   Criteri di accettazione:
   - `npm run data:tutto` produce i dati di tutti e 5 i livelli entro i budget di SPEC 5 (≤ 25 MB compressi, ogni file ≤ 5 MB).
   - `npm run validate` al 100%; riepiloghi in `reports/data/` con fonti, conteggi e tempi.
@@ -465,14 +465,14 @@ Formato di ogni compito:
 
 ### G. Schermate
 
-- [~] V1-039 Esplora e Scheda apertura — responsabile: frontend-dev — dipende da: V1-024, V1-035
+- [x] V1-039 Esplora e Scheda apertura — responsabile: frontend-dev — dipende da: V1-024, V1-035
   Criteri di accettazione:
   - Ricerca per nome italiano, nome inglese e codice ECO; chip della prima mossa; pagine da 30 con "Mostra altre"; nome italiano con l'inglese accanto; stato vuoto della ricerca.
   - Scheda apertura con "Obiettivo e piani" oppure "Scheda non ancora disponibile per questa apertura".
   - Dalla revisione di design di V1-035: elenco mosse a tre colonne (DESIGN 4.10, PC e tablet) e fila di chip con «1.» davanti alla coppia (telefono), da aggiungere anche alla galleria `?dev=componenti`.
   - Da V1-052: quando il glossario dei nomi italiani è approvato, anche i filtri dei Puzzle mostrano il nome italiano con l'originale accanto. Oggi mostrano il nome inglese (DECISIONS V1-052, DA RIVEDERE).
 
-- [~] V1-040 Posizione (Esplora) — responsabile: frontend-dev — dipende da: V1-039, V1-027
+- [x] V1-040 Posizione (Esplora) — responsabile: frontend-dev — dipende da: V1-039, V1-027
   Criteri di accettazione:
   - Mosse più giocate alla fascia del livello, con barra di frequenza o "Poche partite"; valutazione; pannello spiegazioni; tocco su una mossa per giocarla; indietro, avanti, gira; "Aggiungi al repertorio".
   - Posizione senza dati: "Analisi non disponibile", nessun contenuto riempitivo.
@@ -482,11 +482,11 @@ Formato di ogni compito:
   - Da V1-052 (DESIGN.md, «Layout generale della scacchiera»): con il telefono in orizzontale (altezza ≤ 500 px) la scacchiera sta a sinistra e la colonna a destra, il pulsante principale è sempre visibile e la pagina non scorre. Serve un e2e a 740x360.
   - «Aggiungi al repertorio» spostato in V1-041 (DECISIONS V1-040).
 
-- [~] V1-041 Repertorio: proposte e scelta — responsabile: frontend-dev — dipende da: V1-040, V1-016, V1-030
+- [x] V1-041 Repertorio: proposte e scelta — responsabile: frontend-dev — dipende da: V1-040, V1-016, V1-030
   Criteri di accettazione:
   - Segmentato Bianco/Nero; proposte del livello con indicatori a 5 punti, pro e contro, "Obiettivo e piani"; "Scegli questo repertorio" crea il repertorio; le schede di ripasso nascono alla prima risposta in allenamento (DECISIONS V1-041).
 
-- [~] V1-077 Proposte di repertorio comprensibili — responsabile: data-engineer (testi), poi frontend-dev (schermata) — dipende da: V1-041, V1-075
+- [x] V1-077 Proposte di repertorio comprensibili — responsabile: data-engineer (testi), poi frontend-dev (schermata) — dipende da: V1-041, V1-075
   Criteri di accettazione (visto dal director sulla schermata vera: un giocatore da 1000 non riesce a scegliere):
   - Testi: pro e contro in italiano semplice, senza «punti» né «Un numero da confrontare»; dicono che cosa significa per chi studia (per esempio «Più prevedibile: il 26% delle partite segue le tue linee fino alla quinta mossa, contro l'8%»). Stesse unità della schermata, nomi italiani dove il glossario li ha, stessi fatti verificati. Una differenza trascurabile (per esempio -0,07 contro -0,19 pedoni) non è né un pro né un contro: soglie in `params`.
   - Schermata: in ogni riquadro si vedono le mosse di partenza e una miniatura della posizione; gli indicatori sono compatti e «Come leggere i numeri» li spiega; gli «Altri repertori» sono ordinati per popolarità e più compatti delle proposte (oggi la pagina è alta 5.200 px sul telefono).
@@ -500,11 +500,11 @@ Formato di ogni compito:
     - i pallini della Teoria distinguono 11 posizioni da 27 (oggi 5 pallini per entrambe): soglie su valori reali;
     - nell'Albero i nomi inglesi delle varianti seguono la regola dei nomi non misti, con la famiglia in italiano quando il glossario ce l'ha.
 
-- [~] V1-042 Repertorio: albero delle linee — responsabile: frontend-dev — dipende da: V1-041
+- [x] V1-042 Repertorio: albero delle linee — responsabile: frontend-dev — dipende da: V1-041
   Criteri di accettazione:
   - Albero indentato con lo stato di ogni nodo (nuova, in studio, imparata), frequenze e motivo delle foglie; "Cambia mossa" mostra solo le mosse entro la tolleranza e ricalcola l'albero.
 
-- [~] V1-043 Allenamento — responsabile: frontend-dev — dipende da: V1-032, V1-033, V1-035
+- [x] V1-043 Allenamento — responsabile: frontend-dev — dipende da: V1-032, V1-033, V1-035
   Criteri di accettazione:
   - Flussi: mossa giusta; errore (mossa annullata, confutazione con frecce rosse tratteggiate animata, "Perché non funziona", "Vedi la mossa giusta", freccia verde, "Perché sì"); suggerimento; salta; avversario fuori repertorio; fine sessione con riepilogo; barra di navigazione nascosta e "Esci".
   - Test e2e su tre viewport con risposte giuste e sbagliate apposta e ricarica a metà sessione.
@@ -512,23 +512,23 @@ Formato di ogni compito:
   - Da V1-052 (DESIGN.md, «Layout generale della scacchiera»): con il telefono in orizzontale (altezza ≤ 500 px) la scacchiera sta a sinistra e la colonna a destra, il pulsante principale è sempre visibile e la pagina non scorre. Serve un e2e a 740x360.
   - Da V1-032 (decisione del director): in «Impara» una posizione nuova si **mostra** prima (mossa giusta animata e il suo perché), poi si chiede; il primo tentativo dopo la presentazione è quello che conta.
 
-- [~] V1-044 Oggi e Statistiche — responsabile: frontend-dev — dipende da: V1-043, V1-031
+- [x] V1-044 Oggi e Statistiche — responsabile: frontend-dev — dipende da: V1-043, V1-031
   Criteri di accettazione:
   - Oggi: "piano di oggi" proposto dall'app (ripassi e posizioni nuove, con stima dei minuti) e libertà di farne solo una parte o di continuare ("Ancora 5 minuti"); "Inizia ripasso", "Impara nuove linee", progressi, promemoria del backup, stati "nessun repertorio" e "Hai finito per oggi".
   - Statistiche: tre numeri, grafico delle 4 settimane con tabella per i lettori di schermo, errori frequenti con "Allena questa", filtro per colore.
 
 ### H. Spiegazioni scritte dal coach
 
-- [~] V1-045 Spiegazioni di prova per il tono — responsabile: coach-writer — dipende da: V1-023
+- [x] V1-045 Spiegazioni di prova per il tono — responsabile: coach-writer — dipende da: V1-023
   Criteri di accettazione:
   - 3 spiegazioni (base e approfondita) su mosse del lotto ridotto, scritte dalle schede dei fatti; `npm run validate` al 100%.
   - Il director le mostra all'utente per un parere; il resto del lavoro non si ferma.
   - Da V1-019: copia leggibile del lessico dei giudizi (`data/manual/lessico-giudizi.json`: radici, cosa le conferma, lato) nella sezione "Lessico dei giudizi" di `docs/CORSO_DA_APPROVARE.md`, perché l'utente la approvi.
 
-- [~] V1-046 Spiegazioni: proposte del livello 1 — responsabile: coach-writer — dipende da: V1-025, V1-045
-- [~] V1-047 Spiegazioni: proposte del livello 2 — responsabile: coach-writer — dipende da: V1-046
-- [ ] V1-048 Spiegazioni: proposte del livello 3 — responsabile: coach-writer — dipende da: V1-047
-- [ ] V1-049 Spiegazioni: linee principali delle 10 famiglie più giocate ai livelli 2-3 — responsabile: coach-writer — dipende da: V1-048
+- [x] V1-046 Spiegazioni: proposte del livello 1 — responsabile: coach-writer — dipende da: V1-025, V1-045
+- [x] V1-047 Spiegazioni: proposte del livello 2 — responsabile: coach-writer — dipende da: V1-046
+- [x] V1-048 Spiegazioni: proposte del livello 3 — responsabile: coach-writer — dipende da: V1-047
+- [x] V1-049 Spiegazioni: linee principali delle 10 famiglie più giocate ai livelli 2-3 — responsabile: coach-writer — dipende da: V1-048
   Criteri di accettazione (V1-046 → V1-049):
   - Linea principale di un albero = il percorso che segue sempre la mossa dell'avversario con `reach` più alto, fino alla foglia. Spiegazione del coach per ogni mossa della linea principale e per ogni errore dell'avversario incluso come "utile" lungo quella linea.
   - Base 2-4 frasi, approfondita 4-8; solo fatti della scheda; ogni mossa citata in `[[l:...]]` e ogni giudizio con `[[f:n]]`; nessun nome di fonte.
@@ -592,7 +592,7 @@ Formato di ogni compito:
     - `expect` è l'elenco **completo** delle mosse accettate: V9 controlla che coincida esattamente con le mosse legali che soddisfano il `check`;
     - V9 controlla anche che la posizione sia legale: un re per colore, il lato che non muove non è sotto scacco, nessun pedone sulla prima o sull'ottava traversa, arrocco ed en passant coerenti. chess.js da solo non lo controlla.
 
-- [~] V1-057 Corso: modulo e schermata — responsabile: puzzle-dev — dipende da: V1-053, V1-035, V1-030, V1-052
+- [x] V1-057 Corso: modulo e schermata — responsabile: puzzle-dev — dipende da: V1-053, V1-035, V1-030, V1-052
   Criteri di accettazione:
   - Indice dei 3 moduli con avanzamento; lezione a passi (concetto, esempio interattivo con "Riprova", esercizi); progressi salvati; con `VITE_CORSO_BOZZE=1` si vedono anche le bozze.
   - Nell'esempio interattivo è giusta ogni mossa di `expect`, che è l'elenco completo (DECISIONS V1-053); ogni altra mossa vale «Riprova».
@@ -601,7 +601,7 @@ Formato di ogni compito:
 
 ### K. Rifinitura e pubblicazione
 
-- [~] V1-058 Prestazioni e budget — responsabile: frontend-dev — dipende da: V1-044, V1-052, V1-057
+- [x] V1-058 Prestazioni e budget — responsabile: frontend-dev — dipende da: V1-044, V1-052, V1-057
   Criteri di accettazione:
   - `npm run lighthouse`: prestazioni e accessibilità ≥ 90 su mobile.
   - Avvio a caldo ≤ 1,5 s e apertura di una posizione ≤ 300 ms con CPU rallentata 4 volte (test e2e); test di dimensione della build verde.
@@ -613,20 +613,20 @@ Formato di ogni compito:
   - Da V1-040: allineare SPEC 3.10.5 (il motore completo si avvia aprendo «Posizione», ma la schermata non lo usa) e decidere con l'ux-designer il tablet verticale (una colonna contro DESIGN con pannello a destra).
   - Dal collaudo di V1-040: i caratteri sono in px e ignorano la dimensione del testo impostata nel browser (tutta l'app). Passare a `rem`, con prova a testo raddoppiato su tutte le schermate (DESIGN 8, bloccante).
 
-- [~] V1-059 Revisione del design — responsabile: ux-designer — dipende da: V1-058
+- [x] V1-059 Revisione del design — responsabile: ux-designer — dipende da: V1-058
   Criteri di accettazione:
   - Confronto degli screenshot di tutte le schermate con i controlli di DESIGN 8; differenze importanti corrette dal frontend-dev e ricontrollate.
 
-- [~] V1-060 Pubblicazione su GitHub Pages — responsabile: release-engineer — dipende da: V1-058
+- [x] V1-060 Pubblicazione su GitHub Pages — responsabile: release-engineer — dipende da: V1-058
   Criteri di accettazione:
   - Workflow GitHub Actions che pubblica solo dal ramo `main` (cioè dopo che l'utente unisce la pull request); percorso `/scacchi-aperture/` corretto; istruzioni per l'utente in `docs/DEPLOY.md` (compreso l'eventuale passo da fare una volta nelle impostazioni del repository).
   - Da V1-006: la fonte `team-text` (`fonteTeamText()` in `scripts/lib/bundle.ts`) ha come url il generico `https://github.com/`; sostituirlo con l'indirizzo del repository o della pagina "Crediti e licenze" pubblicata, poi rigenerare `data:bundle`.
 
-- [ ] V1-061 Collaudo finale completo — responsabile: qa-tester — dipende da: tutti i compiti precedenti
+- [x] V1-061 Collaudo finale completo — responsabile: qa-tester — dipende da: tutti i compiti precedenti
   Criteri di accettazione:
   - Tutti i percorsi di DESIGN 2 su telefono, tablet e PC, offline compreso; rapporto senza problemi bloccanti o importanti aperti.
 
-- [ ] V1-062 Riepilogo e pull request — responsabile: director — dipende da: V1-061
+- [x] V1-062 Riepilogo e pull request — responsabile: director — dipende da: V1-061
   Criteri di accettazione:
   - Esito di `build`, `test`, `test:e2e`, `validate`, `lighthouse` mostrato nella conversazione; `docs/REPORT.md` scritto in linguaggio semplice; pull request verso `main` aperta e **non unita**.
 

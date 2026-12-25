@@ -9,7 +9,7 @@ import { generaSpiegazione, wordScaleOf } from '../../src/core/explain';
 import type { ExplainData, Lexicon } from '../../src/core/explain';
 import type { Evaluation, Fact, Level, PlanRecord, PlansFile, PositionRecord, SourceRef } from '../../src/core/model';
 import { FORMAT_VERSION, registryFrom, validatePlansFile, validateSourceRef } from '../../src/core/model';
-import { EXPLORER_MOVES_REQUESTED } from '../../src/core/params';
+import { EXPLORER_MOVES_REQUESTED, PIPELINE_ENGINE } from '../../src/core/params';
 import { calcolaFattiPiano } from '../../src/core/plans';
 import type { EsitoFattiPiano, FattiPiano, FornitoreMaestri, PosizioneMaestri } from '../../src/core/plans';
 import { lineScore, povScore, usableEval } from '../../src/core/repertoire';
@@ -20,6 +20,7 @@ import type { ClientHttp } from './http';
 import { ErroreCacheAssente } from './http';
 import { jsonStabile } from './segreti';
 import { ErroreTokenMancante, RADICE } from './token';
+import type { VoceInsieme } from './valutazioni';
 
 export const BASE_MASTERS = 'https://explorer.lichess.ovh/masters';
 export const ID_FONTE_MASTERS = 'lichess-masters';
@@ -134,6 +135,8 @@ export interface ChiavePiano {
 export function chiaviPerPiani(o: {
   alberi: ReadonlyMap<Level, readonly EsitoChiave[]>; candidate: readonly ChiaveCandidata[]; fenIniziale: string;
   soloCompleti?: boolean; famiglie?: ReadonlySet<string>;
+  /** Posizioni che il corso cita dai Maestri (`posizioniDelCorso`): entrano anche se l'apertura non è tra le proposte. */
+  corso?: readonly { fen: string; nomi: readonly string[] }[];
 }): ChiavePiano[] {
   const perPosizione = new Map<string, { fen: string; nomi: Set<string>; livelli: Set<Level> }>();
   /** Linea della chiave di un albero: un nome può avere una chiave del Bianco e una del Nero (V1-073). */
@@ -160,7 +163,27 @@ export function chiaviPerPiani(o: {
   const corte = new Map<string, readonly string[]>();
   for (const c of o.candidate) if (o.famiglie?.has(c.nome) && (corte.get(c.nome)?.length ?? Infinity) > c.linea.length) corte.set(c.nome, c.linea);
   for (const [nome, linea] of corte) aggiungi(nome, linea, undefined);
+  for (const c of o.corso ?? []) {
+    const key = positionKey(c.fen);
+    const v = perPosizione.get(key) ?? { fen: c.fen, nomi: new Set<string>(), livelli: new Set<Level>() };
+    for (const nome of c.nomi) v.nomi.add(nome);
+    perPosizione.set(key, v);
+  }
   return [...perPosizione].sort(([a], [b]) => ordina(a, b)).map(([key, v]) => ({ key, fen: v.fen, nomi: [...v.nomi].sort(ordina), livelli: [...v.livelli].sort((a, b) => a - b) }));
+}
+
+/**
+ * Posizioni degli esempi del corso con fonte `lichess-masters`: la loro scheda deve esistere anche quando le proposte cambiano, o la lezione
+ * resta senza i fatti che cita. Il nome viene da `chess-openings` (`nomi`: posizione -> nomi); una posizione senza nome ferma tutto.
+ */
+export function posizioniDelCorso(file: readonly unknown[], nomi: ReadonlyMap<string, readonly string[]>): { fen: string; nomi: string[] }[] {
+  const lezioni = file.flatMap((f) => (f as { lessons: { id: string; steps: { fen?: string; src?: string }[] }[] }).lessons);
+  return lezioni.flatMap((l) => l.steps.flatMap((s) => {
+    if (s.src !== ID_FONTE_MASTERS || s.fen === undefined) return [];
+    const n = nomi.get(positionKey(s.fen));
+    if (!n) throw new Error(`Lezione ${l.id}: la posizione citata dai Maestri non ha un nome in chess-openings`);
+    return [{ fen: s.fen, nomi: [...n] }];
+  }));
 }
 
 // ---- File dei conteggi (data/riferimento/masters-piani.json.gz) -----------------------------------------------------
@@ -274,6 +297,16 @@ export async function posizioniDeiPiani(f: FileMastersPiani): Promise<{ key: str
   return [...out].sort(([a], [b]) => ordina(a, b)).map(([key, fen]) => ({ key, fen }));
 }
 
+/**
+ * Posizioni delle schede complete senza una valutazione usabile (la chiave e la fine della linea più giocata), in ordine di
+ * chiave: con `data:piani --calcola` le analizza Stockfish con le stesse linee delle posizioni dove muovo io.
+ */
+export function vociDaValutare(completi: readonly EsitoChiavePiano[], valutazioni: ReadonlyMap<string, Evaluation>): VoceInsieme[] {
+  const chiavi = new Set(completi.flatMap((e) => (e.esito.stato === 'completo' ? [e.chiave.key, e.esito.fatti.mainLineEnd] : [])));
+  return [...chiavi].filter((k) => !usableEval(valutazioni.get(k))).sort(ordina)
+    .map((chiave) => ({ chiave, gruppi: ['piani'], linee: PIPELINE_ENGINE.multipvMine, pesoC4: null }));
+}
+
 // ---- Scheda per l'app (public/data/piani.json.gz) -------------------------------------------------------------------------
 export type EsitoScheda = { ok: true; piano: PlanRecord } | { ok: false; motivo: string };
 
@@ -287,13 +320,16 @@ function fattoValutazione(pos: string, e: Evaluation): Extract<Fact, { type: 'va
   return nero === undefined ? undefined : { type: 'valutazione', pos, side: 'b', scale: nero };
 }
 
+/** `id` di una scheda dai nomi della chiave, prima dell'eventuale suffisso dei doppioni (`distinguiParziali`). */
+export const idBasePiano = (nomi: readonly string[]): string => `piano-${slug(nomi[0]!)}`;
+
 /**
  * Scheda di una chiave dai fatti e dalle valutazioni note. Senza i dati che servono, `ok: false` con il motivo: la scheda resta
  * «non ancora disponibile» (mai un riempitivo). Il testo viene dai modelli di frase (`generaSpiegazione`, con la verifica dei fatti):
  * dice solo la linea più giocata e le valutazioni; spinte, arrocco, struttura e case sono nei dati, non ancora nel testo (mancano i tipi di fatto).
+ * Scheda parziale: se l'arrocco non è calcolabile resta `castling: null` (l'app lo dichiara non disponibile); gli altri fatti si pubblicano.
  */
 export function costruisciScheda(chiave: ChiavePiano, fatti: FattiPiano, valutazioni: ReadonlyMap<string, Evaluation>, lessico: Lexicon): EsitoScheda {
-  if (fatti.castling === null) return { ok: false, motivo: 'arrocco-non-calcolabile: nessuna posizione a 12 semimosse con almeno il 5% delle partite' };
   const evKey = valutazioni.get(chiave.key);
   if (!usableEval(evKey)) return { ok: false, motivo: 'valutazione-chiave-mancante' };
   const evFine = valutazioni.get(fatti.mainLineEnd);
@@ -311,8 +347,9 @@ export function costruisciScheda(chiave: ChiavePiano, fatti: FattiPiano, valutaz
   return {
     ok: true,
     piano: {
-      id: `piano-${slug(chiave.nomi[0]!)}`, key: chiave.key, src: [ID_FONTE_MASTERS], mainLine: fatti.mainLine,
+      id: idBasePiano(chiave.nomi), key: chiave.key, src: [ID_FONTE_MASTERS], mainLine: fatti.mainLine,
       pawnPushes: fatti.pawnPushes, castling: fatti.castling,
+      ...(fatti.castling !== null ? { castlingReach: fatti.castlingHorizon.reach } : {}),
       structure: { centralPawns: s.centralPawns, openFiles: s.openFiles, halfOpenFiles: s.halfOpenFiles, isolated: s.isolated, doubled: s.doubled, passed: s.passed },
       pieceSquares: fatti.pieceSquares, evalKey: evKey, evalEnd: evFine, explanation: r.spiegazione,
     },
@@ -330,13 +367,24 @@ export function erroriFormatoPiani(file: PlansFile, fonti: readonly SourceRef[])
 
 export const esisteFile = (p: string): boolean => existsSync(p);
 
+/**
+ * Il nome di `chess-openings` può stare su due posizioni. In quel caso la scheda parziale (`castling: null`) prende un suffisso
+ * con chi ha il tratto, così non toglie dall'app la scheda completa con lo stesso nome; la completa tiene il suo `id`.
+ */
+function distinguiParziali(piani: readonly PlanRecord[]): PlanRecord[] {
+  const quanti = new Map<string, number>();
+  for (const p of piani) quanti.set(p.id, (quanti.get(p.id) ?? 0) + 1);
+  return piani.map((p) => (quanti.get(p.id)! > 1 && p.castling === null ? { ...p, id: `${p.id}-tratto-${p.key.split(' ')[1]}` } : p));
+}
+
 /** Rimuove le schede il cui `id` è già preso da un'altra chiave: nessuna delle due si pubblica (non si sceglie «a gusto»), con il motivo per chiave. */
 export function escludiIdDoppi(piani: readonly PlanRecord[]): { piani: PlanRecord[]; scartati: { key: string; motivo: string }[] } {
+  const distinti = distinguiParziali(piani);
   const perId = new Map<string, PlanRecord[]>();
-  for (const p of piani) perId.set(p.id, [...(perId.get(p.id) ?? []), p]);
+  for (const p of distinti) perId.set(p.id, [...(perId.get(p.id) ?? []), p]);
   const ok: PlanRecord[] = [];
   const scartati: { key: string; motivo: string }[] = [];
-  for (const p of piani) {
+  for (const p of distinti) {
     const gruppo = perId.get(p.id)!;
     if (gruppo.length === 1) { ok.push(p); continue; }
     scartati.push({ key: p.key, motivo: `id-doppio: «${p.id}» è condiviso con ${gruppo.length - 1} altre chiavi` });

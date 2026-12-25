@@ -22,7 +22,8 @@
 //  occupa-centro   il pezzo arriva in d4, e4, d5 o e5 da fuori.
 //  sviluppa        cavallo o alfiere lascia la sua casa iniziale.
 //  controlla-centro il pezzo mosso (sicuro, non inchiodato) attacca da b case centrali che da a non attaccava.
-//  apre            si allunga di almeno 2 case la linea di un proprio alfiere o della donna che il pezzo in a chiudeva.
+//  apre            si allunga di almeno 2 case la linea di un proprio alfiere o della donna che il pezzo in a chiudeva, e in
+//                  tutto (su ogni linea) quel pezzo raggiunge più case dopo la mossa che prima.
 //  libera-arrocco  si svuota l'ultima casa tra re e torre, il diritto c'è e il re non passa da case attaccate.
 //  perde-arrocco   il diritto di arroccare sparisce (mossa di re o torre, non arrocco).
 //  controlla-casa  un pedone mosso attacca una casa nuova dove un cavallo o un alfiere avversario può andare: se ci va, il pedone lo prende.
@@ -32,6 +33,7 @@ import { Chess, type Square } from 'chess.js';
 import { attacchiDifese, caricaPosizione, materiale, miglioraPrincipio, positionKey } from '../chess';
 import type { Color, Fact } from '../model';
 import { difesaDi } from './difesa';
+import { saldoQuiete } from './quiete';
 
 export const EFFETTI = [
   'doppio-attacco', 'scacco', 'para-scacco', 'arrocco', 'cattura', 'mette-in-salvo', 'difende', 'attacca', 'inchioda', 'sfida-centro',
@@ -128,6 +130,8 @@ function raggio(g: Chess, s: string, dx: number, dy: number): string[] {
     out.push(q);
   }
 }
+/** Quante case raggiunge in tutto il pezzo in `s`, su tutte le sue linee. */
+const portata = (g: Chess, s: string): number => direzioni(pezzoIn(g, s)!.type).reduce((n, [dx, dy]) => n + raggio(g, s, dx, dy).length, 0);
 /** Pezzi avversari che `s` tiene inchiodati: davanti al re o (solo alfiere/torre) alla donna. */
 function inchiodature(g: Chess, s: string): { su: string; dietro: string }[] {
   const p = pezzoIn(g, s);
@@ -223,7 +227,8 @@ function calcola(posizione: string, uci: string): FattoEffetto[] {
   if (mossa.captured) {
     const dove = mossa.isEnPassant() ? `${b[0]}${a[1]}` : b;
     const riprende = g1.moves({ verbose: true }).some((m) => m.to === b && m.captured !== undefined);
-    const conto = netto(fenP, io) < 0 && netto(fenQ, io) === 0 ? 'uguale' : '';
+    // «Torna uguale» resta vero solo se non si riprende, o se a scambi finiti il conto è ancora pari.
+    const conto = netto(fenP, io) < 0 && netto(fenQ, io) === 0 && (!riprende || saldoQuiete(fenQ, io) === 0) ? 'uguale' : '';
     metti('cattura', { pezzo: mossa.piece, preso: mossa.captured, casa: dove, riprende: riprende ? 'si' : 'no', conto });
   }
   if (!arrocco && !g0.inCheck() && mossa.piece !== 'k') {
@@ -321,6 +326,8 @@ function calcola(posizione: string, uci: string): FattoEffetto[] {
     for (const riga of g1.board()) {
       for (const q of riga) {
         if (!q || q.color !== io || (q.type !== 'b' && q.type !== 'q') || q.square === b) continue;
+        // La stessa mossa non deve chiudergli, altrove, tante case quante ne apre (c1-d2: la donna in d1 passa da 5 a 5).
+        if (portata(g1, q.square) <= portata(g0, q.square)) continue;
         for (const [dx, dy] of direzioni(q.type)) {
           const prima = raggio(g0, q.square, dx, dy);
           // `a` è la casa successiva all'ultima raggiunta in P: era lei a chiudere la linea.

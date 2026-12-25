@@ -318,7 +318,7 @@ export function creaGestoreMotoreCompleto(archivio: ArchivioMotore, amb: Ambient
     }
     // Le dimensioni servono alle schermate ("x di y MB") anche prima di scaricare e dopo un riavvio dell'app:
     // il manifest è piccolo; senza rete se ne fa a meno.
-    if (!manifest && !motivo && (stato === 'assente' || stato === 'in-corso')) {
+    if (!manifest && !motivo && globalThis.navigator?.onLine !== false && (stato === 'assente' || stato === 'in-corso')) {
       try {
         await leggiManifest();
       } catch {

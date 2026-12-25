@@ -59,9 +59,16 @@ function suClic(e: MouseEvent): void {
   if (stratoCorrente() === undefined) return;
   const a = (e.target as Element | null)?.closest?.('a[href^="#"]');
   const href = a?.getAttribute('href');
-  if (!href || a!.hasAttribute('target') || href === window.location.hash) return;
+  if (!href || a!.hasAttribute('target')) return;
   e.preventDefault();
-  window.location.replace(href);
+  if (href !== window.location.hash) {
+    window.location.replace(href);
+    return;
+  }
+  // La sezione in cui si è già (es. «Puzzle» nella barra): si chiudono gli strati e si lasciano le loro voci. Lasciando fare
+  // al browser resterebbe una seconda voce con lo stesso indirizzo.
+  for (const l of pila.splice(0).reverse()) l.chiudi();
+  riallinea();
 }
 
 /** Da chiamare all'avvio: dopo una ricarica con uno strato aperto, lascia la sua voce rimasta nella cronologia. */

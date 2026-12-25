@@ -1,11 +1,13 @@
 // Confutazione di un mio errore (SPEC 3.10): prima quella precalcolata (`conf/`), altrimenti il motore nel browser.
 // Regola n.1: nessun testo proprio; la spiegazione viene da `core/explain` ed esiste solo se i fatti sono verificati.
-import { applicaUci, positionKey } from '../core/chess';
+import { applicaUci, materiale, positionKey } from '../core/chess';
 import { ANALISI_NON_DISPONIBILE, spiegaConfutazione } from '../core/explain';
+import { fattiConfutazione, type IngressoConfutazione } from '../core/explain/confutazione';
 import type { Lexicon } from '../core/explain';
 import type { Evaluation, Explanation, Level } from '../core/model/types';
-import { LIVE_ENGINE, MAX_PV_PLIES, MIN_EVAL_DEPTH } from '../core/params';
+import { ERROR_MIN_ADVANTAGE_CP, LIVE_ENGINE, MAX_PV_PLIES, MIN_EVAL_DEPTH, SOUND_LOSS_CP } from '../core/params';
 import { lineScore, usableEval } from '../core/repertoire';
+import { povScore, sideToMove } from '../core/repertoire/score';
 import type { Dati } from '../data';
 import type { Motore } from '../engine';
 
@@ -20,6 +22,8 @@ export type Confutazione =
     fenDopo: string;
     /** `null` = mostrare solo la linea con `SPIEGAZIONE_NON_DISPONIBILE`. */
     spiegazione: Explanation | null;
+    /** Vero se i fatti dicono che la mossa costa davvero (perdita oltre la soglia, materiale o matto). */
+    grave: boolean;
   }
   | { stato: 'non-disponibile'; testo: typeof ANALISI_NON_DISPONIBILE };
 
@@ -44,6 +48,34 @@ async function prova<T>(f: () => Promise<T>): Promise<T | null> {
   } catch {
     return null; // dati non scaricati o illeggibili: si prova con il motore
   }
+}
+
+/**
+ * Vero se i fatti dicono che la mossa costa davvero: allora non si presenta come «c'è un'altra mossa».
+ * Il materiale perso si conta dalla posizione prima della mia mossa: ciò che la mossa ha preso si sottrae.
+ */
+function mossaGrave(x: IngressoConfutazione, fenDopo: string): boolean {
+  const { fatti } = fattiConfutazione(x);
+  if (fatti.matto !== undefined || fatti.materiale !== undefined || fatti.confronto?.distacco === 'sensibile') return true;
+  if ((fatti.perdita?.minCp ?? 0) > SOUND_LOSS_CP) return true;
+
+  const prima = `${x.p} 0 1`;
+  const mio = sideToMove(x.p);
+  const netto = (fen: string): number => {
+    const m = materiale(fen);
+    return mio === 'w' ? m.bianco - m.nero : m.nero - m.bianco;
+  };
+  const preso = netto(fenDopo) - netto(prima); // quanto ha guadagnato la mia mossa (presa o promozione)
+  if (fatti.punizione && fatti.punizione.materiale.points > preso) return true;
+  const migliore = x.valutazioneQ.pvs[0]!;
+  // `statici`: un mio pezzo indifeso o non ripreso che la risposta prende subito.
+  if (fatti.statici && netto(fenDopo) - netto(applicaUci(fenDopo, migliore.moves[0]!)) > preso) return true;
+
+  // La perdita è nota solo se l'analisi salvata di P permette il confronto (stesse condizioni di `fattiConfutazione`).
+  const e = x.recordP?.eval;
+  const nota = usableEval(e, MIN_EVAL_DEPTH) && lineScore(e.pvs[0]) !== undefined && e.pvs[0]!.moves[0] !== undefined
+    && (!x.dalVivo || e.pvs.some((l) => l.moves[0] === x.uci));
+  return !nota && povScore(lineScore(migliore)!, sideToMove(positionKey(fenDopo))) >= ERROR_MIN_ADVANTAGE_CP;
 }
 
 /** Non lancia mai: ciò che non si può calcolare è "non disponibile". */
@@ -71,11 +103,13 @@ export async function calcolaConfutazione(r: RichiestaConfutazione): Promise<Con
     const linea = valutazione.pvs[0]!.moves.slice(0, precalcolata ? MAX_PV_PLIES : LIVE_ENGINE.liveMaxPlies);
     linea.reduce((f, m) => applicaUci(f, m), fenDopo); // una linea illegale non si mostra
 
-    const esito = spiegaConfutazione({
+    const ingresso = {
       p, uci: r.uci, level: r.level, valutazioneQ: valutazione, dalVivo: !precalcolata,
       ...(r.giusta !== undefined ? { giusta: r.giusta } : {}), ...(record ? { recordP: record } : {}),
-    }, r.lessico);
-    return { stato: 'pronta', linea, fenDopo, spiegazione: esito.ok ? esito.spiegazione : null };
+    };
+    const esito = spiegaConfutazione(ingresso, r.lessico);
+    const grave = mossaGrave(ingresso, fenDopo);
+    return { stato: 'pronta', linea, fenDopo, spiegazione: esito.ok ? esito.spiegazione : null, grave };
   } catch {
     return niente;
   }

@@ -11,7 +11,7 @@ import { Navigazione } from './Navigazione';
 import { dimenticaPasso, primoAvvioFatto, segnaPrimoAvvioFatto } from './primo-avvio';
 import { TITOLI } from './navigazione';
 import { avviaRouter, eraAutomatica, rottaCorrente, vai } from './router';
-import { schermoIntero } from './schermo-intero';
+import { fermatiQui, schermoIntero } from './schermo-intero';
 import { avviaTema } from './tema';
 
 const SCORCIATOIE: Record<string, 'oggi' | 'esplora' | 'repertorio' | 'puzzle' | 'statistiche'> = {
@@ -130,6 +130,7 @@ export function App() {
       <a class="salta" href="#contenuto" onClick={(e) => { e.preventDefault(); document.getElementById('titolo-pagina')?.focus(); }}>
         Salta al contenuto
       </a>
+      {!fatto && <AvvisoAggiornamento />}
       {!fatto && <Pigra carica={() => import('../screens/PrimoAvvio').then((m) => () => <m.PrimoAvvio onFine={fineAvvio} />)} />}
       {fatto && !senzaBarra && <Navigazione rotta={rotta} />}
       {fatto && <header class="testata">
@@ -149,13 +150,17 @@ export function App() {
             <span>Scacchi Aperture</span>
           </span>
         )}
+        {inAllenamento && fermatiQui.value && (
+          <button type="button" class="pulsante pulsante-testuale testata-ferma" onClick={fermatiQui.value} data-testid="all-ferma">Fermati qui</button>
+        )}
       </header>}
+      {/* Nel flusso della pagina, sotto la testata: ha un posto suo e non copre mai comandi o testo. */}
+      {fatto && <AvvisoAggiornamento />}
       {fatto && (
         <main id="contenuto" class="contenuto" key={rotta}>
           <Sezione rotta={rotta} />
         </main>
       )}
-      <AvvisoAggiornamento />
       {Indicatore && <Indicatore />}
       <AreaToast />
     </div>

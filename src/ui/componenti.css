@@ -138,14 +138,20 @@ button.scheda-link { width: 100%; font: inherit; font-weight: 600; text-align: l
   border-radius: var(--raggio-pulsante);
   background: none;
   color: var(--colore-testo);
-  font: 600 1rem/1.25rem var(--font);
-  /* Con il testo ingrandito le parole non si spezzano: il carattere si ferma dove «Bianco» o «Automatico» ci stanno. */
-  font-size: min(1rem, 4.6vmin);
-  line-height: 1.25;
-  overflow-wrap: anywhere;
+  font: 600 1rem/1.25 var(--font);
+  /* Nell'istante prima che il gruppo passi in colonna il testo non deve allargare la pagina. */
+  overflow-x: clip;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+/* In fila le voci non vanno a capo: se una non ci sta, il componente mette tutte le voci una sotto l'altra. */
+.segmentato-testo { display: inline-block; white-space: nowrap; }
+/* In colonna il gruppo prende tutta la riga: la sua larghezza non deve dipendere dalla disposizione. */
+.segmentato[data-colonna] { width: 100%; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; }
+/* In colonna la parte attiva si muove con `translate`: cambiando disposizione non scorre di lato fuori dal gruppo. */
+.segmentato[data-colonna] .segmentato-attivo { inset-block: 0 auto; width: 100%; height: calc(100% / var(--n)); transform: none; translate: 0 calc(var(--i) * 100%); transition-property: translate; }
+/* Solo se non basta nemmeno una riga intera (testo enorme) la voce va a capo. */
+.segmentato[data-colonna] .segmentato-testo { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .segmentato-parte[aria-checked='false'] { color: var(--colore-testo-secondario); font-weight: 500; }
 .segmentato-parte:focus-visible { outline-offset: 0; }
 @media (hover: hover) { .segmentato-parte[aria-checked='false']:hover { background: var(--colore-velo-hover); } }
@@ -221,10 +227,11 @@ button.scheda-link { width: 100%; font: inherit; font-weight: 600; text-align: l
 }
 .pannello-testata { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spazio-2) var(--spazio-3); padding: var(--spazio-4) var(--spazio-4) var(--spazio-2); }
 .pannello-titolo { margin: 0; font-size: 1.125rem; line-height: 1.5rem; font-weight: 600; }
-.pannello-corpo { display: flex; flex-direction: column; align-items: flex-start; gap: var(--spazio-3); padding: var(--spazio-2) var(--spazio-4) var(--spazio-4); overflow-y: auto; overscroll-behavior: contain; }
+.pannello-corpo { display: flex; flex-direction: column; align-items: flex-start; gap: var(--spazio-3); padding: var(--spazio-2) var(--spazio-4) var(--spazio-4); overflow-y: auto; }
 .pannello-corpo > * { max-width: min(70ch, 100%); }
 .pannello-corpo > .non-disponibile { align-self: stretch; }
 .pannello-paragrafo { line-height: 1.75rem; }
+.pannello-tu { margin: 0; font-size: 0.875rem; line-height: 1.25rem; color: var(--colore-testo-secondario); }
 /* Chip e segno che lo segue restano insieme: il chip si stringe (e va a capo dentro), il segno no. */
 .chip-con-segno { display: inline-flex; align-items: last baseline; max-width: 100%; }
 .chip-con-segno > .chip-linea { min-width: 0; max-width: none; }
@@ -397,18 +404,23 @@ button.scheda-link { width: 100%; font: inherit; font-weight: 600; text-align: l
   border: 1px solid var(--colore-bordo);
   box-shadow: var(--ombra-2);
 }
-.dialogo { max-width: 420px; padding: var(--spazio-5) var(--spazio-4) var(--spazio-4); border-radius: var(--raggio-scheda); }
+/* Mai più alto della finestra: scorre il corpo e i pulsanti restano in vista; se non bastasse, scorre tutto il riquadro. */
+/* Niente `overscroll-behavior` sui riquadri: chi non ha nulla da scorrere fermerebbe il dito e la rotella sul testo.
+   Con un dialogo o foglio aperto lo sfondo è già fermo; qui si ferma solo il «trascina per ricaricare». */
+html:has(.velo) { overscroll-behavior-y: none; }
+.dialogo { display: flex; flex-direction: column; max-width: 420px; max-height: 100%; overflow-y: auto; overflow-wrap: anywhere; padding: var(--spazio-5) var(--spazio-4) var(--spazio-4); border-radius: var(--raggio-scheda); }
+.dialogo-corpo { flex: 0 1 auto; min-height: 64px; overflow-y: auto; }
 .dialogo:focus, .foglio:focus { outline: none; }
 .dialogo-titolo { margin: 0 0 var(--spazio-2); font-size: 1.25rem; line-height: 1.75rem; font-weight: 600; }
 .dialogo-frase { margin: 0 0 var(--spazio-4); }
-.dialogo-azioni { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--spazio-2); }
+.dialogo-azioni { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--spazio-2); }
 .dialogo-azioni .pulsante { width: auto; flex: 1 1 140px; }
 .velo-foglio { align-items: flex-end; padding: 0; }
-.foglio { max-width: 100%; max-height: 85dvh; display: flex; flex-direction: column; border-width: 1px 0 0; border-radius: var(--raggio-scheda) var(--raggio-scheda) 0 0; padding-bottom: var(--area-sicura-sotto); animation: sale var(--durata-lenta) var(--curva-esce); }
+.foglio { max-width: 100%; max-height: min(85dvh, 100%); overflow-y: auto; overflow-wrap: anywhere; display: flex; flex-direction: column; border-width: 1px 0 0; border-radius: var(--raggio-scheda) var(--raggio-scheda) 0 0; padding-bottom: var(--area-sicura-sotto); animation: sale var(--durata-lenta) var(--curva-esce); }
 .foglio-maniglia { display: flex; align-items: center; justify-content: center; flex: none; min-height: 44px; cursor: grab; touch-action: none; }
-.foglio-testata { display: flex; align-items: center; justify-content: space-between; gap: var(--spazio-2); padding: 0 var(--spazio-2) 0 var(--spazio-4); margin-top: -12px; }
+.foglio-testata { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--spazio-2); padding: 0 var(--spazio-2) 0 var(--spazio-4); margin-top: -12px; }
 .foglio-titolo { margin: 0; font-size: 1.125rem; line-height: 1.5rem; font-weight: 600; }
-.foglio-corpo { display: flex; flex-direction: column; gap: var(--spazio-2); min-height: 0; padding: var(--spazio-2) var(--spazio-4) var(--spazio-4); overflow-y: auto; overscroll-behavior: contain; }
+.foglio-corpo { display: flex; flex-direction: column; gap: var(--spazio-2); min-height: 96px; padding: var(--spazio-2) var(--spazio-4) var(--spazio-4); overflow-y: auto; }
 @media (min-width: 600px) {
   .velo-foglio { align-items: center; padding: var(--spazio-4); }
   .foglio { max-width: 520px; border-width: 1px; border-radius: var(--raggio-scheda); padding-bottom: 0; }

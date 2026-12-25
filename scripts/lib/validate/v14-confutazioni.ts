@@ -36,7 +36,12 @@ export const v14Confutazioni: Controllo = {
   esegui(ctx: Contesto): EsitoControllo {
     const scarti: Scarto[] = [];
     const file = ctx.file.filter((f) => RE_CONF.test(f));
-    if (file.length === 0) return { id: 'V14', nome: 'Confutazioni', controllati: 0, scarti, avvisi: ['nessun file in public/data/conf/'] };
+    if (file.length === 0) {
+      // Con alberi pubblicati le confutazioni devono esserci (`data:confutazioni`): senza, ogni errore dipende dal motore del telefono.
+      if ([...indiceDi(ctx).alberi.values()].length === 0) return { id: 'V14', nome: 'Confutazioni', controllati: 0, scarti, avvisi: ['nessun albero pubblicato e nessun file in public/data/conf/'] };
+      scarti.push({ file: 'public/data/conf/', id: 'conf', tipo: 'repertorio', motivo: 'cartella mancante o vuota con alberi pubblicati' });
+      return { id: 'V14', nome: 'Confutazioni', controllati: 0, scarti, avvisi: [] };
+    }
     const lettura = ctx.leggiJson(LESSICO_FILE);
     let lessico: ReturnType<typeof loadLexicon>;
     try {
@@ -82,7 +87,8 @@ export const v14Confutazioni: Controllo = {
               scarta(w, 'valutazione', 'profondità insufficiente o forma non ammessa (una linea di al più 12 mosse)');
               continue;
             }
-            const prima = punti(set.key, record?.eval?.pvs[0]);
+            // Come `data:confutazioni`: la perdita si calcola solo con l'analisi della posizione alla profondità minima.
+            const prima = record?.eval && record.eval.depth >= MIN_EVAL_DEPTH ? punti(set.key, record.eval.pvs[0]) : undefined;
             const poi = punti(set.key, record?.eval?.pvs.find((x) => x.moves[0] === w) ?? pv);
             const perdita = prima === undefined || poi === undefined ? undefined : prima - poi;
             if (perdita === undefined || !(perdita > MIN_TOLERANCE_CP)) { scarta(w, 'valutazione', `la mossa non perde più di ${MIN_TOLERANCE_CP} (ricalcolo: ${perdita ?? 'non calcolabile'})`); continue; }

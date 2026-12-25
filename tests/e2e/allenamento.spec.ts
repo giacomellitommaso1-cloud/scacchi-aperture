@@ -2,7 +2,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { applicaUci, caricaPosizione, positionKey } from '../../src/core/chess';
-import type { PositionRecord, RepertoireTree } from '../../src/core/model/types';
+import { SOUND_LOSS_CP } from '../../src/core/params';
+import type { PositionRecord, RefutationSet, RepertoireTree } from '../../src/core/model/types';
 import { candidatesWithinTolerance, clampToleranceCp, usableEval } from '../../src/core/repertoire';
 import { sideToMove } from '../../src/core/repertoire/score';
 import { avanzamentoTrattenuto, lasciaAvanzare, tieniAvanzamento } from './avanzamento';
@@ -191,7 +192,7 @@ test('giro completo: presentazione, risposta giusta, errore con confutazione, ri
   const male = await sbagliata(page, albero);
   await muovi(page, male);
   await expect(all(page)).toHaveAttribute('data-fase', 'errore');
-  await expect(messaggio(page)).toContainText('Non è questa');
+  await expect(messaggio(page)).toContainText(/Non è questa|Nel repertorio c’è un’altra mossa/);
   await expect(page.locator('.all .pannello, [data-testid="all-senza-analisi"]').first()).toBeVisible({ timeout: 15_000 });
   if (await page.locator('.all-linea').count()) {
     await expect(page.getByTestId('descrizioni-segni')).toContainText('rossa');
@@ -239,6 +240,7 @@ test('giro completo: presentazione, risposta giusta, errore con confutazione, ri
   await allaDomanda(page);
   await page.getByTestId('all-ferma').click();
   await expect(page.getByTestId('all-fine')).toContainText('Hai fatto 2 di');
+  await expect(page.getByTestId('all-posizioni')).toHaveText('2'); // = giuste al primo tentativo + da rivedere
   await expect(page.getByTestId('all-giuste')).toHaveText('1');
   await expect(page.getByTestId('all-rivedere')).toHaveText('1');
   await expect(page.getByTestId('all-errore')).toHaveCount(1);
@@ -262,6 +264,7 @@ test('ricarica a metà: le risposte date restano e la sessione riprende', async 
   await page.reload();
   // Il modo è nell'indirizzo: niente riquadro iniziale, si riprende.
   await expect(all(page)).toBeVisible();
+  await expect(page.getByTestId('all-ripresa')).toContainText('oggi hai già fatto 1 posizione');
   await expect(all(page)).not.toHaveAttribute('data-scheda', fatta);
   expect((await leggi<Salvato>(page, 'reviews')).map((r) => r.cardId)).toEqual([fatta]);
 
@@ -323,6 +326,26 @@ test('con il Nero la scacchiera è dalla parte del Nero', async ({ page }) => {
   await expect(scacchiera(page)).toHaveAttribute('data-orientamento', 'nero');
   await muovi(page, await giusta(page, albero));
   await expect(messaggio(page)).toContainText('Giusto!');
+  expect(errori).toEqual([]);
+});
+
+test('errore col Nero con «Riduci animazioni»: freccia sulla risposta e posizione dopo la risposta', async ({ page }) => {
+  const errori = ascolta(page);
+  await page.goto(`${BASE}#/impostazioni`);
+  const riduci = page.getByRole('switch', { name: /Riduci animazioni/ });
+  await riduci.click();
+  await expect(riduci).toBeChecked();
+  const { albero, id } = await scegliRepertorio(page, 'Nero');
+  await inizia(page, id);
+  await expect(page.locator('html')).toHaveAttribute('data-movimento', 'ridotto');
+  const { fen, uci, linea } = await sbagliaCon(page, albero, (f, u) => (CONFUTAZIONI.get(positionKey(f))?.byMove[u]?.pvs[0]?.moves.length ?? 0) >= 2);
+  await expect(scacchiera(page)).toHaveAttribute('data-orientamento', 'nero');
+  const dopoRisposta = [uci, linea[0]!].reduce((f, m) => applicaUci(f, m), fen);
+  await expect.poll(async () => posizione(page)).toBe(dopoRisposta);
+  const frecce = page.getByTestId('descrizioni-segni').locator('li').filter({ hasText: 'Freccia' });
+  await expect(frecce).toHaveCount(1);
+  await expect(frecce).toContainText('rossa');
+  await expect(frecce).toContainText(new RegExp(`${linea[0]!.slice(0, 2)}.*${linea[0]!.slice(2, 4)}`));
   expect(errori).toEqual([]);
 });
 
@@ -390,6 +413,106 @@ test('l’esito compare entro 100 ms dal gesto che gioca la mossa, anche se il s
     await expect(all(page)).toHaveAttribute('data-fase', tipo === 'sbagliata' ? 'errore' : 'giusta');
     await inPiedi(page);
     await page.getByTestId('all-avanti').click();
+  }
+  expect(errori).toEqual([]);
+});
+
+// Confutazioni preparate (`conf/`): la linea e la perdita attese si ricavano dagli stessi file che l'app legge.
+const CONFUTAZIONI = new Map(readdirSync('public/data/conf').flatMap((f) => (
+  (JSON.parse(gunzipSync(readFileSync(`public/data/conf/${f}`)).toString()) as { sets: RefutationSet[] }).sets
+)).map((s) => [s.key, s]));
+
+/** Va avanti nella sessione finché c'è un errore che soddisfa `cerca`, e lo gioca. */
+async function sbagliaCon(page: Page, albero: RepertoireTree, cerca: (fen: string, uci: string) => boolean) {
+  for (let i = 0; i < 25; i++) {
+    await allaDomanda(page);
+    const fen = await posizione(page);
+    const attesa = nodoDi(albero, fen).my!.uci;
+    const uci = mosseLegali(fen).find((u) => u !== attesa && u.length === 4 && !u.startsWith('e1') && !buone(fen).includes(u) && cerca(fen, u));
+    if (uci) {
+      await muovi(page, uci);
+      await expect(all(page)).toHaveAttribute('data-fase', 'errore');
+      return { fen, uci, linea: CONFUTAZIONI.get(positionKey(fen))!.byMove[uci]!.pvs[0]!.moves };
+    }
+    await muovi(page, attesa);
+    await page.getByTestId('all-avanti').click();
+    await inPiedi(page);
+    if ((await fase(page)) === 'fuori') await page.getByTestId('all-avanti').click();
+  }
+  throw new Error('nessun errore adatto nei dati');
+}
+
+test('errore lieve: «Nel repertorio c’è un’altra mossa», nel messaggio e nel titolo', async ({ page }) => {
+  const errori = ascolta(page);
+  const { albero, id } = await scegliRepertorio(page);
+  await inizia(page, id);
+  const { fen } = await sbagliaCon(page, albero, (f, u) => {
+    const e = RECORD.get(positionKey(f))?.eval;
+    const dopo = CONFUTAZIONI.get(positionKey(f))?.byMove[u]?.pvs[0];
+    if (!dopo || !usableEval(e) || dopo.cp === undefined || e.pvs[0]!.cp === undefined) return false;
+    const perdita = (sideToMove(positionKey(f)) === 'w' ? 1 : -1) * (e.pvs[0]!.cp - dopo.cp);
+    // Perdita piccola e nessuna presa nelle prime mosse della risposta: niente materiale in gioco.
+    let g = applicaUci(f, u);
+    const prese = dopo.moves.slice(0, 8).some((m) => { const presa = mosseLegali(g).includes(m) && caricaPosizione(g).get(m.slice(2, 4) as never); g = applicaUci(g, m); return !!presa; });
+    return perdita >= 0 && perdita <= SOUND_LOSS_CP && !prese;
+  });
+  expect(fen).toBeTruthy();
+  await expect(messaggio(page)).toContainText('Nel repertorio c’è un’altra mossa');
+  await expect(messaggio(page)).not.toContainText('Non è questa');
+  await expect(messaggio(page)).not.toHaveClass(/errore/);
+  await expect(page.locator('.all .pannello')).toContainText('Nel repertorio c’è un’altra mossa');
+  await expect(page.locator('.all .pannello')).not.toContainText('Perché non funziona');
+  expect(errori).toEqual([]);
+});
+
+test('dopo l’errore si anima solo la risposta; «Ripristina» è in vista dopo aver toccato la linea', async ({ page }) => {
+  const errori = ascolta(page);
+  const { albero, id } = await scegliRepertorio(page);
+  await inizia(page, id);
+  const { fen, uci, linea } = await sbagliaCon(page, albero, (f, u) => (CONFUTAZIONI.get(positionKey(f))?.byMove[u]?.pvs[0]?.moves.length ?? 0) >= 3);
+  const dopoRisposta = [uci, linea[0]!].reduce((f, m) => applicaUci(f, m), fen);
+  await expect.poll(async () => posizione(page)).toBe(dopoRisposta);
+  // La regia è finita («Ripeti»): nessun altro passo è in coda.
+  await expect(page.getByTestId('all-pausa')).toHaveText('Ripeti');
+  expect(await posizione(page)).toBe(dopoRisposta);
+  const frecce = page.getByTestId('descrizioni-segni').locator('li').filter({ hasText: 'Freccia' });
+  await expect(frecce).toHaveCount(1);
+  await expect(frecce).toContainText('rossa');
+  await expect(frecce).toContainText(new RegExp(`${linea[0]!.slice(0, 2)}.*${linea[0]!.slice(2, 4)}`));
+
+  // Toccata la linea, il seguito si vede e «Ripristina» è nello schermo senza scorrere.
+  await page.locator('.all-linea .chip').click();
+  await expect(page.getByTestId('all-ripristina')).toBeInViewport({ ratio: 1 });
+  await expect.poll(async () => posizione(page)).not.toBe(dopoRisposta);
+  await page.getByTestId('all-ripristina').click();
+  await expect(page.getByTestId('all-ripristina')).toHaveCount(0);
+  await expect.poll(async () => posizione(page)).toBe(dopoRisposta);
+  expect(errori).toEqual([]);
+});
+
+test('dopo l’errore, in orizzontale il perché si legge; col testo al 200% la scacchiera torna intera', async ({ page }, info) => {
+  test.skip(info.project.name !== 'telefono', 'le misure si impostano qui: una volta sola');
+  const errori = ascolta(page);
+  await page.setViewportSize({ width: 740, height: 360 });
+  const { albero, id } = await scegliRepertorio(page);
+  await inizia(page, id);
+  await allaDomanda(page);
+  await muovi(page, await sbagliata(page, albero));
+  const testo = page.locator('.all .pannello-paragrafo, .all [data-testid="all-senza-analisi"] p, .all .pannello .non-disponibile p').first();
+  await expect(testo).toBeVisible({ timeout: 15_000 });
+  for (const [width, height] of [[740, 360], [844, 390]] as const) {
+    await page.setViewportSize({ width, height });
+    // Almeno due righe (24 px l'una) tra l'inizio del perché e il fondo del riquadro.
+    await expect.poll(() => testo.evaluate((p) => p.closest('.all-pannello')!.getBoundingClientRect().bottom - p.getBoundingClientRect().top))
+      .toBeGreaterThanOrEqual(48);
+  }
+  await page.setViewportSize({ width: 360, height: 740 });
+  const chip = page.locator('.all-linea .chip');
+  if (await chip.count()) {
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    await chip.click();
+    await page.getByTestId('all-ripristina').click();
+    await expect(page.locator('.all-campo .scacchiera-radice')).toBeInViewport({ ratio: 1 });
   }
   expect(errori).toEqual([]);
 });
@@ -604,6 +727,8 @@ test('avversario fuori repertorio: principi, suggerimento, nessun voto', async (
   await expect(messaggio(page)).toContainText('L\'avversario è uscito dal repertorio');
   await giocabile(page);
   await expect(page.getByTestId('all-fuori')).toContainText('Principi da seguire');
+  await expect(page.getByRole('button', { name: 'Principi da seguire' })).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('.all-principi')).toBeHidden();
   await page.getByTestId('all-consiglio').click();
   await expect(page.getByTestId('all-consiglio-testo')).toContainText(/Il motore giocherebbe|Analisi non disponibile/, { timeout: 12_000 });
   await senzaScorrimento(page, info.project.name === 'telefono-piccolo');

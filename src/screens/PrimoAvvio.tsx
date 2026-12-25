@@ -1,10 +1,11 @@
 // Primo avvio (DESIGN 3.1): benvenuto, livello, colore, «Analisi più forte», installa, archiviazione persistente.
 // «Più tardi» c'è sempre; le scelte si salvano subito nel profilo. Nessuna fonte nominata: solo le fasce di rating.
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { cambia } from '../app/impostazioni';
 import { gestoreMotoreCompleto, apriStorage } from '../app/motore-completo';
 import { installabile, installa } from '../app/installa';
 import {
-  TETTO_MOTORE_MS, attendiConTetto, codaScritture, passiPrimoAvvio, passoSalvato, prossimoPasso, propostaMotore, salvaPasso, salvaScelte, schedeLivello,
+  TETTO_MOTORE_MS, attendiConTetto, passiPrimoAvvio, passoSalvato, prossimoPasso, propostaMotore, salvaPasso, schedeLivello,
 } from '../app/primo-avvio';
 import type { PassoId, SceltaColore } from '../app/primo-avvio';
 import { formattaMb } from '../engine';
@@ -40,7 +41,6 @@ export function PrimoAvvio({ onFine }: { onFine: () => void }) {
   const titolo = useRef<HTMLHeadingElement>(null);
   const propostoRef = useRef(false);
   const decisione = useRef<Promise<void>>(Promise.resolve());
-  const accoda = useRef(codaScritture());
   const timerAvanti = useRef(0);
   const montato = useRef(true);
 
@@ -110,10 +110,11 @@ export function PrimoAvvio({ onFine }: { onFine: () => void }) {
     return () => { vivo = false; };
   }, [passo]);
 
-  // Livello e colore si salvano subito, appena scelti (una scrittura alla volta).
+  // Livello e colore valgono subito per tutta l'app e si salvano appena scelti: passano dallo stato delle impostazioni.
   const salva = (scelte: { livello?: Level; colore?: SceltaColore }) => {
-    void accoda.current(async () => salvaScelte(await apriStorage(), scelte))
-      .catch(() => mostraToast('Non sono riuscito a salvare la scelta. Potrai rifarla in Impostazioni.'));
+    void cambia(scelte).then((riuscito) => {
+      if (!riuscito) mostraToast('Non sono riuscito a salvare la scelta. Potrai rifarla in Impostazioni.');
+    });
   };
 
   const consenti = async () => {
@@ -141,8 +142,8 @@ export function PrimoAvvio({ onFine }: { onFine: () => void }) {
   const numero = passi.indexOf(passo) + 1;
   // Funzioni (non componenti): così il titolo non si ricrea a ogni disegno e il focus resta dove deve.
   const intestazione = (testo: string) => <h1 id="titolo-pagina" tabIndex={-1} ref={titolo}>{testo}</h1>;
-  const piuTardi = (onClick: () => void = avanti) => (
-    <Pulsante variante="testuale" class="pa-piu-tardi" onClick={() => { window.clearTimeout(timerAvanti.current); onClick(); }}>Più tardi</Pulsante>
+  const piuTardi = (onClick: () => void = avanti, testo = 'Più tardi') => (
+    <Pulsante variante="testuale" class="pa-piu-tardi" onClick={() => { window.clearTimeout(timerAvanti.current); onClick(); }}>{testo}</Pulsante>
   );
 
   return (
@@ -160,7 +161,7 @@ export function PrimoAvvio({ onFine }: { onFine: () => void }) {
             <p class="pa-testo">Impara le aperture degli scacchi una mossa alla volta, con una spiegazione per ogni scelta.</p>
             <div class="pa-azioni">
               <Pulsante variante="primario" onClick={avanti}>Inizia</Pulsante>
-              {piuTardi(onFine)}
+              {piuTardi(onFine, 'Salta')}
             </div>
           </section>
         )}
@@ -255,7 +256,7 @@ export function PrimoAvvio({ onFine }: { onFine: () => void }) {
         {passo === 'persistenza' && (
           <section class="pa-passo">
             {intestazione('Conserva i tuoi progressi')}
-            <p class="pa-testo">Chiedi al browser di non cancellare i tuoi progressi.</p>
+            <p class="pa-testo">Evita che il browser cancelli i tuoi progressi se manca spazio.</p>
             <p class="pa-dettaglio" role="status" data-testid="pa-persistenza">
               {persistenza === 'verifica' && 'Controllo lo stato\u2026'}
               {persistenza === 'attiva' && 'Fatto: il browser conserverà i tuoi progressi.'}
@@ -266,7 +267,7 @@ export function PrimoAvvio({ onFine }: { onFine: () => void }) {
             <div class="pa-azioni">
               {persistenza === 'non-attiva' ? (
                 <>
-                  <Pulsante variante="primario" onClick={() => { void consenti(); }}>Consenti</Pulsante>
+                  <Pulsante variante="primario" onClick={() => { void consenti(); }}>Proteggi i progressi</Pulsante>
                   {piuTardi(onFine)}
                 </>
               ) : (

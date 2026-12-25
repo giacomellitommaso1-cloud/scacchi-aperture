@@ -72,6 +72,7 @@ export function Esercizi({ tema, quanti, fatti: fattiOra, titolo, etichettaFine,
     <GiocoPuzzle
       key={p.id}
       puzzle={p}
+      temaLezione={tema}
       nome="Esercizio"
       titolo={titolo}
       etichettaFine={etichettaFine}

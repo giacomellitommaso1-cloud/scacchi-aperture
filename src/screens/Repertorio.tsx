@@ -1,13 +1,14 @@
 // Schermata Repertorio (DESIGN 3.6; V1-041): il mio repertorio, le proposte del livello, gli altri repertori e il dettaglio.
 // Indirizzi: `#/repertorio` e `#/repertorio/<id albero>`. Nessun testo scacchistico qui: nomi, numeri, pro, contro e piani
 // vengono da `rep/`, `piani` e `openings`; qui c'è solo la spiegazione di che cosa vuol dire ogni numero.
+import { computed } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { impostazioni, impostazioniPronte } from '../app/impostazioni';
 import { apriStorage } from '../app/motore-completo';
-import type { Color, Explanation, Level, Opening, PlanRecord, Proposal, RepertoireFile, RepertoireTree } from '../core/model/types';
+import type { Color, Level, Opening, PlanRecord, Proposal, RepertoireFile, RepertoireTree } from '../core/model/types';
 import { positionKey } from '../core/chess';
-import { idAlbero, NO_CLASSIC_MESSAGE, scalePoints } from '../core/repertoire';
+import { idAlbero, NO_CLASSIC_MESSAGE } from '../core/repertoire';
 import { dati } from '../data';
 import { calcolaStatistiche } from '../trainer/statistiche';
 import { useAnteprimaLinea } from '../ui/anteprima';
@@ -19,13 +20,16 @@ import { etichettaMosse, type Notazione } from '../ui/notazione';
 import { PannelloSpiegazioni } from '../ui/PannelloSpiegazioni';
 import { Scacchiera } from '../ui/Scacchiera';
 import { Dialogo } from '../ui/Sovrapposti';
-import { fenDaChiave, segmentiDaMarkup } from '../ui/spiegazioni';
+import { fenDaChiave } from '../ui/spiegazioni';
 import { mostraToast, svuotaToast } from '../ui/toast';
+import { hashAllenamento } from './allenamento-dati';
 import { clicSemplice, fraseErrore, mosseDi, MosseCompatte, tornaSu, useTitolo } from './esplora-comune';
 import { FEN_INIZIALE, giocaMosse } from './esplora-ricerca';
-import { AVVISI, haMosseCambiate, leggiScelti, lineaDiPartenza, notaConsigliate, nomeAlbero, risolvi, scegli, sostituiti, togli, type Scelto } from './repertorio-dati';
+import { AVVISI, haMosseCambiate, leggiScelti, lineaDiPartenza, notaConsigliate, nomeAlbero, principaliPrima, risolvi, scegli, sostituiti, togli, type Scelto } from './repertorio-dati';
 import { Albero } from './Albero';
-import { Intro, TestaInAttesa } from './intro';
+import { INTRO, TestaInAttesa } from './intro';
+import { lineeCorte, pedoni, testiProposta, testoCopertura, testoPopolarita, testoRipiego, testoSolidita } from './repertorio-testi';
+import { FattiPiano, type Evidenza } from './fatti-piano';
 import './repertorio.css';
 
 interface Contenuto {
@@ -42,6 +46,8 @@ interface Contenuto {
 
 /** Colore guardato: vive fuori dai componenti, così si ritrova tornando indietro. */
 let coloreScelto: Color | null = null;
+// Cambiato il colore da studiare (Impostazioni, primo avvio, backup importato), vale quello.
+computed(() => impostazioni.value.colore).subscribe(() => { coloreScelto = null; });
 /** Gruppi di «Altri repertori» aperti per intero (colore e prima mossa): anche questo si ritrova tornando indietro. */
 const aperti = new Set<string>();
 /** Quanti «altri repertori» si vedono prima di «Mostra altri»; se ne resterebbe fuori uno solo, si mostrano tutti. */
@@ -232,18 +238,10 @@ const tipoMancante = (p: Proposal): Tipo | null => (p.fallback ? (p.fallback.mes
 /** L'etichetta del tipo; un ripiego ha solo «Sistema», e solo se lo è davvero. */
 const etichettaTipo = (p: Proposal): string | undefined =>
   (p.fallback ? (p.fallback.keyClass === 'sistema' ? CATEGORIE.sistema : undefined) : CATEGORIE[p.category]);
-const RIPIEGO: Record<Tipo, string> = {
-  sistema: 'Qui non abbiamo trovato un sistema adatto, cioè un modo di giocare quasi sempre le stesse mosse: ti proponiamo un’altra scelta.',
-  'classica-tattica': 'Qui non abbiamo trovato una scelta adatta in cui le mosse seguono di più quelle dell’avversario: ti proponiamo un’altra scelta.',
-};
-
 function Ripiego({ proposta }: { proposta: Proposal }) {
-  const manca = tipoMancante(proposta);
-  return manca ? <p class="rep-nota" data-testid="rep-ripiego">{RIPIEGO[manca]}</p> : null;
+  const testo = testoRipiego(proposta);
+  return testo ? <p class="rep-nota" data-testid="rep-ripiego">{testo}</p> : null;
 }
-
-const percento = (q: number): string => (q > 0 && q < 0.01 ? 'meno dell’1%' : `${Math.round(q * 100)}%`);
-const pedoni = (cp: number): string => (cp / 100).toLocaleString('it-IT', { maximumFractionDigits: 2, signDisplay: 'exceptZero' });
 
 function contro(mossa: string | undefined, notazione: Notazione) {
   if (!mossa) return null;
@@ -261,32 +259,24 @@ function Nome({ albero, c }: { albero: RepertoireTree; c: Contenuto }) {
   );
 }
 
-function Indicatore({ nome, punti, testo }: { nome: string; punti?: number | undefined; testo: string }) {
+function Indicatore({ nome, testo }: { nome: string; testo: string }) {
   return (
     <div class="rep-indicatore">
       <dt>{nome}</dt>
-      <dd>
-        {punti !== undefined && (
-          <span class="rep-punti" role="img" aria-label={`${punti} punti su 5`}>
-            {[1, 2, 3, 4, 5].map((i) => <span key={i} class={i <= punti ? 'rep-punto rep-pieno' : 'rep-punto'} />)}
-          </span>
-        )}
-        <span>{testo}</span>
-      </dd>
+      <dd>{testo}</dd>
     </div>
   );
 }
 
-/** `conPunti: false` = la forma compatta degli altri repertori: solo i valori. */
-function Indicatori({ albero, conPunti = true }: { albero: RepertoireTree; conPunti?: boolean }) {
+/** Righe «nome, valore». `conPedoni`: solo nel dettaglio. */
+function Indicatori({ albero, conPedoni = false }: { albero: RepertoireTree; conPedoni?: boolean }) {
   const m = albero.metrics;
-  const punti = (k: 'solidity' | 'popularity' | 'theoryLoad', v: number) => (conPunti ? scalePoints(k, v) : undefined);
   return (
     <dl class="rep-indicatori">
-      <Indicatore nome="Solidità" punti={punti('solidity', m.solidityCp)} testo={`${pedoni(m.solidityCp)} pedoni`} />
-      <Indicatore nome="Popolarità" punti={punti('popularity', m.popularity)} testo={percento(m.popularity)} />
-      <Indicatore nome="Teoria" punti={punti('theoryLoad', m.theoryLoad)} testo={`${m.theoryLoad} posizioni`} />
-      <Indicatore nome="Copertura" testo={percento(m.coverage5)} />
+      <Indicatore nome="Da studiare" testo={`${m.theoryLoad} posizioni`} />
+      <Indicatore nome="La scelgono" testo={testoPopolarita(m.popularity)} />
+      <Indicatore nome="Solidità" testo={`${testoSolidita(m.solidityCp)}${conPedoni ? ` (${pedoni(m.solidityCp)} pedoni)` : ''}`} />
+      <Indicatore nome="Copertura" testo={testoCopertura(m.coverage5, lineeCorte(albero))} />
     </dl>
   );
 }
@@ -303,11 +293,12 @@ function ComeLeggere() {
     <details class="rep-aiuto">
       <summary>Come leggere i numeri</summary>
       <ul>
-        <li><strong>Solidità</strong>: di quanto cambia per te la valutazione del computer, in pedoni, tra la posizione iniziale e quella dopo le mosse di partenza. Con il segno meno è scesa. Più punti, meglio.</li>
-        <li><strong>Popolarità</strong>: quanto spesso i giocatori della tua fascia scelgono queste mosse (solo quelle del tuo colore). Non dice quante volte vedrai la posizione: dipende anche dall’avversario. Più punti, più spesso.</li>
-        <li><strong>Teoria</strong>: quante posizioni devi imparare. Più punti, <em>meno</em> da studiare.</li>
+        <li><strong>Da studiare</strong>: quante posizioni devi imparare. Più sono, più c’è da studiare.</li>
+        <li><strong>La scelgono</strong>: quanto spesso i giocatori della tua fascia fanno queste mosse (solo quelle del tuo colore). Non dice quante volte vedrai la posizione: dipende anche dall’avversario.</li>
+        <li><strong>Solidità</strong>: di quanto cambia per te la valutazione del computer tra l’inizio della partita e la posizione dopo le mosse di partenza. Non dice chi sta meglio. «Quasi invariata» vuol dire che cambia poco. Il valore in pedoni è nei dettagli.</li>
         <li><strong>Copertura</strong>: se giochi le mosse preparate, quante partite restano nelle linee fino alla tua 5ª mossa. Con il Nero si contano tutte le partite, anche quelle in cui il Bianco comincia con un’altra mossa.</li>
-        <li><strong>Sistema</strong>: giochi quasi sempre le stesse mosse. <strong>Classica e tattica</strong>: le mosse dipendono di più da cosa fa l’avversario.</li>
+        <li><strong>Mosse ripetitive</strong>: in quante partite preparate, su 100, le tue prime 5 mosse (in qualunque ordine) sono la combinazione più comune. Se una linea si ferma prima, contano quelle che ci sono.</li>
+        <li><strong>Sistema</strong>: giochi spesso le stesse mosse. <strong>Classica e tattica</strong>: le mosse dipendono di più da cosa fa l’avversario.</li>
       </ul>
     </details>
   );
@@ -342,30 +333,21 @@ function Cima({ albero, c, children }: { albero: RepertoireTree; c: Contenuto; c
   );
 }
 
-/** Testo di un pro o di un contro, dai dati; `null` se il testo non è leggibile. */
-function Frase({ x, notazione }: { x: Explanation; notazione: Notazione }) {
-  const paragrafi = segmentiDaMarkup(impostazioni.value.spiegazione === 'approfondita' ? x.deep : x.base, x.pos, x.move);
-  if (!paragrafi) return null;
+/** «Sceglila se…», poi al massimo due pro e due contro: tutto ricavato dai numeri pubblicati (`repertorio-testi`). */
+function ProContro({ albero, c }: { albero: RepertoireTree; c: Contenuto }) {
+  const t = testiProposta(albero, c.file!.trees, c.file!.proposals);
+  // Senza pro, i contro non stanno da soli sotto «Contro».
+  const contro = t.pro.length > 0 ? 'Contro' : 'Da sapere';
   return (
-    <li>
-      {paragrafi.flatMap((p) => p.segmenti).map((s, i) =>
-        s.tipo === 'testo' ? s.testo : s.mosse.map((m, j) => <span key={`${i}-${j}`}><MossaSan san={m.san} notazione={notazione} /> </span>))}
-    </li>
-  );
-}
-
-function ProContro({ proposta }: { proposta: Proposal }) {
-  const notazione = impostazioni.value.notazione;
-  return (
-    <div class="rep-procontro">
-      {/* Senza voci niente intestazione: mosse di partenza e numeri sono già nella scheda. */}
-      {([['Pro', proposta.pros], ['Contro', proposta.cons]] as const).map(([titolo, voci]) => voci.length > 0 && (
-        <div key={titolo}>
-          <h4>{titolo}</h4>
-          <ul>{voci.map((x, i) => <Frase key={i} x={x} notazione={notazione} />)}</ul>
-        </div>
-      ))}
-    </div>
+    <>
+      <p class="rep-sceglila" data-testid="rep-sceglila">{t.sceglila}</p>
+      {t.pro.length + t.contro.length > 0 && (
+        <ul class="rep-procontro">
+          {t.pro.map((x) => <li key={x}><strong>Pro</strong> {x}</li>)}
+          {t.contro.map((x) => <li key={x}><strong>{contro}</strong> {x}</li>)}
+        </ul>
+      )}
+    </>
   );
 }
 
@@ -376,14 +358,16 @@ function Scegli({ albero, c, azioni, dopo, breve }: PropsScegli) {
   if (c.scelti.some((s) => s.albero?.id === albero.id)) {
     return <p class="rep-scelto" data-testid="rep-scelto" tabIndex={-1}><Icona nome="spunta" dimensione={20} />Nel tuo repertorio</p>;
   }
+  // Con un repertorio già scelto per quel colore l'azione principale è allenarsi.
+  const giaScelto = c.scelti.some((s) => s.record.color === albero.color);
   return (
     <Pulsante
-      variante={breve ? 'secondario' : 'primario'}
+      variante={breve || giaScelto ? 'secondario' : 'primario'}
       onClick={() => azioni.scegliAlbero(albero, dopo)}
       aria-label={`${breve ? 'Scegli' : 'Scegli questo repertorio'}: ${nomeAlbero(albero, c.aperture).nome}`}
       data-testid="rep-scegli"
     >
-      {breve ? 'Scegli' : 'Scegli questo repertorio'}
+      Scegli
     </Pulsante>
   );
 }
@@ -398,13 +382,13 @@ function Carta({ albero, proposta, c, azioni }: { albero: RepertoireTree; propos
       <Cima albero={albero} c={c}>
         {proposta && etichettaTipo(proposta) && <p class="rep-categoria">{etichettaTipo(proposta)}</p>}
       </Cima>
-      {proposta && <Ripiego proposta={proposta} />}
-      <Indicatori albero={albero} conPunti={!!proposta} />
+      {proposta && <ProContro albero={albero} c={c} />}
+      <Indicatori albero={albero} />
       <NotaConsigliate albero={albero} c={c} />
-      {proposta && <ProContro proposta={proposta} />}
+      {proposta && <Ripiego proposta={proposta} />}
       <div class="rep-azioni">
         <Scegli albero={albero} c={c} azioni={azioni} breve={!proposta} dopo={`.rep-carta:not(.rep-mio)[data-albero="${albero.id}"] .rep-scelto`} />
-        <Pulsante variante="testuale" href={indirizzo(albero)} onClick={vaiAlDettaglio} aria-label={`Vedi dettagli: ${nome}`} data-testid="rep-dettagli">{proposta ? 'Vedi dettagli' : 'Dettagli'}</Pulsante>
+        <Pulsante variante="testuale" href={indirizzo(albero)} onClick={vaiAlDettaglio} aria-label={`Vedi dettagli: ${nome}`} data-testid="rep-dettagli">Dettagli</Pulsante>
       </div>
     </li>
   );
@@ -419,7 +403,15 @@ function Anello({ quota }: { quota: number }) {
   );
 }
 
-const TITOLO_MIO = '#rep-mio-t';
+/** Dopo aver tolto un repertorio il fuoco va qui: con nessuno scelto la sezione «Il mio repertorio» non c'è. */
+const TITOLO_MIO = '.rep .intro';
+
+/** Porta alle proposte del livello (stesso colore di quelle in vista): lì «Scegli» chiede conferma prima di sostituire. */
+function vaiAlleProposte(): void {
+  const titolo = document.getElementById('rep-proposte-t');
+  titolo?.scrollIntoView?.({ block: 'start' });
+  titolo?.focus({ preventScroll: true });
+}
 
 function Mio({ s, c, livello, azioni }: { s: Scelto; c: Contenuto; livello: Level; azioni: Azioni }) {
   const notazione = impostazioni.value.notazione;
@@ -450,11 +442,22 @@ function Mio({ s, c, livello, azioni }: { s: Scelto; c: Contenuto; livello: Leve
       )}
       {s.motivo && <p class="rep-nota">{AVVISI[s.motivo]}</p>}
       {notaConsigliate(s) && <p class="rep-nota" data-testid="rep-nota-consigliate">{notaConsigliate(s)}</p>}
-      {a.level !== livello && <p class="rep-nota" data-testid="rep-altro-livello">Scelto con il Livello {a.level}. Le linee restano quelle finché non le cambi.</p>}
+      {a.level !== livello && (
+        <p class="rep-nota" data-testid="rep-altro-livello">
+          {nuovo
+            ? `Scelto con il Livello ${a.level}. Le linee restano quelle finché non le cambi.`
+            : `Scelto con il Livello ${a.level}. Per il Livello ${livello} questo repertorio non c’è: le linee restano quelle.`}
+        </p>
+      )}
       <div class="rep-azioni">
         {nuovo && (
           <Pulsante onClick={() => azioni.scegliAlbero(nuovo, `.rep-mio[data-albero="${nuovo.id}"] .rep-nome`)} aria-label={`Usa le linee del Livello ${livello}: ${nome}`}>
             {`Usa le linee del Livello ${livello}`}
+          </Pulsante>
+        )}
+        {a.level !== livello && !nuovo && c.file?.trees.some((t) => t.color === a.color) && (
+          <Pulsante onClick={vaiAlleProposte} aria-label={`Scegli un altro repertorio al posto di: ${nome}`} data-testid="rep-altro-repertorio">
+            Scegli un altro repertorio
           </Pulsante>
         )}
         <Pulsante variante="testuale" href={`${indirizzo(a)}/albero`} aria-label={`Albero delle linee: ${nome}`} data-testid="rep-albero">Albero delle linee</Pulsante>
@@ -536,10 +539,10 @@ function Elenco({ c, livello, onCambia, onRiprova, riprovo }: PropsVista) {
   // Con il Nero un gruppo per ogni prima mossa del Bianco.
   const gruppi = [...new Set(alberi.map((t) => t.firstMove))].map((mossa) => {
     const suoi = alberi.filter((t) => t.firstMove === mossa);
-    const proposte = suoi.flatMap((albero) => {
+    const proposte = principaliPrima(suoi.flatMap((albero) => {
       const proposta = c.file!.proposals.find((p) => p.treeId === albero.id);
       return proposta ? [{ albero, proposta }] : [];
-    });
+    }));
     const altri = suoi.filter((t) => !proposte.some((p) => p.albero === t)).sort((a, b) => b.metrics.popularity - a.metrics.popularity);
     return { mossa, proposte, altri };
   });
@@ -553,7 +556,10 @@ function Elenco({ c, livello, onCambia, onRiprova, riprovo }: PropsVista) {
         <h1 id="titolo-pagina" tabIndex={-1}>Repertorio</h1>
         <a class="espl-fascia rep-fascia" href="#/impostazioni" aria-label={`Livello ${livello}, cambia nelle impostazioni`}>Livello {livello}</a>
       </div>
-      <Intro pagina="repertorio" />
+      <p class="intro" tabIndex={-1}>
+        {INTRO.repertorio}
+        {c.scelti !== null && miei.length === 0 && <span data-testid="rep-vuoto"> Con il {lato} non ne hai ancora nessuno.</span>}
+      </p>
       <Segmentato
         opzioni={[{ valore: 'w', etichetta: 'Bianco' }, { valore: 'b', etichetta: 'Nero' }]}
         valore={colore}
@@ -561,25 +567,21 @@ function Elenco({ c, livello, onCambia, onRiprova, riprovo }: PropsVista) {
         etichetta="Colore del repertorio"
       />
 
-      <section aria-labelledby="rep-mio-t" class="rep-sezione">
-        <h2 id="rep-mio-t" tabIndex={-1}>Il mio repertorio</h2>
-        {c.scelti === null ? (
-          <Guasto c={c} onRiprova={onRiprova} riprovo={riprovo} />
-        ) : miei.length === 0 ? (
-          <p class="rep-nota" data-testid="rep-vuoto">Non hai ancora scelto un repertorio con il {lato}.</p>
-        ) : (
-          <ul class="rep-lista">{miei.map((s) => <Mio key={s.record.id} s={s} c={c} livello={livello} azioni={azioni} />)}</ul>
-        )}
-      </section>
+      {(c.scelti === null || miei.length > 0) && (
+        <section aria-labelledby="rep-mio-t" class="rep-sezione">
+          <h2 id="rep-mio-t" tabIndex={-1}>Il mio repertorio</h2>
+          {c.scelti === null
+            ? <Guasto c={c} onRiprova={onRiprova} riprovo={riprovo} />
+            : <ul class="rep-lista">{miei.map((s) => <Mio key={s.record.id} s={s} c={c} livello={livello} azioni={azioni} />)}</ul>}
+        </section>
+      )}
 
       <section aria-labelledby="rep-proposte-t" class="rep-sezione">
-        <h2 id="rep-proposte-t">Proposte per il tuo livello</h2>
+        <h2 id="rep-proposte-t" tabIndex={-1}>Proposte per il tuo livello</h2>
         {alberi.length === 0 ? (
           <StatoNonDisponibile testo={`Le proposte con il ${lato} per il Livello ${livello} non sono ancora disponibili. Puoi scegliere un altro livello nelle impostazioni.`} />
         ) : (
           <>
-            <p class="rep-nota">{colore === 'w' ? 'Con il Bianco scegli un repertorio.' : 'Con il Nero scegli un repertorio per ogni prima mossa del Bianco.'}</p>
-            <ComeLeggere />
             {gruppi.map((g) => (
               <div key={g.mossa ?? ''} class="rep-gruppo">
                 {g.mossa && <h3 class="rep-contro">{contro(g.mossa, notazione)}</h3>}
@@ -591,6 +593,7 @@ function Elenco({ c, livello, onCambia, onRiprova, riprovo }: PropsVista) {
                   : <p class="rep-nota">Nessuna proposta: scegli tra gli altri repertori.</p>}
               </div>
             ))}
+            <ComeLeggere />
           </>
         )}
       </section>
@@ -606,6 +609,12 @@ function Elenco({ c, livello, onCambia, onRiprova, riprovo }: PropsVista) {
             </div>
           ))}
         </section>
+      )}
+      {/* Ultimo della pagina e ancorato in basso: intero sopra la barra a qualunque altezza si sia scelto. */}
+      {miei.some((s) => s.albero) && (
+        <div class="rep-avvio">
+          <Pulsante variante="primario" href={hashAllenamento({ modo: 'piano' })} data-testid="rep-allenati">Inizia ad allenarti</Pulsante>
+        </div>
       )}
       {azioni.dialogo}
     </div>
@@ -654,16 +663,16 @@ function Dettaglio({ id, c, livello, onCambia, onRiprova, riprovo }: PropsVista 
           {albero.color === 'w' ? 'Con il Bianco' : <>Con il Nero. {contro(albero.firstMove, impostazioni.value.notazione)}</>}
           {proposta && etichettaTipo(proposta) && ` · ${etichettaTipo(proposta)}`}
         </p>
-        {proposta && <Ripiego proposta={proposta} />}
         <Partenza albero={albero} c={c} />
       </header>
-      <Indicatori albero={albero} />
+      {proposta && <ProContro albero={albero} c={c} />}
+      <Indicatori albero={albero} conPedoni />
       <NotaConsigliate albero={albero} c={c} />
       <ComeLeggere />
-      {proposta && <ProContro proposta={proposta} />}
       <Guasto c={c} onRiprova={onRiprova} riprovo={riprovo} />
       <Pulsante class="rep-vai-albero" href={`${indirizzo(albero)}/albero`} onClick={segnaDettaglio} data-testid="rep-albero">Albero delle linee</Pulsante>
       <Obiettivo albero={albero} aperture={c.aperture} planId={proposta?.planId} />
+      {proposta && <Ripiego proposta={proposta} />}
       <div class="rep-azioni rep-azione-fissa">
         <Scegli albero={albero} c={c} azioni={azioni} dopo=".rep-azione-fissa .rep-scelto" />
         {c.scelti?.filter((s) => s.albero?.id === albero.id).map((s) => (
@@ -685,6 +694,7 @@ function Obiettivo({ albero, aperture, planId }: { albero: RepertoireTree; apert
   const base = piano.stato === 'pronto' && piano.piano ? fenDaChiave(piano.piano.key) : fenLinea ?? FEN_INIZIALE;
   const anteprima = useAnteprimaLinea(base);
   const tavola = useRef<HTMLDivElement>(null);
+  const [evidenza, setEvidenza] = useState<Evidenza | null>(null);
 
   useEffect(() => {
     let vivo = true;
@@ -702,6 +712,8 @@ function Obiettivo({ albero, aperture, planId }: { albero: RepertoireTree; apert
         <div class="rep-tavola" ref={tavola}>
           <Scacchiera
             {...anteprima.proprieta}
+            cerchi={evidenza?.cerchi}
+            frecce={evidenza?.frecce}
             orientamento={albero.color === 'b' ? 'nero' : 'bianco'}
             bloccata
             tastiera={false}
@@ -718,16 +730,29 @@ function Obiettivo({ albero, aperture, planId }: { albero: RepertoireTree; apert
         </div>
       )}
       {piano.stato === 'pronto' && piano.piano ? (
-        <PannelloSpiegazioni
-          titolo="Obiettivo e piani"
-          spiegazione={piano.piano.explanation}
-          notazione={imp.notazione}
-          modoIniziale={imp.spiegazione}
-          forma="colonna"
-          onLinea={(l) => { tavola.current?.scrollIntoView?.({ block: 'nearest' }); anteprima.mostra(l); }}
-          lineaAttiva={anteprima.attiva}
-          onRipristina={anteprima.ripristina}
-        />
+        <div>
+          <PannelloSpiegazioni
+            titolo="Obiettivo e piani"
+            spiegazione={piano.piano.explanation}
+            contestoColore={albero.color}
+            notazione={imp.notazione}
+            modoIniziale={imp.spiegazione}
+            forma="colonna"
+            onLinea={(l) => { setEvidenza(null); tavola.current?.scrollIntoView?.({ block: 'nearest' }); anteprima.mostra(l); }}
+            lineaAttiva={anteprima.attiva}
+            onRipristina={anteprima.ripristina}
+          />
+          <FattiPiano
+            piano={piano.piano}
+            notazione={imp.notazione}
+            evidenza={evidenza}
+            onEvidenzia={(e) => {
+              anteprima.ripristina();
+              setEvidenza(e);
+              if (e) tavola.current?.scrollIntoView?.({ block: 'nearest' });
+            }}
+          />
+        </div>
       ) : (
         <div>
           <h2>Obiettivo e piani</h2>

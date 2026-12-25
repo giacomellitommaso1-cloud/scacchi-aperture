@@ -1,6 +1,7 @@
 // Test della logica dell'interfaccia (V1-035). Testi di prova: non sono contenuti di studio.
 import { render } from 'preact';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act } from 'preact/test-utils';
 import { BarraValutazione } from './BarraValutazione';
 import { Segmentato, Stepper } from './Componenti';
 import { pezziDaFen } from './Miniatura';
@@ -346,5 +347,29 @@ describe('miniatura', () => {
 
   it('col Nero in basso: la scacchiera è girata di mezzo giro', () => {
     expect(casa(pezziDaFen(fen, 'nero'))).toEqual(['bR@7,7', 'bK@7,0', 'wP@1,3', 'wK@0,7', 'wR@0,0']);
+  });
+});
+
+describe('nota su chi è il «tu»', () => {
+  const sp = { pos: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -', base: 'Il tuo testo di prova.', deep: 'Altro per te.', you: 'b' as const };
+  const nota = (p: Partial<Parameters<typeof PannelloSpiegazioni>[0]>) => {
+    const radice = document.createElement('div');
+    act(() => render(<PannelloSpiegazioni titolo="Prova" forma="colonna" spiegazione={sp} {...p} />, radice));
+    const testo = radice.querySelector('[data-testid="pannello-tu"]')?.textContent ?? null;
+    render(null, radice);
+    return testo;
+  };
+  it('i due colori, e niente nota quando il contesto è già quel colore o non la chiede', () => {
+    expect(nota({ contestoColore: null })).toBe('Qui «tu» è chi gioca il Nero.');
+    expect(nota({ contestoColore: null, spiegazione: { ...sp, you: 'w' } })).toBe('Qui «tu» è chi gioca il Bianco.');
+    expect(nota({ contestoColore: 'w' })).toContain('Nero');
+    expect(nota({ contestoColore: 'b' })).toBeNull();
+    expect(nota({})).toBeNull();
+    expect(nota({ contestoColore: null, spiegazione: { pos: sp.pos, base: 'x', deep: 'y' } })).toBeNull();
+    expect(nota({ contestoColore: null, spiegazione: null })).toBeNull();
+    // Conta solo il testo in vista: qui «tu» c'è nell'approfondita e non nella base.
+    const soloLunga = { ...sp, base: 'Il pezzo esce.' };
+    expect(nota({ contestoColore: null, spiegazione: soloLunga })).toBeNull();
+    expect(nota({ contestoColore: null, spiegazione: soloLunga, modoIniziale: 'approfondita' })).toContain('Nero');
   });
 });

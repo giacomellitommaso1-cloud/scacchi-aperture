@@ -3,7 +3,7 @@
 // ("terminated", reset, fermo) si salva ciò che si è trovato e si riprende da sé con `Range: bytes=N-` dopo un'attesa crescente.
 // Le righe non coincidono con i confini dei frame: insieme all'offset si salva l'inizio di riga già letto (`resto`).
 import { createHash } from 'node:crypto';
-import { ErroreConsumatore, ErroreHttp } from './http';
+import { ErroreConsumatore, ErroreFlussoFermo, ErroreHttp, ErroreTentativi } from './http';
 import type { ClientHttp } from './http';
 import { statFiltroVuote } from './valutazioni';
 import type { FiltroArchivio, IdentitaArchivio, LetturaParziale, StatFiltro } from './valutazioni';
@@ -77,7 +77,7 @@ export interface OpzioniLettura {
 
 const dormi = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 const ritentabile = (e: unknown): boolean =>
-  e instanceof ErroreRete || (e instanceof ErroreHttp && (/Flusso fermo|Richiesta fallita dopo/.test(e.message) || (e.stato !== undefined && (e.stato >= 500 || e.stato === 429))));
+  e instanceof ErroreRete || e instanceof ErroreFlussoFermo || e instanceof ErroreTentativi || (e instanceof ErroreHttp && e.stato !== undefined && (e.stato >= 500 || e.stato === 429));
 const fmtDurata = (s: number): string => (s >= 3600 ? `${(s / 3600).toFixed(1)} h` : s >= 90 ? `${Math.round(s / 60)} min` : `${Math.round(s)} s`);
 
 export async function leggiArchivio(o: OpzioniLettura): Promise<EsitoLettura> {
@@ -106,7 +106,7 @@ export async function leggiArchivio(o: OpzioniLettura): Promise<EsitoLettura> {
     log(`AVVISO: ${perche}: riparto dall'inizio dell'archivio (le valutazioni già trovate restano; il passaggio si rifà per intero)`);
     esito.ripartenzeDaCapo++;
     sicuro = zero();
-    Object.assign(o.filtro.stat, statFiltroVuote());
+    o.filtro.azzera();
   };
   if (sicuro.offset > 0) log(`Ripresa dal checkpoint: offset ${sicuro.offset} byte (${(sicuro.offset / 1e9).toFixed(2)} GB), ${sicuro.stat.righe} righe già filtrate`);
 
@@ -122,7 +122,7 @@ export async function leggiArchivio(o: OpzioniLettura): Promise<EsitoLettura> {
 
   for (;;) {
     const offsetInizio = sicuro.offset;
-    Object.assign(o.filtro.stat, sicuro.stat); // dopo una caduta le statistiche tornano a quelle dell'ultimo punto sicuro
+    o.filtro.ripristina(sicuro.stat); // dopo una caduta le statistiche tornano a quelle dell'ultimo punto sicuro
     try {
       let base = sicuro.offset;
       if (base > 0) esito.riprese++;
@@ -181,6 +181,7 @@ export async function leggiArchivio(o: OpzioniLettura): Promise<EsitoLettura> {
         let interrotta = false;
         const puntoSicuro = (p: { offset: number; resto: string }): void => {
           sicuro = { identita: identita!, impronta: o.impronta, offset: base + p.offset, resto: p.resto, stat: { ...o.filtro.stat } };
+          o.filtro.segnaSicuro();
           if (adesso() - ultimoSalvataggio >= ogniMs) {
             o.salva(sicuro, 'periodico');
             ultimoSalvataggio = adesso();
@@ -221,7 +222,7 @@ export async function leggiArchivio(o: OpzioniLettura): Promise<EsitoLettura> {
           await righe.return(stato).catch(() => undefined);
         }
         return { fine: interrotta ? 'interrotta' as const : stato.fine, ricevutiTotali: base + stato.byteLetti };
-      }, sicuro.offset > 0 ? { range: sicuro.offset, ...(identita?.etag ? { ifRange: identita.etag } : {}) } : {});
+      }, sicuro.offset > 0 ? { range: sicuro.offset, ...(identita?.etag && !identita.etag.startsWith('W/') ? { ifRange: identita.etag } : {}) } : {});
 
       esito.fine = r.fine === 'in-corso' ? 'interrotta' : r.fine;
       if (esito.fine === 'fine-file') {

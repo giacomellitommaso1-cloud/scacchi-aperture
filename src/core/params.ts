@@ -111,7 +111,7 @@ export const COVERAGE_AT_MOVE = 5;
 /**
  * Pro e contro (SPEC 3.6.4): differenza minima tra due proposte perché diventi un pro o un contro; sotto, non si dice niente.
  * Scelte del team per un giocatore di circa 1000, DA RIVEDERE (DECISIONS, V1-077):
- *  - `solidity` 30 cp: è la soglia `WORD_SCALE_CP.balanced`, sotto la quale l'app stessa chiama una posizione «in equilibrio»;
+ *  - `solidity` 30 cp: è la soglia `WORD_SCALE_CP.balanced`, sotto la quale la schermata chiama il cambio «quasi invariato»;
  *  - `popularity`, `coverage5`, `T` 5 punti percentuali: meno di una partita in venti di differenza non si nota;
  *  - `theoryLoad` 10 posizioni: meno di così è la differenza di una sola sessione di studio;
  *  - `S` 15 punti percentuali: è un indice grossolano (insiemi di prime mosse), differenze piccole non cambiano come si studia.
@@ -120,6 +120,12 @@ export const PROS_CONS_MIN_DIFF = { solidity: WORD_SCALE_CP.balanced, popularity
 
 // ---- Obiettivo e piani (SPEC 3.7) --------------------------------------------------------------
 export const PLANS = { mainLineMinShare: 0.25, mainLineMinGames: 50, maxPlies: 12, pawnPushMinReach: 0.05 } as const;
+/** Fatti mostrati sotto il testo della scheda: quante voci per colore e il peso minimo (quota di partite, limite inferiore) di una casa. */
+export const PLAN_CARD = { pieceSquaresPerColor: 3, pawnPushesPerColor: 3, minSquareWeight: 0.1,
+  /** Come sopra, per le spinte e catture di pedone. */
+  minPushWeight: 0.1,
+  /** Sotto questa quota di partite coperte (`castlingReach`) l'arrocco è «non disponibile». */
+  minCastlingReach: 0.2 } as const;
 
 // ---- Valutazioni e motore (SPEC 3.5, 3.10, 4.5) ------------------------------------------------
 export const MIN_EVAL_DEPTH = 18;

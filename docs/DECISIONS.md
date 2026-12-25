@@ -997,3 +997,136 @@ L'utente chiede di finire, se possibile, entro due limiti d'uso, **senza saltare
 
 ## Versione di prova (decisione dell'utente, 2026-12-24)
 L'utente vuole provare l'app sul telefono prima della fine della versione 1. Il director apre la pull request verso `main` la mattina, quando l'utente lo conferma e se build, test, e2e e validate sono verdi; la unisce solo l'utente. Il lavoro sulla versione 1 continua e arriva con una seconda pull request. Le lezioni in bozza non sono comprese finché l'utente non le approva.
+
+## V1-058 ultima parte, Esplora per popolarità (frontend-dev, 2026-12-24) — DA RIVEDERE
+- **Esplora:** senza ricerca le aperture vanno per `pop` del livello dell'utente (anche con il filtro della prima mossa); nella ricerca la popolarità decide solo a parità di risultato, prima della lunghezza della linea. Dentro «+N linee» l'ordine resta dalla più corta.
+- **Indietro:** fogli, dialoghi, anteprime di linea e avviso dell'allenamento registrano la voce di cronologia con `useLayoutEffect`. Prima il pannello si vedeva prima della sua voce: un «Indietro» premuto in quel momento, con il telefono carico, tornava di due pagine (riprodotto in `guscio.spec.ts` sotto carico).
+- **Doppio tocco in Esplora:** si confrontano gli istanti dei tocchi (`timeStamp`), non quelli in cui vengono elaborati. Il test aspetta che il pulsante sia fermo (con `content-visibility` le voci prendono l'altezza vera solo quando entrano nello schermo).
+- **Lighthouse (mediane di 3, macchina condivisa):** Benvenuto 100, Oggi 97, Esplora 100 (prima 84), Repertorio 97 (prima 80), Puzzle 98, Altro 100; accessibilità 100 ovunque. LCP di Oggi 2,6 s: solo un avviso (soglia 2,5 s).
+
+## V1-059 Correzioni dalla revisione del design (frontend-dev, 2026-12-24) — DA RIVEDERE
+- **Errore lieve** (`trainer/confutazione.ts`, campo `grave`): la mossa «non funziona» solo se i fatti danno matto, materiale, perdita oltre 50 centesimi di pedone o distacco «sensibile». Altrimenti, anche quando la perdita non è nota, titolo e messaggio sono «Nel repertorio c'è un'altra mossa». In Esplora e nell'albero (mossa dell'avversario, non mia) il titolo di un errore lieve è «Spiegazione»: oggi nei dati non ce ne sono.
+- **Dopo l'errore** si anima solo la risposta dell'avversario (1 semimossa), con la freccia rossa. Il seguito della linea si vede solo toccando il chip (corretto dopo il collaudo: con 2 semimosse l'utente vedeva una sua mossa mai giocata).
+- **Proposte:** la popolarità si scrive «scelte N volte su 100» (non è il numero di partite); solo la copertura parla di partite. I pedoni della solidità stanno nel dettaglio.
+- **«Inizia ad allenarti»** parte con il piano di oggi di tutto il repertorio; con un repertorio già scelto per quel colore «Scegli questo repertorio» è secondario.
+- **Promemoria senza nessun backup:** solo se c'è almeno una risposta di un giorno precedente.
+- **Tablet in verticale (600-1023 px):** Allenamento e Posizione hanno l'ordine del telefono. Puzzle, Corso e Albero non sono cambiati.
+
+## V1-025, V1-075, V1-076, V1-077: rilievi della revisione, testi del coach, livello 3 (data-engineer, 2026-12-24) — DA RIVEDERE
+- **«Il materiale torna uguale»** si dice solo se non si può riprendere o se, finite le prese (`saldoQuiete`), il conto è pari. Il controllo indipendente rifà il calcolo per conto suo.
+- **Verificatore delle prese:** colore, pezzo che prende, pezzo preso e casa devono combaciare con una sola presa provata dai fatti; senza «può», «se»... la presa deve essere fatta. Elenco chiuso di costruzioni: nel dubbio rifiuta, anche frasi vere scritte in altro modo (es. «lo prende il Nero»).
+- **Pro e contro:** i numeri vanno nell'ordine dei fatti (proprio, altro) e «più»/«meno» solo nelle costruzioni previste, nel verso dei valori. Corretto un test che ammetteva «meno di altre scelte» con un solo valore.
+- **Dati parziali e cali:** con un errore di Stockfish o Ctrl+C il checkpoint si salva e non si pubblica; `data:spiegazioni` e `data:confutazioni` rifiutano di pubblicare meno di prima senza `--accetta-calo`; `data:tutto` si ferma a ogni errore. Unica eccezione: con `--solo-cache` il rifiuto di `data:piani` (uscita 3) lascia le schede di prima e la corsa continua.
+- **Piani con livelli parziali:** `data:tutto` ricalcola anche i livelli già pubblicati.
+- **Confutazioni:** si salvano solo quelle la cui spiegazione si genera (stessa regola di V14); `conf/` mancante con alberi pubblicati è uno scarto.
+- **Testi del coach (SPEC 3.8):** `data:spiegazioni` li pubblica se passano `verifyExplanation`, il controllo indipendente e le regole di scrittura (`scripts/lib/spiegazioni-coach.ts`); altrimenti resta l'automatico e il riepilogo (`coach.cadute`) dice perché. V6 controlla anche i file di `data/manual/spiegazioni/`: un testo caduto fa fallire `validate` finché non è corretto.
+- **Schede:** intere in `reports/schede/`, ridotte (linea principale ed errori utili) in `reports/schede/ridotte/`, famiglie di V1-049 in `reports/schede/famiglie/`; conteggi in `reports/schede/riepilogo.json`.
+- **V1-049, «10 famiglie più giocate, escluse le proposte»:** alberi ai livelli 2-3 non proposti (stesso nome e colore) a nessuno dei due, ordinati per `pop` dell'apertura (somma dei due livelli). Restano esclusi anche Gambetto di Donna e Scozzese, proposti al livello 3.
+- **Da fare a coda ferma:** 12 chiavi di «obiettivo e piani» del livello 3 aspettano i conteggi dei Maestri (circa 40 richieste certe): `npm run data:tutto -- --livelli=1,2,3`.
+
+## V1-046 e V1-048 Spiegazioni del coach: proposte dei livelli 1 e 3 (coach-writer, 2026-12-24) — DA RIVEDERE
+- **Che cosa c'è:** livello 1 completo (le mosse non condivise sono 11: 9 in `b1-french-defense-e2e4.json`, 2 in `w1-three-knights-opening.json`; le altre hanno già il testo nei file del livello 2) e livello 3 (81 mosse nei file `b3-*` e `w3-*`). Le posizioni condivise tra proposte hanno un solo testo.
+- **Frequenze:** nei testi del livello 3 non si usano frequenze di posizioni con meno di 100 partite nella fascia (in coda alle linee Siciliana e Gambetto di Donna): il testo si appoggia all'analisi.
+- **Controllo fatto:** `spiegazioni-coach.test.ts` verde. **Non fatto:** `npm run validate` intero (dati in rigenerazione) e revisione di un secondo agente. Se la rigenerazione cambia un fatto, il testo interessato cade e resta quello automatico.
+
+## V1-046/V1-048 — Frequenze nei testi del coach (director) — DA RIVEDERE
+- Problema (chess-validator): un testo è legato alla posizione e può comparire in più livelli; 39 frequenze su 100 venivano dalla fascia 1000-1399 anche nei testi dei livelli 1 e 3, con le parole «nella tua fascia».
+- Decisione: una frequenza o «la più giocata» si scrive solo se è vera in **tutti** i livelli in cui la posizione compare; altrimenti si toglie dal testo (l'app mostra già le frequenze giuste del livello accanto alla mossa).
+- Motivo: è la scelta più semplice, e nessuna frase può diventare falsa cambiando livello.
+
+## Correzioni dal collaudo di V1-043/044/057/059 (frontend-dev, 2026-12-24) — DA RIVEDERE
+- **Deviazione fuori repertorio:** al massimo una per sessione e per giornata (il giorno si ricorda in `localStorage`, così la ricarica non la ripete; DA RIVEDERE). Nei minuti vale `OUT_OF_BOOK_MAX_MY_MOVES` ripassi (voce a parte in Oggi, compresa anche nella stima di Allenamento). «Principi da seguire» parte chiuso, testi invariati.
+- **Minuti:** il totale è la somma delle voci, ciascuna arrotondata per eccesso.
+- **Ripresa:** il contatore conta solo ciò che resta; una riga dice «Riprendi: oggi hai già fatto N posizioni».
+- **Riepilogo:** posizioni = giuste al primo tentativo + da rivedere (anche quelle giuste con un aiuto o al secondo tentativo); le saltate senza risposta a parte.
+- **Tema nel «Perché» degli esercizi:** quello della lezione, se il puzzle ce l'ha. I matti non hanno un nome nei modelli di frase: in quel caso non si nomina nessun tema.
+
+## V1-025 chiusura dei dati (data-engineer, 2026-12-24) — DA RIVEDERE
+- **Livelli 1-5 pubblicati.** `public/data` pesa circa 15,3 MB (budget di SPEC 5: 32 MB; il criterio del BACKLOG diceva 25 MB, rispettato lo stesso); file più grande sotto 0,6 MB, secchi `pos/` sotto 80 KB. Nessuna riduzione è servita.
+- **Mosse «n/d»:** calcolate con `data:spiegazioni --calcola=20` (mosse con almeno 20 partite). Ne restano 2: Stockfish non arriva alla profondità 18.
+- **Nomi italiani senza statistiche a qualche livello** (65 righe di aperture, 115 coppie riga-livello): in tutti i casi la linea passa per una mossa con meno di 20 partite in quella fascia (soglia `MIN_GAMES_MOVE`), quindi non si chiede e l'app dice che il dato non c'è. Nessuna richiesta in più.
+- **Schede «obiettivo e piani»:** conteggi dei Maestri completi per tutte le 21 chiavi; si pubblicano 5 schede. Per 15 chiavi l'arrocco non è calcolabile (nessuna posizione alla 12ª semimossa con almeno il 5% delle partite): restano «non disponibile». La regola non è stata allentata.
+- **Stockfish per le analisi mancanti:** `calcolaMancanti` usa il pool di 3 processi (`PIPELINE_ENGINE.pool`) invece di uno. Ogni posizione è indipendente (`ucinewgame`, un thread, nodi fissi).
+- **Regole del testo:** «l'avversario prende» vale solo se la presa è dell'altro rispetto a chi muove (nel dubbio si rifiuta); ogni «riprend-/ripres-» non negato vuole `riprende: 'si'`, `conto: 'uguale'` o un fatto `materiale` con due prese. Nessun testo già pubblicato è caduto.
+- **Ritocchi sui file della coda:** fatti quelli di V1-013, V1-070 e V1-018. Non cambiato `leggiValutazioniNote` (chiede 3 linee anche per le posizioni dell'avversario): solo annotato nel codice, per non cambiare i dati pubblicati. Il secondo segnale durante l'attesa dopo un 429 usciva già subito. Ctrl+C provato a mano sull'archivio (un segnale: salva ed esce). Con `timeout -s INT`, che consegna il segnale due volte, il processo esce subito senza il salvataggio finale: resta l'ultimo checkpoint periodico.
+
+
+## V1-077, V1-041, V1-042: schede di proposta e correzioni (frontend-dev, 2026-12-24) — DA RIVEDERE
+- **Testi delle schede** ricavati dai numeri (`screens/repertorio-testi.ts`, soglie di `params`): le frasi `pros`/`cons` dei file `rep/` non si mostrano più (restano nei dati).
+- **Niente pallini** nelle schede: nome e valore. Solidità a parole (equilibrio sotto 30 centesimi).
+- **Linee corte** (nessuna mia 5ª mossa nell'albero): copertura e ripetitività non si confrontano.
+- **Posizione:** un pulsante «Aggiungi» per ogni colore che ha la posizione nell'albero, prima chi ha la mossa; con più alberi dello stesso colore solo quello dell'apertura guardata; nessuno nella posizione iniziale.
+- **Puzzle:** nome italiano (da `openings`) con l'inglese sotto per ogni famiglia che lo ha.
+- **Ricerca di Esplora:** segnaposto «Nome o ECO», così si legge anche con il testo al 200%.
+
+## V1-077: testi delle schede dopo la revisione (frontend-dev, 2026-12-24) — DA RIVEDERE
+- **Solidità** è un cambio (posizione dopo le mosse di partenza meno posizione iniziale): la schermata dice «quasi invariata», «migliora/cala (un po’) per te», e nei pro e contro «Il computer la preferisce (meno)», che è un confronto tra proposte.
+- **S** è pesato con la probabilità delle linee: si parla di «partite preparate su 100», non di linee.
+- **Ripiego:** decide la sola classe della chiave; le proposte di ripiego vengono dopo le principali (ordine solo nella schermata).
+
+## V1-025 scheda del corso e fonte dei testi (data-engineer, 2026-12-24) — DA RIVEDERE
+- **Schede citate dal corso:** `data:piani` tiene, oltre alle chiavi delle proposte, le posizioni degli esempi del corso con fonte `lichess-masters`. Cambiando le proposte era sparita la scheda «Four Knights Game» usata dalla lezione `piani-01-spinta-centro`. Le schede pubblicate sono 6. Nessuna valutazione era andata persa.
+- **Fonte `team-text`:** l'indirizzo è la pagina «Crediti e licenze» dell'app pubblicata (V1-060).
+
+## V1-061: correzioni dal collaudo finale (frontend-dev, 2026-12-24) — DA RIVEDERE
+- **Primo avvio:** livello e colore passano dallo stato delle impostazioni (`cambia`), l'unica scrittura del profilo; la spiegazione non scelta segue il livello anche quando lo si cambia.
+- **Puzzle:** fuori dalla scelta dei filtri «Indietro» torna ai filtri. La serie non si riprende dopo una ricarica (andrebbero salvati filtri, file letti ed esiti): i tentativi fatti restano salvati.
+- **Uso senza internet:** una riga «Senza internet» nelle Impostazioni (in preparazione / pronta), nessun avviso a comparsa.
+- **Aperto, «tu» in Esplora:** i testi del coach dicono «tu» a chi gioca il colore del repertorio per cui sono scritti (iniziale del file in `data/manual/spiegazioni/`), ma i dati pubblicati non lo conservano e la schermata non può saperlo. Proposta: pubblicare nella spiegazione un campo col colore e mostrare sopra il testo «Qui “tu” è chi gioca il Bianco/Nero».
+
+## Schede «obiettivo e piani» parziali (data-engineer, 2026-12-24) — DA RIVEDERE
+- **Arrocco non calcolabile:** la scheda si pubblica con `castling: null` e l'app scrive «Arrocco: dato non disponibile». Soglie e regole di calcolo invariate; V8 accetta `null` solo se l'arrocco non è davvero calcolabile.
+- **Stesso nome su due posizioni:** la scheda parziale prende il suffisso `-tratto-w/b`, la completa tiene il suo `id` (prima si sarebbero escluse a vicenda).
+- **Schede ora:** 14 su 22 (le 6 di prima sono identiche). Alle altre 8 manca anche la valutazione della fine della linea, che non è nei dati né in cache.
+
+## Validazione in CI: durata misurata e limite del job (tempi-validate, 2026-12-24) — DA RIVEDERE
+- **Misura:** `npm run validate` controlla ogni regola in fila. Tempi per regola con la macchina carica (4 processi in parallelo, quindi gonfiati): V14 confutazioni 20 min, V6 spiegazioni 9 min, V3 posizioni 3,7 min, V13 1 min, V5 1 min, V7 40 s, il resto pochi secondi. Somma circa 36 min; l'ultima prova intera misurata dall'utente era circa 56 min.
+- **Scelta:** `timeout-minutes` del job `validate` da 30 a 120 (più del doppio di 56 min), nome «circa 60 minuti». Nessun controllo tolto, campionato o indebolito.
+- **Perché non ancora più veloce:** dividere le regole su 4 processi porterebbe il tempo a circa 20 min (lo fa solo V14, che non si divide senza toccare il controllo). Non è stato fatto: il limite di 40 minuti di lavoro è stato superato. Prossimo passo se serve: far girare le regole in processi separati in `scripts/lib/validate/esegui.ts`, e poi cercare il costo di V14 (`spiegaConfutazione` per ogni confutazione).
+- **Rigenerazione:** dopo `data:piani` è servito anche `data:spiegazioni` (le linee delle schede nuove devono avere valutazione e statistiche nei dati, o V8 le rifiuta): cambiano alcuni secchi `pos/` (9 posizioni nuove, 57 con statistiche complete) e `valutazioni-mosse.json.gz`. Nessuna richiesta in rete.
+
+## Fatti della scheda «Obiettivo e piani» e nota sul «tu» (frontend-dev, 2026-12-24) — DA RIVEDERE
+- **Sotto il testo:** arrocco, case di cavalli e alfieri, spinte e catture di pedone, struttura (DESIGN 3.4). Al massimo 3 voci per colore; case sotto il 10% di peso non mostrate (`PLAN_CARD`). Per case e spinte solo l'ordine: i pesi sono limiti inferiori.
+- **Arrocco a parole:** quasi sempre (da 95%), molto spesso (da 70%), più di una volta su due (oltre 50%), a volte (da 30%), di rado (da 5%), quasi mai. Nessuna percentuale in pagina: la quota vale solo sui rami dell'albero che arrivano a 12 semimosse, che possono essere pochi, e «100%» prometterebbe troppo.
+- **Evidenziazione:** con i cerchi e le frecce che la scacchiera ha già; le voci della struttura non si toccano (si riferiscono a un'altra posizione).
+- **«tu»:** la nota compare in Esplora e nell'albero se il colore del testo non è quello del repertorio; non in allenamento né nei puzzle.
+
+## Ultimi dati della versione 1: schede, colore dei pezzi e del «tu» (data-engineer, 2026-12-24) — DA RIVEDERE
+- **Schede:** `data:piani --calcola` (usato da `data:tutto`) analizza con Stockfish in locale le posizioni delle schede senza valutazione (3 linee, stessi nodi e stessa profondità minima della pipeline) e le salva in `data/checkpoint/valutazioni.json.gz`. La voce di fonte `stockfish-pipeline` resta una sola, con la data del primo calcolo (come per le altre analisi aggiunte dopo).
+- **Case dei pezzi:** `pieceSquares` ha il colore; cavalli e alfieri dei due colori non si sommano più sulla stessa casa.
+- **«Tu»:** le spiegazioni del coach di tipo mossa pubblicate hanno `you` (iniziale del file d'origine); V1 lo pretende, V6 lo confronta con il file. Le 21 spiegazioni del coach sugli errori dell'avversario non ce l'hanno.
+
+## Ultime correzioni ai dati dopo la revisione (data-engineer, 2026-12-24) — DA RIVEDERE
+- **`castlingReach`:** quota (0-1) coperta dai rami su cui poggia l'arrocco, presente se e solo se `castling` non è `null`; V8 la ricalcola.
+- **`you`:** in tutte le spiegazioni del coach legate a una mossa, anche quelle sugli errori dell'avversario (sostituisce la regola «solo tipo mossa» scritta sopra).
+- **Testi doppi:** per la stessa posizione e mossa vince il testo scritto per il colore che muove nella posizione, poi l'ordine dei file.
+- **V8:** spiegazione e `id` delle schede si rigenerano con le funzioni di `data:piani` e si confrontano per intero. Un futuro testo del coach per le schede andrebbe aggiunto a questo controllo.
+- **Schede per il coach:** l'arrocco è «a 12 semimosse dalla chiave, sui rami con reach >= 5% che ci arrivano»; i pesi di spinte e case sono limiti inferiori.
+
+## Correzioni dal secondo collaudo (frontend) — DA RIVEDERE
+- **Dialoghi e fogli:** altezza massima pari alla finestra nel componente comune; scorre il corpo, le azioni del dialogo restano ferme. Il foglio «Spiegazione» dell'albero finiva sotto la barra di navigazione: ora ci sta sopra.
+- **Nota sul «tu»:** solo se il testo in vista usa la seconda persona. L'elenco dei verbi è chiuso (`src/ui/seconda-persona.ts`); il test si ferma se compare una parola non esaminata in «-i», in «-lo/-la/-le/-ne» (imperativi con pronome) o in «-a» a inizio frase o dopo «e», «poi» e simili (solo testi senza nota). Limite: non distingue un imperativo uguale a una terza persona già esaminata («Controlla il centro.»).
+- **Schede:** soglia 0,10 anche per le spinte (`PLAN_CARD.minPushWeight`); riassunto a parole con le sole case mostrate, senza «di solito» (molti pesi sono bassi, quindi si dice «nelle linee più giocate»). Dopo la revisione: case unite da «o», senza numero di pezzi né contemporaneità (vengono da rami diversi).
+- **Puzzle risolto:** «Perché» a richiesta, non aperto da solo.
+
+## «La mossa apre la strada»: solo se il pezzo raggiunge più case (2026-12-24) — DA RIVEDERE
+- **Difetto (chess-validator):** dopo c1-d2 il testo diceva che si apre la strada alla donna in d1, che invece passa da 5 case a 5 (l'alfiere in d2 le chiude la colonna).
+- **Regola:** il fatto «apre» vale per un alfiere o per la donna solo se, oltre alle condizioni di prima (una linea chiusa dalla casa lasciata si allunga di almeno 2 case), le case raggiunte in tutto (vuote o con un avversario, su ogni linea) sono dopo la mossa più di prima. Si giudica solo l'effetto della mossa; gli altri pezzi della stessa frase si contano uno per uno. Il controllo indipendente rifà il conteggio per conto suo.
+- **Modelli:** `TEMPLATE_VERSION` 14.
+- **Arrocco (`minCastlingReach`):** la soglia resta 0,2 per scelta del director: le 7 quote pubblicate poggiano su 9-17 partite su 100.
+
+## Riprova finale dell'interfaccia (2026-12-24) — DA RIVEDERE
+- **Doppio tocco:** una protezione unica in cattura invece di una attesa per schermata: ignora solo il secondo tocco che cade su un comando nuovo, nello stesso punto. Vale per il dito e per il doppio clic (`detail` >= 2); due clic distinti del mouse sono due scelte. Restano le protezioni già presenti nelle schermate.
+- **Avviso di aggiornamento:** non più fisso in basso ma nel flusso in cima: chi è scorso in basso lo vede risalendo.
+- **Repertorio di un livello che non ha quell'apertura:** la frase non promette più un cambio e c'è «Scegli un altro repertorio» (porta alle proposte).
+- **Motore completo senza rete:** il manifest non si chiede (niente errore in console).
+- **Segmentato:** se le voci non stanno in fila vanno una sotto l’altra (si misura il testo vero). Tolti i limiti del carattere in `vmin`, tarati sui nostri caratteri.
+
+## V1-061 e V1-073…V1-077: chiusura (director, 2026-12-24) — DA RIVEDERE
+- **V1-061 superato al quarto giro** sul commit 2cf2964 (telefono 360 e 390, 740x360, tablet, PC): nessun problema bloccante o importante aperto; tre minori corretti dopo.
+- **Limiti accettati e scritti in REPORT:** nessun «sistema» del Bianco (indice S sotto 0,6 in tutti gli alberi), arrocco «non disponibile» nelle schede dei piani, lezioni in attesa dell'utente.
+- **V1-049:** il Gambetto di Donna al livello 2 resta con le spiegazioni automatiche, perché è una proposta del livello 3 ed è escluso dalla definizione delle dieci famiglie.
+- **V1-075:** campione del chess-validator (60 spiegazioni, 15 confutazioni, 8 schede): un solo difetto, la regola «apre la strada», corretto con TEMPLATE_VERSION 14.
+- **Validazione online:** dura circa 30 minuti (misurata due volte sul commit 7c14f62); il limite resta 120.
+- **Un rosso isolato online, non riprodotto:** `motore-completo.spec.ts` (tablet, commit d496e56, una corsa su due): la pagina di prova `?dev=motore` non si è disegnata dopo il ritorno in linea. Causa non trovata; qui 6 prove su 6 passano. La pagina non esiste nella build pubblicata. Se si ripete, va indagato.
+- **Nomi degli stili della scacchiera:** online, con caratteri più larghi, «contrasto» si spezzava. Ora ogni miniatura è larga almeno quanto il suo nome e, se non ci sta, va a capo. Il test usa un carattere largo anche qui, così il difetto si vede pure in locale.

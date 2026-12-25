@@ -57,7 +57,7 @@
   .cor-con-scacchiera .cor-testa { grid-column: 2; grid-row: 1; }
   .cor-con-scacchiera .cor-testo { grid-column: 2; grid-row: 2; }
   .cor-con-scacchiera .cor-azioni { grid-column: 2; grid-row: 3; }
-  .cor-testo { align-self: stretch; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .cor-testo { align-self: stretch; min-height: 0; overflow-y: auto; }
   .cor-testa .cor-titolo { font-size: 1.0625rem; }
   .cor-azioni { position: static; padding-block: 0; gap: var(--spazio-2); }
   .cor-azioni .pulsante { flex: 1 1 5rem; padding-inline: var(--spazio-3); }

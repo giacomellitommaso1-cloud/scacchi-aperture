@@ -1,5 +1,7 @@
 // Dal markup delle spiegazioni (SPEC 3.8, `core/explain`) ai segmenti da mostrare. Funzioni pure, senza DOM.
 // Questo file NON contiene testi scacchistici: trasforma soltanto testi che arrivano come dati.
+import type { Explanation } from '../core/model/types';
+import { SOUND_LOSS_CP } from '../core/params';
 import { applicaUci, caricaPosizione, uciToSan } from '../core/chess';
 import { parseMarkup } from '../core/explain/markup';
 
@@ -23,6 +25,8 @@ export interface DatiSpiegazione {
   pos: string;
   /** Mossa spiegata (UCI), se c'è: serve alla base `Q`. */
   move?: string;
+  /** Colore a cui il testo dice «tu» (solo testi del coach su una mossa). */
+  you?: 'w' | 'b';
   base: string;
   deep: string;
 }
@@ -112,3 +116,7 @@ export function primaFrase(paragrafi: readonly Paragrafo[]): Segmento[] {
   }
   return fuori;
 }
+
+/** Titolo per l'errore dell'avversario: «non funziona» non si dice se la perdita registrata nei fatti è piccola. */
+export const erroreLieve = (x: Explanation): boolean =>
+  x.facts.some((f) => f.type === 'perdita' && f.minCp <= SOUND_LOSS_CP) && !x.facts.some((f) => f.type === 'materiale' || f.type === 'matto' || (f.type === 'perdita' && f.minCp > SOUND_LOSS_CP));

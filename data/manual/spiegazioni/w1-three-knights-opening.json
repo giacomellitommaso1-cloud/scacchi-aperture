@@ -1,0 +1,125 @@
+{
+ "formatVersion": 1,
+ "explanations": [
+  {
+   "pos": "r1bqkb1r/ppp2ppp/3p1n2/8/3QP3/2N2P2/PPP3PP/R1B1KB1R b KQkq -",
+   "move": "c7c5",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il Nero spinge in c5, ma è un errore [[f:1]]. La tua mossa è [[l:Q:f1b5]], che dà scacco al re [[f:2]][[f:3]].",
+   "deep": "La spinta del pedone in c5 sembra comoda, e invece è un errore [[f:1]]. Non correre a spostare la donna: hai uno scacco [[f:3]]. La tua mossa è [[l:Q:f1b5]], e intanto l'alfiere entra in gioco [[f:2]][[f:4]]. Dopo la spinta in c5 il Bianco ha un vantaggio chiaro [[f:5]].",
+   "facts": [
+    {
+     "minCp": 119,
+     "pos": "r1bqkb1r/ppp2ppp/3p1n2/8/3QP3/2N2P2/PPP3PP/R1B1KB1R b KQkq -",
+     "type": "perdita",
+     "uci": "c7c5"
+    },
+    {
+     "pos": "r1bqkb1r/pp3ppp/3p1n2/2p5/3QP3/2N2P2/PPP3PP/R1B1KB1R w KQkq -",
+     "type": "migliore",
+     "uci": "f1b5"
+    },
+    {
+     "kind": "scacco",
+     "params": {
+      "da": "b5",
+      "pezzo": "b"
+     },
+     "pos": "r1bqkb1r/pp3ppp/3p1n2/2p5/3QP3/2N2P2/PPP3PP/R1B1KB1R w KQkq -",
+     "type": "effetto",
+     "uci": "f1b5"
+    },
+    {
+     "kind": "sviluppa",
+     "params": {
+      "a": "b5",
+      "da": "f1",
+      "pezzo": "b"
+     },
+     "pos": "r1bqkb1r/pp3ppp/3p1n2/2p5/3QP3/2N2P2/PPP3PP/R1B1KB1R w KQkq -",
+     "type": "effetto",
+     "uci": "f1b5"
+    },
+    {
+     "pos": "r1bqkb1r/pp3ppp/3p1n2/2p5/3QP3/2N2P2/PPP3PP/R1B1KB1R w KQkq -",
+     "scale": "vantaggio-chiaro",
+     "side": "w",
+     "type": "valutazione"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-cloud-eval",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "r1bqkb1r/pp3ppp/3p1n2/2p5/3QP3/2N2P2/PPP3PP/R1B1KB1R w KQkq -",
+   "move": "f1b5",
+   "type": "mossa",
+   "author": "coach",
+   "base": "L'alfiere esce in b5 e dà scacco al re [[f:1]][[f:2]]. Ora la strada tra il tuo re e la torre in h1 è libera: l'arrocco corto è più vicino [[f:3]].",
+   "deep": "Prima lo scacco, poi si pensa al resto [[f:2]]. Con la stessa mossa l'alfiere esce e ti avvicina all'arrocco corto [[f:1]][[f:3]]. La posizione che ne esce dà al Bianco un vantaggio chiaro [[f:4]]. Una possibile continuazione per il Nero è [[l:Q:c8d7]], che mette in gioco un alfiere [[f:5]][[f:6]].",
+   "facts": [
+    {
+     "kind": "sviluppa",
+     "params": {
+      "a": "b5",
+      "da": "f1",
+      "pezzo": "b"
+     },
+     "pos": "r1bqkb1r/pp3ppp/3p1n2/2p5/3QP3/2N2P2/PPP3PP/R1B1KB1R w KQkq -",
+     "type": "effetto",
+     "uci": "f1b5"
+    },
+    {
+     "kind": "scacco",
+     "params": {
+      "da": "b5",
+      "pezzo": "b"
+     },
+     "pos": "r1bqkb1r/pp3ppp/3p1n2/2p5/3QP3/2N2P2/PPP3PP/R1B1KB1R w KQkq -",
+     "type": "effetto",
+     "uci": "f1b5"
+    },
+    {
+     "kind": "libera-arrocco",
+     "params": {
+      "lato": "corto"
+     },
+     "pos": "r1bqkb1r/pp3ppp/3p1n2/2p5/3QP3/2N2P2/PPP3PP/R1B1KB1R w KQkq -",
+     "type": "effetto",
+     "uci": "f1b5"
+    },
+    {
+     "pos": "r1bqkb1r/pp3ppp/3p1n2/1Bp5/3QP3/2N2P2/PPP3PP/R1B1K2R b KQkq -",
+     "scale": "vantaggio-chiaro",
+     "side": "w",
+     "type": "valutazione"
+    },
+    {
+     "pos": "r1bqkb1r/pp3ppp/3p1n2/1Bp5/3QP3/2N2P2/PPP3PP/R1B1K2R b KQkq -",
+     "type": "migliore",
+     "uci": "c8d7"
+    },
+    {
+     "kind": "sviluppa",
+     "params": {
+      "a": "d7",
+      "da": "c8",
+      "pezzo": "b"
+     },
+     "pos": "r1bqkb1r/pp3ppp/3p1n2/1Bp5/3QP3/2N2P2/PPP3PP/R1B1K2R b KQkq -",
+     "type": "effetto",
+     "uci": "c8d7"
+    }
+   ],
+   "src": [
+    "chess-openings",
+    "lichess-cloud-eval",
+    "team-text"
+   ]
+  }
+ ]
+}

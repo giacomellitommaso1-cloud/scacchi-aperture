@@ -176,6 +176,27 @@ describe('voti, suggerimento, salta', () => {
     expect((await storage.reviews.list())[0]).toMatchObject({ rating: 2, hintUsed: true, correct: true, ms: 4200 });
   });
 
+  it('riepilogo: ogni posizione in una sola voce, anche quella giusta con un aiuto', async () => {
+    const storage = await nuovo();
+    const s = await sessione(storage);
+    s.suggerimento();
+    await s.rispondi('e2e4');
+    s.avanti();
+    s.fermati();
+    expect(in_(s, 'fine').riepilogo).toMatchObject({ posizioni: 1, giusteAlPrimoColpo: 0, daRivedere: 1, saltate: 0 });
+  });
+
+  it('riepilogo: una posizione sbagliata e poi saltata è solo «da rivedere», non anche «saltata»', async () => {
+    const storage = await nuovo();
+    const s = await sessione(storage);
+    await s.rispondi('d2d4');
+    s.avanti();
+    await finoA(s, ROOT);
+    s.salta();
+    while (s.stato().fase !== 'fine') await giusta(s);
+    expect(in_(s, 'fine').riepilogo).toMatchObject({ posizioni: 4, giusteAlPrimoColpo: 3, daRivedere: 1, saltate: 0 });
+  });
+
   it('salta: nessun voto, la posizione resta per la prossima volta', async () => {
     const storage = await nuovo();
     const s = await sessione(storage);

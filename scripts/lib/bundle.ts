@@ -162,8 +162,8 @@ export function controllaTestoPubblico(nome: string, testo: string): void {
 export const ID_TEAM_TEXT = 'team-text';
 export const ID_TEAM_CHESSJS = 'team-chessjs';
 
-/** Cartella del repository con i testi citati da `team-text`: un percorso, non un indirizzo con il nome dell'account (DECISIONS V1-023). */
-export const URL_TEAM_TEXT = 'data/manual';
+/** Pagina «Crediti e licenze» dell'app pubblicata (V1-060). I file con i testi sono elencati in `params.file`. */
+export const URL_TEAM_TEXT = 'https://giacomellitommaso1-cloud.github.io/scacchi-aperture/#/impostazioni/crediti';
 const FILE_TEAM_TEXT = ['data/manual/lessico-giudizi.json', 'data/manual/nomi-it.tsv', 'data/manual/principi.json'];
 
 /** Fonte `team-text`. Valori fissi (nessuna data di sistema): stessi input, stessi byte. */

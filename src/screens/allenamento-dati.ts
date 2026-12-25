@@ -1,7 +1,7 @@
 // Allenamento (V1-043): indirizzo, caricamento del repertorio e del piano, date e frasi di servizio.
 // Nessun testo scacchistico: mosse, nomi e valutazioni arrivano dai dati e da `trainer`.
 import type { RepertoireTree } from '../core/model/types';
-import { localDay } from '../core/srs';
+import { localDay, startOfLocalDay } from '../core/srs';
 import type { Dati } from '../data';
 import type { Storage } from '../storage';
 import { indicizza, preparaPiano, type Indice, type Modo, type OggiPreparato, type PrincipioCalcolato } from '../trainer';
@@ -55,6 +55,8 @@ export interface Pronto {
   oggi: OggiPreparato;
   /** Nome di ogni albero (italiano, con l'originale se diverso). */
   nomi: Map<string, { nome: string; originale?: string }>;
+  /** Posizioni già fatte oggi (prima di questa sessione) e non da rifare: chi riprende viene avvisato. */
+  giaOggi: number;
   /** Mosse scelte non applicabili: si studiano quelle consigliate e lo si dice. */
   avviso?: string;
 }
@@ -83,9 +85,13 @@ export async function carica(
   const oggi: OggiPreparato = p.scheda
     ? { ...preparato, piano: { reviews: [p.scheda], news: [], overflowReviews: [], overflowNews: [] }, daRiproporre: { ripassi: [], nuove: [] } }
     : preparato;
+  const adesso = new Date();
+  const daRifare = new Set([...preparato.daRiproporre.ripassi, ...preparato.daRiproporre.nuove]);
+  const fatte = p.scheda ? [] : await storage.reviews.list({ since: startOfLocalDay(adesso, fusoOrario()).toISOString() });
+  const giaOggi = new Set(fatte.map((r) => r.cardId).filter((id) => indice.has(id) && !daRifare.has(id))).size;
   const motivo = miei.find((s) => s.motivo)?.motivo;
   return {
-    stato: 'pronto', storage, alberi, indice, oggi,
+    stato: 'pronto', storage, alberi, indice, oggi, giaOggi,
     nomi: new Map(alberi.map((a) => [a.id, nomeAlbero(a, aperture)])),
     ...(motivo ? { avviso: AVVISI[motivo] } : {}),
   };

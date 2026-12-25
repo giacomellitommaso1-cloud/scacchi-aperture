@@ -101,6 +101,7 @@ export function validatePositionRecord(v: unknown, ctx: SourceCtx, p = 'position
       if (!isUci(mv)) add(e, xp, 'la chiave deve essere una mossa UCI');
       pushAll(e, validateExplanation(x, ctx, xp));
       if (isRec(x)) {
+        if (x['author'] === 'coach' && x['move'] !== undefined && x['you'] === undefined) add(e, at(xp, 'you'), 'obbligatorio nelle spiegazioni del coach legate a una mossa');
         if (key !== undefined && x['pos'] !== key) add(e, at(xp, 'pos'), 'deve coincidere con la chiave della posizione');
         if (x['move'] !== undefined && x['move'] !== mv) add(e, at(xp, 'move'), 'deve coincidere con la mossa che indicizza la spiegazione');
       }
@@ -222,7 +223,7 @@ export function validatePlanRecord(v: unknown, ctx: SourceCtx, p = 'plan'): Erro
   const e: Errors = [];
   const o = obj(v, p, e);
   if (!o) return e;
-  only(o, p, e, ['id', 'key', 'src', 'mainLine', 'pawnPushes', 'castling', 'structure', 'pieceSquares', 'evalKey', 'evalEnd', 'explanation']);
+  only(o, p, e, ['id', 'key', 'src', 'mainLine', 'pawnPushes', 'castling', 'castlingReach', 'structure', 'pieceSquares', 'evalKey', 'evalEnd', 'explanation']);
   fStr(o, p, 'id', e);
   fKey(o, p, 'key', e);
   const src = fStrList(o, p, 'src', e, false, 1);
@@ -236,8 +237,11 @@ export function validatePlanRecord(v: unknown, ctx: SourceCtx, p = 'plan'): Erro
     only(xo, xp, e, ['uci', 'weight']);
     fUci(xo, xp, 'uci', e); fNum(xo, xp, 'weight', e, 0, 1);
   });
-  const c = fObj(o, p, 'castling', e);
+  // `null` = arrocco non calcolabile (scheda parziale); il campo mancante resta un errore.
+  const c = o['castling'] === null ? undefined : fObj(o, p, 'castling', e);
   if (c) { only(c, at(p, 'castling'), e, ['w', 'b']); fNum(c, at(p, 'castling'), 'w', e, 0, 1); fNum(c, at(p, 'castling'), 'b', e, 0, 1); }
+  if (o['castling'] !== null) fNum(o, p, 'castlingReach', e, 0, 1);
+  else if (o['castlingReach'] !== undefined) add(e, at(p, 'castlingReach'), 'ammesso solo se `castling` non è null');
   const s = fObj(o, p, 'structure', e);
   if (s) {
     const sp = at(p, 'structure');
@@ -250,8 +254,9 @@ export function validatePlanRecord(v: unknown, ctx: SourceCtx, p = 'plan'): Erro
     const xp = idx(at(p, 'pieceSquares'), i);
     const xo = obj(x, xp, e);
     if (!xo) return;
-    only(xo, xp, e, ['piece', 'square', 'weight']);
+    only(xo, xp, e, ['piece', 'color', 'square', 'weight']);
     fEnum(xo, xp, 'piece', e, ['N', 'B']);
+    fEnum(xo, xp, 'color', e, ['w', 'b']);
     fMatch(xo, xp, 'square', e, (q) => /^[a-h][1-8]$/.test(q), 'casa (es. f3)');
     fNum(xo, xp, 'weight', e, 0, 1);
   });

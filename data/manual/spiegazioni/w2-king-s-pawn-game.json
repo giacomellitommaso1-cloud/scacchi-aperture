@@ -1,0 +1,755 @@
+{
+ "formatVersion": 1,
+ "explanations": [
+  {
+   "pos": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -",
+   "move": "d2d3",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il pedone in d3 difende il pedone in e4 [[f:1]]. Lasciando d2, apre la strada all'alfiere in c1 [[f:2]].",
+   "deep": "Il pedone in d3 copre il pedone in e4 [[f:1]]. La casa d2 si libera e l'alfiere in c1 ha la linea aperta [[f:2]]. L'analisi preferisce [[l:P:g1f3]], e questa mossa resta poco indietro [[f:3]][[f:4]]. La posizione è in equilibrio [[f:5]]. Una possibile continuazione per il Nero è [[l:Q:b8c6]] [[f:6]].",
+   "facts": [
+    {
+     "kind": "difende",
+     "params": {
+      "attaccante": "",
+      "casa": "e4",
+      "chi": "",
+      "con": "p",
+      "da": "d3",
+      "pezzo": "p",
+      "stato": "scoperto"
+     },
+     "pos": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "d2d3"
+    },
+    {
+     "kind": "apre",
+     "params": {
+      "pezzi": "bc1"
+     },
+     "pos": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "d2d3"
+    },
+    {
+     "pos": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -",
+     "type": "migliore",
+     "uci": "g1f3"
+    },
+    {
+     "a": "g1f3",
+     "b": "d2d3",
+     "distacco": "piccolo",
+     "pos": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -",
+     "secondo": false,
+     "type": "confronto"
+    },
+    {
+     "pos": "rnbqkbnr/pppp1ppp/8/4p3/4P3/3P4/PPP2PPP/RNBQKBNR b KQkq -",
+     "scale": "equilibrio",
+     "side": "w",
+     "type": "valutazione"
+    },
+    {
+     "pos": "rnbqkbnr/pppp1ppp/8/4p3/4P3/3P4/PPP2PPP/RNBQKBNR b KQkq -",
+     "type": "migliore",
+     "uci": "b8c6"
+    }
+   ],
+   "src": [
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "rnbqkbnr/pppp1ppp/8/4p3/4P3/3P4/PPP2PPP/RNBQKBNR b KQkq -",
+   "move": "b8c6",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il cavallo esce in c6 e difende il pedone in e5 [[f:1]][[f:2]]. Controlla anche la casa d4 [[f:3]].",
+   "deep": "Il Nero sviluppa il cavallo di b8 in c6 [[f:1]]. Da lì protegge il pedone in e5 [[f:2]]. Tiene d'occhio anche d4 [[f:3]]. L'analisi la mette al primo posto, con [[l:P:g8f6]] quasi allo stesso livello [[f:4]][[f:5]]. La posizione è in equilibrio [[f:6]]. Una possibile continuazione per il Bianco è [[l:Q:a2a3]] [[f:7]].",
+   "facts": [
+    {
+     "kind": "sviluppa",
+     "params": {
+      "a": "c6",
+      "da": "b8",
+      "pezzo": "n"
+     },
+     "pos": "rnbqkbnr/pppp1ppp/8/4p3/4P3/3P4/PPP2PPP/RNBQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "b8c6"
+    },
+    {
+     "kind": "difende",
+     "params": {
+      "attaccante": "",
+      "casa": "e5",
+      "chi": "",
+      "con": "n",
+      "da": "c6",
+      "pezzo": "p",
+      "stato": "scoperto"
+     },
+     "pos": "rnbqkbnr/pppp1ppp/8/4p3/4P3/3P4/PPP2PPP/RNBQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "b8c6"
+    },
+    {
+     "kind": "controlla-centro",
+     "params": {
+      "case": "d4",
+      "da": "c6",
+      "pezzo": "n"
+     },
+     "pos": "rnbqkbnr/pppp1ppp/8/4p3/4P3/3P4/PPP2PPP/RNBQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "b8c6"
+    },
+    {
+     "pos": "rnbqkbnr/pppp1ppp/8/4p3/4P3/3P4/PPP2PPP/RNBQKBNR b KQkq -",
+     "type": "migliore",
+     "uci": "b8c6"
+    },
+    {
+     "a": "b8c6",
+     "b": "g8f6",
+     "distacco": "minimo",
+     "pos": "rnbqkbnr/pppp1ppp/8/4p3/4P3/3P4/PPP2PPP/RNBQKBNR b KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/3P4/PPP2PPP/RNBQKBNR w KQkq -",
+     "scale": "equilibrio",
+     "side": "w",
+     "type": "valutazione"
+    },
+    {
+     "pos": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/3P4/PPP2PPP/RNBQKBNR w KQkq -",
+     "type": "migliore",
+     "uci": "a2a3"
+    }
+   ],
+   "src": [
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/3P4/PPP2PPP/RNBQKBNR w KQkq -",
+   "move": "a2a3",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il pedone in a3 controlla la casa b4, dove il cavallo in c6 non può andare tranquillo [[f:1]]. La posizione è in equilibrio [[f:2]].",
+   "deep": "Il pedone in a3 sorveglia b4, una delle case del cavallo in c6 [[f:1]]. L'analisi la sceglie per prima, con [[l:P:b1c3]] quasi allo stesso livello [[f:3]][[f:4]]. La posizione è in equilibrio [[f:2]]. Una possibile continuazione per il Nero è [[l:Q:d7d5]] [[f:5]]. Quella spinta sfida il pedone in e4 [[f:6]].",
+   "facts": [
+    {
+     "kind": "controlla-casa",
+     "params": {
+      "casa": "b4",
+      "chi": "c6",
+      "da": "a3",
+      "pezzo": "n"
+     },
+     "pos": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/3P4/PPP2PPP/RNBQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "a2a3"
+    },
+    {
+     "pos": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/P2P4/1PP2PPP/RNBQKBNR b KQkq -",
+     "scale": "equilibrio",
+     "side": "w",
+     "type": "valutazione"
+    },
+    {
+     "pos": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/3P4/PPP2PPP/RNBQKBNR w KQkq -",
+     "type": "migliore",
+     "uci": "a2a3"
+    },
+    {
+     "a": "a2a3",
+     "b": "b1c3",
+     "distacco": "minimo",
+     "pos": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/3P4/PPP2PPP/RNBQKBNR w KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/P2P4/1PP2PPP/RNBQKBNR b KQkq -",
+     "type": "migliore",
+     "uci": "d7d5"
+    },
+    {
+     "kind": "sfida-centro",
+     "params": {
+      "casa": "e4",
+      "da": "d5"
+     },
+     "pos": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/P2P4/1PP2PPP/RNBQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "d7d5"
+    }
+   ],
+   "src": [
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/P2P4/1PP2PPP/RNBQKBNR b KQkq -",
+   "move": "g8f6",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il cavallo esce in f6 e controlla le case d5 ed e4 [[f:1]][[f:2]]. La posizione è in equilibrio [[f:3]].",
+   "deep": "Il Nero sviluppa l'altro cavallo, in f6 [[f:1]]. Da lì guarda d5 ed e4 [[f:2]]. L'analisi preferisce [[l:P:d7d5]], con una differenza minima [[f:4]][[f:5]]. La posizione è in equilibrio [[f:3]]. Una possibile continuazione per il Bianco è [[l:Q:c2c4]], che controlla la casa d5 [[f:6]][[f:7]].",
+   "facts": [
+    {
+     "kind": "sviluppa",
+     "params": {
+      "a": "f6",
+      "da": "g8",
+      "pezzo": "n"
+     },
+     "pos": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/P2P4/1PP2PPP/RNBQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "g8f6"
+    },
+    {
+     "kind": "controlla-centro",
+     "params": {
+      "case": "d5 e4",
+      "da": "f6",
+      "pezzo": "n"
+     },
+     "pos": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/P2P4/1PP2PPP/RNBQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "g8f6"
+    },
+    {
+     "pos": "r1bqkb1r/pppp1ppp/2n2n2/4p3/4P3/P2P4/1PP2PPP/RNBQKBNR w KQkq -",
+     "scale": "equilibrio",
+     "side": "w",
+     "type": "valutazione"
+    },
+    {
+     "pos": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/P2P4/1PP2PPP/RNBQKBNR b KQkq -",
+     "type": "migliore",
+     "uci": "d7d5"
+    },
+    {
+     "a": "d7d5",
+     "b": "g8f6",
+     "distacco": "minimo",
+     "pos": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/P2P4/1PP2PPP/RNBQKBNR b KQkq -",
+     "secondo": false,
+     "type": "confronto"
+    },
+    {
+     "pos": "r1bqkb1r/pppp1ppp/2n2n2/4p3/4P3/P2P4/1PP2PPP/RNBQKBNR w KQkq -",
+     "type": "migliore",
+     "uci": "c2c4"
+    },
+    {
+     "kind": "controlla-centro",
+     "params": {
+      "case": "d5",
+      "da": "c4",
+      "pezzo": "p"
+     },
+     "pos": "r1bqkb1r/pppp1ppp/2n2n2/4p3/4P3/P2P4/1PP2PPP/RNBQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "c2c4"
+    }
+   ],
+   "src": [
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "r1bqkb1r/pppp1ppp/2n2n2/4p3/4P3/P2P4/1PP2PPP/RNBQKBNR w KQkq -",
+   "move": "c2c4",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il pedone in c4 controlla la casa d5 [[f:1]]. Lasciando c2, apre la strada alla donna in d1 [[f:2]].",
+   "deep": "Il Bianco mette un pedone in c4, che controlla d5 [[f:1]]. La casa c2 si libera e la donna in d1 ha la linea aperta [[f:2]]. È la prima scelta dell'analisi, con [[l:P:b1c3]] poco indietro [[f:3]][[f:4]]. La posizione è in equilibrio [[f:5]]. Una possibile continuazione per il Nero è [[l:Q:f8c5]] [[f:6]].",
+   "facts": [
+    {
+     "kind": "controlla-centro",
+     "params": {
+      "case": "d5",
+      "da": "c4",
+      "pezzo": "p"
+     },
+     "pos": "r1bqkb1r/pppp1ppp/2n2n2/4p3/4P3/P2P4/1PP2PPP/RNBQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "c2c4"
+    },
+    {
+     "kind": "apre",
+     "params": {
+      "pezzi": "qd1"
+     },
+     "pos": "r1bqkb1r/pppp1ppp/2n2n2/4p3/4P3/P2P4/1PP2PPP/RNBQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "c2c4"
+    },
+    {
+     "pos": "r1bqkb1r/pppp1ppp/2n2n2/4p3/4P3/P2P4/1PP2PPP/RNBQKBNR w KQkq -",
+     "type": "migliore",
+     "uci": "c2c4"
+    },
+    {
+     "a": "c2c4",
+     "b": "b1c3",
+     "distacco": "piccolo",
+     "pos": "r1bqkb1r/pppp1ppp/2n2n2/4p3/4P3/P2P4/1PP2PPP/RNBQKBNR w KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2P1P3/P2P4/1P3PPP/RNBQKBNR b KQkq -",
+     "scale": "equilibrio",
+     "side": "w",
+     "type": "valutazione"
+    },
+    {
+     "pos": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2P1P3/P2P4/1P3PPP/RNBQKBNR b KQkq -",
+     "type": "migliore",
+     "uci": "f8c5"
+    }
+   ],
+   "src": [
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2P1P3/P2P4/1P3PPP/RNBQKBNR b KQkq -",
+   "move": "f8c5",
+   "type": "mossa",
+   "author": "coach",
+   "base": "L'alfiere esce in c5 e controlla la casa d4 [[f:1]][[f:2]]. L'arrocco corto del Nero è più vicino [[f:3]].",
+   "deep": "Il Nero sviluppa l'alfiere in c5 [[f:1]]. Da lì guarda d4 [[f:2]]. Tra il re e la torre non restano pezzi, quindi l'arrocco corto si avvicina [[f:3]]. L'analisi la mette al primo posto, con [[l:P:a7a5]] quasi allo stesso livello [[f:4]][[f:5]]. La posizione è in equilibrio [[f:6]]. Una possibile continuazione per il Bianco è [[l:Q:b2b4]], con il pedone che attacca l'alfiere [[f:7]][[f:8]].",
+   "facts": [
+    {
+     "kind": "sviluppa",
+     "params": {
+      "a": "c5",
+      "da": "f8",
+      "pezzo": "b"
+     },
+     "pos": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2P1P3/P2P4/1P3PPP/RNBQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "f8c5"
+    },
+    {
+     "kind": "controlla-centro",
+     "params": {
+      "case": "d4",
+      "da": "c5",
+      "pezzo": "b"
+     },
+     "pos": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2P1P3/P2P4/1P3PPP/RNBQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "f8c5"
+    },
+    {
+     "kind": "libera-arrocco",
+     "params": {
+      "lato": "corto"
+     },
+     "pos": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2P1P3/P2P4/1P3PPP/RNBQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "f8c5"
+    },
+    {
+     "pos": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2P1P3/P2P4/1P3PPP/RNBQKBNR b KQkq -",
+     "type": "migliore",
+     "uci": "f8c5"
+    },
+    {
+     "a": "f8c5",
+     "b": "a7a5",
+     "distacco": "minimo",
+     "pos": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2P1P3/P2P4/1P3PPP/RNBQKBNR b KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2P1P3/P2P4/1P3PPP/RNBQKBNR w KQkq -",
+     "scale": "equilibrio",
+     "side": "w",
+     "type": "valutazione"
+    },
+    {
+     "pos": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2P1P3/P2P4/1P3PPP/RNBQKBNR w KQkq -",
+     "type": "migliore",
+     "uci": "b2b4"
+    },
+    {
+     "kind": "attacca",
+     "params": {
+      "casa": "c5",
+      "con": "p",
+      "da": "b4",
+      "perche": "vale-di-piu",
+      "pezzo": "b"
+     },
+     "pos": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2P1P3/P2P4/1P3PPP/RNBQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "b2b4"
+    }
+   ],
+   "src": [
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2P1P3/P2P4/1P3PPP/RNBQKBNR w KQkq -",
+   "move": "b2b4",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il pedone in b4 attacca l'alfiere in c5, che vale più del pedone [[f:1]]. La posizione è in equilibrio [[f:2]].",
+   "deep": "Il pedone in b4 colpisce l'alfiere in c5 [[f:1]]. Controlla anche a5, una delle case del cavallo in c6 [[f:3]]. È la prima scelta dell'analisi, con [[l:P:f1e2]] quasi allo stesso livello [[f:4]][[f:5]]. La posizione è in equilibrio [[f:2]]. Una possibile continuazione per il Nero è [[l:Q:c5d4]] [[f:6]].",
+   "facts": [
+    {
+     "kind": "attacca",
+     "params": {
+      "casa": "c5",
+      "con": "p",
+      "da": "b4",
+      "perche": "vale-di-piu",
+      "pezzo": "b"
+     },
+     "pos": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2P1P3/P2P4/1P3PPP/RNBQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "b2b4"
+    },
+    {
+     "pos": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/1PP1P3/P2P4/5PPP/RNBQKBNR b KQkq -",
+     "scale": "equilibrio",
+     "side": "w",
+     "type": "valutazione"
+    },
+    {
+     "kind": "controlla-casa",
+     "params": {
+      "casa": "a5",
+      "chi": "c6",
+      "da": "b4",
+      "pezzo": "n"
+     },
+     "pos": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2P1P3/P2P4/1P3PPP/RNBQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "b2b4"
+    },
+    {
+     "pos": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2P1P3/P2P4/1P3PPP/RNBQKBNR w KQkq -",
+     "type": "migliore",
+     "uci": "b2b4"
+    },
+    {
+     "a": "b2b4",
+     "b": "f1e2",
+     "distacco": "minimo",
+     "pos": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2P1P3/P2P4/1P3PPP/RNBQKBNR w KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/1PP1P3/P2P4/5PPP/RNBQKBNR b KQkq -",
+     "type": "migliore",
+     "uci": "c5d4"
+    }
+   ],
+   "src": [
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/1PP1P3/P2P4/5PPP/RNBQKBNR b KQkq -",
+   "move": "c5d4",
+   "type": "mossa",
+   "author": "coach",
+   "base": "L'alfiere in d4 si mette al sicuro dal pedone in b4 e attacca la torre in a1 [[f:1]][[f:2]]. La posizione è in equilibrio [[f:3]].",
+   "deep": "L'alfiere in d4 è al riparo dal pedone [[f:1]]. Da d4 punta la torre in a1, che vale più dell'alfiere [[f:2]]. L'alfiere occupa anche il centro [[f:4]]. L'analisi la mette al primo posto, con [[l:P:c5e7]] poco indietro [[f:5]][[f:6]]. La posizione è in equilibrio [[f:3]]. Una possibile continuazione per il Bianco è [[l:Q:a1a2]] [[f:7]].",
+   "facts": [
+    {
+     "kind": "mette-in-salvo",
+     "params": {
+      "a": "d4",
+      "attaccante": "b4",
+      "con": "p",
+      "da": "c5",
+      "pezzo": "b"
+     },
+     "pos": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/1PP1P3/P2P4/5PPP/RNBQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "c5d4"
+    },
+    {
+     "kind": "attacca",
+     "params": {
+      "casa": "a1",
+      "con": "b",
+      "da": "d4",
+      "perche": "vale-di-piu",
+      "pezzo": "r"
+     },
+     "pos": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/1PP1P3/P2P4/5PPP/RNBQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "c5d4"
+    },
+    {
+     "pos": "r1bqk2r/pppp1ppp/2n2n2/4p3/1PPbP3/P2P4/5PPP/RNBQKBNR w KQkq -",
+     "scale": "equilibrio",
+     "side": "w",
+     "type": "valutazione"
+    },
+    {
+     "kind": "occupa-centro",
+     "params": {
+      "casa": "d4",
+      "pezzo": "b"
+     },
+     "pos": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/1PP1P3/P2P4/5PPP/RNBQKBNR b KQkq -",
+     "type": "effetto",
+     "uci": "c5d4"
+    },
+    {
+     "pos": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/1PP1P3/P2P4/5PPP/RNBQKBNR b KQkq -",
+     "type": "migliore",
+     "uci": "c5d4"
+    },
+    {
+     "a": "c5d4",
+     "b": "c5e7",
+     "distacco": "piccolo",
+     "pos": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/1PP1P3/P2P4/5PPP/RNBQKBNR b KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "r1bqk2r/pppp1ppp/2n2n2/4p3/1PPbP3/P2P4/5PPP/RNBQKBNR w KQkq -",
+     "type": "migliore",
+     "uci": "a1a2"
+    }
+   ],
+   "src": [
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "r1bqk2r/pppp1ppp/2n2n2/4p3/1PPbP3/P2P4/5PPP/RNBQKBNR w KQkq -",
+   "move": "a1a2",
+   "type": "mossa",
+   "author": "coach",
+   "base": "La torre in a2 si toglie dall'attacco dell'alfiere in d4 [[f:1]]. Il prezzo: il Bianco rinuncia all'arrocco lungo [[f:2]].",
+   "deep": "La torre in a2 è al riparo dall'alfiere [[f:1]]. In a2 difende anche il pedone in f2 [[f:3]]. Il prezzo è la rinuncia all'arrocco lungo [[f:2]]. L'analisi la mette al primo posto: [[l:P:b4b5]] resta più indietro [[f:4]][[f:5]]. La posizione è in equilibrio [[f:6]]. Una possibile continuazione per il Nero è [[l:Q:d7d6]] [[f:7]].",
+   "facts": [
+    {
+     "kind": "mette-in-salvo",
+     "params": {
+      "a": "a2",
+      "attaccante": "d4",
+      "con": "b",
+      "da": "a1",
+      "pezzo": "r"
+     },
+     "pos": "r1bqk2r/pppp1ppp/2n2n2/4p3/1PPbP3/P2P4/5PPP/RNBQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "a1a2"
+    },
+    {
+     "kind": "perde-arrocco",
+     "params": {
+      "lato": "lungo",
+      "pezzo": "r"
+     },
+     "pos": "r1bqk2r/pppp1ppp/2n2n2/4p3/1PPbP3/P2P4/5PPP/RNBQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "a1a2"
+    },
+    {
+     "kind": "difende",
+     "params": {
+      "attaccante": "d4",
+      "casa": "f2",
+      "chi": "b",
+      "con": "r",
+      "da": "a2",
+      "pezzo": "p",
+      "stato": "attaccato"
+     },
+     "pos": "r1bqk2r/pppp1ppp/2n2n2/4p3/1PPbP3/P2P4/5PPP/RNBQKBNR w KQkq -",
+     "type": "effetto",
+     "uci": "a1a2"
+    },
+    {
+     "pos": "r1bqk2r/pppp1ppp/2n2n2/4p3/1PPbP3/P2P4/5PPP/RNBQKBNR w KQkq -",
+     "type": "migliore",
+     "uci": "a1a2"
+    },
+    {
+     "a": "a1a2",
+     "b": "b4b5",
+     "distacco": "sensibile",
+     "pos": "r1bqk2r/pppp1ppp/2n2n2/4p3/1PPbP3/P2P4/5PPP/RNBQKBNR w KQkq -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "r1bqk2r/pppp1ppp/2n2n2/4p3/1PPbP3/P2P4/R4PPP/1NBQKBNR b Kkq -",
+     "scale": "equilibrio",
+     "side": "w",
+     "type": "valutazione"
+    },
+    {
+     "pos": "r1bqk2r/pppp1ppp/2n2n2/4p3/1PPbP3/P2P4/R4PPP/1NBQKBNR b Kkq -",
+     "type": "migliore",
+     "uci": "d7d6"
+    }
+   ],
+   "src": [
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "r1bqk2r/pppp1ppp/2n2n2/4p3/1PPbP3/P2P4/R4PPP/1NBQKBNR b Kkq -",
+   "move": "d7d6",
+   "type": "mossa",
+   "author": "coach",
+   "base": "La casa d7 si libera e l'alfiere in c8 ha la linea aperta [[f:1]]. La posizione è in equilibrio [[f:2]].",
+   "deep": "Lasciando d7, il pedone in d6 apre la strada all'alfiere in c8 [[f:1]]. È la prima scelta dell'analisi [[f:3]]. L'alternativa [[l:P:a7a6]] è quasi allo stesso livello [[f:4]]. La posizione è in equilibrio [[f:2]]. Una possibile continuazione per il Bianco è [[l:Q:g1f3]], che sviluppa il cavallo [[f:5]][[f:6]].",
+   "facts": [
+    {
+     "kind": "apre",
+     "params": {
+      "pezzi": "bc8"
+     },
+     "pos": "r1bqk2r/pppp1ppp/2n2n2/4p3/1PPbP3/P2P4/R4PPP/1NBQKBNR b Kkq -",
+     "type": "effetto",
+     "uci": "d7d6"
+    },
+    {
+     "pos": "r1bqk2r/ppp2ppp/2np1n2/4p3/1PPbP3/P2P4/R4PPP/1NBQKBNR w Kkq -",
+     "scale": "equilibrio",
+     "side": "w",
+     "type": "valutazione"
+    },
+    {
+     "pos": "r1bqk2r/pppp1ppp/2n2n2/4p3/1PPbP3/P2P4/R4PPP/1NBQKBNR b Kkq -",
+     "type": "migliore",
+     "uci": "d7d6"
+    },
+    {
+     "a": "d7d6",
+     "b": "a7a6",
+     "distacco": "minimo",
+     "pos": "r1bqk2r/pppp1ppp/2n2n2/4p3/1PPbP3/P2P4/R4PPP/1NBQKBNR b Kkq -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "r1bqk2r/ppp2ppp/2np1n2/4p3/1PPbP3/P2P4/R4PPP/1NBQKBNR w Kkq -",
+     "type": "migliore",
+     "uci": "g1f3"
+    },
+    {
+     "kind": "sviluppa",
+     "params": {
+      "a": "f3",
+      "da": "g1",
+      "pezzo": "n"
+     },
+     "pos": "r1bqk2r/ppp2ppp/2np1n2/4p3/1PPbP3/P2P4/R4PPP/1NBQKBNR w Kkq -",
+     "type": "effetto",
+     "uci": "g1f3"
+    }
+   ],
+   "src": [
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  },
+  {
+   "pos": "r1bqk2r/ppp2ppp/2np1n2/4p3/1PPbP3/P2P4/R4PPP/1NBQKBNR w Kkq -",
+   "move": "g1f3",
+   "type": "mossa",
+   "author": "coach",
+   "base": "Il cavallo esce in f3 e controlla le case d4 ed e5 [[f:1]][[f:2]]. La posizione è in equilibrio [[f:3]].",
+   "deep": "Il Bianco sviluppa il cavallo in f3 [[f:1]]. Da lì guarda d4 ed e5 [[f:2]]. L'analisi la mette al primo posto, con [[l:P:f1e2]] quasi allo stesso livello [[f:4]][[f:5]]. La posizione è in equilibrio [[f:3]]. Una possibile continuazione per il Nero è [[l:Q:d4b6]], con l'alfiere che controlla la casa d4 [[f:6]][[f:7]].",
+   "facts": [
+    {
+     "kind": "sviluppa",
+     "params": {
+      "a": "f3",
+      "da": "g1",
+      "pezzo": "n"
+     },
+     "pos": "r1bqk2r/ppp2ppp/2np1n2/4p3/1PPbP3/P2P4/R4PPP/1NBQKBNR w Kkq -",
+     "type": "effetto",
+     "uci": "g1f3"
+    },
+    {
+     "kind": "controlla-centro",
+     "params": {
+      "case": "d4 e5",
+      "da": "f3",
+      "pezzo": "n"
+     },
+     "pos": "r1bqk2r/ppp2ppp/2np1n2/4p3/1PPbP3/P2P4/R4PPP/1NBQKBNR w Kkq -",
+     "type": "effetto",
+     "uci": "g1f3"
+    },
+    {
+     "pos": "r1bqk2r/ppp2ppp/2np1n2/4p3/1PPbP3/P2P1N2/R4PPP/1NBQKB1R b Kkq -",
+     "scale": "equilibrio",
+     "side": "w",
+     "type": "valutazione"
+    },
+    {
+     "pos": "r1bqk2r/ppp2ppp/2np1n2/4p3/1PPbP3/P2P4/R4PPP/1NBQKBNR w Kkq -",
+     "type": "migliore",
+     "uci": "g1f3"
+    },
+    {
+     "a": "g1f3",
+     "b": "f1e2",
+     "distacco": "minimo",
+     "pos": "r1bqk2r/ppp2ppp/2np1n2/4p3/1PPbP3/P2P4/R4PPP/1NBQKBNR w Kkq -",
+     "secondo": true,
+     "type": "confronto"
+    },
+    {
+     "pos": "r1bqk2r/ppp2ppp/2np1n2/4p3/1PPbP3/P2P1N2/R4PPP/1NBQKB1R b Kkq -",
+     "type": "migliore",
+     "uci": "d4b6"
+    },
+    {
+     "kind": "controlla-centro",
+     "params": {
+      "case": "d4",
+      "da": "b6",
+      "pezzo": "b"
+     },
+     "pos": "r1bqk2r/ppp2ppp/2np1n2/4p3/1PPbP3/P2P1N2/R4PPP/1NBQKB1R b Kkq -",
+     "type": "effetto",
+     "uci": "d4b6"
+    }
+   ],
+   "src": [
+    "lichess-eval-archive",
+    "team-text"
+   ]
+  }
+ ]
+}

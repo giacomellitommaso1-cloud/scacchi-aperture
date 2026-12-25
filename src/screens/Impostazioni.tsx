@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { version } from '../../package.json';
 import { cambia, impostazioni, impostazioniPronte, ripristinaAvanzate, STILI } from '../app/impostazioni';
+import { statoOffline } from '../app/pwa';
 import type { Impostazioni as Imp } from '../app/impostazioni';
 import { schedeLivello } from '../app/primo-avvio';
 import type { StileScacchiera } from '../board/tipi';
@@ -239,18 +240,30 @@ function SezioneInformazioni() {
     <Gruppo id="informazioni" titolo="Informazioni" senzaScheda>
       <div class="elenco-schede">
         <SchedaLink titolo="Crediti e licenze" href="#/impostazioni/crediti" />
+        {statoOffline.value !== 'non-disponibile' && (
+          <div class="scheda impo-versione">
+            <span class="impo-riga-nome">Senza internet</span>
+            <span role="status" data-testid="impo-offline">
+              {statoOffline.value === 'pronta' ? 'Pronta: l\u2019app funziona anche senza internet.'
+                : statoOffline.value === 'non-riuscita' ? 'Non riuscita. Chiudi e riapri l\u2019app con la connessione; se succede ancora, libera un po\u2019 di spazio.'
+                  : 'In preparazione: tieni la connessione ancora per un momento.'}
+            </span>
+          </div>
+        )}
         <div class="scheda impo-versione"><span class="impo-riga-nome">Versione</span><span data-testid="versione">{version}</span></div>
         <div class="solo-pc">
           <SchedaLink titolo="Scorciatoie da tastiera" onClick={() => setTasti(true)} />
         </div>
       </div>
       <FoglioInferiore aperto={tasti} titolo="Scorciatoie da tastiera" onChiudi={() => setTasti(false)}>
-        <dl class="impo-tasti">
-          <dt>G poi O, E, R, P, S</dt><dd>Vai a Oggi, Esplora, Repertorio, Puzzle, Statistiche</dd>
-          <dt>B / A</dt><dd>Spiegazione Base / Approfondita</dd>
-          <dt>/</dt><dd>Scrivi una mossa sulla scacchiera</dd>
-          <dt>Esc</dt><dd>Chiude un pannello o un dialogo</dd>
-        </dl>
+        <div class="impo-tasti-riquadro">
+          <dl class="impo-tasti">
+            <dt>G poi O, E, R, P, S</dt><dd>Vai a Oggi, Esplora, Repertorio, Puzzle, Statistiche</dd>
+            <dt>B / A</dt><dd>Spiegazione Base / Approfondita</dd>
+            <dt>/</dt><dd>Scrivi una mossa sulla scacchiera</dd>
+            <dt>Esc</dt><dd>Chiude un pannello o un dialogo</dd>
+          </dl>
+        </div>
       </FoglioInferiore>
     </Gruppo>
   );

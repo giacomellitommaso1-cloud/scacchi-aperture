@@ -25,6 +25,7 @@ import {
   alternative, datoValutazione, lineeConcrete, righeMosse, spiegazionePerLivello, testoPercento, valutazioneMossa,
   type RigaMossa,
 } from './posizione-dati';
+import { erroreLieve } from '../ui/spiegazioni';
 import './posizione.css';
 import { TELEFONO_ORIZZONTALE } from '../ui/orizzontale';
 
@@ -329,8 +330,9 @@ export function Posizione({ apertura, indice }: { apertura: Opening; indice: Voc
             </section>
             {(spiegazione || qui?.eval) && (
               <PannelloSpiegazioni
-                titolo={spiegazione?.type === 'errore-avversario' ? 'Perché non funziona' : ultima ? 'Perché questa mossa' : 'Spiegazione'}
+                titolo={spiegazione?.type === 'errore-avversario' ? (erroreLieve(spiegazione) ? 'Spiegazione' : 'Perché non funziona') : ultima ? 'Perché questa mossa' : 'Spiegazione'}
                 spiegazione={spiegazione}
+                contestoColore={null}
                 conValutazione={valutazione !== null}
                 notazione={notazione}
                 modoIniziale={modoScelto ?? imp.spiegazione}
@@ -352,7 +354,10 @@ export function Posizione({ apertura, indice }: { apertura: Opening; indice: Voc
             )}
           </div>
         )}
-        <AggiungiRepertorio candidate={attuale ? [attuale, apertura] : [apertura]} />
+        <AggiungiRepertorio
+          candidate={attuale ? [attuale, apertura] : [apertura]}
+          posizione={{ key: chiave, turno: fen.split(' ')[1] === 'b' ? 'b' : 'w', iniziale: i === 0 }}
+        />
       </div>
     </div>
   );
@@ -382,7 +387,7 @@ function Mossa({ riga, notazione, valutazione, mancante, onClick }: PropsMossa) 
     !valutazione && mancante ? (mancante === 'errore' ? 'valutazione non caricata' : 'valutazione in caricamento') : etichettaValutazione(valutazione),
   ].join(', ');
   return (
-    <button type="button" class="pos-mossa" data-uci={riga.uci} aria-label={nome} onClick={onClick}>
+    <button type="button" class="pos-mossa" data-uci={riga.uci} data-stesso-comando="mossa" aria-label={nome} onClick={onClick}>
       <span class="pos-mossa-san"><MossaSan san={riga.san} notazione={notazione} /></span>
       <span class="pos-barra" aria-hidden="true">
         {riga.percento !== null && <span style={`width:${riga.percento}%`} />}

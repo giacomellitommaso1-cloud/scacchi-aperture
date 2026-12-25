@@ -7,7 +7,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "Il pedone in e4 occupa il centro e controlla la casa d5 [[f:1]][[f:2]]. Lasciando e2, apre la strada all'alfiere in f1 e alla donna in d1 [[f:3]].",
-   "deep": "Un pedone si piazza subito al centro, in e4 [[f:1]]. Da lì ha l'occhio su d5 [[f:2]]. La risposta che si vede di più è [[l:Q:e7e5]], tre partite su cinque [[f:4]]. Il Nero ha anche [[l:Q:c7c5]], che dal fianco controlla la casa d4 [[f:5]].",
+   "deep": "Un pedone si piazza subito al centro, in e4 [[f:1]]. Da lì ha l'occhio su d5 [[f:2]]. La risposta che si vede di più è [[l:Q:e7e5]] [[f:4]]. Il Nero ha anche [[l:Q:c7c5]], che dal fianco controlla la casa d4 [[f:5]].",
    "facts": [
     {
      "type": "effetto",
@@ -72,7 +72,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "Il Nero risponde a tono: il suo pedone in e5 occupa il centro e controlla d4 [[f:1]][[f:2]]. Lasciando e7, apre la strada all'alfiere in f8 e alla donna in d8 [[f:3]].",
-   "deep": "Il pedone in e5 si mette di fronte a quello bianco [[f:1]]. Da lì controlla la casa d4 [[f:2]]. La mossa più frequente del Bianco è [[l:Q:g1f3]], in quasi due partite su tre [[f:4]]. Quel cavallo attacca subito il pedone in e5, che nessun pezzo protegge [[f:5]]. Se il Bianco gioca [[l:Q:g1f3]], la tua mossa è [[l:Q:g1f3 b8c6]], che difende il pedone [[f:6]].",
+   "deep": "Il pedone in e5 si mette di fronte a quello bianco [[f:1]]. Da lì controlla la casa d4 [[f:2]]. La mossa più frequente del Bianco è [[l:Q:g1f3]] [[f:4]]. Quel cavallo attacca subito il pedone in e5, che nessun pezzo protegge [[f:5]]. Se il Bianco gioca [[l:Q:g1f3]], la tua mossa è [[l:Q:g1f3 b8c6]], che difende il pedone [[f:6]].",
    "facts": [
     {
      "type": "effetto",
@@ -156,7 +156,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "Il cavallo esce in f3 e attacca subito il pedone in e5, che nessun pezzo protegge [[f:1]]. Controlla anche il centro, con le case d4 ed e5 [[f:2]].",
-   "deep": "Sviluppare e attaccare insieme: ecco il bello di questa mossa [[f:3]][[f:1]]. Il cavallo in f3 punta il pedone in e5 senza difensori e guarda anche d4 [[f:1]][[f:2]]. Il Nero di solito protegge il pedone con [[l:Q:b8c6]], circa due volte su tre [[f:4]][[f:5]]. Si vede anche [[l:Q:g8f6]], che invece di difendere contrattacca [[f:6]][[f:7]].",
+   "deep": "Sviluppare e attaccare insieme: ecco il bello di questa mossa [[f:3]][[f:1]]. Il cavallo in f3 punta il pedone in e5 senza difensori e guarda anche d4 [[f:1]][[f:2]]. Il Nero di solito protegge il pedone con [[l:Q:b8c6]] [[f:4]][[f:5]]. Si vede anche [[l:Q:g8f6]], che invece di difendere contrattacca [[f:6]][[f:7]].",
    "facts": [
     {
      "type": "effetto",
@@ -406,7 +406,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "Contrattacco: il cavallo in f6 punta subito il pedone in e4, che nessun pezzo protegge [[f:1]]. E mentre lo fa, si sviluppa e guarda d5 [[f:2]][[f:3]].",
-   "deep": "Invece di aspettare, il Nero risponde colpo su colpo: il cavallo attacca e4, rimasto senza difensori [[f:1]]. Da f6 controlla anche la casa d5 [[f:2]][[f:3]]. Il Bianco ha tre strade frequenti: [[l:Q:f3g5]], la più giocata, che punta f7 [[f:4]][[f:5]]. Poi [[l:Q:d2d3]], che protegge e4 con un pedone [[f:6]][[f:7]]. Infine [[l:Q:b1c3]], che fa uscire l'altro cavallo [[f:8]][[f:9]]. Se il Bianco gioca [[l:Q:f3g5]], la tua mossa è [[l:Q:f3g5 d7d5]] [[f:10]].",
+   "deep": "Invece di aspettare, il Nero risponde colpo su colpo: il cavallo attacca e4, rimasto senza difensori [[f:1]]. Da f6 controlla anche la casa d5 [[f:2]][[f:3]]. Il Bianco ha tre strade frequenti: [[l:Q:f3g5]], che punta f7 [[f:4]]. Poi [[l:Q:d2d3]], che protegge e4 con un pedone [[f:5]][[f:6]]. Infine [[l:Q:b1c3]], che fa uscire l'altro cavallo [[f:7]][[f:8]]. Se il Bianco gioca [[l:Q:f3g5]], la tua mossa è [[l:Q:f3g5 d7d5]] [[f:9]].",
    "facts": [
     {
      "type": "effetto",
@@ -444,14 +444,6 @@
       "pezzo": "n",
       "case": "d5 e4"
      }
-    },
-    {
-     "type": "frequenza",
-     "pos": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq -",
-     "level": 2,
-     "uci": "f3g5",
-     "percent": 35.94236596665379,
-     "top": true
     },
     {
      "type": "effetto",
@@ -532,7 +524,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "Il cavallo in g5 punta il pedone in f7: se lo prende, il re non può riprendere [[f:1]]. Niente panico: la risposta è [[l:Q:d7d5]], che colpisce l'alfiere in c4 [[f:2]].",
-   "deep": "Il Bianco punta f7, il pedone protetto dal solo re, che qui non riuscirebbe a riprendere [[f:1]]. Lo stesso cavallo dà anche un difensore al pedone in e4 [[f:3]]. La tua mossa è [[l:Q:d7d5]]: il pedone attacca l'alfiere in c4 e sfida il pedone in e4 [[f:2]][[f:4]]. Attento a [[l:Q:f8c5]]: sembra una mossa di sviluppo, ma secondo l'analisi è un errore [[f:5]][[f:6]]. Qui una possibile continuazione è [[l:Q:f8c5 c4f7 e8e7]], con l'alfiere che prende in f7 dando scacco [[f:7]][[f:8]].",
+   "deep": "Il Bianco punta f7, il pedone protetto dal solo re, che qui non riuscirebbe a riprendere [[f:1]]. Lo stesso cavallo dà anche un difensore al pedone in e4 [[f:3]]. La tua mossa è [[l:Q:d7d5]]: il pedone attacca l'alfiere in c4 e sfida il pedone in e4 [[f:2]][[f:4]]. Attento a [[l:Q:f8c5]]: sembra una mossa di sviluppo, ma è un errore [[f:5]][[f:6]]. Qui una possibile continuazione è [[l:Q:f8c5 c4f7 e8e7]], con l'alfiere che prende in f7 dando scacco [[f:7]][[f:8]].",
    "facts": [
     {
      "type": "effetto",
@@ -630,7 +622,6 @@
    ],
    "src": [
     "chess-openings",
-    "explorer-l2",
     "lichess-eval-archive",
     "team-text"
    ]
@@ -729,8 +720,8 @@
    "move": "e4d5",
    "type": "mossa",
    "author": "coach",
-   "base": "Il Bianco prende in d5 e il suo pedone ora punta il cavallo in c6 [[f:1]][[f:2]]. La tua mossa è [[l:Q:c6a5]]: riprendere con il cavallo, con [[l:Q:f6d5]], secondo l'analisi è un errore [[f:3]][[f:4]][[f:5]].",
-   "deep": "Il pedone bianco si piazza in d5 e da lì disturba il cavallo in c6 [[f:1]][[f:2]]. La maggioranza dei giocatori riprende con l'altro cavallo, [[l:Q:f6d5]] [[f:6]][[f:5]]. Per l'analisi è un errore [[f:4]]. Il guaio si vede in [[l:Q:f6d5 g5f7]], con il cavallo bianco che prende il pedone in f7 [[f:7]]. La tua mossa è [[l:Q:c6a5]]: il cavallo si salva e attacca l'alfiere in c4 [[f:8]][[f:9]].",
+   "base": "Il Bianco prende in d5 e il suo pedone ora punta il cavallo in c6 [[f:1]][[f:2]]. La tua mossa è [[l:Q:c6a5]]: riprendere con il cavallo, con [[l:Q:f6d5]], è un errore [[f:3]][[f:4]][[f:5]].",
+   "deep": "Il pedone bianco si piazza in d5 e da lì disturba il cavallo in c6 [[f:1]][[f:2]]. La mossa [[l:Q:f6d5]] è un errore [[f:4]]. Il guaio si vede in [[l:Q:f6d5 g5f7]], con il cavallo bianco che prende il pedone in f7 [[f:6]]. La tua mossa è [[l:Q:c6a5]]: il cavallo si salva e attacca l'alfiere in c4 [[f:7]][[f:8]].",
    "facts": [
     {
      "type": "effetto",
@@ -783,14 +774,6 @@
      }
     },
     {
-     "type": "frequenza",
-     "pos": "r1bqkb1r/ppp2ppp/2n2n2/3Pp1N1/2B5/8/PPPP1PPP/RNBQK2R b KQkq -",
-     "level": 2,
-     "uci": "f6d5",
-     "percent": 60.48736222389447,
-     "top": true
-    },
-    {
      "type": "effetto",
      "pos": "r1bqkb1r/ppp2ppp/2n5/3np1N1/2B5/8/PPPP1PPP/RNBQK2R w KQkq -",
      "uci": "g5f7",
@@ -833,7 +816,6 @@
     }
    ],
    "src": [
-    "explorer-l2",
     "lichess-eval-archive",
     "team-text"
    ]
@@ -844,7 +826,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "Il cavallo scappa dal pedone e intanto punta l'alfiere in c4, che nessuno difende [[f:1]][[f:2]]. Riprendere invece subito il pedone in d5 con [[l:P:f6d5]] per l'analisi è un errore [[f:3]][[f:4]][[f:5]].",
-   "deep": "Il cavallo si toglie dall'attacco in a5 e si trasforma in attaccante: ora è l'alfiere in c4 a essere nei guai [[f:1]][[f:2]]. Perché non [[l:P:f6d5]], che pure è la mossa più giocata qui [[f:6]][[f:5]]? Perché l'analisi la segna come un errore [[f:4]]. Il guaio si vede in [[l:P:f6d5 g5f7]] [[f:7]]. Il Bianco di solito risponde con lo scacco [[l:Q:c4b5]] [[f:8]][[f:9]]. Se il Bianco gioca [[l:Q:c4b5]], la tua mossa è [[l:Q:c4b5 c7c6]] [[f:10]].",
+   "deep": "Il cavallo si toglie dall'attacco in a5 e si trasforma in attaccante: ora è l'alfiere in c4 a essere nei guai [[f:1]][[f:2]]. Perché non [[l:P:f6d5]]? Perché l'analisi la segna come un errore [[f:4]]. Il guaio si vede in [[l:P:f6d5 g5f7]] [[f:6]]. La risposta più frequente del Bianco è lo scacco [[l:Q:c4b5]] [[f:7]][[f:8]]. Se il Bianco gioca [[l:Q:c4b5]], la tua mossa è [[l:Q:c4b5 c7c6]] [[f:9]].",
    "facts": [
     {
      "type": "effetto",
@@ -897,14 +879,6 @@
       "riprende": "si",
       "conto": "uguale"
      }
-    },
-    {
-     "type": "frequenza",
-     "pos": "r1bqkb1r/ppp2ppp/2n2n2/3Pp1N1/2B5/8/PPPP1PPP/RNBQK2R b KQkq -",
-     "level": 2,
-     "uci": "f6d5",
-     "percent": 60.48736222389447,
-     "top": true
     },
     {
      "type": "effetto",
@@ -1305,7 +1279,7 @@
    "type": "errore-avversario",
    "author": "coach",
    "base": "Il Bianco ritira l'alfiere in a4, ma è un errore [[f:1]]. La risposta è [[l:Q:h7h6]], che attacca il cavallo in g5 [[f:2]][[f:3]]. Secondo l'analisi il Nero ha un vantaggio chiaro [[f:4]].",
-   "deep": "È la ritirata che si vede una volta su due, e l'analisi la considera un errore [[f:1]][[f:5]]. La risposta da ricordare è [[l:Q:h7h6]]: il pedone attacca il cavallo in g5, che vale molto più del pedone [[f:2]][[f:3]]. Il cavallo si toglie dai guai in f3 [[f:6]]. Una possibile continuazione è [[l:Q:h7h6 g5f3 e5e4]], con un'altra spinta che lo colpisce ancora [[f:7]]. Il risultato per il Nero è un vantaggio chiaro [[f:4]].",
+   "deep": "È la ritirata più frequente, ma l'analisi la considera un errore [[f:1]][[f:5]]. La risposta da ricordare è [[l:Q:h7h6]]: il pedone attacca il cavallo in g5, che vale molto più del pedone [[f:2]][[f:3]]. Il cavallo si toglie dai guai in f3 [[f:6]]. Una possibile continuazione è [[l:Q:h7h6 g5f3 e5e4]], con un'altra spinta che lo colpisce ancora [[f:7]]. Il risultato per il Nero è un vantaggio chiaro [[f:4]].",
    "facts": [
     {
      "minCp": 150,
@@ -1536,7 +1510,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "Il pedone si salva attaccando: da e4 colpisce il cavallo in f3 [[f:1]][[f:2]]. Il Nero ha un vantaggio chiaro [[f:3]].",
-   "deep": "Ancora una volta un pedone caccia il cavallo, e intanto si toglie lui stesso dall'attacco [[f:1]][[f:2]]. Il Nero ha un vantaggio chiaro [[f:3]]. La mossa che incontrerai più spesso è [[l:Q:f3e5]], e qui l'analisi la considera un errore [[f:4]][[f:5]]. Se il Bianco gioca [[l:Q:f3e5]], la tua mossa è [[l:Q:f3e5 d8d4]], che colpisce insieme l'alfiere in a4 e il cavallo in e5 [[f:6]].",
+   "deep": "Ancora una volta un pedone caccia il cavallo, e intanto si toglie lui stesso dall'attacco [[f:1]][[f:2]]. Il Nero ha un vantaggio chiaro [[f:3]]. Se il Bianco avanza con [[l:Q:f3e5]], è un errore [[f:4]]. Se il Bianco gioca [[l:Q:f3e5]], la tua mossa è [[l:Q:f3e5 d8d4]], che colpisce insieme l'alfiere in a4 e il cavallo in e5 [[f:5]].",
    "facts": [
     {
      "type": "effetto",
@@ -1571,14 +1545,6 @@
      "scale": "vantaggio-chiaro"
     },
     {
-     "type": "frequenza",
-     "pos": "r1bqkb1r/p4pp1/2p2n1p/n7/B3p3/5N2/PPPP1PPP/RNBQK2R w KQkq -",
-     "level": 2,
-     "uci": "f3e5",
-     "percent": 45.12166859791426,
-     "top": true
-    },
-    {
      "type": "perdita",
      "pos": "r1bqkb1r/p4pp1/2p2n1p/n7/B3p3/5N2/PPPP1PPP/RNBQK2R w KQkq -",
      "uci": "f3e5",
@@ -1605,7 +1571,6 @@
     }
    ],
    "src": [
-    "explorer-l2",
     "lichess-cloud-eval",
     "team-text"
    ]
@@ -1675,7 +1640,6 @@
     }
    ],
    "src": [
-    "explorer-l2",
     "lichess-cloud-eval",
     "team-text"
    ]

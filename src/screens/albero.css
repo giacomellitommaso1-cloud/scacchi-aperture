@@ -3,10 +3,14 @@
 .alb h1, .alb h2, .alb p { margin: 0; }
 .alb-cima { display: flex; flex-direction: column; align-items: flex-start; gap: var(--spazio-2); }
 .alb-nota { font-size: 0.875rem; line-height: 1.25rem; color: var(--colore-testo-secondario); }
+/* Collegamento dentro una frase: l'area di tocco è di 48 px. */
+.alb-nota a { display: inline-flex; align-items: center; min-height: 48px; }
 .alb-avviso { font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; }
 .alb-azioni { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spazio-2); }
 
 .alb-lato { position: sticky; top: 0; z-index: 3; background: var(--colore-sfondo); border-bottom: 1px solid var(--colore-bordo); }
+/* Il foglio «Spiegazione» vive qui dentro: finché è aperto questo strato deve stare sopra la barra di navigazione. */
+.alb-lato:has(.velo) { z-index: 40; }
 .alb-compatta { display: flex; align-items: flex-start; gap: var(--spazio-2); padding-block: var(--spazio-2); max-height: 45vh; overflow-y: auto; flex-wrap: wrap; }
 .alb-compatta .miniatura-posizione { flex: none; width: 160px; max-width: 45%; }
 .alb-scelta-fianco { display: flex; flex: 1 1 9em; flex-direction: column; gap: var(--spazio-2); min-width: 0; }
@@ -57,6 +61,11 @@
   .alb-lato { grid-column: 2; grid-row: 2; top: var(--spazio-3); max-height: calc(100vh - 2 * var(--spazio-3)); overflow-y: auto; border-bottom: 0; }
   .alb-elenco { grid-column: 1; grid-row: 2; }
   .alb-riga { scroll-margin-block: var(--spazio-4); }
+}
+/* Telefono: l'intestazione dell'app è fissa in alto, la scacchiera si ancora sotto, intera. */
+@media (max-width: 599px) {
+  .alb-lato { top: var(--altezza-testata); }
+  .alb-riga { scroll-margin-top: calc(var(--altezza-testata) + min(45vh, 260px)); }
 }
 /* Telefono in orizzontale: posizione a sinistra, albero a destra. */
 @media (orientation: landscape) and (max-height: 500px) {

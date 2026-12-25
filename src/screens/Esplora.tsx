@@ -19,6 +19,7 @@ import { Scacchiera } from '../ui/Scacchiera';
 import { StatoVuoto } from '../ui/StatoVuoto';
 import { AggiungiRepertorio } from './AggiungiRepertorio';
 import { clicSemplice, fraseErrore, MosseCompatte, mosseDi, nomeDi, passaggio, tornaSu, useTitolo } from './esplora-comune';
+import { FattiPiano, type Evidenza } from './fatti-piano';
 import { cercaAperture, FEN_INIZIALE, giocaMosse, PASSO_ELENCO, preparaIndice, PRIME_MOSSE, raggruppa } from './esplora-ricerca';
 import type { FiltroPrimaMossa, VoceIndice } from './esplora-ricerca';
 import { Posizione } from './Posizione';
@@ -36,7 +37,8 @@ function sottoPagina(): Sotto {
 }
 
 const titolo = () => document.getElementById('titolo-pagina');
-/** Un secondo tocco entro questo tempo è un doppio tocco, non una seconda scelta. */
+/** Un secondo tocco entro questo tempo è un doppio tocco, non una seconda scelta. Si contano gli istanti dei tocchi
+ * (`timeStamp`), non quelli in cui vengono elaborati: su un telefono carico il secondo può aspettare il disegno del primo. */
 const DOPPIO_TOCCO_MS = 400;
 
 export function Esplora() {
@@ -95,7 +97,7 @@ function Elenco({ indice }: { indice: VoceIndice[] }) {
   const notazione = impostazioni.value.notazione;
   const livello = impostazioni.value.livello;
 
-  const trovate = useMemo(() => raggruppa(cercaAperture(indice, ricerca, prima)), [indice, ricerca, prima]);
+  const trovate = useMemo(() => raggruppa(cercaAperture(indice, ricerca, prima, livello)), [indice, ricerca, prima, livello]);
   const visibili = trovate.slice(0, mostrate);
   const aVista = visibili.flatMap((g) => (espansi.has(g.apertura.id) ? [g.apertura, ...g.altre] : [g.apertura]));
   const anteprima = aVista.find((a) => a.id === scelta) ?? aVista[0];
@@ -190,7 +192,7 @@ function Elenco({ indice }: { indice: VoceIndice[] }) {
       </div>
       <Intro pagina="esplora" />
       <div class="espl-filtri">
-        <CampoRicerca valore={ricerca} onCambia={cambiaRicerca} etichetta="Cerca un'apertura" segnaposto="Nome o codice ECO" />
+        <CampoRicerca valore={ricerca} onCambia={cambiaRicerca} etichetta="Cerca un'apertura" segnaposto="Nome o ECO" />
         <div class="espl-chip" role="group" aria-label="Prima mossa">
           {PRIME_MOSSE.map((uci) => {
             const san = giocaMosse([uci])[0]!.san;
@@ -311,6 +313,7 @@ function Scheda({ apertura }: { apertura: Opening }) {
   const [corrente, setCorrente] = useState(mosse.length - 1);
   const [piano, setPiano] = useState<Piano>({ stato: 'carico' });
   const [tentativo, setTentativo] = useState(0);
+  const [evidenza, setEvidenza] = useState<Evidenza | null>(null);
   const imp = impostazioni.value;
   const anteprima = useAnteprimaLinea(mosse[corrente]?.fen ?? FEN_INIZIALE);
   const scacchiera = useRef<HTMLDivElement>(null);
@@ -349,6 +352,8 @@ function Scheda({ apertura }: { apertura: Opening }) {
       <div class="espl-scheda-scacchiera" ref={scacchiera}>
         <Scacchiera
           {...anteprima.proprieta}
+          cerchi={evidenza?.cerchi}
+          frecce={evidenza?.frecce}
           bloccata
           tastiera={false}
           stile={imp.stile}
@@ -375,22 +380,37 @@ function Scheda({ apertura }: { apertura: Opening }) {
             mosse={mosse.map((m) => m.san)}
             notazione={imp.notazione}
             corrente={anteprima.attiva ? -1 : corrente}
-            onScegli={(i) => { anteprima.ripristina(); setCorrente(i); }}
+            onScegli={(i) => { anteprima.ripristina(); setEvidenza(null); setCorrente(i); }}
           />
         </section>
         <div data-testid="espl-piano">
           {piano.stato === 'pronto' && piano.piano ? (
-            <PannelloSpiegazioni
-              titolo="Obiettivo e piani"
-              spiegazione={piano.piano.explanation}
-              notazione={imp.notazione}
-              modoIniziale={imp.spiegazione}
-              forma="colonna"
-              scorciatoie
-              onLinea={(l) => { scacchiera.current?.scrollIntoView?.({ block: 'nearest' }); anteprima.mostra(l); }}
-              lineaAttiva={anteprima.attiva}
-              onRipristina={anteprima.ripristina}
-            />
+            <>
+              <PannelloSpiegazioni
+                titolo="Obiettivo e piani"
+                spiegazione={piano.piano.explanation}
+                contestoColore={null}
+                notazione={imp.notazione}
+                modoIniziale={imp.spiegazione}
+                forma="colonna"
+                scorciatoie
+                onLinea={(l) => { setEvidenza(null); scacchiera.current?.scrollIntoView?.({ block: 'nearest' }); anteprima.mostra(l); }}
+                lineaAttiva={anteprima.attiva}
+                onRipristina={anteprima.ripristina}
+              />
+              <FattiPiano
+                piano={piano.piano}
+                notazione={imp.notazione}
+                evidenza={evidenza}
+                onEvidenzia={(e) => {
+                  // Le case si riferiscono alla posizione dell'apertura: si torna a quella.
+                  anteprima.ripristina();
+                  setCorrente(mosse.length - 1);
+                  setEvidenza(e);
+                  if (e) scacchiera.current?.scrollIntoView?.({ block: 'nearest' });
+                }}
+              />
+            </>
           ) : (
             <section aria-labelledby="espl-piano-t">
               <h2 id="espl-piano-t" class="espl-titolo-gruppo">Obiettivo e piani</h2>

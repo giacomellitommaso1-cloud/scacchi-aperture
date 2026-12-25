@@ -41,6 +41,7 @@
   --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --altezza-barra: 4rem;
   --larghezza-laterale: 88px;
+  --altezza-testata: 3rem;
   --area-sicura-sotto: env(safe-area-inset-bottom, 0px);
 
   color-scheme: light;
@@ -120,7 +121,9 @@ kbd { font: inherit; }
 .salta {
   position: absolute;
   left: var(--spazio-2);
-  top: -80px;
+  top: 0;
+  /* Fuori dalla finestra di tutta la sua altezza, qualunque sia (testo grande: va a capo): a riposo non copre nessun comando. */
+  transform: translateY(-100%);
   z-index: 100;
   padding: var(--spazio-3) var(--spazio-4);
   border-radius: var(--raggio-pulsante);
@@ -128,7 +131,7 @@ kbd { font: inherit; }
   border: 1.5px solid var(--colore-bordo-controlli);
   font-weight: 600;
 }
-.salta:focus { top: var(--spazio-2); }
+.salta:focus { top: var(--spazio-2); transform: none; }
 
 /* Guscio */
 .guscio { min-height: 100dvh; }
@@ -143,7 +146,7 @@ kbd { font: inherit; }
   z-index: 10;
   display: flex;
   align-items: center;
-  min-height: 3rem;
+  min-height: var(--altezza-testata);
   padding: 0 var(--spazio-4);
   background: var(--colore-sfondo);
   border-bottom: 1px solid var(--colore-bordo);
@@ -156,6 +159,8 @@ kbd { font: inherit; }
   color: var(--colore-primario);
 }
 .testata-marchio span { color: var(--colore-testo); }
+/* Con testo grande o font largo le parole di «Fermati qui» vanno a capo nel pulsante: la testata non si allarga. */
+.testata .testata-ferma { margin: 0 0 0 auto; min-height: 44px; width: auto; min-width: 0; text-align: right; }
 .marchio { flex: none; color: var(--colore-primario); }
 
 .contenuto {
@@ -272,7 +277,8 @@ kbd { font: inherit; }
 
 /* PC: barra laterale larga con scorciatoie */
 @media (min-width: 1024px) {
-  :root { --larghezza-laterale: 232px; }
+  /* In rem: con il testo ingrandito la barra si allarga, così le voci non si spezzano dentro le parole. */
+  :root { --larghezza-laterale: min(14.5rem, max(232px, 32vw)); }
   body { font-size: 1.0625rem; line-height: 1.625rem; }
   .nav-laterale { padding: var(--spazio-5) var(--spazio-3); }
   .nav-laterale ul { padding: 0; gap: var(--spazio-1); }
@@ -330,6 +336,8 @@ kbd { font: inherit; }
   transition: transform var(--durata-rapida) var(--curva-esce);
 }
 .pulsante:active { transform: scale(0.98); }
+/* Le parole dei pulsanti non si spezzano (anche dentro dialoghi e fogli): se non ci stanno, i pulsanti vanno a capo. */
+.pulsante { overflow-wrap: break-word; word-break: normal; hyphens: manual; }
 .pulsante-primario {
   width: 100%;
   min-height: 48px;
@@ -402,29 +410,25 @@ kbd { font: inherit; }
   .pulsante:active, .scheda-link:active { transform: none; }
 }
 
-/* Avviso «Nuova versione pronta» (DESIGN 4.11b) */
+/* Avviso «Nuova versione pronta» (DESIGN 4.11b): occupa un posto suo in cima alla pagina, non copre niente. */
 .avviso-aggiornamento {
-  position: fixed;
-  z-index: 50;
-  inset-inline: var(--spazio-2);
-  bottom: calc(var(--altezza-barra) + var(--spazio-2) + env(safe-area-inset-bottom, 0px));
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--spazio-2);
-  max-width: 360px;
-  max-height: 112px;
+  max-width: 720px;
+  margin: var(--spazio-2) var(--spazio-2) 0;
   padding: var(--spazio-2) var(--spazio-3);
   border: 1px solid var(--colore-bordo, currentColor);
   border-radius: 12px;
   background: var(--colore-superficie, Canvas);
   color: var(--colore-testo, CanvasText);
-  box-shadow: 0 4px 16px rgb(0 0 0 / 0.2);
 }
 .avviso-aggiornamento > span { font-weight: 600; }
-.avviso-azioni { display: flex; justify-content: space-between; align-items: center; gap: var(--spazio-2); }
-.avviso-azioni .pulsante { min-height: 44px; min-width: 96px; white-space: nowrap; }
-/* Senza barra in basso (primo avvio, allenamento) l'avviso non lascia lo spazio della barra. */
-.senza-nav .avviso-aggiornamento { bottom: calc(var(--spazio-2) + env(safe-area-inset-bottom, 0px)); }
-@media (min-width: 600px), (orientation: landscape) and (max-height: 600px) {
-  .guscio .avviso-aggiornamento { inset-inline: auto 16px; bottom: 16px; max-height: none; width: 360px; }
+.avviso-azioni { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--spazio-2); margin-left: auto; }
+.avviso-azioni .pulsante { min-height: 44px; min-width: 96px; width: auto; margin: 0; }
+@media (min-width: 600px) {
+  .guscio:not(.senza-nav) .avviso-aggiornamento { margin-left: calc(var(--larghezza-laterale) + var(--spazio-5)); }
+  .avviso-aggiornamento { margin-inline: var(--spazio-5); }
 }

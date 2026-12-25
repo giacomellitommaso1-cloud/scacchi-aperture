@@ -14,11 +14,13 @@ import type { Difficolta, IndicePuzzle, Puzzle as DatiPuzzle, StatoPuzzle } from
 import { Pulsante, SchedaScelta, Segmentato, StatoCaricamento, StatoErrore } from '../ui/Componenti';
 import { CampoRicerca } from '../ui/Controlli';
 import { useDoppioTocco } from '../ui/doppio-tocco';
+import { apriStrato } from '../ui/indietro';
 import { inOrizzontale, latoEntro } from '../ui/orizzontale';
 import { PannelloSpiegazioni } from '../ui/PannelloSpiegazioni';
 import { Scacchiera } from '../ui/Scacchiera';
 import { StatoVuoto } from '../ui/StatoVuoto';
 import { mostraToast } from '../ui/toast';
+import { dati } from '../data';
 import './puzzle.css';
 
 /** `null` = qualsiasi apertura; `mie` = tutte le famiglie del mio repertorio; altrimenti l'identificativo di una famiglia. */
@@ -63,6 +65,15 @@ export function Puzzle() {
   const [esauriti, setEsauriti] = useState(false);
   const [tentaDi, setTentaDi] = useState(0);
   const livello = impostazioni.value.livello;
+  // Cresce tornando ai filtri: i puzzle che si stavano preparando non devono più comparire.
+  const richiesta = useRef(0);
+
+  // Fuori dalla scelta, «Indietro» torna ai filtri e non alla sezione precedente.
+  const fuoriDallaScelta = fase !== 'scelta';
+  useLayoutEffect(
+    () => (fuoriDallaScelta ? apriStrato(() => { richiesta.current++; setFase('scelta'); }) : undefined),
+    [fuoriDallaScelta],
+  );
 
   useEffect(() => {
     let vivo = true;
@@ -94,6 +105,7 @@ export function Puzzle() {
   const inizia = async (): Promise<void> => {
     if (!indice) return;
     setFase('carico');
+    const mia = ++richiesta.current;
     try {
       const file = fileDaLeggere(
         indice,
@@ -102,6 +114,7 @@ export function Puzzle() {
         difficolta,
       );
       const { grezzi, rimasti } = await leggiFinoAUnaSerie(lettorePuzzle(), file, livello, difficolta, stato);
+      if (mia !== richiesta.current) return;
       const serie = prossimaSerie(ordinaPuzzle(grezzi, livello, stato), new Set());
       if (serie.length === 0) {
         setFase('vuoto');
@@ -112,7 +125,7 @@ export function Puzzle() {
       setEsauriti(false);
       setFase('gioco');
     } catch {
-      setFase('errore');
+      if (mia === richiesta.current) setFase('errore');
     }
   };
 
@@ -126,10 +139,12 @@ export function Puzzle() {
   const ancora5 = async (): Promise<void> => {
     if (!sessione) return;
     setFase('carico');
+    const mia = ++richiesta.current;
     try {
       // Si leggono altri file solo se i puzzle già letti non bastano per un'altra serie.
       // Varietà: a ogni «Ancora 5» si passa al file successivo (di solito un altro tema).
       const { grezzi, rimasti, serie } = await leggiAncoraVariata(lettorePuzzle(), sessione.rimasti, livello, difficolta, stato, sessione.visti, sessione.grezzi);
+      if (mia !== richiesta.current) return;
       if (serie.length === 0) {
         setSessione({ ...sessione, grezzi, rimasti });
         setEsauriti(true);
@@ -140,7 +155,7 @@ export function Puzzle() {
       setPasso(0);
       setFase('gioco');
     } catch {
-      setFase('errore');
+      if (mia === richiesta.current) setFase('errore');
     }
   };
 
@@ -254,12 +269,23 @@ interface PropsSelezione {
 function Selezione({ indice, livello, tentativi, mie, apertura, onApertura, difficolta, onDifficolta, ricerca, onRicerca, onInizia }: PropsSelezione) {
   const riepilogo = riepilogoTentativi(tentativi);
   const famiglie = indice.families;
+  // Nomi italiani del glossario (in `openings`): finché non arrivano, o se mancano, resta quello inglese.
+  const [italiani, setItaliani] = useState<ReadonlyMap<string, string>>(new Map());
+  useEffect(() => {
+    let vivo = true;
+    dati().aperture().then((a) => { if (vivo) setItaliani(new Map(a.flatMap((x) => (x.nameIt ? [[x.name, x.nameIt] as const] : [])))); }, () => undefined);
+    return () => { vivo = false; };
+  }, []);
+  const nomi = (family: string) => {
+    const it = italiani.get(family);
+    return it && it !== family ? { titolo: it, originale: family } : { titolo: family, originale: undefined };
+  };
   const conto = (id: string): number => quantiPuzzle(famiglie.find((f) => f.id === id), livello, difficolta);
   const cerca = minuscolo(ricerca.trim());
   const filtrate = useMemo(() => {
-    const l = famiglie.filter((f) => cerca === '' || minuscolo(f.family).includes(cerca));
+    const l = famiglie.filter((f) => cerca === '' || minuscolo(f.family).includes(cerca) || minuscolo(italiani.get(f.family) ?? '').includes(cerca));
     return l.sort((a, b) => quantiPuzzle(b, livello, difficolta) - quantiPuzzle(a, livello, difficolta) || (a.family < b.family ? -1 : 1));
-  }, [famiglie, cerca, livello, difficolta]);
+  }, [famiglie, cerca, livello, difficolta, italiani]);
   const massimo = cerca === '' ? MASSIMO_SENZA_RICERCA : MASSIMO_CON_RICERCA;
   const visibili = filtrate.slice(0, massimo);
   // L'apertura scelta resta sempre visibile, anche se la ricerca non la include.
@@ -278,6 +304,16 @@ function Selezione({ indice, livello, tentativi, mie, apertura, onApertura, diff
             : `Puzzle risolti: ${riepilogo.risolti}, di cui ${riepilogo.alPrimoTentativo} al primo tentativo.`}
         </p>
 
+        <section class="puz-gruppo" aria-labelledby="puz-di-t">
+          <h2 id="puz-di-t" class="puz-titolo-gruppo">Difficoltà</h2>
+          <Segmentato opzioni={DIFFICOLTA.map((d) => ({ valore: d.valore, etichetta: d.etichetta }))} valore={difficolta} onCambia={onDifficolta} etichetta="Difficoltà" />
+          <p class="puz-nota">Rispetto al tuo livello.</p>
+        </section>
+
+        <div class="puz-azioni">
+          <Pulsante variante="primario" onClick={onInizia} data-testid="puz-inizia">Inizia</Pulsante>
+        </div>
+
         <section class="puz-gruppo" aria-labelledby="puz-ap-t">
           <h2 id="puz-ap-t" class="puz-titolo-gruppo">Apertura</h2>
           <CampoRicerca valore={ricerca} onCambia={onRicerca} etichetta="Cerca un'apertura" />
@@ -290,28 +326,18 @@ function Selezione({ indice, livello, tentativi, mie, apertura, onApertura, diff
                 <h3 class="puz-sottotitolo">Le mie aperture</h3>
                 <SchedaScelta titolo="Tutte le mie aperture" gruppo="puz-apertura" selezionata={apertura === TUTTE_MIE} onSeleziona={() => onApertura(TUTTE_MIE)} />
                 {mieVoci.map((f) => (
-                  <SchedaScelta key={`mia-${f.id}`} titolo={f.family} descrizione={descrizione(conto(f.id))} gruppo="puz-apertura" selezionata={apertura === f.id} onSeleziona={() => onApertura(f.id)} />
+                  <SchedaScelta key={`mia-${f.id}`} {...nomi(f.family)} descrizione={descrizione(conto(f.id))} gruppo="puz-apertura" selezionata={apertura === f.id} onSeleziona={() => onApertura(f.id)} />
                 ))}
               </>
             )}
             {(cerca !== '' || mieVoci.length > 0) && elenco.length > 0 && <h3 class="puz-sottotitolo">{cerca === '' ? 'Altre aperture' : 'Risultati'}</h3>}
             {elenco.map((f) => (
-              <SchedaScelta key={f.id} titolo={f.family} descrizione={descrizione(conto(f.id))} gruppo="puz-apertura" selezionata={apertura === f.id} onSeleziona={() => onApertura(f.id)} />
+              <SchedaScelta key={f.id} {...nomi(f.family)} descrizione={descrizione(conto(f.id))} gruppo="puz-apertura" selezionata={apertura === f.id} onSeleziona={() => onApertura(f.id)} />
             ))}
             {cerca !== '' && filtrate.length === 0 && <p class="puz-nota">Nessuna apertura con questo nome.</p>}
             {filtrate.length > massimo && <p class="puz-nota">Altre {filtrate.length - massimo} aperture: scrivi il nome per trovarle.</p>}
           </div>
         </section>
-
-        <section class="puz-gruppo" aria-labelledby="puz-di-t">
-          <h2 id="puz-di-t" class="puz-titolo-gruppo">Difficoltà</h2>
-          <Segmentato opzioni={DIFFICOLTA.map((d) => ({ valore: d.valore, etichetta: d.etichetta }))} valore={difficolta} onCambia={onDifficolta} etichetta="Difficoltà" />
-          <p class="puz-nota">Rispetto al tuo livello.</p>
-        </section>
-
-        <div class="puz-azioni">
-          <Pulsante variante="primario" onClick={onInizia} data-testid="puz-inizia">Inizia</Pulsante>
-        </div>
       </div>
     </>
   );
@@ -332,6 +358,8 @@ interface PropsGioco {
   nome?: string;
   titolo?: string;
   etichettaFine?: string;
+  /** Il tema della lezione o degli esercizi per tema: la spiegazione nomina quello, se il puzzle ce l'ha. Assente in «Puzzle». */
+  temaLezione?: string;
 }
 
 const PAUSA_RISPOSTA_MS = 450;
@@ -358,7 +386,7 @@ const RISERVATO_ORIZZONTALE = 240;
 // Testata compatta (44 px) più i margini del contenuto (2 x 8 px): come `--lato-orizzontale` di app/stili.css.
 const RISERVATO_TELEFONO_ORIZZONTALE = 60;
 
-export function GiocoPuzzle({ puzzle, numero, totale, onRegistra, onProssimo, nome = 'Puzzle', titolo = 'Puzzle', etichettaFine = 'Vedi il riepilogo' }: PropsGioco) {
+export function GiocoPuzzle({ puzzle, numero, totale, onRegistra, onProssimo, nome = 'Puzzle', titolo = 'Puzzle', etichettaFine = 'Vedi il riepilogo', temaLezione }: PropsGioco) {
   const iniziale = useMemo(() => iniziaPuzzle(puzzle)!, [puzzle]);
   const [stato, setStato] = useState<StatoPuzzle>(iniziale);
   const statoRef = useRef(stato);
@@ -397,9 +425,12 @@ export function GiocoPuzzle({ puzzle, numero, totale, onRegistra, onProssimo, no
     (document.querySelector('[data-testid="puz-principale"]') as HTMLElement | null)?.focus({ preventScroll: true });
   }, [fase]);
 
+  // Dopo un puzzle risolto il «Perché» si apre solo se lo si chiede: la serie non rallenta.
+  const [perche, setPerche] = useState(false);
+  const conPannello = fase === 'soluzione' || (fase === 'risolto' && perche);
   const spiegazione: Explanation | null = useMemo(
-    () => (fase === 'fallito' || fase === 'soluzione' ? spiegaPuzzle(puzzle, lessicoGiudizi) : null),
-    [fase, puzzle],
+    () => (conPannello ? spiegaPuzzle(puzzle, lessicoGiudizi, temaLezione) : null),
+    [conPannello, puzzle, temaLezione],
   );
 
   const dopo = (ms: number, f: () => void): void => { timer.current.push(window.setTimeout(f, ms)); };
@@ -454,6 +485,17 @@ export function GiocoPuzzle({ puzzle, numero, totale, onRegistra, onProssimo, no
     setFen(s.fen);
     contatore.current += 1;
     setLinea({ id: contatore.current, mosse: s.mosse });
+  };
+  /** «Vedi la soluzione» prima di aver finito: il puzzle conta come non risolto. */
+  const arrenditi = (): void => {
+    if (statoRef.current.esito !== 'in-corso') return;
+    timer.current.forEach((t) => clearTimeout(t));
+    const perso: StatoPuzzle = { ...statoRef.current, esito: 'fallito' };
+    statoRef.current = perso;
+    setStato(perso);
+    setBloccata(true);
+    onRegistra(puzzle, false, false, Date.now() - inizio.current);
+    vediSoluzione();
   };
   // Un chip del pannello fa rivedere una linea sulla scacchiera.
   const mostraLinea = (l: { fen: string; mosse: string[] }): void => {
@@ -513,23 +555,25 @@ export function GiocoPuzzle({ puzzle, numero, totale, onRegistra, onProssimo, no
           etichetta={`Scacchiera del puzzle, ${iniziale.lato === 'w' ? 'bianco' : 'nero'} in basso`}
         />
         <div class="puz-azioni puz-azioni-gioco">
+          {daChip && <Pulsante variante="testuale" onClick={() => { ripristina(); document.querySelector<HTMLElement>('[data-testid="puz-principale"]')?.focus({ preventScroll: true }); }} data-testid="puz-ripristina">Ripristina</Pulsante>}
+          {fase === 'gioco' && <Pulsante variante="testuale" onClick={arrenditi} data-testid="puz-soluzione">Vedi la soluzione</Pulsante>}
           {fase === 'fallito' && <Pulsante variante="primario" onClick={vediSoluzione} data-testid="puz-principale">Vedi la soluzione</Pulsante>}
           {(fase === 'risolto' || fase === 'soluzione') && (
             <span style={{ display: 'contents' }} onKeyDown={(e) => { if (e.repeat) e.preventDefault(); }}><Pulsante variante="primario" onClick={prossimo} data-testid="puz-principale">{finale ? etichettaFine : 'Prossimo'}</Pulsante></span>
           )}
+          {fase === 'risolto' && <Pulsante variante="testuale" onClick={() => setPerche(!perche)} aria-expanded={perche} data-testid="puz-perche">Perché</Pulsante>}
         </div>
       </div>
-      {fase === 'soluzione' && (
+      {conPannello && (
         <div class="puz-colonna-pannello">
           <PannelloSpiegazioni
             titolo="Perché"
             spiegazione={spiegazione}
+            contestoColore={iniziale.lato}
             notazione={imp.notazione}
             modoIniziale={imp.spiegazione}
             onLinea={mostraLinea}
-            lineaAttiva={daChip}
             forma="colonna"
-            onRipristina={ripristina}
             scorciatoie
           />
         </div>
