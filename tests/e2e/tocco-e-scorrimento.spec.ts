@@ -234,7 +234,7 @@ test('segmentati con caratteri più larghi: in fila oppure in colonna, mai spezz
   const { albero, id } = await scegliRepertorio(page);
   const prova = async (dove: string) => {
     await expect(page.locator('.segmentato').first()).toBeVisible();
-    await page.addStyleTag({ content: '.segmentato-parte { font-family: "DejaVu Sans", Verdana, sans-serif !important; letter-spacing: 0.15em !important; }' });
+    await page.addStyleTag({ content: '.segmentato-parte, .impo-stile-nome { font-family: "DejaVu Sans", Verdana, sans-serif !important; letter-spacing: 0.15em !important; }' });
     for (const testo of ['100%', '200%']) {
       await page.evaluate((t) => { document.documentElement.style.fontSize = t; }, testo);
       await expect.poll(async () => [await spezzate(page), await fuoriDalSegmentato(page)], { message: `${dove} ${testo}` }).toEqual([[], []]);

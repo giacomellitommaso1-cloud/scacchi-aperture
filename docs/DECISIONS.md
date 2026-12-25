@@ -1129,3 +1129,4 @@ L'utente vuole provare l'app sul telefono prima della fine della versione 1. Il 
 - **V1-075:** campione del chess-validator (60 spiegazioni, 15 confutazioni, 8 schede): un solo difetto, la regola «apre la strada», corretto con TEMPLATE_VERSION 14.
 - **Validazione online:** dura circa 30 minuti (misurata due volte sul commit 7c14f62); il limite resta 120.
 - **Un rosso isolato online, non riprodotto:** `motore-completo.spec.ts` (tablet, commit d496e56, una corsa su due): la pagina di prova `?dev=motore` non si è disegnata dopo il ritorno in linea. Causa non trovata; qui 6 prove su 6 passano. La pagina non esiste nella build pubblicata. Se si ripete, va indagato.
+- **Nomi degli stili della scacchiera:** online, con caratteri più larghi, «contrasto» si spezzava. Ora ogni miniatura è larga almeno quanto il suo nome e, se non ci sta, va a capo. Il test usa un carattere largo anche qui, così il difetto si vede pure in locale.

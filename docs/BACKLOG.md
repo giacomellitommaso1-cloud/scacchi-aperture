@@ -626,7 +626,7 @@ Formato di ogni compito:
   Criteri di accettazione:
   - Tutti i percorsi di DESIGN 2 su telefono, tablet e PC, offline compreso; rapporto senza problemi bloccanti o importanti aperti.
 
-- [ ] V1-062 Riepilogo e pull request — responsabile: director — dipende da: V1-061
+- [x] V1-062 Riepilogo e pull request — responsabile: director — dipende da: V1-061
   Criteri di accettazione:
   - Esito di `build`, `test`, `test:e2e`, `validate`, `lighthouse` mostrato nella conversazione; `docs/REPORT.md` scritto in linguaggio semplice; pull request verso `main` aperta e **non unita**.
 
