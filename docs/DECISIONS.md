@@ -1130,3 +1130,25 @@ L'utente vuole provare l'app sul telefono prima della fine della versione 1. Il 
 - **Validazione online:** dura circa 30 minuti (misurata due volte sul commit 7c14f62); il limite resta 120.
 - **Un rosso isolato online, non riprodotto:** `motore-completo.spec.ts` (tablet, commit d496e56, una corsa su due): la pagina di prova `?dev=motore` non si è disegnata dopo il ritorno in linea. Causa non trovata; qui 6 prove su 6 passano. La pagina non esiste nella build pubblicata. Se si ripete, va indagato.
 - **Nomi degli stili della scacchiera:** online, con caratteri più larghi, «contrasto» si spezzava. Ora ogni miniatura è larga almeno quanto il suo nome e, se non ci sta, va a capo. Il test usa un carattere largo anche qui, così il difetto si vede pure in locale.
+
+## Fase 2: indicazioni dell'utente del 2026-12-28
+- **Richieste dall'utente (vincolanti):** nuovo metodo di memorizzazione (confermati i tre difetti: mossa copiata, mosse sparse, linea mai giocata intera); puzzle di tutti i tipi con punteggio che sale e scende; **niente divisione in livelli**: un'app unica per tutti. L'ultima supera VISION 2.4 e 3.2 (livello chiesto all'inizio, proposte per fascia); VISION.md è dell'utente e non si tocca.
+- **Ordine (director, DA RIVEDERE):** memoria, app unica senza livelli, puzzle con punteggio, poi le cinque funzioni di VISION 4, infine `docs/IDEE.md`.
+- **Richiesta dell'utente (2026-12-28): analisi delle partite** (import da Lichess e Chess.com con il solo nome utente, o PGN incollato; analisi con il motore nell'app e spiegazioni verificate). In lista dopo i puzzle con punteggio. Chess.com non è tra i domini consentiti: serve l'autorizzazione dell'utente prima di collegarlo.
+- **`api.chess.com` autorizzato dall'utente (2026-12-28)** per scaricare le partite pubbliche del nome utente che l'utente inserisce nell'app. Si aggiunge ai domini di `CLAUDE.md`. Solo lettura, nessuna password; il nome resta sul dispositivo. Lichess: l'esportazione anonima ha risposto 404 da questo ambiente (con token 200), benché la documentazione la preveda: serve un ripiego con l'accesso ufficiale (OAuth) o il PGN incollato.
+- **Richiesta dell'utente (2026-12-28): interfaccia da rifare in toto e maestro con una faccia.** Prima 3 proposte grafiche a confronto (schermate vere: Oggi, Allenamento con il maestro, Puzzle, Analisi), poi sceglie l'utente; le funzioni nuove si costruiscono con componenti comuni, così lo stile si cambia in un punto solo. Maestro: personaggio originale disegnato da noi (SVG, poche espressioni), mai ispirato a persone reali o a personaggi di altri siti (VISION 1).
+- **Chess.com verificato (2026-12-28):** `api.chess.com/pub/player/<nome>/games/archives` e `/games/<anno>/<mese>` rispondono senza accesso e con `access-control-allow-origin: *` (leggibili da una pagina web). Ogni partita ha PGN, orologi, `rules` (scartare le varianti), `eco`. Un mese può contenere centinaia di partite: scaricare un mese alla volta, una richiesta alla volta. Dagli script identificarsi con uno User-Agent descrittivo: quello predefinito di curl riceve 403. Da provare ancora in un browser vero.
+
+## V2-001: nuovo metodo per memorizzare, logica (developer, 2026-12-28) — DA RIVEDERE
+Scelte dove `SPEC_MEMORIA.md` non dice o dove due regole si toccano.
+- **«Solo la posizione»** cambia solo i ripassi: le tappe nuove si imparano sempre col metodo nuovo.
+- **Ripasso in scadenza incontrato lungo una tappa:** vale subito come il suo ripasso (un voto), invece di passare senza voto ed essere richiesto poco dopo.
+- **Intermezzo:** 5 ripassi per **ogni** tappa (le linee sono corte: spesso ci sono 2-4 tappe al giorno). Senza ripassi il richiamo finale segue subito il richiamo 1.
+- **Errore nel richiamo 1:** la sessione fa rigiocare la mossa (prova) prima di continuare. **Errore nel richiamo finale:** si va avanti e la prova torna a fine sessione.
+- **Primo ripasso il giorno dopo:** il tetto vale per tutte le risposte del giorno del primo voto, quindi anche per la nuova prova di fine sessione.
+- **Tratto già giocato bene:** nei ripassi lo scorre l'app; nella tappa, nel richiamo 1 e in quello finale si gioca dalla mossa 1.
+- **Deviazione fuori repertorio:** solo dopo un ripasso giusto, mai dentro una tappa né in «Gioca l'apertura».
+- **Prova iniziale:** le posizioni riconosciute non consumano le nuove del giorno.
+- **Proposta di programma:** «primo ripasso» = prima risposta in un giorno successivo al primo voto (la nuova prova dello stesso giorno non dice se la mossa è rimasta).
+- **Stima dei minuti:** una posizione nuova vale 60 s fissi (presentazione, prove e richiami non si misurano dalle risposte); i passaggi non sono nella stima, che con «Tutta la linea» resta bassa.
+- **Simulazione (30 giorni, 3 alberi di livello 2, 5 nuove; tempi per passo ipotizzati):** «Tutta la linea» 8,4 minuti medi (circa 12 nei giorni con nuove), 19 il massimo; «Solo la posizione» 6 e 14; con oblio forte 12 e 21. Nessuna regola cambiata per questo: da misurare sull'uso vero.
