@@ -74,6 +74,6 @@ passo('data-confutazioni', '--calcola', ...calo);
 passo('data-spiegazioni', ...calo);
 passo('data-confutazioni', ...calo);
 passo('data-schede');
-if (argv.includes('--con-puzzle')) passo('data-puzzle', ...rete);
+if (argv.includes('--con-puzzle')) { passo('data-puzzle', ...rete); passo('data-puzzle-generale', ...rete); }
 passo('data-bundle');
 console.log('\nFinito. Controllo: npm run validate');

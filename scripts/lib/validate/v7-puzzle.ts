@@ -3,9 +3,15 @@
 // puzzle, l'appartenenza di ogni puzzle al file e la difficoltà ricalcolata dal rating (SPEC 3.11) uguale a quella salvata.
 // Con `--profondo`: il rowHash di ogni puzzle uguale a quello dell'archivio, dalla cache `.cache/puzzle/passata.json`.
 // Nell'archivio la difficoltà non è salvata per puzzle: è salvata come conteggi per livello nell'indice.
+// Raccolta generale (voce `general`, file g-<rating>; SPEC_PUZZLE_V2 1): ogni puzzle nella fascia del suo file, filtro di
+// qualità, nessun doppione, conteggi per fascia e per tema uguali ai file, dimensione dei file. Con `--profondo` i campi e il
+// rowHash si confrontano con le righe candidate salvate da data:puzzle-generale (`.cache/puzzle/generale-candidati.csv.gz`).
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { COURSE_THEMES, LEVELS, PUZZLE_DIFFICULTY } from '../../../src/core/params';
+import { gunzipSync } from 'node:zlib';
+import { COURSE_THEMES, LEVELS, PUZZLE_DIFFICULTY, PUZZLE_FILTER, PUZZLE_SELECTION } from '../../../src/core/params';
+import { contaTemi, GENERALE } from '../puzzle-generale';
 import { caricaFen, sequenza } from './legalita';
 import { idVoce, tipoDi, vociDi } from './file-tipi';
 import type { Contesto, Controllo, EsitoControllo, Scarto } from './tipi';
@@ -17,6 +23,10 @@ const lista = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
 export const INDICE_PUZZLE = 'public/data/puzzles/index.json.gz';
 export const CACHE_PUZZLE = '.cache/puzzle/passata.json';
+export const CACHE_GENERALE = '.cache/puzzle/generale-candidati.csv.gz';
+const RE_FILE_GENERALE = /\/g-\d+\.json\.gz$/;
+/** Vero per un file della raccolta generale. */
+export const èFileGenerale = (rel: string): boolean => RE_FILE_GENERALE.test(rel);
 const LIVELLI = ['1', '2', '3', '4', '5'] as const;
 
 export type Difficolta = 'easy' | 'medium' | 'hard';
@@ -96,6 +106,69 @@ export function leggiRowHashCache(ctx: Contesto): { ok: true; mappa: Map<string,
   const c = leggiCachePuzzle(ctx);
   if (!c.ok) return c;
   return { ok: true, mappa: new Map([...c.mappa].map(([id, v]) => [id, v.rowHash])) };
+}
+
+/** Righe candidate della raccolta generale: id -> campi della riga dell'archivio. Motivo se non si possono usare. */
+export function leggiCacheGenerale(ctx: Contesto): { ok: true; mappa: Map<string, { rowHash: string; moves: string[]; campi: Obj }> } | { ok: false; motivo: string } {
+  if (ctx.ci) return { ok: false, motivo: 'in CI la cache non si usa' };
+  const percorso = join(ctx.radice, CACHE_GENERALE);
+  if (!existsSync(percorso)) return { ok: false, motivo: `cache ${CACHE_GENERALE} assente` };
+  let righe: string[];
+  try {
+    righe = gunzipSync(readFileSync(percorso)).toString('utf8').split('\n');
+  } catch {
+    return { ok: false, motivo: `cache ${CACHE_GENERALE} non leggibile` };
+  }
+  if (!righe[0]?.startsWith('PuzzleId,FEN,Moves,Rating,')) return { ok: false, motivo: `cache ${CACHE_GENERALE} di formato sconosciuto` };
+  const mappa = new Map<string, { rowHash: string; moves: string[]; campi: Obj }>();
+  for (const riga of righe.slice(1)) {
+    if (riga === '') continue;
+    const [id, fen, moves, rating, rd, popularity, plays, themes] = riga.split(',') as [string, string, string, string, string, string, string, string];
+    const mosse = String(moves).split(' ');
+    const rowHash = createHash('sha1').update(riga).digest('hex');
+    mappa.set(id, { rowHash, moves: mosse, campi: { fen, moves: mosse, rating: Number(rating), rd: Number(rd), popularity: Number(popularity), plays: Number(plays), themes: String(themes).split(' ').filter((t) => t !== ''), rowHash } });
+  }
+  return { ok: true, mappa };
+}
+
+/** Controlli della voce `general` dell'indice e dei suoi file g-<rating>. */
+function controllaGenerale(ctx: Contesto, general: unknown, perFile: Map<string, Obj[]>, riferiti: Set<string>, scarto: (file: string, id: string, tipo: string, motivo: string) => void): void {
+  if (!isObj(general)) return; // la forma sbagliata la segnala V1
+  const visti = new Map<string, string>();
+  const tutti: { themes: string[] }[] = [];
+  const { minRating, maxRating, bandWidth } = PUZZLE_SELECTION;
+  for (const voce of lista(general['bands'])) {
+    if (!isObj(voce) || typeof voce['file'] !== 'string' || typeof voce['rating'] !== 'number') continue;
+    const banda = voce['rating'];
+    const rel = `public/data/puzzles/${voce['file']}.json.gz`;
+    riferiti.add(rel);
+    if (banda < minRating || banda > maxRating || (banda - minRating) % bandWidth !== 0) scarto(INDICE_PUZZLE, voce['file'], 'puzzle', `fascia ${banda} non valida`);
+    const puzzle = perFile.get(rel);
+    if (!puzzle) {
+      scarto(INDICE_PUZZLE, voce['file'], 'puzzle', `file indicato dall'indice assente (${rel})`);
+      continue;
+    }
+    if (puzzle.length !== voce['count']) scarto(INDICE_PUZZLE, voce['file'], 'puzzle', `conteggio nell'indice ${String(voce['count'])}, puzzle nel file ${puzzle.length}`);
+    if (puzzle.length > GENERALE.perFascia) scarto(rel, voce['file'], 'puzzle', `${puzzle.length} puzzle: oltre i ${GENERALE.perFascia} per fascia`);
+    const byte = ctx.byte(rel);
+    if (byte > GENERALE.byteFile) scarto(rel, voce['file'], 'budget', `${byte} byte: oltre il limite di ${GENERALE.byteFile} per un file della raccolta generale`);
+    puzzle.forEach((p, i) => {
+      const id = idVoce(p, i);
+      const r = Number(p['rating']);
+      if (!(r >= banda && r < banda + bandWidth)) scarto(rel, id, 'puzzle', `rating ${String(p['rating'])} fuori dalla fascia ${banda}`);
+      if (!(Number(p['rd']) <= PUZZLE_FILTER.maxRd && Number(p['popularity']) >= PUZZLE_FILTER.minPopularity && Number(p['plays']) >= PUZZLE_FILTER.minPlays)) scarto(rel, id, 'puzzle', 'non passa il filtro di qualità');
+      if (p['src'] !== general['src']) scarto(rel, id, 'puzzle', `fonte "${accorcia(p['src'], 40)}" diversa da quella della raccolta generale`);
+      const altro = visti.get(id);
+      if (altro !== undefined) scarto(rel, id, 'puzzle', `puzzle doppio nella raccolta generale (già in ${altro})`);
+      else visti.set(id, rel);
+      tutti.push({ themes: lista(p['themes']).filter((t): t is string => typeof t === 'string') });
+    });
+  }
+  if (general['count'] !== tutti.length) scarto(INDICE_PUZZLE, 'general', 'puzzle', `conteggio totale nell'indice ${String(general['count'])}, puzzle nei file ${tutti.length}`);
+  const salvati = isObj(general['themes']) ? general['themes'] : {};
+  const veri = contaTemi(tutti);
+  const diversi = [...new Set([...Object.keys(salvati), ...Object.keys(veri)])].sort().filter((t) => salvati[t] !== veri[t]);
+  if (diversi.length > 0) scarto(INDICE_PUZZLE, 'general', 'puzzle', `conteggi per tema diversi dai file (${diversi.slice(0, 3).map((t) => `${accorcia(t, 30)}: indice ${String(salvati[t])}, file ${String(veri[t])}`).join('; ')}${diversi.length > 3 ? `; e altri ${diversi.length - 3}` : ''})`);
 }
 
 interface VoceIndice {
@@ -230,30 +303,41 @@ export const v7Puzzle: Controllo = {
         if (motivi.length > 0) scarto(INDICE_PUZZLE, v.file, 'puzzle', `difficoltà non uguale al rating (${motivi.slice(0, 3).join('; ')}${motivi.length > 3 ? `; e altri ${motivi.length - 3}` : ''})`);
       }
     }
+    if (indiceLetto) controllaGenerale(ctx, (lIndice.valore as Obj)['general'], perFile, riferiti, scarto);
     for (const rel of perFile.keys()) {
       if (indiceLetto && !riferiti.has(rel)) scarto(rel, rel.split('/').pop()!.replace(/\.json\.gz$/, ''), 'puzzle', 'file di puzzle non elencato nell\'indice');
     }
 
     // Rowhash contro l'archivio (solo con --profondo).
     if (ctx.profondo) {
-      const cache = leggiRowHashCache(ctx);
-      if (!cache.ok && !ctx.locale) {
-        scarto(CACHE_PUZZLE, 'cache', 'archivio', `--profondo in modalità severa: ${cache.motivo}; confronto dei rowHash con l'archivio impossibile`);
-      } else if (!cache.ok) {
-        avvisi.push(`--profondo: ${cache.motivo}; confronto dei rowHash con l'archivio saltato (solo --locale)`);
-      } else {
-        let confrontati = 0;
-        for (const [rel, voci] of perFile) {
+      const curati = [...perFile].filter(([rel]) => !èFileGenerale(rel));
+      const generali = [...perFile].filter(([rel]) => èFileGenerale(rel));
+      let confrontati = 0;
+      const confronta = (file: typeof curati, cache: ReturnType<typeof leggiRowHashCache> | ReturnType<typeof leggiCacheGenerale>, confrontaCampi: boolean): void => {
+        if (!cache.ok) {
+          if (!ctx.locale) scarto(confrontaCampi ? CACHE_GENERALE : CACHE_PUZZLE, 'cache', 'archivio', `--profondo in modalità severa: ${cache.motivo}; confronto dei rowHash con l'archivio impossibile`);
+          else avvisi.push(`--profondo: ${cache.motivo}; confronto dei rowHash con l'archivio saltato (solo --locale)`);
+          return;
+        }
+        for (const [rel, voci] of file) {
           voci.forEach((voce, i) => {
             const id = idVoce(voce, i);
-            const attesa = cache.mappa.get(id);
+            const trovata = cache.mappa.get(id);
+            const attesa = typeof trovata === 'object' ? trovata.rowHash : trovata;
             if (attesa === undefined) scarto(rel, id, 'archivio', 'puzzle non presente nella cache dell\'archivio: rowHash non confrontabile');
             else if (attesa !== voce['rowHash']) scarto(rel, id, 'archivio', 'rowHash diverso da quello dell\'archivio');
+            else if (confrontaCampi && typeof trovata === 'object') {
+              const diversi = Object.entries(trovata.campi).filter(([k, v]) => JSON.stringify(voce[k]) !== JSON.stringify(v)).map(([k]) => k);
+              if (diversi.length > 0) scarto(rel, id, 'archivio', `campi diversi dall'archivio: ${diversi.join(', ')}`);
+            }
             confrontati++;
           });
         }
-        avvisi.push(`--profondo: ${confrontati} puzzle confrontati con l'archivio`);
-      }
+      };
+      // La cache dei curati serve anche senza file di puzzle (la sua assenza resta uno scarto, come prima della raccolta generale).
+      if (curati.length > 0 || generali.length === 0) confronta(curati, leggiRowHashCache(ctx), false);
+      if (generali.length > 0) confronta(generali, leggiCacheGenerale(ctx), true);
+      if (confrontati > 0) avvisi.push(`--profondo: ${confrontati} puzzle confrontati con l'archivio`);
     }
 
     return { id: 'V7', nome: 'Puzzle', controllati, scarti, avvisi };

@@ -38,12 +38,38 @@ export function validatePuzzlesFile(v: unknown, ctx: SourceCtx, p = 'puzzles'): 
   return e;
 }
 
+/** Voce `general` dell'indice (SPEC_PUZZLE_V2 1): file per fascia di rating e conteggi per tema. */
+function validateGeneralIndex(v: unknown, ctx: SourceCtx, p: string): Errors {
+  const e: Errors = [];
+  const o = obj(v, p, e);
+  if (!o) return e;
+  only(o, p, e, ['src', 'count', 'bands', 'themes']);
+  checkSrc(o, p, 'src', ctx, e, ['lichess-puzzles']);
+  fInt(o, p, 'count', e, 1);
+  const a = fArr(o, p, 'bands', e);
+  a?.forEach((x, i) => {
+    const q = idx(at(p, 'bands'), i);
+    const r = obj(x, q, e);
+    if (!r) return;
+    only(r, q, e, ['rating', 'file', 'count']);
+    fInt(r, q, 'rating', e, 0);
+    fMatch(r, q, 'file', e, (s) => /^g-[0-9]+$/.test(s), 'nome di file (g-<rating>)');
+    if (typeof r['file'] === 'string' && typeof r['rating'] === 'number' && r['file'] !== `g-${r['rating']}`) add(e, at(q, 'file'), `deve essere "g-${r['rating']}"`);
+    fInt(r, q, 'count', e, 1);
+  });
+  if (a) unique(a.map((x) => (isRec(x) && typeof x['file'] === 'string' ? x['file'] : undefined)), at(p, 'bands'), e, 'file di puzzle');
+  const t = fObj(o, p, 'themes', e);
+  if (t) for (const k of Object.keys(t)) fInt(t, at(p, 'themes'), k, e, 1);
+  return e;
+}
+
 /** `puzzles/index.json.gz`: famiglie e temi con i conteggi per livello e difficoltà (SPEC 3.11). */
 export function validatePuzzleIndex(v: unknown, ctx: SourceCtx, p = 'puzzleIndex'): Errors {
   const e: Errors = [];
   const o = obj(v, p, e);
   if (!o) return e;
-  only(o, p, e, ['formatVersion', 'src', 'families', 'themes']);
+  only(o, p, e, ['formatVersion', 'src', 'families', 'themes', 'general']);
+  if (o['general'] !== undefined) pushAll(e, validateGeneralIndex(o['general'], ctx, at(p, 'general')));
   checkFormatVersion(o, p, e, FORMAT_VERSION);
   checkSrc(o, p, 'src', ctx, e, ['lichess-puzzles']);
   for (const [lista, chiave] of [['families', 'family'], ['themes', 'theme']] as const) {

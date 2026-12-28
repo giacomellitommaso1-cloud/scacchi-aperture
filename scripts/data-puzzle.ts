@@ -208,9 +208,12 @@ for (const file of [...perFile.keys()].sort()) {
     famiglieIdx.push({ family: famiglia, id: nome, file, count: lista.length, difficulty: conteggi(lista) });
   } else temiIdx.push({ theme: nome, file, count: lista.length, difficulty: conteggi(lista) });
 }
-scrivi('index', { formatVersion: FORMAT_VERSION, src: ID_FONTE, families: famiglieIdx, themes: temiIdx });
+// La raccolta generale (data:puzzle-generale) resta: i suoi file g-* non si cancellano e la sua voce nell'indice si riporta.
+const vecchioIndice = join(CARTELLA_USCITA, 'index.json.gz');
+const general = existsSync(vecchioIndice) ? (JSON.parse(gunzipSync(readFileSync(vecchioIndice)).toString('utf8')) as { general?: unknown }).general : undefined;
+scrivi('index', { formatVersion: FORMAT_VERSION, src: ID_FONTE, families: famiglieIdx, themes: temiIdx, ...(general === undefined ? {} : { general }) });
 for (const f of existsSync(CARTELLA_USCITA) ? readdirSync(CARTELLA_USCITA) : []) {
-  if (f.endsWith('.json.gz') && !scritti.has(f)) rmSync(join(CARTELLA_USCITA, f)); // file di una corsa precedente
+  if (f.endsWith('.json.gz') && !f.startsWith('g-') && !scritti.has(f)) rmSync(join(CARTELLA_USCITA, f)); // file di una corsa precedente
 }
 
 const tutti = new Map<string, Puzzle>();

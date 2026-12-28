@@ -7,7 +7,8 @@
 // Scarto: ogni frase che non si conferma (anche quelle che il generatore toglie perché il verificatore le rifiuta, vedi DECISIONS V1-072),
 // ogni fatto falso, ogni mossa illegale, la fonte fuori dal registro. È uno scarto anche un puzzle senza spiegazione (con una
 // soluzione legale il fatto `soluzione` c'è sempre) e, se ci sono puzzle, un lessico dei giudizi assente o non valido.
-// Modalità: normale = campione deterministico (seme fisso, CAMPIONE_PUZZLE puzzle); `--profondo` = tutti i puzzle, e con la
+// Modalità: normale = campione deterministico (seme fisso, CAMPIONE_PUZZLE puzzle per le raccolte per apertura e tema, altri
+// CAMPIONE_PUZZLE per la raccolta generale); `--profondo` = tutti i puzzle, e con la
 // cache dell'archivio (`.cache/puzzle`) la soluzione di ogni puzzle è confrontata con quella dell'archivio.
 import { positionKey } from '../../../src/core/chess';
 import { datiPuzzle, fattiDelPuzzle, generaSpiegazione, loadLexicon, soluzioneDelPuzzle, verifyExplanation, verifyFact } from '../../../src/core/explain';
@@ -17,7 +18,7 @@ import { mulberry32, semeDaTesto } from '../confronto-motori';
 import { idVoce, tipoDi, vociDi } from './file-tipi';
 import { controllaPuzzleIndipendente } from './puzzle-indipendente';
 import { fontiNelTesto, LESSICO_FILE } from './v6-spiegazioni';
-import { CACHE_PUZZLE, leggiCachePuzzle } from './v7-puzzle';
+import { CACHE_GENERALE, CACHE_PUZZLE, èFileGenerale, leggiCacheGenerale, leggiCachePuzzle } from './v7-puzzle';
 import type { Contesto, Controllo, EsitoControllo, Scarto } from './tipi';
 import { accorcia } from './tipi';
 
@@ -119,17 +120,25 @@ export const v13SpiegazioniPuzzle: Controllo = {
     }
     if (lessico === undefined) return { id: 'V13', nome: 'Spiegazioni dei puzzle', controllati: 0, scarti, avvisi };
 
-    const voci = ctx.profondo ? tutte : campioneDeterministico(tutte, CAMPIONE_PUZZLE);
+    // Due campioni separati: la raccolta generale (molto più grande) non dirada il controllo delle altre.
+    const voci = ctx.profondo ? tutte : [false, true].flatMap((g) => campioneDeterministico(tutte.filter((v) => èFileGenerale(v.file) === g), CAMPIONE_PUZZLE));
     avvisi.push(ctx.profondo
       ? `spiegazioni dei puzzle: tutti i ${tutte.length} puzzle controllati (--profondo)`
       : `spiegazioni dei puzzle: campione di ${voci.length} puzzle su ${tutte.length} (seme ${SEME_CAMPIONE}); con --profondo tutti`);
 
     // Soluzione contro l'archivio (cache, solo con --profondo): la soluzione deve essere quella dell'archivio.
-    let archivio: ReturnType<typeof leggiCachePuzzle> | undefined;
+    type Archivio = ReturnType<typeof leggiCachePuzzle>;
+    const leggi = (cache: string, lettura: () => Archivio): Archivio => {
+      const a = lettura();
+      if (!a.ok && !ctx.locale) scarto(cache, 'cache', 'archivio', `--profondo in modalità severa: ${a.motivo}; soluzioni non confrontabili con l'archivio`);
+      else if (!a.ok) avvisi.push(`--profondo: ${a.motivo}; confronto delle soluzioni con l'archivio saltato (solo --locale)`);
+      return a;
+    };
+    let curati: Archivio | undefined;
+    let generali: Archivio | undefined;
     if (ctx.profondo) {
-      archivio = leggiCachePuzzle(ctx);
-      if (!archivio.ok && !ctx.locale) scarto(CACHE_PUZZLE, 'cache', 'archivio', `--profondo in modalità severa: ${archivio.motivo}; soluzioni non confrontabili con l'archivio`);
-      else if (!archivio.ok) avvisi.push(`--profondo: ${archivio.motivo}; confronto delle soluzioni con l'archivio saltato (solo --locale)`);
+      if (voci.some((v) => !èFileGenerale(v.file))) curati = leggi(CACHE_PUZZLE, () => leggiCachePuzzle(ctx));
+      if (voci.some((v) => èFileGenerale(v.file))) generali = leggi(CACHE_GENERALE, () => leggiCacheGenerale(ctx));
     }
 
     const memo = new Map<string, Esito>();
@@ -159,7 +168,8 @@ export const v13SpiegazioniPuzzle: Controllo = {
         }
       }
       const motiviArchivio: string[] = [];
-      if (ctx.profondo && archivio?.ok) {
+      const archivio = èFileGenerale(v.file) ? generali : curati;
+      if (archivio?.ok) {
         confrontate++;
         const a = archivio.mappa.get(v.id);
         const mosse = (v.p['moves'] as unknown[]).map(String).join(' ');
@@ -173,7 +183,7 @@ export const v13SpiegazioniPuzzle: Controllo = {
         scarto(v.file, v.id, tipo, `${tutti.slice(0, 3).join('; ')}${tutti.length > 3 ? `; e altri ${tutti.length - 3}` : ''}`);
       }
     }
-    if (ctx.profondo && archivio?.ok) avvisi.push(`--profondo: ${confrontate} puzzle con la soluzione confrontata con l'archivio`);
+    if (curati?.ok || generali?.ok) avvisi.push(`--profondo: ${confrontate} puzzle con la soluzione confrontata con l'archivio`);
     return { id: 'V13', nome: 'Spiegazioni dei puzzle', controllati: voci.length, scarti, avvisi };
   },
 };

@@ -642,7 +642,7 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
   Criteri di accettazione:
   - `docs/SPEC_UNICA.md` con misure sui dati veri, schema 2 completo dei dati utente, compiti piccoli in ordine.
 
-- [~] V2-003 Raccolta generale di puzzle — responsabile: data-engineer — dipende da: —
+- [x] V2-003 Raccolta generale di puzzle — responsabile: data-engineer — dipende da: —
   Criteri di accettazione:
   - SPEC_PUZZLE_V2 1; `npm run validate` al 100% con la raccolta; dimensioni nei limiti.
 

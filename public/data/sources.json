@@ -185,6 +185,29 @@
       "version": "etag \"6b0f3441-128994a6\"; last-modified Tue, 01 Dec 2026 20:55:29 GMT"
     },
     {
+      "id": "lichess-puzzles-generale",
+      "kind": "lichess-puzzles",
+      "license": "CC0-1.0",
+      "params": {
+        "ampiezzaFascia": 100,
+        "byteArchivio": 311006374,
+        "etag": "\"6b0f3441-128994a6\"",
+        "lastModified": "Tue, 01 Dec 2026 20:55:29 GMT",
+        "maxRd": 90,
+        "minPlays": 300,
+        "minPopularity": 80,
+        "mossaMaxTag": 20,
+        "perCella": 60,
+        "perFascia": 2000,
+        "ratingMax": 2900,
+        "ratingMin": 400,
+        "righeLette": 6217718
+      },
+      "retrievedAt": "2026-12-28T21:44:44.628Z",
+      "url": "https://database.lichess.org/lichess_db_puzzle.csv.zst",
+      "version": "etag \"6b0f3441-128994a6\"; last-modified Tue, 01 Dec 2026 20:55:29 GMT"
+    },
+    {
       "id": "repertori-l1",
       "kind": "derived",
       "license": "derivato dai dati citati in params (le licenze sono quelle delle fonti)",
