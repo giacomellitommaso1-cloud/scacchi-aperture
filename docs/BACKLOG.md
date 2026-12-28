@@ -646,7 +646,7 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
   Criteri di accettazione:
   - SPEC_PUZZLE_V2 1; `npm run validate` al 100% con la raccolta; dimensioni nei limiti.
 
-- [~] V2-004 Specifica dell'analisi delle partite — responsabile: architect — dipende da: —
+- [x] V2-004 Specifica dell'analisi delle partite — responsabile: architect — dipende da: —
   Criteri di accettazione:
   - `docs/SPEC_ANALISI.md`: importazione da Chess.com, Lichess e PGN, giudizi, tempi misurati, collegamento con il repertorio.
 
@@ -657,7 +657,7 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [~] V2-006 App unica: compiti U1-U11 di SPEC_UNICA sezione 5 (con i loro criteri «Finito quando») — dipende da: V2-002
 - [ ] V2-007 Schema 2 dei dati utente e backup formato 2 — responsabile: trainer-dev — dipende da: V2-002, V2-004
 - [ ] V2-008 Puzzle con punteggio — responsabile: puzzle-dev — dipende da: V2-003, V2-005, V2-007
-- [ ] V2-009 Analisi delle partite — dipende da: V2-004, V2-005, V2-007
+- [~] V2-009 Analisi delle partite: compiti A0-A11 di SPEC_ANALISI sezione 7 — dipende da: V2-004, V2-005, V2-007
 - [ ] V2-010 Serie e obiettivo del giorno (SPEC_V2) — dipende da: V2-005, V2-007
 - [ ] V2-011 Linea del giorno — dipende da: V2-005, V2-006, V2-007
 - [ ] V2-012 Sfida a tempo — dipende da: V2-005, V2-007

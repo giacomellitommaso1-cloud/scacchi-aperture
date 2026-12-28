@@ -51,3 +51,11 @@ Schede, ripassi e backup della versione 1 restano validi: le posizioni con sched
 
 ## 9. Simulazione richiesta
 Un test con utente simulato (oblio casuale con seme fisso, 30 giorni, repertorio vero di livello 2): durata delle sessioni, coda mai in crescita senza fine, ogni linea iniziata si completa prima che se ne apra un'altra nello stesso albero, nessun giro infinito.
+
+## 10. Tetto di tempo (aggiunta del director, 2026-12-28, DA RIVEDERE)
+La simulazione sull'albero unico dà 23 minuti medi e 41 massimi dopo 90 giorni: troppo. L'utente sceglie **i minuti**, non il numero di mosse.
+- `plan.minutes`: 5, 10 (predefinito), 20 o 30; il numero di nuove (3, 5, 8, 10) diventa un massimo.
+- Il piano stima il tempo dei ripassi, **passaggi compresi**, e delle nuove (tutti i giri). Prima i ripassi fino al tetto, poi le nuove solo se avanza tempo per almeno 2; altrimenti oggi nessuna mossa nuova, detto con calma: «Oggi solo ripassi: le mosse nuove tornano quando c'è spazio.»
+- Ripassi oltre il tetto: restano in coda, prima le schede scadute da più tempo rispetto al loro intervallo, a parità quelle delle linee più frequenti. Una nuova linea non parte finché la coda supera un giorno di tetto.
+- Obiettivo della simulazione (30, 90, 180 giorni, tetto 10): media <= 11 minuti, massimo <= 16, coda dell'ultimo mese non crescente, almeno l'80% dei ripassi fatti entro 3 giorni dalla scadenza.
+- Riduzione dei passaggi: se il tratto fino alla posizione dovuta supera 6 mie mosse già sicure (stabilità >= 21 giorni), l'app lo scorre e io gioco solo le ultime 3 prima della dovuta.

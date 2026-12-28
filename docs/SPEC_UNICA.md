@@ -179,6 +179,7 @@ interface GameAnalysis {
   positions: { ply: number; eval: Evaluation }[];   // profondità sempre presente
 }
 ```
+- **Correzione (director, 2026-12-28):** per `games`, `analyses` e il nuovo archivio `mistakes` valgono i campi di `SPEC_ANALISI.md` 6.1, che sostituiscono quelli qui sopra (niente nomi dei giocatori salvati); `answers.kind` comprende `'errori'`; `profile.plan.minutes` di SPEC_MEMORIA 10.
 - `games` e `analyses` vanno confermati da V2-004 **prima** di U3: dopo la pubblicazione non si cambiano senza uno schema 3. Mai password o token in nessun archivio.
 - `MIGRATIONS[1]`: `STORE_KEYS_V1` congelato (SPEC_V2 1.3), tre archivi nuovi, poi `profile` e `repertoires` record per record. Funzioni `migraProfilo` e `migraRepertorio` in `core/model/migra.ts`, usate anche da `BACKUP_MIGRATIONS[1]`, che aggiunge `answers: []` e `games: []`. Il tipo `Migration` deve accettare una Promise. Se fallisce, la transazione si annulla e i dati v1 restano intatti.
 - `validateBackup` del formato 2 rifiuta `level`: l'hash si controlla sul file com'è, prima della migrazione (già così).
@@ -194,7 +195,7 @@ interface GameAnalysis {
 **`validate`**
 - **V1, V2:** tipi nuovi `rep/index` e `rep/<id>`; `sources` con una fonte derivata per albero.
 - **V4:** `pop` è un numero, ricalcolato dalla somma.
-- **V5:** ricostruisce ogni albero fascia per fascia dai soli dati pubblicati, unisce e confronta nodo per nodo; controlla una sola mia mossa per posizione in ogni albero e in ogni coppia contro 1.e4 e contro 1.d4, `giro` mai decrescente lungo una linea, `da` e `fine` corretti; ricalcola le proposte con la regola della sezione 2.
+- **V5:** ricostruisce ogni albero fascia per fascia dai soli dati pubblicati, unisce e confronta nodo per nodo; controlla una sola mia mossa per posizione in ogni albero e in ogni coppia contro 1.e4 e contro 1.d4 (nelle coppie: solo le posizioni comuni a un albero contro 1.e4 e uno contro 1.d4, mai tra due alberi alternativi contro la stessa prima mossa, come Francese e Caro-Kann), `giro` mai decrescente lungo una linea, `da` e `fine` corretti; ricalcola le proposte con la regola della sezione 2.
 - **V6:** la fascia scritta nel testo è quella del fatto; vietate «tua fascia» e «tuo livello».
 - **V7, V13:** `bands` al posto di `difficulty`. **V14:** «livello che ha la posizione» = `fasce` del nodo, o altra fascia pubblicata in `pos/`.
 - Test sull'interfaccia: nessun testo con «Livello 1…5», «fascia» o «tuo livello» (resta ammesso «quasi allo stesso livello»).
