@@ -35,7 +35,7 @@ export function validateProfile(v: unknown, p = 'profile'): Errors {
   if (s) { only(s, at(p, 'sound'), e, ['enabled', 'volume']); fBool(s, at(p, 'sound'), 'enabled', e, true); fNum(s, at(p, 'sound'), 'volume', e, 0, 1, true); }
   fBool(o, p, 'reducedMotion', e, true);
   const plan = fObj(o, p, 'plan', e, true);
-  if (plan) { only(plan, at(p, 'plan'), e, ['dailyNew', 'dailyReviews']); inRange(plan, at(p, 'plan'), 'dailyNew', e, DAILY_NEW); inRange(plan, at(p, 'plan'), 'dailyReviews', e, DAILY_REVIEWS); }
+  if (plan) { only(plan, at(p, 'plan'), e, ['dailyNew', 'dailyReviews', 'ripassi', 'lastProposalAt']); fEnum(plan, at(p, 'plan'), 'ripassi', e, ['linea', 'posizione'], true); fIso(plan, at(p, 'plan'), 'lastProposalAt', e, true); inRange(plan, at(p, 'plan'), 'dailyNew', e, DAILY_NEW); inRange(plan, at(p, 'plan'), 'dailyReviews', e, DAILY_REVIEWS); }
   const adv = fObj(o, p, 'advanced', e, true);
   if (adv) { only(adv, at(p, 'advanced'), e, ['toleranceCp', 'maxMoves']); inRange(adv, at(p, 'advanced'), 'toleranceCp', e, TOLERANCE_CP); inRange(adv, at(p, 'advanced'), 'maxMoves', e, MAX_MOVES); }
   return e;

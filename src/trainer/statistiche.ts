@@ -3,11 +3,10 @@
 import type { Color, RepertoireTree, Review } from '../core/model/types';
 import { STATS } from '../core/params';
 import { endOfLocalDay, localDay } from '../core/srs/day';
+import { lineaImparata, lineeDi } from '../core/srs/linee';
 import type { Storage } from '../storage';
-import { idScheda, indicizza } from './indice';
+import { indicizza } from './indice';
 
-/** `State.Review` di ts-fsrs. */
-const IN_RIPASSO = 2;
 /** Più indietro di così un ripasso non entra né nel grafico né negli errori frequenti: non serve calcolarne il giorno. */
 const GIORNI_UTILI = 32;
 
@@ -55,19 +54,6 @@ export interface OpzioniStatistiche {
 
 const giornoPrima = (giorno: string, n: number): string => new Date(Date.parse(`${giorno}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
 
-/** Le linee di un albero (dalla radice a un nodo senza seguito) come schede da sapere. */
-function linee(albero: RepertoireTree): string[][] {
-  const conFigli = new Set(albero.nodes.map((n) => n.parent));
-  return albero.nodes.flatMap((_, foglia) => {
-    if (conFigli.has(foglia)) return [];
-    const schede: string[] = [];
-    for (let i: number | undefined = foglia; i !== undefined; i = albero.nodes[i]!.parent) {
-      if (albero.nodes[i]!.my) schede.push(idScheda(albero.color, albero.nodes[i]!.key));
-    }
-    return schede.length > 0 ? [schede.reverse()] : [];
-  });
-}
-
 const errore = (r: Review): boolean => r.rating === 1 && !r.log?.['alternativa'] && !r.log?.['nonGiudicata'];
 
 export async function calcolaStatistiche(o: OpzioniStatistiche): Promise<Statistiche> {
@@ -85,13 +71,10 @@ export async function calcolaStatistiche(o: OpzioniStatistiche): Promise<Statist
     ultima.set(r.cardId, r);
   }
 
-  // Imparata: ogni scheda del percorso è in ripasso e l'ultima risposta non è uno sbaglio.
-  const imparata = (id: string): boolean => valide.get(id)?.state === IN_RIPASSO && ultima.get(id)?.rating !== 1;
-  const percorsi = new Map<string, string[]>();
-  for (const l of alberi.flatMap(linee)) percorsi.set(l.join('|'), l);
-  // Un percorso che è l'inizio di un altro non è una linea a sé.
-  const chiavi = [...percorsi.keys()];
-  for (const k of chiavi) if (chiavi.some((x) => x.startsWith(`${k}|`))) percorsi.delete(k);
+  // Imparata (SPEC_MEMORIA 1): ogni posizione della linea ha una scheda e l'ultima risposta non è uno sbaglio.
+  const percorsi = lineeDi(alberi, (id) => indice.get(id)?.uci);
+  const studiate = new Set(valide.keys());
+  const inErrore = new Set([...ultima].filter(([, r]) => r.rating === 1).map(([id]) => id));
 
   const fine = endOfLocalDay(o.now, o.timeZone).getTime();
   const oggi = localDay(o.now, o.timeZone);
@@ -132,8 +115,8 @@ export async function calcolaStatistiche(o: OpzioniStatistiche): Promise<Statist
 
   return {
     vuote: ripassi.length === 0,
-    lineeImparate: [...percorsi.values()].filter((l) => l.every(imparata)).length,
-    lineeTotali: percorsi.size,
+    lineeImparate: percorsi.filter((l) => lineaImparata(l, studiate, inErrore)).length,
+    lineeTotali: percorsi.length,
     daRipassare: [...valide.values()].filter((c) => !(Date.parse(c.due) >= fine)).length,
     posizioniNuove: indice.size - valide.size,
     erroriFrequenti,

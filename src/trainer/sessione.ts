@@ -1,15 +1,17 @@
-// Sessione di allenamento (V1-032): «impara», «ripassa» o il piano intero. Stato puro con `iscrivi`, senza DOM.
-// Ogni risposta è salvata subito (scheda e ripasso nella stessa transazione), PRIMA di qualsiasi analisi:
+// Sessione di allenamento (V1-032, V2-001): «impara», «ripassa», il piano intero o «gioca l'apertura». Stato puro con
+// `iscrivi`, senza DOM. Il metodo è in docs/SPEC_MEMORIA.md: ripassi, poi per ogni tappa presentazione e prova, richiamo,
+// intermezzo di ripassi e richiamo finale (dove nasce il voto).
+// Ogni risposta che vale un voto è salvata subito (scheda e ripasso nella stessa transazione), PRIMA di qualsiasi analisi:
 // dopo una ricarica basta rifare `preparaPiano` e creare una nuova sessione.
 import { applicaUci, arroccoUciStandard } from '../core/chess';
 import { ANALISI_NON_DISPONIBILE } from '../core/explain';
 import type { Lexicon } from '../core/explain';
 import type { Color, Explanation, RepertoireTree } from '../core/model/types';
-import { SRS } from '../core/params';
+import { METODO, SRS } from '../core/params';
 import { candidatesWithinTolerance, clampToleranceCp, INITIAL_FEN, usableEval } from '../core/repertoire';
-import { createFsrsScheduler, extendPlan, GRADE_RATING, gradeFor } from '../core/srs';
-import type { Grade, Plan, Scheduler } from '../core/srs';
-import { localDay } from '../core/srs/day';
+import { createFsrsScheduler, extendPlan, GRADE_RATING, gradeFor, lineaImparata, lineeDi } from '../core/srs';
+import type { Grade, Linea, Plan, PosizioneLinea, Scheduler } from '../core/srs';
+import { endOfLocalDay, localDay } from '../core/srs/day';
 import { DatiError } from '../data';
 import type { Dati } from '../data';
 import type { Motore } from '../engine';
@@ -18,11 +20,11 @@ import { calcolaConfutazione } from './confutazione';
 import type { Confutazione } from './confutazione';
 import { creaFuoriRepertorio, scegliUscita } from './fuori';
 import type { FuoriRepertorio } from './fuori';
-import { casuale, entro, fenDopo, indicizza, percorso, scendi } from './indice';
+import { casuale, entro, fenDopo, idScheda, indicizza, percorso, scegliPesato, scendi } from './indice';
 import type { Bersaglio } from './indice';
 import { lessicoGiudizi } from './lessico';
 import { stessoGiorno } from './piano';
-import type { Modo, OggiPreparato } from './piano';
+import type { Modo, OggiPreparato, TappaPiano } from './piano';
 
 /** Quanti errori elenca il riepilogo (DESIGN 3.7). */
 const ERRORI_RIEPILOGO = 3;
@@ -30,6 +32,15 @@ const ERRORI_RIEPILOGO = 3;
 const ATTESA_DATI_MS = 1500;
 /** Giorno locale dell'ultima deviazione fuori repertorio: vale anche dopo una ricarica. */
 export const CHIAVE_DEVIAZIONE = 'scacchi-aperture:deviazione';
+
+/**
+ * Che cosa si sta chiedendo. `presentazione`: posizione nuova mostrata; `prova`: la si gioca subito, senza voto;
+ * `richiamo`: senza aiuti, senza voto; `passaggio`: mossa già nota (giusta = si va avanti subito, sbagliata = dimenticanza);
+ * `ripasso`: posizione in scadenza o da rifare, vale un voto; `finale`: richiamo finale, qui nasce il voto della nuova.
+ */
+export type Momento = 'presentazione' | 'prova' | 'richiamo' | 'passaggio' | 'ripasso' | 'finale';
+/** La parte della sessione (intestazione): «Impara», «Ripeti senza aiuto», «Ripassi», «Prova finale», «Gioca l'apertura». */
+export type Sezione = 'impara' | 'ripeti' | 'ripassi' | 'finale' | 'partita';
 
 export interface Progresso { fatte: number; totale: number }
 
@@ -52,6 +63,12 @@ export interface Passo {
   continua: boolean;
   nuova: boolean;
   riproposta: boolean;
+  momento: Momento;
+  sezione: Sezione;
+  /** Linea in corso (`lineeDi`), se c'è. */
+  lineaId?: string;
+  /** Numero del giro (da 1) nel richiamo. */
+  giro?: number;
 }
 
 export type SpiegazioneMossa =
@@ -66,6 +83,8 @@ export interface Riepilogo {
   daRivedere: number;
   saltate: number;
   errori: ErroreSessione[];
+  /** Linee diventate imparate in questa sessione (`lineeDi`). */
+  lineeImparate: string[];
 }
 
 export type StatoSessione =
@@ -77,10 +96,11 @@ export type StatoSessione =
     avviso?: string;
   }
   /**
-   * Posizione nuova mostrata prima di chiederla (mai nel solo ripasso): non si risponde, `avanti()` la chiede. Nulla si salva.
+   * Posizione nuova mostrata prima di provarla (mai nel solo ripasso): non si risponde, `avanti()` la chiede. Nulla si salva.
    */
   | { fase: 'presentazione'; passo: Passo; progresso: Progresso; mossaGiusta: string; spiegazione: SpiegazioneMossa | { tipo: 'in-arrivo' } }
-  | { fase: 'giusta'; passo: Passo; progresso: Progresso; mossa: string; voto: Grade; spiegazione: SpiegazioneMossa }
+  /** `voto` solo se la risposta è stata salvata (mai in prova e richiamo). Un passaggio giusto non passa di qui. */
+  | { fase: 'giusta'; passo: Passo; progresso: Progresso; mossa: string; voto?: Grade; spiegazione: SpiegazioneMossa; lineaImparata?: string }
   /** Buona mossa ma non quella del repertorio (SPEC 3.10.4): nessuna confutazione. `testo` usa il markup `[[l:P:uci]]`. */
   | { fase: 'alternativa'; passo: Passo; progresso: Progresso; mossaGiocata: string; mossaGiusta: string; testo: string; spiegazioneGiusta: SpiegazioneMossa; buone: string[] }
   /**
@@ -112,6 +132,8 @@ export interface OpzioniSessione {
   toleranceCp?: number;
   lessico?: Lexicon;
   scheduler?: Scheduler;
+  /** Impostazione «Ripassi»: tutta la linea (predefinito) o solo la posizione. */
+  ripassi?: 'linea' | 'posizione';
   /** Predefinito: `ATTESA_DATI_MS`. */
   attesaDatiMs?: number;
   /** Dove si ricorda il giorno dell'ultima deviazione fuori repertorio. Predefinito: `localStorage`. */
@@ -125,10 +147,10 @@ export interface SessioneAllenamento {
   /** La mossa dell'utente (UCI). Una mossa illegale o fuori tempo è ignorata. `ms` = tempo di risposta misurato dalla schermata. */
   rispondi(uci: string, o?: { ms?: number }): Promise<void>;
   suggerimento(): void;
-  /** Salta la posizione: nessun voto, resta in coda per un'altra volta. */
+  /** Salta la posizione: nessun voto, resta per un'altra volta. */
   salta(): void;
   /**
-   * Solo dopo una risposta giusta: l'avversario esce dal repertorio con una mossa giocata alla fascia ma non preparata, con la
+   * Solo dopo un ripasso giusto: l'avversario esce dal repertorio con una mossa giocata alla fascia ma non preparata, con la
    * probabilità che ha nei dati, al massimo una volta per sessione (`sempre`, per le prove: ogni volta che ce n'è una). `null` = si resta nel repertorio. Non salva nulla, quindi
    * non c'è penalità; `avanti()` chiude la deviazione e riprende la sessione (con la scacchiera da ripristinare).
    */
@@ -144,7 +166,27 @@ export interface SessioneAllenamento {
   chiudi(): void;
 }
 
-interface Voce { id: string; gruppo: number }
+/** Un percorso dalla mossa 1: imparare, richiamare, riprovare una tappa, o giocare una partita. */
+interface Giro {
+  tipo: 'giro';
+  stadio: 'impara' | 'richiamo' | 'finale' | 'partita';
+  albero: RepertoireTree;
+  lineaId?: string;
+  posizioni: PosizioneLinea[];
+  lavoro?: Lavoro;
+  i: number;
+  giro: number;
+  /** La posizione `i` è da rigiocare subito (prova), perché presentata o appena sbagliata. */
+  prova: boolean;
+}
+/** Le nuove di una tappa: quelle da votare, quelle riuscite senza aiuto e quelle riuscite al primo giro. */
+interface Lavoro { nuove: Set<string>; riuscite: Set<string>; alPrimoGiro: Set<string> }
+/** Posizioni singole in coda: i ripassi, quelli dell'intermezzo, le nuove prove di fine sessione. */
+interface Coda { tipo: 'coda'; origine: 'ripassi' | 'intermezzo' | 'fine'; avviata: boolean }
+type Blocco = Giro | Coda | { tipo: 'partita' };
+
+/** La prossima domanda, prima di diventare un `Passo`. */
+interface Scelta { albero: RepertoireTree; nodo: number; cardId: string; momento: Momento; sezione: Sezione; lineaId?: string; giro?: number }
 
 /** `letti: false` = i dati della posizione non si sono potuti leggere (errore o troppo lenti). */
 interface DatiRisposta { letti: boolean; spiegazione: SpiegazioneMossa; candidati: (c: Color) => string[] }
@@ -159,28 +201,84 @@ export function creaSessione(o: OpzioniSessione): SessioneAllenamento {
   const tolleranza = clampToleranceCp(o.toleranceCp);
   const indice = indicizza(o.alberi);
 
-  const conRipassi = o.modo !== 'impara';
-  const conNuove = o.modo !== 'ripassa';
+  const inLinea = (o.ripassi ?? 'linea') === 'linea';
+  const linee = lineeDi(o.alberi, (id) => indice.get(id)?.uci);
+  const lineaPerId = new Map(linee.map((l) => [l.id, l]));
+  const studiate = new Set(o.oggi.studiate);
+  const inErrore = new Set(o.oggi.inErrore);
+  const giaImparate = new Set(linee.filter((l) => lineaImparata(l, studiate, inErrore)).map((l) => l.id));
+  const imparate: string[] = [];
+
+  const conRipassi = o.modo === 'piano' || o.modo === 'ripassa';
+  const conNuove = o.modo === 'piano' || o.modo === 'impara';
   const { piano: p0, daRiproporre } = o.oggi;
   let piano: Plan = {
     reviews: conRipassi ? p0.reviews : [], overflowReviews: conRipassi ? p0.overflowReviews : [],
     news: conNuove ? p0.news : [], overflowNews: conNuove ? p0.overflowNews : [],
   };
 
-  let coda: Voce[] = [];
+  /** Posizioni singole da chiedere ora, quelle tenute per gli intermezzi e quelle da riprovare alla fine. */
+  let coda: string[] = [];
+  let riserva: string[] = [];
+  let aFine: string[] = [];
+  let blocchi: Blocco[] = [];
   const tutte = new Set<string>();
-  const nuove = new Set<string>();
-  const aggiungi = (ids: readonly string[], gruppo: number): void => {
-    for (const id of ids) {
-      if (!indice.has(id) || tutte.has(id)) continue;
-      tutte.add(id);
-      coda.push({ id, gruppo });
-    }
-  };
+  const chiuse = new Set<string>();
   const sbagliate = new Set<string>();
-  if (conRipassi) { aggiungi(piano.reviews, 0); aggiungi(daRiproporre.ripassi, 0); daRiproporre.ripassi.forEach((id) => sbagliate.add(id)); }
-  if (conNuove) { aggiungi(piano.news, 1); aggiungi(daRiproporre.nuove, 1); daRiproporre.nuove.forEach((id) => sbagliate.add(id)); }
-  piano.news.forEach((id) => nuove.add(id));
+  /** Giocate bene in questa sessione: nei ripassi il tratto iniziale non si rifà. */
+  const giocate = new Set<string>();
+  /** Passaggi saltati o già risposti male: li gioca l'app. */
+  const scorse = new Set<string>();
+
+  /** Aggiunge al programma ripassi, tappe e la coda di fine sessione. */
+  function programma(ripassi: readonly string[], nuove: readonly string[], riproposte: readonly string[]): void {
+    const prendi = (ids: readonly string[]) => ids.filter((id) => {
+      if (!indice.has(id) || tutte.has(id)) return false;
+      tutte.add(id);
+      return true;
+    });
+    const miei = prendi(ripassi);
+    const ancora = prendi(riproposte);
+    const fresche = new Set(prendi(nuove));
+    const tappe: TappaPiano[] = [...o.oggi.tappe, ...o.oggi.tappeFuori];
+    const giri: { linea: Linea; ids: Set<string> }[] = [];
+    const messe = new Set<string>();
+    for (const t of tappe) {
+      const linea = lineaPerId.get(t.lineaId);
+      const ids = new Set(t.cardIds.filter((id) => fresche.has(id) && !messe.has(id)));
+      if (!linea || ids.size === 0) continue;
+      ids.forEach((id) => messe.add(id));
+      giri.push({ linea, ids });
+    }
+    // Una nuova chiesta senza tappa (coda costruita a mano) prende la sua linea.
+    for (const id of fresche) {
+      if (messe.has(id)) continue;
+      const linea = linee.find((l) => l.posizioni.some((p) => p.cardId === id))!;
+      const ids = new Set(linea.posizioni.map((p) => p.cardId).filter((x) => fresche.has(x) && !messe.has(x)));
+      ids.forEach((x) => messe.add(x));
+      giri.push({ linea, ids });
+    }
+
+    const tenute = Math.min(miei.length, METODO.intermezzo * giri.length);
+    coda.push(...miei.slice(0, miei.length - tenute), ...ancora);
+    riserva.push(...miei.slice(miei.length - tenute));
+    blocchi.push({ tipo: 'coda', origine: 'ripassi', avviata: false });
+    for (const { linea, ids } of giri) {
+      const posizioni = linea.posizioni.slice(0, Math.max(...linea.posizioni.map((p, i) => (ids.has(p.cardId) ? i : -1))) + 1);
+      const lavoro: Lavoro = { nuove: ids, riuscite: new Set(), alPrimoGiro: new Set() };
+      const giro = (stadio: Giro['stadio']): Giro => ({ tipo: 'giro', stadio, albero: linea.albero, lineaId: linea.id, posizioni, lavoro, i: 0, giro: 1, prova: false });
+      blocchi.push(giro('impara'), giro('richiamo'), { tipo: 'coda', origine: 'intermezzo', avviata: false }, giro('finale'));
+    }
+    blocchi.push({ tipo: 'coda', origine: 'fine', avviata: false });
+  }
+  if (o.modo === 'gioca') {
+    for (let i = 0; i < METODO.partite; i++) blocchi.push({ tipo: 'partita' });
+    blocchi.push({ tipo: 'coda', origine: 'fine', avviata: false });
+  } else {
+    daRiproporre.ripassi.concat(daRiproporre.nuove).forEach((id) => sbagliate.add(id));
+    programma(piano.reviews, piano.news, [...(conRipassi ? daRiproporre.ripassi : []), ...(conNuove ? daRiproporre.nuove : [])]);
+  }
+  let partiteFatte = 0;
 
   /** Schede sbagliate in questa sessione che aspettano altre posizioni prima di tornare: id -> quante. */
   const attesa = new Map<string, number>();
@@ -197,9 +295,12 @@ export function creaSessione(o: OpzioniSessione): SessioneAllenamento {
   let occupata = false;
   let chiesta = 0;
   let aiuti = 0;
+  let domande = 0;
   /** Il punto dell'albero da cui si può continuare la linea; `pulita` = la scacchiera mostra ancora quella posizione. */
   let linea: (Bersaglio & { fenDopoMia: string; pulita: boolean }) | null = null;
-  let corrente: Bersaglio | null = null;
+  let corrente: Scelta | null = null;
+  /** La posizione in coda verso cui si sta camminando con i passaggi. */
+  let mira: Bersaglio | null = null;
   let analisi: Promise<void> = Promise.resolve();
   let inAnalisi = false;
   let deviazione: FuoriRepertorio | null = null;
@@ -214,14 +315,17 @@ export function creaSessione(o: OpzioniSessione): SessioneAllenamento {
     stato = s;
     for (const a of ascoltatori) a(s);
   };
-  const progresso = (): Progresso => ({ fatte: tutte.size - coda.length, totale: tutte.size });
+  const progresso = (): Progresso => (o.modo === 'gioca'
+    ? { fatte: partiteFatte, totale: METODO.partite }
+    : { fatte: chiuse.size, totale: tutte.size });
   const fermaAnalisi = (): void => {
     deviazione?.chiudi();
     deviazione = null;
     if (inAnalisi) o.motore?.annulla();
     inAnalisi = false;
   };
-  const puoAncora = (): boolean => coda.length > 0 || piano.overflowReviews.length > 0 || piano.overflowNews.length > 0;
+  const puoAncora = (): boolean => blocchi.some((b) => b.tipo !== 'coda' || (b.origine === 'fine' && aFine.length > 0)) || coda.length > 0
+    || riserva.length > 0 || piano.overflowReviews.length > 0 || piano.overflowNews.length > 0;
   function fine(motivo: 'completata' | 'fermata' | 'vuota'): void {
     turno++;
     fermaAnalisi();
@@ -234,53 +338,200 @@ export function creaSessione(o: OpzioniSessione): SessioneAllenamento {
         posizioni: risposte.size, totale: tutte.size, giusteAlPrimoColpo: primoColpo.size, daRivedere: risposte.size - primoColpo.size,
         saltate: [...saltate].filter((id) => !risposte.has(id)).length,
         errori: [...errori.values()].sort((a, b) => b.volte - a.volte || (a.cardId < b.cardId ? -1 : 1)).slice(0, ERRORI_RIEPILOGO),
+        lineeImparate: [...imparate],
       },
     });
   }
 
-  function scegli(): { b: Bersaglio; continua: boolean } | null {
+  /** In scadenza e non ancora risposta: se si incontra lungo una linea, vale come il suo ripasso. */
+  const dovuta = (id: string): boolean => !sbagliate.has(id) && (coda.includes(id) || riserva.includes(id));
+
+  /** La linea a cui appartiene un punto (per l'intestazione). */
+  const lineaDi = (albero: RepertoireTree, cardId: string): string | undefined =>
+    linee.find((l) => l.albero === albero && l.posizioni.some((p) => p.cardId === cardId))?.id;
+
+  const sotto = (albero: RepertoireTree, nodo: number, antenato: number): boolean => {
+    for (let i = albero.nodes[nodo]!.parent; i !== undefined; i = albero.nodes[i]!.parent) if (i === antenato) return true;
+    return false;
+  };
+
+  /** La prossima posizione in coda; con «tutta la linea», prima le mie mosse note sulla strada. */
+  function daCoda(): Scelta | null {
     if (coda.length === 0) return null;
-    const libere = coda.filter((v) => !attesa.has(v.id) || attesa.get(v.id)! <= 0);
+    const libere = coda.filter((id) => !attesa.has(id) || attesa.get(id)! <= 0);
     const disponibili = libere.length > 0 ? libere : coda;
     // Una scheda sbagliata, passate le altre posizioni, torna subito.
-    const ritorno = libere.find((v) => attesa.has(v.id));
-    const gruppo = Math.min(...disponibili.map((v) => v.gruppo));
-    const richieste = new Set(ritorno ? [ritorno.id] : disponibili.filter((v) => v.gruppo === gruppo).map((v) => v.id));
-    if (linea) {
-      const b = scendi(indice, richieste, linea.albero, rnd, linea.nodo);
-      if (b) return { b, continua: true };
+    const ritorno = libere.find((id) => attesa.has(id));
+    if (!mira || !disponibili.includes(mira.cardId) || (ritorno && ritorno !== mira.cardId)) {
+      const richieste = new Set(ritorno ? [ritorno] : disponibili);
+      const testa = ritorno ?? disponibili[0]!;
+      mira = (linea ? scendi(indice, richieste, linea.albero, rnd, linea.nodo) : null)
+        ?? scendi(indice, richieste, indice.get(testa)!.occorrenze[0]!.albero, rnd);
+      if (!mira) return null;
     }
-    const testa = ritorno ?? disponibili.find((v) => v.gruppo === gruppo)!;
-    const b = scendi(indice, richieste, indice.get(testa.id)!.occorrenze[0]!.albero, rnd);
-    return b ? { b, continua: false } : null;
+    const b = mira;
+    const comune = { albero: b.albero, sezione: 'ripassi' as const };
+    if (inLinea) {
+      const catena: number[] = [];
+      for (let i = b.albero.nodes[b.nodo]!.parent; i !== undefined; i = b.albero.nodes[i]!.parent) catena.push(i);
+      const da = linea && linea.albero === b.albero && sotto(b.albero, b.nodo, linea.nodo) ? linea.nodo : undefined;
+      if (da !== undefined) catena.splice(catena.indexOf(da));
+      for (const nodo of catena.reverse()) {
+        const n = b.albero.nodes[nodo]!;
+        const id = idScheda(b.albero.color, n.key);
+        if (!n.my || indice.get(id)?.uci !== n.my.uci) continue;
+        // Un ripasso tenuto per l'intermezzo e incontrato sulla strada è dovuto: si chiede qui, con il voto.
+        if (riserva.includes(id) && !sbagliate.has(id)) {
+          const l = lineaDi(b.albero, b.cardId);
+          return { ...comune, nodo, cardId: id, momento: 'ripasso', ...(l ? { lineaId: l } : {}) };
+        }
+        if (!studiate.has(id) || giocate.has(id) || scorse.has(id) || coda.includes(id)) continue;
+        const l = lineaDi(b.albero, b.cardId);
+        return { ...comune, nodo, cardId: id, momento: 'passaggio', ...(l ? { lineaId: l } : {}) };
+      }
+    }
+    const l = lineaDi(b.albero, b.cardId);
+    return { ...comune, nodo: b.nodo, cardId: b.cardId, momento: 'ripasso', ...(l ? { lineaId: l } : {}) };
   }
 
+  const SEZIONI = { impara: 'impara', richiamo: 'ripeti', finale: 'finale', partita: 'partita' } as const;
+
+  /** La prossima domanda di un percorso; le posizioni che non si chiedono le gioca l'app. */
+  function daGiro(g: Giro): Scelta | null {
+    for (; g.i < g.posizioni.length; g.i++, g.prova = false) {
+      const p = g.posizioni[g.i]!;
+      const id = p.cardId;
+      let momento: Momento | null = null;
+      if (g.lavoro?.nuove.has(id)) {
+        momento = g.prova ? 'prova' : g.stadio === 'impara' ? 'presentazione' : g.stadio === 'richiamo' ? 'richiamo' : 'finale';
+      } else if (g.stadio !== 'partita' && dovuta(id)) momento = 'ripasso';
+      // In «impara» e nel richiamo il tratto già giocato bene lo scorre l'app; il richiamo finale e le partite sono interi.
+      else if (studiate.has(id) && !scorse.has(id) && !((g.stadio === 'impara' || g.stadio === 'richiamo') && giocate.has(id))) momento = 'passaggio';
+      if (!momento) continue;
+      return {
+        albero: g.albero, nodo: p.nodo, cardId: id, momento, sezione: SEZIONI[g.stadio],
+        ...(g.lineaId ? { lineaId: g.lineaId } : {}), ...(g.stadio === 'richiamo' ? { giro: g.giro } : {}),
+      };
+    }
+    return null;
+  }
+
+  /**
+   * «Gioca l'apertura»: dalla prima mossa, l'avversario sceglie (secondo le frequenze) tra i rami con almeno una posizione
+   * studiata; ci si ferma alla prima mia posizione mai studiata o alla foglia.
+   */
+  function partita(): Giro | null {
+    const albero = o.alberi[0];
+    if (!albero) return null;
+    const figli = new Map<number, number[]>();
+    const utili = new Set<number>();
+    for (let i = albero.nodes.length - 1; i >= 0; i--) {
+      const n = albero.nodes[i]!;
+      // Alla mia prima posizione mai studiata la partita si ferma: ciò che ci sta sotto non rende utile il ramo.
+      if (n.my ? studiate.has(idScheda(albero.color, n.key)) : (figli.get(i) ?? []).some((f) => utili.has(f))) utili.add(i);
+      if (n.parent !== undefined) figli.set(n.parent, [i, ...(figli.get(n.parent) ?? [])]);
+    }
+    const posizioni: PosizioneLinea[] = [];
+    let mossa = 0;
+    for (let cur: number | undefined = 0; cur !== undefined;) {
+      const n: RepertoireTree['nodes'][number] = albero.nodes[cur]!;
+      const sottoCur: number[] = figli.get(cur) ?? [];
+      if (n.my) {
+        const id = idScheda(albero.color, n.key);
+        if (!studiate.has(id)) break;
+        mossa++;
+        if (indice.get(id)?.uci === n.my.uci) posizioni.push({ cardId: id, nodo: cur, uci: n.my.uci, reach: n.reach, mossa });
+        cur = sottoCur.find((i) => albero.nodes[i]!.via === n.my!.uci);
+      } else {
+        const rami = sottoCur.filter((i) => utili.has(i));
+        cur = rami.length ? scegliPesato(rami, (i) => n.opp?.find((m) => m.uci === albero.nodes[i]!.via)?.freq ?? 1, rnd) : undefined;
+      }
+    }
+    if (posizioni.length === 0) return null;
+    const ultima = posizioni[posizioni.length - 1]!.cardId;
+    const l = lineaDi(albero, ultima);
+    // Ogni partita si rigioca per intero: le saltate e le già sbagliate tornano a essere chieste.
+    scorse.clear();
+    return { tipo: 'giro', stadio: 'partita', albero, ...(l ? { lineaId: l } : {}), posizioni, i: 0, giro: 1, prova: false };
+  }
+
+  /** Il prossimo blocco parte dalla mossa 1. */
+  function chiudiBlocco(): void {
+    const b = blocchi.shift();
+    if (b?.tipo === 'giro' && b.stadio === 'partita') partiteFatte++;
+    linea = null;
+    mira = null;
+  }
+
+  function scegli(): Scelta | null {
+    for (;;) {
+      const b = blocchi[0];
+      if (!b) return null;
+      if (b.tipo === 'partita') {
+        const g = partita();
+        if (g) blocchi[0] = g;
+        else chiudiBlocco();
+      } else if (b.tipo === 'coda') {
+        if (!b.avviata) {
+          b.avviata = true;
+          linea = null;
+          if (b.origine === 'intermezzo') coda.push(...riserva.splice(0, METODO.intermezzo));
+          if (b.origine === 'fine') coda.push(...riserva.splice(0), ...aFine.splice(0).filter((id) => !coda.includes(id)));
+        }
+        const s = daCoda();
+        if (s) return s;
+        chiudiBlocco();
+      } else {
+        // Tappa saltata per intero: non c'è nulla da richiamare.
+        if (b.lavoro && b.stadio !== 'impara' && b.i === 0 && b.lavoro.nuove.size === 0) {
+          chiudiBlocco();
+          continue;
+        }
+        const s = daGiro(b);
+        if (s) return s;
+        const n = b.lavoro;
+        if (b.stadio === 'richiamo' && n && b.giro < METODO.maxGiri && [...n.nuove].some((id) => !n.riuscite.has(id))) {
+          b.i = 0;
+          b.giro++;
+          b.prova = false;
+          linea = null;
+        } else chiudiBlocco();
+      }
+    }
+  }
+
+  /** `cambiato`: la scacchiera non mostra più la posizione da cui si continuava. */
   function prossima(): void {
     fermaAnalisi();
     const s = scegli();
-    if (!s) return fine(tutte.size === 0 ? 'vuota' : 'completata');
+    if (!s) return fine(domande === 0 ? 'vuota' : 'completata');
     turno++;
-    const { b, continua } = s;
-    const tutta = percorso(b.albero, b.nodo);
-    const gia = continua ? percorso(b.albero, linea!.nodo).length + 1 : 0;
+    domande++;
+    const tutta = percorso(s.albero, s.nodo);
+    const continua = linea !== null && linea.albero === s.albero && sotto(s.albero, s.nodo, linea.nodo);
+    const gia = continua ? percorso(s.albero, linea!.nodo).length + 1 : 0;
     const fenPartenza = continua ? linea!.fenDopoMia : INITIAL_FEN;
     const mosse = tutta.slice(gia);
     const pulita = continua && linea!.pulita;
-    const pos = indice.get(b.cardId)!;
-    corrente = b;
+    const pos = indice.get(s.cardId)!;
+    corrente = s;
     linea = null;
     aiuti = 0;
     chiesta = now().getTime();
     // Si chiedono in anticipo i file che serviranno dopo la risposta; gli errori si vedranno allora.
     o.dati.posizione(pos.key).catch(() => undefined);
     o.dati.confutazioni(pos.key).catch(() => undefined);
+    const g = blocchi[0];
     const passo: Passo = {
-      cardId: b.cardId, color: pos.color, key: pos.key, fen: fenDopo(mosse, fenPartenza), alberoId: b.albero.id,
-      ...(b.albero.key !== undefined ? { chiaveApertura: b.albero.key } : {}),
-      fenPartenza, mosse, continua: pulita, nuova: nuove.has(b.cardId) && !risposte.has(b.cardId), riproposta: sbagliate.has(b.cardId),
+      cardId: s.cardId, color: pos.color, key: pos.key, fen: fenDopo(mosse, fenPartenza), alberoId: s.albero.id,
+      ...(s.albero.key !== undefined ? { chiaveApertura: s.albero.key } : {}),
+      fenPartenza, mosse, continua: pulita,
+      nuova: (g?.tipo === 'giro' && g.lavoro?.nuove.has(s.cardId)) === true,
+      riproposta: s.momento === 'ripasso' && sbagliate.has(s.cardId),
+      momento: s.momento, sezione: s.sezione,
+      ...(s.lineaId ? { lineaId: s.lineaId } : {}), ...(s.giro !== undefined ? { giro: s.giro } : {}),
     };
-    // Una posizione mai risposta si mostra prima (nel solo ripasso non ci sono posizioni nuove).
-    if (passo.nuova && !passo.riproposta) presenta(passo, pos.uci);
+    if (s.momento === 'presentazione') presenta(passo, pos.uci);
     else emetti({ fase: 'domanda', progresso: progresso(), passo });
   }
 
@@ -337,64 +588,80 @@ export function creaSessione(o: OpzioniSessione): SessioneAllenamento {
       const incerta = prima !== null && !prima.letti;
       const buona = prima !== null && prima.candidati(passo.color).includes(uci);
       const conAiuto = aiuti > 0;
-      let voto: Grade;
-      let primo: boolean;
-      try {
-        const t = now();
-        const [scheda, storia] = await Promise.all([o.storage.cards.get(passo.cardId), o.storage.reviews.list({ cardId: passo.cardId })]);
-        const ultimo = storia[storia.length - 1];
-        primo = !(ultimo && ultimo.rating === 1 && stessoGiorno(ultimo.ts, t, o.timeZone));
-        // Sbagliata in questa sessione (anche prima di mezzanotte) = non è più il primo tentativo.
-        voto = gradeFor({ correct: giusta, firstTry: primo && !sbagliate.has(passo.cardId), hintUsed: conAiuto });
-        const base = scheda && !scheda.deleted && scheda.uci === attesaUci ? { ...scheda, suspended: false } : scheduler.newCard(passo.cardId, attesaUci, t);
-        // Orologio del dispositivo tornato indietro: il ripasso viene comunque dopo il precedente (date sempre crescenti).
-        const precedente = Math.max(...[ultimo?.ts, base.last_review].map((d) => (d ? Date.parse(d) : 0)));
-        const quando = new Date(Math.max(t.getTime(), precedente + 1));
-        const esito = scheduler.review(base, voto, quando);
-        const ms = Math.max(0, Math.round(opz.ms ?? t.getTime() - chiesta));
-        await o.storage.recordReview(esito.card, {
-          cardId: passo.cardId, ts: quando.toISOString(), rating: GRADE_RATING[voto], answerUci: uci, correct: giusta, hintUsed: conAiuto,
-          ms: Number.isFinite(ms) ? ms : 0,
-          // Da non contare tra gli errori: `alternativa` (buona mossa fuori repertorio) e `nonGiudicata` (dati non letti).
-          log: { ...esito.log, ...(buona ? { alternativa: 1 } : {}), ...(incerta ? { nonGiudicata: 1 } : {}) },
-        });
-      } catch (e) {
-        const testo = e instanceof Error && e.name === 'StorageError' ? e.message : 'Risposta non salvata: riprova.';
-        const adesso = stato as StatoSessione;
-        if (adesso.fase === 'fine') emetti({ ...adesso, avviso: testo });
-        else if (mio === turno && adesso.fase === 'domanda') emetti({ ...adesso, avviso: testo });
-        return;
-      }
-
-      // Salvata: si aggiorna la coda.
-      for (const [id, n] of attesa) attesa.set(id, n - 1);
-      risposte.add(passo.cardId);
-      if (giusta) {
-        coda = coda.filter((v) => v.id !== passo.cardId);
-        attesa.delete(passo.cardId);
-        if (primo && !conAiuto && !fallite.has(passo.cardId)) primoColpo.add(passo.cardId);
-      } else {
-        sbagliate.add(passo.cardId);
-        fallite.add(passo.cardId);
-        attesa.set(passo.cardId, SRS.againRequeueAfter);
-        // In fondo alla coda: non deve essere la prima scelta quando non resta altro di "libero".
-        coda = [...coda.filter((v) => v.id !== passo.cardId), ...coda.filter((v) => v.id === passo.cardId)];
-        if (!buona && !incerta) {
-          const chiave = `${passo.cardId} ${uci}`;
-          const e = errori.get(chiave) ?? { cardId: passo.cardId, giocata: uci, giusta: attesaUci, volte: 0 };
-          errori.set(chiave, { ...e, volte: e.volte + 1 });
+      const g = blocchi[0]?.tipo === 'giro' ? blocchi[0] : null;
+      const momento = passo.momento;
+      // Vale un voto: i ripassi, il richiamo finale e la dimenticanza di un passaggio (una volta per scheda).
+      const dimenticata = momento === 'passaggio' && !giusta && !buona && !incerta && !fallite.has(passo.cardId);
+      const daSalvare = momento === 'ripasso' || momento === 'finale' || dimenticata;
+      let voto: Grade | undefined;
+      let primo = true;
+      if (daSalvare) {
+        try {
+          const t = now();
+          const [scheda, storia] = await Promise.all([o.storage.cards.get(passo.cardId), o.storage.reviews.list({ cardId: passo.cardId })]);
+          const ultimo = storia[storia.length - 1];
+          primo = !(ultimo && ultimo.rating === 1 && stessoGiorno(ultimo.ts, t, o.timeZone));
+          // Sbagliata in questa sessione (anche prima di mezzanotte) = non è più il primo tentativo. Per una nuova conta il
+          // richiamo: `good` solo se era riuscita al primo giro.
+          const alPrimo = momento === 'finale' ? g?.lavoro?.alPrimoGiro.has(passo.cardId) === true : primo && !sbagliate.has(passo.cardId);
+          voto = gradeFor({ correct: giusta, firstTry: alPrimo, hintUsed: conAiuto });
+          const base = scheda && !scheda.deleted && scheda.uci === attesaUci ? { ...scheda, suspended: false } : scheduler.newCard(passo.cardId, attesaUci, t);
+          // Orologio del dispositivo tornato indietro: il ripasso viene comunque dopo il precedente (date sempre crescenti).
+          const precedente = Math.max(...[ultimo?.ts, base.last_review].map((d) => (d ? Date.parse(d) : 0)));
+          const quando = new Date(Math.max(t.getTime(), precedente + 1));
+          const esito = scheduler.review(base, voto, quando);
+          // Il primo ripasso è al più tardi il giorno dopo il primo voto (stabilità e resto restano di ts-fsrs).
+          const domani = endOfLocalDay(quando, o.timeZone);
+          const primoGiorno = !storia[0] || stessoGiorno(storia[0].ts, quando, o.timeZone);
+          const card = primoGiorno && Date.parse(esito.card.due) > domani.getTime() ? { ...esito.card, due: domani.toISOString() } : esito.card;
+          const ms = Math.max(0, Math.round(opz.ms ?? t.getTime() - chiesta));
+          await o.storage.recordReview(card, {
+            cardId: passo.cardId, ts: quando.toISOString(), rating: GRADE_RATING[voto], answerUci: uci, correct: giusta, hintUsed: conAiuto,
+            ms: Number.isFinite(ms) ? ms : 0,
+            // Da non contare tra gli errori: `alternativa` (buona mossa fuori repertorio) e `nonGiudicata` (dati non letti).
+            log: { ...esito.log, ...(buona ? { alternativa: 1 } : {}), ...(incerta ? { nonGiudicata: 1 } : {}), ...(dimenticata ? { passaggio: 1 } : {}) },
+          });
+        } catch (e) {
+          const testo = e instanceof Error && e.name === 'StorageError' ? e.message : 'Risposta non salvata: riprova.';
+          const adesso = stato as StatoSessione;
+          if (adesso.fase === 'fine') emetti({ ...adesso, avviso: testo });
+          else if (mio === turno && adesso.fase === 'domanda') emetti({ ...adesso, avviso: testo });
+          return;
         }
+      } else await Promise.resolve();
+
+      // Salvata (o senza voto): si aggiorna il programma.
+      for (const [id, n] of attesa) attesa.set(id, n - 1);
+      const id = passo.cardId;
+      const imparata = daSalvare ? segna(id, giusta, momento, conAiuto, primo) : undefined;
+      if (giusta) giocate.add(id);
+      // Un passaggio non riuscito non si richiede lungo la strada: la scheda, se serve, è già in coda.
+      else if (momento === 'passaggio') scorse.add(id);
+      if (!giusta && daSalvare && !buona && !incerta) {
+        const chiave = `${id} ${uci}`;
+        const e = errori.get(chiave) ?? { cardId: id, giocata: uci, giusta: attesaUci, volte: 0 };
+        errori.set(chiave, { ...e, volte: e.volte + 1 });
       }
+      avanzaGiro(g, id, momento, giusta, conAiuto);
       // «Fermati qui» durante il salvataggio: il riepilogo si rifà con la risposta appena salvata.
       const attuale = stato as StatoSessione;
       if (attuale.fase === 'fine') return fine(attuale.motivo);
+      if (mio !== turno) return;
+
+      linea = { albero: bersaglio.albero, nodo: bersaglio.nodo, cardId: id, fenDopoMia: applicaUci(passo.fen, attesaUci), pulita: giusta };
+      // Un passaggio giusto non chiede nulla: si va subito avanti.
+      if (momento === 'passaggio' && giusta) return prossima();
+
       const info = prima ?? (await caricamento);
       if (mio !== turno) return;
-      linea = { ...bersaglio, fenDopoMia: applicaUci(passo.fen, attesaUci), pulita: giusta };
       const comune = { passo, progresso: progresso() };
       const buone = info.candidati(passo.color).filter((u) => u !== attesaUci);
-      if (giusta) emetti({ fase: 'giusta', ...comune, mossa: uci, voto, spiegazione: info.spiegazione });
-      else if (buona) {
+      if (giusta) {
+        emetti({
+          fase: 'giusta', ...comune, mossa: uci, spiegazione: info.spiegazione,
+          ...(voto ? { voto } : {}), ...(imparata ? { lineaImparata: imparata } : {}),
+        });
+      } else if (buona) {
         emetti({
           fase: 'alternativa', ...comune, mossaGiocata: uci, mossaGiusta: attesaUci, spiegazioneGiusta: info.spiegazione, buone,
           testo: `Buona mossa, ma nel tuo repertorio giochi [[l:P:${attesaUci}]]`,
@@ -422,6 +689,65 @@ export function creaSessione(o: OpzioniSessione): SessioneAllenamento {
     }
   }
 
+  /** Dopo una risposta salvata: coda, conteggi e linee. Restituisce la linea appena imparata. */
+  function segna(id: string, giusta: boolean, momento: Momento, conAiuto: boolean, primo: boolean): string | undefined {
+    tutte.add(id);
+    risposte.add(id);
+    studiate.add(id);
+    coda = coda.filter((x) => x !== id);
+    riserva = riserva.filter((x) => x !== id);
+    mira = null;
+    if (!giusta) {
+      sbagliate.add(id);
+      fallite.add(id);
+      inErrore.add(id);
+      chiuse.delete(id);
+      // Una nuova sbagliata si riprova a fine sessione; il resto torna dopo alcune posizioni.
+      if (momento === 'finale') aFine.push(id);
+      else {
+        attesa.set(id, SRS.againRequeueAfter);
+        coda.push(id);
+      }
+      return undefined;
+    }
+    inErrore.delete(id);
+    attesa.delete(id);
+    chiuse.add(id);
+    if (primo && !conAiuto && !fallite.has(id)) primoColpo.add(id);
+    const nuove = linee.filter((l) => !giaImparate.has(l.id) && l.posizioni.some((p) => p.cardId === id) && lineaImparata(l, studiate, inErrore));
+    for (const l of nuove) {
+      giaImparate.add(l.id);
+      imparate.push(l.id);
+    }
+    return nuove[0]?.id;
+  }
+
+  /** Dopo una risposta in un percorso: avanti di una posizione, o la stessa da rigiocare. */
+  function avanzaGiro(g: Giro | null, id: string, momento: Momento, giusta: boolean, conAiuto: boolean): void {
+    if (!g) return;
+    const prosegui = (): void => { g.i++; g.prova = false; };
+    switch (momento) {
+      case 'presentazione': return;
+      case 'prova':
+        if (giusta) prosegui(); // altrimenti si rigioca
+        else g.prova = true;
+        return;
+      case 'richiamo':
+        if (!giusta) { g.prova = true; return; }
+        if (!conAiuto) {
+          g.lavoro!.riuscite.add(id);
+          if (g.giro === 1) g.lavoro!.alPrimoGiro.add(id);
+        }
+        return prosegui();
+      case 'finale':
+        g.lavoro!.nuove.delete(id);
+        return prosegui();
+      default:
+        if (!giusta) scorse.add(id);
+        return prosegui(); // ripasso e passaggio: una risposta basta
+    }
+  }
+
   prossima();
 
   return {
@@ -439,15 +765,29 @@ export function creaSessione(o: OpzioniSessione): SessioneAllenamento {
     },
     salta() {
       if ((stato.fase !== 'domanda' && stato.fase !== 'presentazione') || occupata) return;
-      const id = stato.passo.cardId;
+      const { cardId: id, momento } = stato.passo;
+      const g = blocchi[0]?.tipo === 'giro' ? blocchi[0] : null;
       for (const [k, n] of attesa) attesa.set(k, n - 1);
-      attesa.delete(id);
-      coda = coda.filter((v) => v.id !== id);
-      saltate.add(id);
+      if (momento === 'passaggio') scorse.add(id);
+      else {
+        // La prova dopo un errore nel richiamo si salta senza rinunciare alla posizione.
+        if (!(momento === 'prova' && g?.stadio === 'richiamo')) {
+          g?.lavoro?.nuove.delete(id);
+          attesa.delete(id);
+          coda = coda.filter((x) => x !== id);
+          riserva = riserva.filter((x) => x !== id);
+          mira = null;
+          saltate.add(id);
+          // Saltata: in questa sessione non torna nemmeno come passaggio (che potrebbe valere un `Again`).
+          scorse.add(id);
+          if (tutte.has(id)) chiuse.add(id);
+        }
+      }
+      if (g) { g.i++; g.prova = false; }
       prossima();
     },
     uscita(opz = {}) {
-      if (stato.fase !== 'giusta' || !linea || deviazione || ((deviato || giaDeviato()) && !opz.sempre)) return null;
+      if (stato.fase !== 'giusta' || stato.passo.momento !== 'ripasso' || !linea || deviazione || ((deviato || giaDeviato()) && !opz.sempre)) return null;
       const scelta = scegliUscita(linea.albero, linea.fenDopoMia, rnd, opz.sempre);
       if (!scelta) return null;
       linea.pulita = false;
@@ -463,8 +803,11 @@ export function creaSessione(o: OpzioniSessione): SessioneAllenamento {
     avanti() {
       if (stato.fase === 'presentazione') {
         chiesta = now().getTime();
+        const g = blocchi[0];
+        if (g?.tipo === 'giro') g.prova = true;
+        if (corrente) corrente = { ...corrente, momento: 'prova' };
         // La presentazione può aver mosso i pezzi: la scacchiera si ripristina.
-        emetti({ fase: 'domanda', progresso: stato.progresso, passo: { ...stato.passo, continua: false } });
+        emetti({ fase: 'domanda', progresso: stato.progresso, passo: { ...stato.passo, continua: false, momento: 'prova' } });
       } else if (stato.fase !== 'domanda' && stato.fase !== 'fine') prossima();
     },
     fermati() {
@@ -473,10 +816,9 @@ export function creaSessione(o: OpzioniSessione): SessioneAllenamento {
     ancora() {
       if (stato.fase !== 'fine' || occupata || !puoAncora()) return;
       const piu = extendPlan(piano, o.oggi.tempi);
-      aggiungi(piu.reviews, 0);
-      aggiungi(piu.news, 1);
-      piu.news.forEach((id) => nuove.add(id));
+      const [ripassi, nuove] = [piu.reviews.slice(piano.reviews.length), piu.news.slice(piano.news.length)];
       piano = piu;
+      if (ripassi.length || nuove.length) programma(ripassi, nuove, []);
       prossima();
     },
     attendiConfutazione: () => analisi,

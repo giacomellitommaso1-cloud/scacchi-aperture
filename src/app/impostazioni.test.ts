@@ -11,7 +11,7 @@ describe('impostazioni: profilo <-> valori', () => {
   it('senza profilo valgono i predefiniti (livello e colore da scelteEffettive)', () => {
     const d = daProfilo(undefined);
     expect(d).toEqual(predefinite());
-    expect(d).toMatchObject({ livello: 2, colore: 'w', notazione: 'simboli', tema: 'automatico', stile: 'prato', suoni: true, nuoveAlGiorno: 10, ripassiAlGiorno: 100, tolleranzaCp: 30, maxMosse: 20 });
+    expect(d).toMatchObject({ livello: 2, colore: 'w', notazione: 'simboli', tema: 'automatico', stile: 'prato', suoni: true, nuoveAlGiorno: 5, ripassiAlGiorno: 100, tolleranzaCp: 30, maxMosse: 20 });
   });
   it('«entrambi» solo se il colore è vuoto e il segno del dispositivo c\'è', () => {
     expect(daProfilo(base, true).colore).toBe('entrambi');

@@ -15,7 +15,7 @@ Scritta dal director il 2026-12-28 dopo la segnalazione dell'utente («il sistem
 
 ## 2. Imparare una tappa
 1. **Si parte dalla mossa 1.** Le mie mosse che conosco già le gioco io (passaggio). A ogni posizione nuova: presentazione con spiegazione, poi la gioco subito (**prova**, senza voto, nessuna scheda).
-2. **Richiamo 1:** stessa linea dalla mossa 1, senza aiuti, tutte le mie mosse. Nessun voto. Se sbaglio una posizione: spiegazione dell'errore, mossa giusta, la rigioco e si continua; il giro si ripete finché le nuove non riescono tutte una volta senza aiuto (massimo 3 giri, poi si va avanti).
+2. **Richiamo 1:** stessa linea dalla mossa 1, senza aiuti. Il tratto già giocato bene in questa sessione (solo posizioni studiate prima, mai le nuove della tappa) lo scorre l'app; il richiamo finale (punto 4) resta intero. Nessun voto. Se sbaglio una posizione: spiegazione dell'errore, mossa giusta, la rigioco e si continua; il giro si ripete finché le nuove non riescono tutte una volta senza aiuto (massimo 3 giri, poi si va avanti).
 3. **Intermezzo:** fino a 5 ripassi in scadenza tenuti da parte (se ce ne sono).
 4. **Richiamo finale:** ancora dalla mossa 1. **Qui nasce il voto** delle nuove: giusta senza aiuto `Good` (se nel richiamo 1 era riuscita al primo giro) altrimenti `Hard`; sbagliata `Again`, spiegazione e una nuova prova a fine sessione. Solo ora si crea la scheda.
 5. **Primo ripasso il giorno dopo:** dopo il primo voto `due` è al massimo l'inizio del giorno locale successivo; stabilità e resto restano quelli di ts-fsrs.

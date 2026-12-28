@@ -41,21 +41,18 @@ describe('allenamento sui dati veri del livello 2', () => {
       const albero = rep.trees.find((t) => t.id === p.treeId)!;
       const { storage, sessione, indice } = await avvia(albero);
       expect(indice.size).toBeGreaterThan(0);
-      let n = 0;
+      let passi = 0;
       for (let s = sessione.stato(); s.fase !== 'fine'; s = sessione.stato()) {
-        expect(s.fase).toBe('presentazione');
-        sessione.avanti();
-        s = sessione.stato();
+        expect(++passi).toBeLessThanOrEqual(indice.size * 40);
+        if (s.fase === 'presentazione' || s.fase === 'giusta') { sessione.avanti(); continue; }
         if (s.fase !== 'domanda') throw new Error(s.fase);
         const { passo } = s;
         expect(passo.mosse.reduce((f, m) => applicaUci(f, m), passo.fenPartenza)).toBe(passo.fen);
         expect(positionKey(passo.fen)).toBe(passo.key);
         await sessione.rispondi(indice.get(passo.cardId)!.uci);
-        expect(sessione.stato().fase).toBe('giusta');
-        sessione.avanti();
-        expect(++n).toBeLessThanOrEqual(indice.size);
       }
-      expect(n).toBe(indice.size);
+      // Una scheda per posizione, con un solo voto ciascuna.
+      expect((await storage.cards.list()).length).toBe(indice.size);
       expect(await storage.reviews.count()).toBe(indice.size);
       storage.close();
     }

@@ -149,14 +149,14 @@ describe('piano di oggi', () => {
     ], reach: { b: 0.5, c: 0.9, z: 0.9 } });
     expect(p.reviews).toEqual(['a', 'c', 'z', 'b']);
   });
-  it('limiti di default 10 nuove e 100 ripassi; il resto resta in coda', () => {
+  it('limiti di default 5 nuove e 100 ripassi; il resto resta in coda', () => {
     const cards = Array.from({ length: 120 }, (_, i) => card(`c${String(i).padStart(3, '0')}`, '2026-12-18T08:00:00Z'));
     const newCandidates = Array.from({ length: 15 }, (_, i) => ({ id: `n${i}`, reach: 1 - i / 100 }));
     const p = buildPlan({ ...base, cards, newCandidates });
     expect(p.reviews).toHaveLength(100);
     expect(p.overflowReviews).toHaveLength(20);
-    expect(p.news).toEqual(newCandidates.slice(0, 10).map((x) => x.id));
-    expect(p.overflowNews).toHaveLength(5);
+    expect(p.news).toEqual(newCandidates.slice(0, 5).map((x) => x.id));
+    expect(p.overflowNews).toHaveLength(10);
   });
   it('limiti modificabili, anche a zero', () => {
     const cards = [card('a', '2026-12-18T08:00:00Z'), card('b', '2026-12-18T08:00:00Z')];
@@ -166,11 +166,12 @@ describe('piano di oggi', () => {
     const z = buildPlan({ ...base, cards, newCandidates, dailyNew: 0, dailyReviews: 0 });
     expect([z.reviews.length, z.news.length]).toEqual([0, 0]);
   });
-  it('le nuove: reach più alto prima (pari merito: ordine dato) e meno quelle già iniziate oggi', () => {
-    const newCandidates = [{ id: 'p', reach: 0.2 }, { id: 'q', reach: 0.9 }, { id: 'r', reach: 0.2 }, { id: 's', reach: 0.5 }];
-    expect(buildPlan({ ...base, cards: [], newCandidates, dailyNew: 3 }).news).toEqual(['q', 's', 'p']);
+  it('le nuove: nell’ordine dato (quello delle tappe) e meno quelle già iniziate oggi', () => {
+    const newCandidates = [{ id: 'p' }, { id: 'q' }, { id: 'r' }, { id: 's' }];
+    expect(buildPlan({ ...base, cards: [], newCandidates, dailyNew: 3 }).news).toEqual(['p', 'q', 'r']);
     const p = buildPlan({ ...base, cards: [], newCandidates, dailyNew: 3, newStartedToday: 2 });
-    expect(p.news).toEqual(['q']);
+    expect(p.news).toEqual(['p']);
+    expect(p.overflowNews).toEqual(['q', 'r', 's']);
     expect(buildPlan({ ...base, cards: [], newCandidates, dailyNew: 3, newStartedToday: 5 }).news).toEqual([]);
   });
   it('schede sospese o cancellate non entrano', () => {
@@ -201,14 +202,14 @@ describe('piano di oggi', () => {
 describe('tempi e coda', () => {
   it('stima in minuti per eccesso, con i valori di partenza', () => {
     const t = timePerCard([], []);
-    expect(t).toEqual({ review: 20, new: 45 });
+    expect(t).toEqual({ review: 20, new: 60 });
     expect(estimateMinutes(3, 0, t)).toBe(1);
     expect(estimateMinutes(4, 0, t)).toBe(2);
     expect(estimateMinutes(0, 0, t)).toBe(0);
   });
   it('mediana personale solo con almeno 20 campioni', () => {
     const ms = Array.from({ length: 20 }, (_, i) => (i + 1) * 1000);
-    expect(timePerCard(ms, ms.slice(0, 19))).toEqual({ review: 10.5, new: 45 });
+    expect(timePerCard(ms, ms.slice(0, 19))).toEqual({ review: 10.5, new: 60 });
   });
   it('una scheda sbagliata torna dopo 3 posizioni', () => {
     expect(requeueAfterAgain(['a', 'b', 'c', 'd', 'e'], 'x')).toEqual(['a', 'b', 'c', 'x', 'd', 'e']);

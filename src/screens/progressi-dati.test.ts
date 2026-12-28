@@ -17,7 +17,7 @@ describe('scelta del piano', () => {
   it('il totale dei minuti è la somma delle voci, deviazione compresa', () => {
     const d = { ripassi: 10, nuove: 10, tempi };
     const m = minutiPiano(d.ripassi, d.nuove, tempi);
-    expect(m).toEqual({ ripassi: 4, nuove: 8, fuori: 1, totale: 13 });
+    expect(m).toEqual({ ripassi: 4, nuove: 10, fuori: 1, totale: 15 });
     expect(minutiScelti(d, { ripassi: true, nuove: true })).toBe(m.ripassi + m.nuove + m.fuori);
     expect(minutiScelti(d, { ripassi: true, nuove: false })).toBe(m.ripassi + m.fuori);
   });

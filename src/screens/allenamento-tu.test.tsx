@@ -69,6 +69,19 @@ describe('allenamento: la nota sul «tu»', () => {
   };
   const note = (dentro: ParentNode = radice) => [...dentro.querySelectorAll('[data-testid="pannello-tu"]')].map((x) => x.textContent);
 
+  it('nel richiamo e nella prova finale non resta «la mossa di prima»', async () => {
+    await monta();
+    const prima = (): Element | null => radice.querySelector('[data-testid="all-perche-prima"]');
+    for (const momento of ['richiamo', 'finale', 'passaggio'] as const) {
+      stato({ fase: 'giusta', passo: passo('w'), mossa: 'e2e4', spiegazione: spiegazione('w') });
+      // Senza il momento che la azzera, la mossa di prima si vede alla domanda successiva.
+      stato({ fase: 'domanda', passo: { ...passo('w'), momento: 'ripasso' } });
+      expect(prima()).not.toBeNull();
+      stato({ fase: 'domanda', passo: { ...passo('w'), momento } });
+      expect(prima()).toBeNull();
+    }
+  });
+
   for (const [studio, altro, frase] of [['w', 'b', NERO], ['b', 'w', BIANCO]] as const) {
     it(`studio ${studio}: presentazione, «Giusto!», «Perché?»`, async () => {
       await monta();

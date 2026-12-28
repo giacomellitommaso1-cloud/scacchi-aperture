@@ -3,12 +3,29 @@
 import type { Color, RepertoireTree, Review } from '../core/model/types';
 import { TIME_PER_CARD } from '../core/params';
 import { localDay, startOfLocalDay } from '../core/srs/day';
+import { componiTappe, lineeDi, tagliaTappe } from '../core/srs/linee';
+import type { Tappa } from '../core/srs/linee';
 import { buildPlan, estimateMinutes, timePerCard } from '../core/srs/plan';
 import type { Plan, TimePerCard } from '../core/srs/plan';
 import type { Storage } from '../storage';
 import { indicizza } from './indice';
 
-export type Modo = 'impara' | 'ripassa' | 'piano';
+/** `gioca` = «Gioca l'apertura» (SPEC_MEMORIA 4). */
+export type Modo = 'impara' | 'ripassa' | 'piano' | 'gioca';
+
+export interface TappaPiano {
+  /** Linea (`lineeDi`). */
+  lineaId: string;
+  alberoId: string;
+  cardIds: string[];
+  /** Numeri delle mie mosse: prima e ultima della tappa («mosse 3-5»). */
+  da: number;
+  a: number;
+}
+const inPiano = (t: Tappa): TappaPiano => ({
+  lineaId: t.linea.id, alberoId: t.linea.albero.id, cardIds: t.posizioni.map((p) => p.cardId),
+  da: t.posizioni[0]!.mossa, a: t.posizioni[t.posizioni.length - 1]!.mossa,
+});
 
 export interface OggiPreparato {
   /** Proposta del giorno (`core/srs`): ripassi, nuove e ciò che resta fuori. */
@@ -17,6 +34,12 @@ export interface OggiPreparato {
   daRiproporre: { ripassi: string[]; nuove: string[] };
   tempi: TimePerCard;
   minuti: number;
+  /** Le tappe delle posizioni nuove di `piano.news`, in ordine; `tappeFuori` quelle di `piano.overflowNews`. */
+  tappe: TappaPiano[];
+  tappeFuori: TappaPiano[];
+  /** Schede già studiate, e tra queste quelle con l'ultima risposta sbagliata. */
+  studiate: string[];
+  inErrore: string[];
 }
 
 export interface OpzioniPiano {
@@ -41,12 +64,12 @@ export async function preparaPiano(o: OpzioniPiano): Promise<OggiPreparato> {
   const prima = new Map<string, Review>();
   const ultima = new Map<string, Review>();
   const msRipasso: number[] = [];
-  const msNuove: number[] = [];
   for (const r of ripassi) { // già in ordine di data
     const nuova = !prima.has(r.cardId);
     if (nuova) prima.set(r.cardId, r);
     ultima.set(r.cardId, r);
-    if (Date.parse(r.ts) >= da30) (nuova ? msNuove : msRipasso).push(r.ms);
+    // Il tempo di una posizione nuova (presentazione, prove, richiami) non si misura dalle risposte: vale quello di partenza.
+    if (!nuova && Date.parse(r.ts) >= da30) msRipasso.push(r.ms);
   }
   const iniziataOggi = (id: string): boolean => Date.parse(prima.get(id)!.ts) >= inizio;
   const daRiproporre = { ripassi: [] as string[], nuove: [] as string[] };
@@ -55,18 +78,26 @@ export async function preparaPiano(o: OpzioniPiano): Promise<OggiPreparato> {
     daRiproporre[iniziataOggi(id) ? 'nuove' : 'ripassi'].push(id);
   }
   const giaDentro = new Set([...daRiproporre.ripassi, ...daRiproporre.nuove]);
+  const linee = lineeDi(o.alberi, (id) => indice.get(id)?.uci);
+  const tappe = componiTappe(linee, conScheda, (id) => (ultima.has(id) ? Date.parse(ultima.get(id)!.ts) : 0));
   const piano = buildPlan({
     cards: valide.filter((c) => !giaDentro.has(c.id)),
-    newCandidates: [...indice.values()].filter((p) => !conScheda.has(p.cardId)).map((p) => ({ id: p.cardId, reach: p.reach })),
+    newCandidates: tappe.flatMap((t) => t.posizioni.map((p) => ({ id: p.cardId }))),
     reach: Object.fromEntries([...indice.values()].map((p) => [p.cardId, p.reach])),
     now: o.now,
     timeZone: o.timeZone,
-    newStartedToday: [...prima.keys()].filter(iniziataOggi).length,
+    // Ciò che si sapeva già alla prova iniziale non consuma le nuove di oggi.
+    newStartedToday: [...prima].filter(([id, r]) => iniziataOggi(id) && !r.log?.['partenza']).length,
     ...(o.dailyNew !== undefined ? { dailyNew: o.dailyNew } : {}),
     ...(o.dailyReviews !== undefined ? { dailyReviews: o.dailyReviews } : {}),
   });
-  const tempi = timePerCard(msRipasso, msNuove);
-  return { piano, daRiproporre, tempi, minuti: estimateMinutes(piano.reviews.length, piano.news.length, tempi) };
+  const tempi = timePerCard(msRipasso, []);
+  const { scelte, resto } = tagliaTappe(tappe, piano.news.length);
+  return {
+    piano, daRiproporre, tempi, minuti: estimateMinutes(piano.reviews.length, piano.news.length, tempi),
+    tappe: scelte.map(inPiano), tappeFuori: resto.map(inPiano),
+    studiate: [...conScheda], inErrore: [...conScheda].filter((id) => ultima.get(id)?.rating === 1),
+  };
 }
 
 /** Giorno locale di oggi e di un ripasso: stesso giorno? */

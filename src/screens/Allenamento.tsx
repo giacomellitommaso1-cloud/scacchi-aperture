@@ -395,6 +395,9 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
 
     switch (n.fase) {
       case 'domanda':
+        // Dopo una mossa di passaggio «la mossa di prima» non sarebbe più quella appena giocata; nel richiamo e nella prova
+        // finale si gioca senza aiuti.
+        if (n.passo.momento === 'passaggio' || n.passo.momento === 'richiamo' || n.passo.momento === 'finale') setPrecedente(null);
         regia.avvia([...versoLaDomanda(n.passo), { dopo: 0, fai: () => { inizio.current = performance.now(); regia.cambia({ bloccata: false }); } }]);
         break;
       case 'presentazione': {

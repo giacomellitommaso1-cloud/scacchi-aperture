@@ -350,7 +350,13 @@ export interface Profile extends UserBase {
   explanation?: ExplanationDepth;
   sound?: { enabled?: boolean; volume?: number };
   reducedMotion?: boolean;
-  plan?: { dailyNew?: number; dailyReviews?: number };
+  plan?: {
+    dailyNew?: number; dailyReviews?: number;
+    /** Come si ripassa: tutta la linea (predefinito) o solo la posizione. */
+    ripassi?: 'linea' | 'posizione';
+    /** Ultima proposta di programma a cui l'utente ha risposto. */
+    lastProposalAt?: string;
+  };
   advanced?: { toleranceCp?: number; maxMoves?: number };
 }
 export interface RepertoireRecord extends UserBase {

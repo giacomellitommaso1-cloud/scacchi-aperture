@@ -1,7 +1,7 @@
 // Sessione di allenamento con dati FINTI e piccoli (alberi e valutazioni inventati per la prova, non contenuti).
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { applicaUci, positionKey } from '../core/chess';
 import { verifyFact } from '../core/explain';
 import type { ExplainData } from '../core/explain';
@@ -11,6 +11,7 @@ import { DatiError } from '../data';
 import type { EsitoAnalisi } from '../engine';
 import { exportBackup, importBackup, openStorage } from '../storage';
 import type { Storage } from '../storage';
+import { createFsrsScheduler } from '../core/srs';
 import { allineaSchede, creaSessione, preparaPiano } from './index';
 import type { OpzioniSessione, SessioneAllenamento, StatoSessione } from './index';
 
@@ -63,30 +64,35 @@ let orologio = new Date('2026-03-10T09:00:00Z');
 const now = () => orologio;
 const avanza = (ms: number) => { orologio = new Date(orologio.getTime() + ms); };
 const apri = () => openStorage({ factory, now });
-async function nuovo(): Promise<Storage> {
+/** Impostazione «Ripassi» delle prove: quelle su salvataggio, doppio tocco, ricarica e mezzanotte girano anche con `linea`. */
+let ripassiProve: 'linea' | 'posizione' = 'posizione';
+const conRipassi = (nome: string, prove: () => void) => describe.each(['posizione', 'linea'] as const)(`${nome} (ripassi «%s»)`, (r) => {
+  beforeEach(() => { ripassiProve = r; });
+  afterEach(() => { ripassiProve = 'posizione'; });
+  prove();
+});
+/** Archivio nuovo. Con `studiate` le quattro posizioni hanno già una scheda scaduta: la sessione è di solo ripasso. */
+async function nuovo(studiate = true): Promise<Storage> {
   factory = new IDBFactory();
   orologio = new Date('2026-03-10T09:00:00Z');
-  return apri();
+  const storage = await apri();
+  if (studiate) {
+    const scheduler = createFsrsScheduler();
+    const prima = new Date('2026-03-01T09:00:00Z');
+    for (const c of [ROOT, E5, C5, DEEP]) await storage.cards.put(scheduler.review(scheduler.newCard(c, GIUSTE[c]!, prima), 'good', prima).card);
+  }
+  return storage;
 }
 
-/** `presentando`: lascia vedere le presentazioni; altrimenti i test le superano subito con `avanti()`. */
-type Extra = Partial<OpzioniSessione> & { alberi?: RepertoireTree[]; dailyNew?: number; presentando?: boolean };
-function senzaPresentazioni(s: SessioneAllenamento): SessioneAllenamento {
-  const passa = () => { if (s.stato().fase === 'presentazione') s.avanti(); };
-  passa();
-  return {
-    ...s,
-    avanti: () => { s.avanti(); passa(); },
-    salta: () => { s.salta(); passa(); },
-    ancora: () => { s.ancora(); passa(); },
-  };
-}
+type Extra = Partial<OpzioniSessione> & { alberi?: RepertoireTree[]; dailyNew?: number; dailyReviews?: number };
 async function sessione(storage: Storage, extra: Extra = {}): Promise<SessioneAllenamento> {
   const alberi = extra.alberi ?? [albero()];
   const timeZone = extra.timeZone ?? 'Europe/Rome';
-  const oggi = await preparaPiano({ storage, alberi, now: now(), timeZone, ...(extra.dailyNew !== undefined ? { dailyNew: extra.dailyNew } : {}) });
-  const s = creaSessione({ storage, oggi, modo: 'piano', dati: fintiDati(), motore: null, now, seme: 1, ...extra, alberi, timeZone });
-  return extra.presentando ? s : senzaPresentazioni(s);
+  const oggi = await preparaPiano({
+    storage, alberi, now: now(), timeZone,
+    ...(extra.dailyNew !== undefined ? { dailyNew: extra.dailyNew } : {}), ...(extra.dailyReviews !== undefined ? { dailyReviews: extra.dailyReviews } : {}),
+  });
+  return creaSessione({ storage, oggi, modo: 'piano', ripassi: ripassiProve, dati: fintiDati(), motore: null, now, seme: 1, ...extra, alberi, timeZone });
 }
 
 function domanda(s: SessioneAllenamento) {
@@ -100,11 +106,12 @@ function in_<F extends StatoSessione['fase']>(s: SessioneAllenamento, f: F) {
   return st as Extract<StatoSessione, { fase: F }>;
 }
 const GIUSTE: Record<string, string> = { [ROOT]: 'e2e4', [E5]: 'g1f3', [C5]: 'g1f3', [DEEP]: 'f1c4' };
-/** Risponde giusto alla domanda corrente e va avanti. */
+/** Risponde giusto alla domanda corrente e va avanti (un passaggio giusto avanza da solo). */
 async function giusta(s: SessioneAllenamento) {
-  const c = domanda(s).passo.cardId;
+  const { cardId: c, momento } = domanda(s).passo;
   avanza(1000);
   await s.rispondi(GIUSTE[c]!);
+  if (momento === 'passaggio') return c;
   expect(s.stato().fase).toBe('giusta');
   s.avanti();
   return c;
@@ -114,54 +121,7 @@ async function finoA(s: SessioneAllenamento, card: string) {
   while (domanda(s).passo.cardId !== card) await giusta(s);
 }
 
-describe('linea e mosse dell’avversario', () => {
-  it('impara: parte dalla radice, continua la linea, poi riparte; alla fine riepilogo', async () => {
-    const storage = await nuovo();
-    const s = await sessione(storage, { modo: 'impara', presentando: true });
-    const passi = [];
-    while (s.stato().fase !== 'fine') {
-      // La linea si legge dalla presentazione: la domanda che segue ripristina la scacchiera.
-      const { passo } = in_(s, 'presentazione');
-      s.avanti();
-      // La posizione mostrata è quella che si ottiene giocando `mosse` da `fenPartenza`, ed è quella della scheda.
-      expect(passo.mosse.reduce((f, m) => applicaUci(f, m), passo.fenPartenza)).toBe(passo.fen);
-      expect(`w:${positionKey(passo.fen)}`).toBe(passo.cardId);
-      expect(passo.nuova).toBe(true);
-      passi.push(passo);
-      await giusta(s);
-    }
-    expect(passi.map((p) => p.cardId).sort()).toEqual([ROOT, E5, C5, DEEP].sort());
-    expect(passi[0]!.cardId).toBe(ROOT);
-    expect(passi[0]!.mosse).toEqual([]);
-    expect(passi[1]!.continua).toBe(true);
-    expect(passi[1]!.mosse).toHaveLength(1); // solo la mossa dell'avversario: la mia è già sulla scacchiera
-    expect(passi.some((p) => !p.continua && p.mosse.length > 1)).toBe(true); // nuova linea: l'app gioca fino alla posizione
-    const fine = in_(s, 'fine');
-    expect(fine.motivo).toBe('completata');
-    expect(fine.puoAncora).toBe(false);
-    expect(fine.riepilogo).toMatchObject({ posizioni: 4, totale: 4, giusteAlPrimoColpo: 4, daRivedere: 0, errori: [] });
-    expect((await storage.cards.list()).length).toBe(4);
-    expect((await storage.reviews.list()).every((r) => r.rating === 3 && r.correct)).toBe(true);
-  });
-
-  it('con lo stesso seme le stesse mosse; al variare del seme seguono le frequenze', async () => {
-    const storage = await nuovo();
-    const secondo = async (seme: number) => {
-      const oggi = await preparaPiano({ storage, alberi: [albero()], now: now(), timeZone: 'UTC' });
-      // Solo le due posizioni dopo la mossa dell'avversario: la scelta tra e5 e c5 è casuale.
-      const solo = { ...oggi, piano: { ...oggi.piano, news: [E5, C5] } };
-      const s = senzaPresentazioni(creaSessione({ storage, alberi: [albero()], oggi: solo, modo: 'impara', dati: fintiDati(), motore: null, timeZone: 'UTC', now, seme }));
-      return domanda(s).passo.mosse[1]!;
-    };
-    expect(await secondo(5)).toBe(await secondo(5));
-    let e5 = 0;
-    for (let i = 0; i < 400; i++) if (await secondo(i * 7919 + 1) === 'e7e5') e5++;
-    expect(e5 / 400).toBeGreaterThan(0.6);
-    expect(e5 / 400).toBeLessThan(0.8);
-  });
-});
-
-describe('voti, suggerimento, salta', () => {
+conRipassi('voti, suggerimento, salta', () => {
   it('suggerimento in due passi: voto Hard', async () => {
     const storage = await nuovo();
     const s = await sessione(storage);
@@ -205,7 +165,7 @@ describe('voti, suggerimento, salta', () => {
     expect(domanda(s).progresso).toEqual({ fatte: 1, totale: 4 });
     while (s.stato().fase !== 'fine') await giusta(s);
     expect(in_(s, 'fine').riepilogo).toMatchObject({ saltate: 1, posizioni: 3 });
-    expect((await storage.cards.list()).map((c) => c.id)).not.toContain(ROOT);
+    expect(await storage.reviews.list({ cardId: ROOT })).toEqual([]);
     expect(domanda(await sessione(storage)).passo.cardId).toBe(ROOT);
   });
 
@@ -245,7 +205,7 @@ describe('voti, suggerimento, salta', () => {
   });
 });
 
-describe('salvataggio fallito dopo «Fermati qui»', () => {
+conRipassi('salvataggio fallito dopo «Fermati qui»', () => {
   it('l’avviso compare anche in fase «fine»', async () => {
     const storage = await nuovo();
     vi.spyOn(storage, 'recordReview').mockRejectedValueOnce(Object.assign(new Error('Spazio esaurito'), { name: 'StorageError' }));
@@ -368,7 +328,7 @@ describe('errore', () => {
 
   it('dopo un errore o un’alternativa la scacchiera si ripristina, con la stessa linea', async () => {
     for (const [mossa, fase] of [['b1c3', 'alternativa'], ['d2d4', 'errore']] as const) {
-      const s = await sessione(await nuovo(), { modo: 'impara' });
+      const s = await sessione(await nuovo());
       await finoA(s, E5);
       // Si sbaglia a metà linea: la posizione seguente continuerebbe da qui.
       await s.rispondi(mossa);
@@ -380,15 +340,6 @@ describe('errore', () => {
       expect(p.mosse).toHaveLength(1);
       expect(p.mosse.reduce((f, m) => applicaUci(f, m), p.fenPartenza)).toBe(p.fen);
     }
-  });
-
-  it('dopo un errore la scacchiera si ripristina già nella presentazione successiva', async () => {
-    const s = await sessione(await nuovo(), { modo: 'impara', presentando: true });
-    s.avanti();
-    while (domanda(s).passo.cardId !== E5) { await giusta(s); s.avanti(); }
-    await s.rispondi('d2d4');
-    s.avanti();
-    expect(in_(s, 'presentazione').passo).toMatchObject({ cardId: DEEP, continua: false });
   });
 
   it('confutazione precalcolata: il motore non si usa', async () => {
@@ -457,87 +408,10 @@ describe('errore', () => {
 
   it('se non ci sono altre posizioni torna subito', async () => {
     const storage = await nuovo();
-    const s = await sessione(storage, { dailyNew: 1 });
+    const s = await sessione(storage, { dailyReviews: 1 });
     await s.rispondi('d2d4');
     s.avanti();
     expect(domanda(s).passo).toMatchObject({ cardId: ROOT, riproposta: true });
-  });
-});
-
-describe('presentazione delle posizioni nuove', () => {
-  const spiegazione = { pos: key(), move: 'e2e4' } as unknown as Explanation; // finta: conta solo che arrivi
-  const conSpiegazione = () => fintiDati({ records: [{ key: key(), explanations: { e2e4: spiegazione } }, posE5] });
-
-  it.each(['impara', 'piano'] as const)('%s: prima si presenta, poi si chiede, e quel tentativo è il primo', async (modo) => {
-    const storage = await nuovo();
-    const s = await sessione(storage, { modo, dati: conSpiegazione(), presentando: true });
-    expect(in_(s, 'presentazione')).toMatchObject({ mossaGiusta: 'e2e4', passo: { cardId: ROOT, nuova: true } });
-    await vi.waitFor(() => expect(in_(s, 'presentazione').spiegazione).toEqual({ tipo: 'ok', spiegazione }));
-    await s.rispondi('e2e4');
-    s.suggerimento();
-    expect(s.stato().fase).toBe('presentazione');
-    expect(await storage.reviews.count()).toBe(0);
-    avanza(60_000);
-    s.avanti();
-    expect(in_(s, 'domanda').passo).toMatchObject({ cardId: ROOT, continua: false });
-    avanza(2000);
-    await s.rispondi('e2e4');
-    expect(in_(s, 'giusta').voto).toBe('good');
-    expect((await storage.reviews.list())[0]).toMatchObject({ rating: 3, ms: 2000 });
-  });
-
-  it('salta dalla presentazione: posizione successiva, nessuna scheda, nessun ripasso', async () => {
-    const storage = await nuovo();
-    const s = await sessione(storage, { modo: 'impara', presentando: true });
-    expect(in_(s, 'presentazione').passo.cardId).toBe(ROOT);
-    s.salta();
-    const dopo = in_(s, 'presentazione');
-    expect(dopo.passo.cardId).not.toBe(ROOT);
-    expect(dopo.progresso).toEqual({ fatte: 1, totale: 4 });
-    expect(await storage.cards.list()).toEqual([]);
-    expect(await storage.reviews.count()).toBe(0);
-  });
-
-  it('dopo la presentazione la scacchiera si ripristina anche se la linea continua', async () => {
-    const s = await sessione(await nuovo(), { modo: 'impara', presentando: true });
-    s.avanti();
-    await giusta(s);
-    expect(in_(s, 'presentazione').passo.continua).toBe(true);
-    s.avanti();
-    expect(domanda(s).passo.continua).toBe(false);
-  });
-
-  it('dati che tardano: la spiegazione è dichiarata mancante, poi si aggiorna quando arrivano', async () => {
-    let arriva!: (r: PositionRecord) => void;
-    const posizione = () => new Promise<PositionRecord>((ok) => { arriva = ok; });
-    const s = await sessione(await nuovo(), { modo: 'impara', presentando: true, attesaDatiMs: 20, dati: { ...fintiDati(), posizione } });
-    expect(in_(s, 'presentazione').spiegazione).toEqual({ tipo: 'in-arrivo' });
-    await vi.waitFor(() => expect(in_(s, 'presentazione').spiegazione).toEqual({ tipo: 'non-disponibile', testo: 'Analisi non disponibile' }));
-    arriva({ key: key(), explanations: { e2e4: spiegazione } });
-    await vi.waitFor(() => expect(in_(s, 'presentazione').spiegazione).toEqual({ tipo: 'ok', spiegazione }));
-  });
-
-  it('ricarica durante la presentazione: nulla di perso, nulla di registrato', async () => {
-    const storage = await nuovo();
-    const s = await sessione(storage, { modo: 'impara', presentando: true });
-    in_(s, 'presentazione');
-    s.chiudi();
-    storage.close();
-    const dopo = await apri();
-    expect(await dopo.cards.list()).toEqual([]);
-    expect(await dopo.reviews.count()).toBe(0);
-    expect(in_(await sessione(dopo, { modo: 'impara', presentando: true }), 'presentazione').passo.cardId).toBe(ROOT);
-  });
-
-  it('una nuova sbagliata torna senza presentazione; «ripassa» non presenta mai', async () => {
-    const storage = await nuovo();
-    const s = await sessione(storage, { modo: 'impara', dailyNew: 1, presentando: true });
-    s.avanti();
-    await s.rispondi('d2d4');
-    s.avanti();
-    expect(in_(s, 'domanda').passo.riproposta).toBe(true);
-    orologio = new Date('2026-03-12T09:00:00Z');
-    in_(await sessione(storage, { modo: 'ripassa', presentando: true }), 'domanda');
   });
 });
 
@@ -568,7 +442,7 @@ describe('buona mossa fuori repertorio', () => {
   });
 });
 
-describe('ricarica a metà sessione', () => {
+conRipassi('ricarica a metà sessione', () => {
   it('niente va perso: le giuste non tornano, le sbagliate tornano e rifatte valgono Hard', async () => {
     const storage = await nuovo();
     const s = await sessione(storage);
@@ -583,20 +457,16 @@ describe('ricarica a metà sessione', () => {
     expect(await dopo.cards.list()).toEqual(salvate);
     const s2 = await sessione(dopo);
     const viste: string[] = [];
-    while (s2.stato().fase === 'domanda') viste.push(await giusta(s2));
+    while (s2.stato().fase === 'domanda') {
+      const passaggio = domanda(s2).passo.momento === 'passaggio';
+      const c = await giusta(s2);
+      if (!passaggio) viste.push(c); // con «linea» le note si rigiocano sulla strada, senza voto
+    }
     expect(viste).not.toContain(ROOT);
     expect(viste).toContain(sbagliata);
     expect(viste).toHaveLength(3);
     expect((await dopo.reviews.list({ cardId: sbagliata })).map((r) => r.rating).sort()).toEqual([1, 2]);
     expect((await preparaPiano({ storage: dopo, alberi: [albero()], now: now(), timeZone: 'Europe/Rome' })).daRiproporre).toEqual({ ripassi: [], nuove: [] });
-  });
-
-  it('le nuove già iniziate oggi contano nel limite giornaliero', async () => {
-    const storage = await nuovo();
-    const s = await sessione(storage, { dailyNew: 2 });
-    await giusta(s);
-    const oggi = await preparaPiano({ storage, alberi: [albero()], now: now(), timeZone: 'Europe/Rome', dailyNew: 2 });
-    expect(oggi.piano.news).toHaveLength(1);
   });
 });
 
@@ -613,8 +483,9 @@ describe('date, fusi e dati che cambiano', () => {
     expect((await piano(storage, 'Europe/Rome')).daRiproporre).toEqual({ ripassi: [], nuove: [] });
     orologio = new Date('2026-03-12T09:00:00Z');
     const oggi = await piano(storage, 'Europe/Rome');
-    expect(oggi.piano.reviews).toEqual([ROOT]);
+    expect(oggi.piano.reviews).toContain(ROOT);
     const s2 = await sessione(storage, { modo: 'ripassa' });
+    await finoA(s2, ROOT);
     await s2.rispondi('e2e4');
     expect(in_(s2, 'giusta').voto).toBe('good');
   });
@@ -647,11 +518,11 @@ describe('date, fusi e dati che cambiano', () => {
   });
 });
 
-describe('mezzanotte, orologio indietro, «Fermati qui»', () => {
+conRipassi('mezzanotte, orologio indietro, «Fermati qui»', () => {
   it('sbagliata prima di mezzanotte e rifatta dopo, nella stessa sessione: Hard', async () => {
     const storage = await nuovo();
     orologio = new Date('2026-03-10T22:59:00Z'); // 23:59 a Roma
-    const s = await sessione(storage, { dailyNew: 1 });
+    const s = await sessione(storage, { dailyReviews: 1 });
     domanda(s);
     await s.rispondi('d2d4');
     s.avanti();
@@ -662,7 +533,7 @@ describe('mezzanotte, orologio indietro, «Fermati qui»', () => {
 
   it('orologio indietro: date sempre crescenti e backup ancora importabile', async () => {
     const storage = await nuovo();
-    const s = await sessione(storage, { dailyNew: 1 });
+    const s = await sessione(storage, { dailyReviews: 1 });
     domanda(s);
     await s.rispondi('d2d4');
     s.avanti();
@@ -677,7 +548,7 @@ describe('mezzanotte, orologio indietro, «Fermati qui»', () => {
     const altro = await nuovo();
     await importBackup(altro, text, { now: now() });
     expect(await altro.reviews.count()).toBe(2);
-    expect(await altro.cards.list()).toHaveLength(1);
+    expect(await altro.cards.list()).toHaveLength(4);
   });
 
   it('«Fermati qui» mentre si salva un errore: il riepilogo è riemesso con la risposta', async () => {
@@ -694,10 +565,82 @@ describe('mezzanotte, orologio indietro, «Fermati qui»', () => {
   });
 });
 
+// Con «tutta la linea» le mie mosse note sulla strada sono passaggi: stesse garanzie di salvataggio.
+describe('passaggi: doppio tocco, salvataggio, ricarica e mezzanotte («linea», predefinito)', () => {
+  /** La radice è nota e non in scadenza: la prima domanda è il suo passaggio. Senza `ripassi`: vale il predefinito. */
+  async function conPassaggio(quando = '2026-03-10T09:00:00Z') {
+    const storage = await nuovo();
+    const scheda = { ...(await storage.cards.get(ROOT))!, due: '2026-05-01T00:00:00Z' };
+    await storage.recordReview(scheda, { cardId: ROOT, ts: '2026-03-01T09:00:00Z', rating: 3, answerUci: 'e2e4', correct: true, hintUsed: false, ms: 1000, log: {} });
+    orologio = new Date(quando);
+    const apriSessione = async (s: Storage = storage) => {
+      const oggi = await preparaPiano({ storage: s, alberi: [albero()], now: now(), timeZone: 'Europe/Rome' });
+      return creaSessione({ storage: s, oggi, alberi: [albero()], modo: 'ripassa', dati: fintiDati(), motore: null, now, seme: 1, timeZone: 'Europe/Rome' });
+    };
+    const s = await apriSessione();
+    expect(domanda(s).passo).toMatchObject({ momento: 'passaggio', cardId: ROOT });
+    return { storage, s, apriSessione };
+  }
+
+  it('doppio tocco: giusto nessun voto e si avanza di uno; sbagliato un solo ripasso', async () => {
+    const a = await conPassaggio();
+    await Promise.all([a.s.rispondi('e2e4'), a.s.rispondi('e2e4')]);
+    expect(await a.storage.reviews.count()).toBe(1);
+    expect(domanda(a.s).passo.momento).toBe('ripasso');
+    const b = await conPassaggio();
+    await Promise.all([b.s.rispondi('d2d4'), b.s.rispondi('h2h3')]);
+    expect(await b.storage.reviews.count()).toBe(2);
+  });
+
+  it('salvataggio fallito di una dimenticanza, anche con «Fermati qui»: avviso, poi un voto solo', async () => {
+    const { storage, s } = await conPassaggio();
+    const vero = storage.recordReview;
+    const spia = vi.spyOn(storage, 'recordReview').mockRejectedValueOnce(Object.assign(new Error('Spazio esaurito'), { name: 'StorageError' }));
+    await s.rispondi('d2d4');
+    expect(domanda(s).avviso).toBe('Spazio esaurito');
+    expect(domanda(s).passo.momento).toBe('passaggio');
+    spia.mockImplementation(vero);
+    const risposta = s.rispondi('d2d4');
+    s.fermati();
+    await risposta;
+    expect(in_(s, 'fine').riepilogo.errori).toMatchObject([{ cardId: ROOT, volte: 1 }]);
+    expect(await storage.reviews.count()).toBe(2);
+  });
+
+  it('ricarica dopo una dimenticanza: la scheda torna da rifare e vale Hard', async () => {
+    const { storage, s, apriSessione } = await conPassaggio();
+    await s.rispondi('d2d4');
+    storage.close();
+    const dopo = await apri();
+    const s2 = await apriSessione(dopo);
+    const viste: string[] = [];
+    while (s2.stato().fase === 'domanda') {
+      const { cardId, momento } = domanda(s2).passo;
+      if (cardId === ROOT) viste.push(momento);
+      avanza(1000);
+      await s2.rispondi(GIUSTE[cardId]!);
+      if (s2.stato().fase === 'giusta') s2.avanti();
+    }
+    expect(viste).toContain('ripasso');
+    expect((await dopo.reviews.list({ cardId: ROOT })).map((r) => r.rating)).toEqual([3, 1, 2]);
+  });
+
+  it('dimenticata prima di mezzanotte e rifatta dopo, nella stessa sessione: Hard', async () => {
+    const { storage, s } = await conPassaggio('2026-03-10T22:59:00Z'); // 23:59 a Roma
+    await s.rispondi('d2d4');
+    s.avanti();
+    avanza(120_000);
+    while (domanda(s).passo.cardId !== ROOT) await giusta(s);
+    await s.rispondi('e2e4');
+    expect(in_(s, 'giusta').voto).toBe('hard');
+    expect((await storage.reviews.list({ cardId: ROOT })).map((r) => r.rating)).toEqual([3, 1, 2]);
+  });
+});
+
 describe('fine, ancora, vuota', () => {
   it('«Fermati qui» e poi «Ancora 5 minuti» riprende e aggiunge le posizioni fuori dal tetto', async () => {
     const storage = await nuovo();
-    const s = await sessione(storage, { dailyNew: 1 });
+    const s = await sessione(storage, { dailyReviews: 1 });
     s.fermati();
     expect(in_(s, 'fine')).toMatchObject({ motivo: 'fermata', puoAncora: true });
     s.ancora();
@@ -707,7 +650,7 @@ describe('fine, ancora, vuota', () => {
   });
 
   it('niente da fare: fase «fine», motivo «vuota»', async () => {
-    const storage = await nuovo();
+    const storage = await nuovo(false);
     const s = await sessione(storage, { modo: 'ripassa' });
     expect(in_(s, 'fine')).toMatchObject({ motivo: 'vuota', puoAncora: false });
   });

@@ -5,8 +5,8 @@ import { endOfLocalDay } from './day';
 
 export interface PlanInput {
   cards: readonly Card[];
-  /** Posizioni del repertorio senza scheda (nuove), con la loro `reach`. L'ordine dato decide i pari merito. */
-  newCandidates: readonly { id: string; reach: number }[];
+  /** Posizioni del repertorio senza scheda (nuove), nell'ordine di studio (quello delle tappe, `linee.ts`). */
+  newCandidates: readonly { id: string }[];
   /** `reach` delle posizioni con scheda (id della scheda). Se manca, vale 0. */
   reach: Readonly<Record<string, number>>;
   now: Date;
@@ -23,7 +23,7 @@ export interface Plan {
   news: string[];
   /** Scadute oggi ma fuori dal tetto, già in ordine: restano in coda. */
   overflowReviews: string[];
-  /** Nuove non proposte, in ordine di `reach`. */
+  /** Nuove non proposte, nello stesso ordine. */
   overflowNews: string[];
 }
 
@@ -39,7 +39,7 @@ export function buildPlan(i: PlanInput): Plan {
     .map(({ c, t }) => ({ id: c.id, t }))
     .sort((a, b) => a.t - b.t || r(b.id) - r(a.id) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
     .map((x) => x.id);
-  const fresh = i.newCandidates.map((c, n) => ({ ...c, n })).sort((a, b) => b.reach - a.reach || a.n - b.n).map((c) => c.id);
+  const fresh = i.newCandidates.map((c) => c.id);
   const room = Math.max(0, maxNew - Math.max(0, i.newStartedToday ?? 0));
   return {
     reviews: due.slice(0, maxRev), overflowReviews: due.slice(maxRev),

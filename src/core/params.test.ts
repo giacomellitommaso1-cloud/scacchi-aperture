@@ -41,10 +41,10 @@ describe('parametri di default (SPEC 3.3, revisione 2)', () => {
     expect(P.MATERIAL_VALUES).toEqual({ p: 1, n: 3, b: 3, r: 5, q: 9 });
   });
   it('piano di oggi', () => {
-    expect(P.DAILY_NEW).toEqual({ default: 10, min: 0, max: 30, step: 1 });
+    expect(P.DAILY_NEW).toEqual({ default: 5, min: 0, max: 30, step: 1 });
     expect(P.DAILY_REVIEWS).toEqual({ default: 100, min: 0, max: 300, step: 10 });
     expect(P.EXTRA_MINUTES).toBe(5);
-    expect(P.TIME_PER_CARD).toEqual({ reviewSeconds: 20, newSeconds: 45, minSamples: 20, windowDays: 30 });
+    expect(P.TIME_PER_CARD).toEqual({ reviewSeconds: 20, newSeconds: 60, minSamples: 20, windowDays: 30 });
   });
   it('valutazioni, motore e dati', () => {
     expect(P.MIN_EVAL_DEPTH).toBe(18);

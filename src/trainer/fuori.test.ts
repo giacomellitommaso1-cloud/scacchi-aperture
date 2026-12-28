@@ -8,7 +8,8 @@ import { OUT_OF_BOOK_MAX_MY_MOVES } from '../core/params';
 import { INITIAL_FEN } from '../core/repertoire';
 import type { EsitoAnalisi } from '../engine';
 import { openStorage } from '../storage';
-import { creaFuoriRepertorio, creaSessione, preparaPiano, principiDellaPosizione, scegliUscita } from './index';
+import { createFsrsScheduler } from '../core/srs';
+import { creaFuoriRepertorio, indicizza, creaSessione, preparaPiano, principiDellaPosizione, scegliUscita } from './index';
 import type { FuoriRepertorio, OpzioniFuori, PrincipioCalcolato, StatoFuori } from './index';
 
 const fen = (...m: string[]) => m.reduce((f, u) => applicaUci(f, u), INITIAL_FEN);
@@ -186,14 +187,20 @@ describe('deviazione', () => {
 describe('deviazione dentro la sessione', () => {
   beforeEach(() => localStorage.clear()); // il giorno della deviazione si ricorda lì
 
-  async function sessione() {
+  /** Ripasso di posizioni già studiate (scadute), solo la posizione. */
+  async function avvia(a: RepertoireTree, giorno = '2026-03-10') {
     const storage = await openStorage({ factory: new IDBFactory() });
-    const now = () => new Date('2026-03-10T09:00:00Z');
-    const oggi = await preparaPiano({ storage, alberi: [albero], now: now(), timeZone: 'UTC' });
-    const s = creaSessione({ storage, alberi: [albero], oggi, modo: 'impara', dati: { ...dati(), confutazioni: async () => null }, motore: null, timeZone: 'UTC', now, seme: 1 });
-    s.avanti(); // presentazione della radice
+    const now = () => new Date(`${giorno}T09:00:00Z`);
+    const scheduler = createFsrsScheduler();
+    for (const p of indicizza([a]).values()) {
+      await storage.cards.put(scheduler.review(scheduler.newCard(p.cardId, p.uci, new Date('2026-03-01T09:00:00Z')), 'good', new Date('2026-03-01T09:00:00Z')).card);
+    }
+    const oggi = await preparaPiano({ storage, alberi: [a], now: now(), timeZone: 'UTC' });
+    const s = creaSessione({ storage, alberi: [a], oggi, modo: 'ripassa', ripassi: 'posizione', dati: { ...dati(), confutazioni: async () => null }, motore: null, timeZone: 'UTC', now, seme: 1 });
     return { s, storage };
   }
+
+  const sessione = () => avvia(albero);
 
   it('solo dopo una risposta giusta; non salva nulla e la sessione riprende con la scacchiera ripristinata', async () => {
     const { s, storage } = await sessione();
@@ -204,9 +211,7 @@ describe('deviazione dentro la sessione', () => {
     expect(s.uscita({ sempre: true })).toBeNull();
     await f.muovi('a2a3');
     expect(await storage.reviews.count()).toBe(1);
-    expect(await storage.cards.list()).toHaveLength(1);
     s.avanti();
-    s.avanti(); // presentazione successiva
     expect(s.stato()).toMatchObject({ fase: 'domanda', progresso: { fatte: 1, totale: 2 } });
   });
 
@@ -221,15 +226,10 @@ describe('deviazione dentro la sessione', () => {
         { key: key('e2e4', 'e7e5', 'g1f3'), ply: 3, reach: 0.7, parent: 2, via: 'g1f3', excluded: [{ uci: 'd7d6', freq: 1, reason: 'rara' }] },
       ],
     };
-    const storage = await openStorage({ factory: new IDBFactory() });
-    const now = () => new Date('2026-03-10T09:00:00Z');
-    const oggi = await preparaPiano({ storage, alberi: [sempre], now: now(), timeZone: 'UTC' });
-    const s = creaSessione({ storage, alberi: [sempre], oggi, modo: 'impara', dati: { ...dati(), confutazioni: async () => null }, motore: null, timeZone: 'UTC', now, seme: 1 });
-    s.avanti();
+    const { s } = await avvia(sempre);
     await s.rispondi('e2e4');
     expect(s.uscita()).not.toBeNull();
     s.avanti(); // fuori dalla deviazione
-    s.avanti(); // presentazione successiva
     await s.rispondi('g1f3');
     expect(s.stato().fase).toBe('giusta');
     expect(s.uscita()).toBeNull();
@@ -238,11 +238,7 @@ describe('deviazione dentro la sessione', () => {
   it('dopo una ricarica la deviazione di oggi si ricorda; domani si può uscire di nuovo', async () => {
     const sempre: RepertoireTree = { ...albero, nodes: albero.nodes.map((n, i) => (i === 1 ? { ...n, excluded: [{ uci: 'd7d5', freq: 1, reason: 'rara' as const }] } : n)) };
     const prima = async (giorno: string) => {
-      const storage = await openStorage({ factory: new IDBFactory() });
-      const now = () => new Date(`${giorno}T09:00:00Z`);
-      const oggi = await preparaPiano({ storage, alberi: [sempre], now: now(), timeZone: 'UTC' });
-      const s = creaSessione({ storage, alberi: [sempre], oggi, modo: 'impara', dati: { ...dati(), confutazioni: async () => null }, motore: null, timeZone: 'UTC', now, seme: 1 });
-      s.avanti();
+      const { s } = await avvia(sempre, giorno);
       await s.rispondi('e2e4');
       return s;
     };
@@ -256,6 +252,6 @@ describe('deviazione dentro la sessione', () => {
     await s.rispondi('e2e4');
     s.uscita({ sempre: true });
     s.avanti();
-    expect(s.stato()).toMatchObject({ fase: 'presentazione', passo: { continua: false, mosse: ['e7e5'] } });
+    expect(s.stato()).toMatchObject({ fase: 'domanda', passo: { continua: false, mosse: ['e7e5'] } });
   });
 });

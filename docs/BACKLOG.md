@@ -630,5 +630,38 @@ Formato di ogni compito:
   Criteri di accettazione:
   - Esito di `build`, `test`, `test:e2e`, `validate`, `lighthouse` mostrato nella conversazione; `docs/REPORT.md` scritto in linguaggio semplice; pull request verso `main` aperta e **non unita**.
 
-## Versione 2 (non iniziare finché l'utente non la avvia)
-Da `docs/VISION.md`, punto 4: serie di giorni consecutivi e obiettivi giornalieri · "linea del giorno" · sfida a tempo · mappa degli errori più frequenti · "indovina la mossa" dalle partite dei Maestri. I compiti si scrivono quando l'utente avvia la seconda fase.
+## Versione 2 (avviata dall'utente il 2026-12-28)
+
+Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS.md` («Fase 2»). Specifiche: `SPEC_MEMORIA`, `SPEC_UNICA`, `SPEC_PUZZLE_V2`, `SPEC_ANALISI`, `SPEC_V2`, `DESIGN_V2`. Vale la definizione di «finito» di `CLAUDE.md`. I compiti di dettaglio si aggiungono quando la specifica relativa è pronta.
+
+- [~] V2-001 Nuovo metodo di memorizzazione, logica — responsabile: trainer-dev — dipende da: —
+  Criteri di accettazione:
+  - SPEC_MEMORIA 1-4, 5.2, 6, 8, 9 con test; nessun voto nato dal copiare; simulazione di 30 giorni con coda stabile; schede della versione 1 valide. (Logica e revisione fatte; resta il collaudo con le schermate, V2-005.)
+
+- [~] V2-002 Specifica dell'app unica senza livelli — responsabile: architect — dipende da: —
+  Criteri di accettazione:
+  - `docs/SPEC_UNICA.md` con misure sui dati veri, schema 2 completo dei dati utente, compiti piccoli in ordine.
+
+- [~] V2-003 Raccolta generale di puzzle — responsabile: data-engineer — dipende da: —
+  Criteri di accettazione:
+  - SPEC_PUZZLE_V2 1; `npm run validate` al 100% con la raccolta; dimensioni nei limiti.
+
+- [~] V2-004 Specifica dell'analisi delle partite — responsabile: architect — dipende da: —
+  Criteri di accettazione:
+  - `docs/SPEC_ANALISI.md`: importazione da Chess.com, Lichess e PGN, giudizi, tempi misurati, collegamento con il repertorio.
+
+- [ ] V2-005 Nuova interfaccia: scelta dell'utente, sistema grafico e maestro — responsabile: ux-designer, frontend-dev — dipende da: scelta fra `docs/proposte/`
+  Criteri di accettazione:
+  - Stile scelto dall'utente; componenti comuni; maestro con 4 espressioni; tutte le schermate, comprese quelle del nuovo metodo (SPEC_MEMORIA 5 e 7).
+
+- [ ] V2-006 App unica: dati, repertorio, migrazione — dipende da: V2-002
+- [ ] V2-007 Schema 2 dei dati utente e backup formato 2 — responsabile: trainer-dev — dipende da: V2-002, V2-004
+- [ ] V2-008 Puzzle con punteggio — responsabile: puzzle-dev — dipende da: V2-003, V2-005, V2-007
+- [ ] V2-009 Analisi delle partite — dipende da: V2-004, V2-005, V2-007
+- [ ] V2-010 Serie e obiettivo del giorno (SPEC_V2) — dipende da: V2-005, V2-007
+- [ ] V2-011 Linea del giorno — dipende da: V2-005, V2-006, V2-007
+- [ ] V2-012 Sfida a tempo — dipende da: V2-005, V2-007
+- [ ] V2-013 Mappa degli errori — dipende da: V2-005, V2-007
+- [ ] V2-014 Indovina la mossa: dati e schermata — dipende da: V2-005, V2-007
+- [ ] V2-015 Collaudo completo, controlli finali e pull request — dipende da: tutti i precedenti
+- [ ] V2-016 Nuove idee per l'utente in `docs/IDEE.md` — responsabile: director — dipende da: V2-015
