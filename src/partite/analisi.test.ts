@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { rigioca } from '../core/analisi';
+import { rigioca, valutaPartita } from '../core/analisi';
 import { positionKey } from '../core/chess';
 import type { Evaluation } from '../core/model';
+import { SRC_MOTORE } from '../engine';
 import type { EsitoAnalisi, OpzioniAnalisi, VarianteMotore } from '../engine';
 import { analizzaPartita } from './analisi';
 import type { ArchivioAnalisi, GameAnalysis } from './tipi';
@@ -10,7 +11,7 @@ const MOVES = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5', 'c2c3', 'g8f6', '
 const FENS = rigioca(MOVES).fens;
 const partita = { id: 'pgn:x', moves: MOVES, result: '*' as const, myColor: 'w' as const };
 
-const ev = (cp: number, depth: number, src = 'finto'): Evaluation => ({ src, depth, multipv: 1, pvs: [{ moves: [], cp }] });
+const ev = (cp: number, depth: number, src = SRC_MOTORE.lite): Evaluation => ({ src, depth, multipv: 1, pvs: [{ moves: [], cp }] });
 
 /** Motore finto: `valori[ply]` in centipedoni; profondità 14 nella passata veloce, 18 nell'altra. */
 function finto(valori: number[], variante: VarianteMotore = 'lite') {
@@ -23,7 +24,7 @@ function finto(valori: number[], variante: VarianteMotore = 'lite') {
       const ply = FENS.indexOf(fen);
       chiamate.push({ ply, o });
       const forzato = m.prima?.(chiamate.length);
-      return forzato ?? { tipo: 'ok', evaluation: ev(valori[ply]!, o.movetimeMs === 500 ? 14 : 18) };
+      return forzato ?? { tipo: 'ok', evaluation: ev(valori[ply]!, o.movetimeMs === 500 ? 14 : 18, SRC_MOTORE[variante]) };
     },
     annulla() {
       annullati++;
@@ -138,14 +139,90 @@ describe('pausa, ripresa, motore', () => {
     expect(f.chiamate).toEqual([]);
   });
 
-  it('cambio di motore: si riparte dalla passata 1', async () => {
+  /** Come il motore automatico: `variante` resta 'lite' e le valutazioni passano al completo dalla chiamata `da`. */
+  function cheCambia(da: number) {
+    const f = finto(VALORI);
+    const g = finto(VALORI, 'completo');
+    let k = 0;
+    f.m.analizza = (fen, o) => (++k < da ? finto(VALORI).m.analizza(fen, o) : g.m.analizza(fen, o));
+    return f;
+  }
+  const stessoMotore = (a: GameAnalysis) => {
+    for (const m of valutaPartita({ ...partita, positions: a.positions }).mosse) {
+      expect(m.giudizio).not.toBeNull();
+      expect(m.prima!.src).toBe(m.dopo!.src);
+    }
+  };
+
+  it('il motore cambia a metà: si confronta lo stesso `src` e si rifà solo l’altra', async () => {
+    const d = archivio();
+    const r = await analizzaPartita(partita, { motore: cheCambia(5).m, archivio: d.a });
+    expect(r.stato).toBe('completa');
+    expect(r.analisi.engine).toBe(SRC_MOTORE.completo);
+    // La posizione 3 (l'ultima del leggero) si rifà con il completo; le altre no.
+    const veloci = r.analisi.positions.filter((p) => p.pass === 1);
+    expect(veloci.map((p) => p.ply).filter((p) => p === 3)).toHaveLength(2);
+    expect(veloci).toHaveLength(TUTTE.length + 1);
+    stessoMotore(r.analisi);
+  });
+
+  it('cambio di motore nella seconda passata: la coppia approfondita ha un solo `src`', async () => {
+    const r = await analizzaPartita(partita, { motore: cheCambia(15).m, archivio: archivio().a });
+    expect(r.stato).toBe('completa');
+    stessoMotore(r.analisi);
+  });
+
+  it('ripresa con un altro motore: non si butta nulla', async () => {
+    const d = archivio();
+    const f = finto(VALORI);
+    const stop = new AbortController();
+    f.m.prima = (n) => void (n === 7 && stop.abort());
+    await analizzaPartita(partita, { motore: f.m, archivio: d.a }, stop.signal);
+    const prima = d.salvate.at(-1)!.positions.length;
+    const giaSalvate = d.salvate.length;
+    const r = await analizzaPartita(partita, { motore: finto(VALORI, 'completo').m, archivio: d.a });
+    expect(r.stato).toBe('completa');
+    expect(d.salvate.slice(giaSalvate).every((s) => s.positions.length >= prima)).toBe(true);
+    stessoMotore(r.analisi);
+  });
+
+  it('un’analisi completa non si rifà e non si sovrascrive', async () => {
     const d = archivio();
     await analizzaPartita(partita, { motore: finto(VALORI).m, archivio: d.a });
+    const quante = d.salvate.length;
     const g = finto(VALORI, 'completo');
     const r = await analizzaPartita(partita, { motore: g.m, archivio: d.a });
-    expect(g.veloci()).toEqual(TUTTE);
-    expect(r.analisi.engine).toBe('stockfish 19.0.2 full single');
-    expect(r.analisi.positions).toHaveLength(17);
+    expect(r.analisi.engine).toBe(SRC_MOTORE.lite);
+    expect(g.chiamate).toEqual([]);
+    expect(d.salvate).toHaveLength(quante);
+  });
+
+  it('lettura fallita all’avvio: l’analisi buona non diventa più povera', async () => {
+    const d = archivio();
+    await analizzaPartita(partita, { motore: finto(VALORI).m, archivio: d.a });
+    const buona = d.salvate.at(-1)!;
+    let letture = 0;
+    const zoppo: ArchivioAnalisi = {
+      leggi: async (id) => (++letture === 1 ? Promise.reject(new Error('occupato')) : d.a.leggi(id)),
+      salva: d.a.salva,
+    };
+    await analizzaPartita(partita, { motore: finto(VALORI).m, archivio: zoppo });
+    for (const s of d.salvate.slice(d.salvate.indexOf(buona))) {
+      expect(s.complete).toBe(true);
+      expect(s.positions.length).toBeGreaterThanOrEqual(buona.positions.length);
+    }
+  });
+
+  it('formato più nuovo, o nessun risultato: non si salva', async () => {
+    const d = archivio();
+    await d.a.salva({ gameId: 'pgn:x', formatVersion: 99, engine: 'x', analyzedAt: '', complete: true, positions: [] });
+    await analizzaPartita(partita, { motore: finto(VALORI).m, archivio: d.a });
+    expect(d.salvate).toHaveLength(1);
+    const e = archivio();
+    const f = finto(VALORI);
+    f.m.prima = () => ({ tipo: 'non-disponibile', motivo: 'errore' });
+    await analizzaPartita(partita, { motore: f.m, archivio: e.a });
+    expect(e.salvate).toEqual([]);
   });
 
   it('una posizione che non riesce resta da rifare; tre di fila fermano', async () => {

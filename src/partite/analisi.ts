@@ -42,31 +42,45 @@ export async function analizzaPartita(
 ): Promise<EsitoAnalisiPartita> {
   const { motore, archivio } = dip;
   const adesso = dip.adesso ?? (() => new Date());
-  const engine = SRC_MOTORE[motore.variante];
   const r = rigioca(partita.moves);
   const n = partita.moves.length;
 
   const salvata = await archivio.leggi(partita.id).catch(() => undefined);
   const valida = salvata && salvata.formatVersion === ANALYSIS_FORMAT ? salvata : undefined;
-  // Se cambia il motore si riparte dalla passata 1; i dati dell'app restano.
-  const positions: PosizioneAnalizzata[] = (valida?.positions ?? []).filter(
-    (p) => p.ply <= n && (p.pass === 0 || valida!.engine === engine),
-  );
+  // Si tiene tutto ciò che è salvato, anche di un altro motore: il confronto sceglie coppie con lo stesso `src`.
+  const positions: PosizioneAnalizzata[] = (valida?.positions ?? []).filter((p) => p.ply <= n);
+  // `motore.variante` non è affidabile (il motore automatico si crea tardi e può cambiare): il motore in uso è
+  // quello scritto nell'ultima valutazione ricevuta.
+  let src: string | undefined;
   const analisi: GameAnalysis = {
     gameId: partita.id,
     formatVersion: ANALYSIS_FORMAT,
-    engine,
-    analyzedAt: valida && valida.engine === engine ? valida.analyzedAt : adesso().toISOString(),
+    engine: valida?.engine ?? SRC_MOTORE[motore.variante],
+    analyzedAt: valida?.analyzedAt ?? adesso().toISOString(),
     complete: false,
     positions,
   };
   let salvataggioFallito = false;
   let daSalvare = 0;
+  let salvate = positions.length;
+  const chiave = (p: PosizioneAnalizzata) => `${p.ply}:${p.pass}:${p.eval.src}`;
+  /** Non toglie mai nulla a ciò che è salvato. */
   const salva = async () => {
-    analisi.analyzedAt = adesso().toISOString();
     daSalvare = 0;
+    if (!positions.length || (positions.length === salvate && !analisi.complete)) return;
+    analisi.analyzedAt = adesso().toISOString();
     try {
-      await archivio.salva({ ...analisi, positions: [...positions] });
+      const prima = await archivio.leggi(partita.id);
+      // Formato più nuovo, o più vecchio e noi non abbiamo finito: resta quella.
+      if (prima && prima.formatVersion !== ANALYSIS_FORMAT && (prima.formatVersion > ANALYSIS_FORMAT || !analisi.complete)) return;
+      const altre = prima?.formatVersion === ANALYSIS_FORMAT ? prima : undefined;
+      const mie = new Set(positions.map(chiave));
+      await archivio.salva({
+        ...analisi,
+        complete: analisi.complete || !!altre?.complete,
+        positions: [...(altre?.positions ?? []).filter((p) => !mie.has(chiave(p))), ...positions],
+      });
+      salvate = positions.length;
     } catch {
       salvataggioFallito = true;
     }
@@ -74,7 +88,8 @@ export async function analizzaPartita(
   const esito = (stato: EsitoAnalisiPartita['stato']): EsitoAnalisiPartita => ({ stato, analisi, salvataggioFallito });
 
   if (n < GAME_ANALYSIS.minPlies) return esito('troppo-corta');
-  if (valida?.complete && valida.engine === engine) {
+  // Un'analisi completa non si rifà, nemmeno con un altro motore.
+  if (valida?.complete) {
     analisi.complete = true;
     return esito('completa');
   }
@@ -90,12 +105,14 @@ export async function analizzaPartita(
   }
 
   const fallite = new Set<string>();
+  const tentate = new Map<string, number>();
   let diFila = 0;
   const annullaMotore = () => motore.annulla();
   ferma?.addEventListener('abort', annullaMotore);
 
   /** `null` = si va avanti; altrimenti lo stato con cui ci si ferma. */
   const analizza = async (ply: number, pass: 1 | 2): Promise<'fermata' | 'errore' | null> => {
+    tentate.set(`${pass}:${ply}`, (tentate.get(`${pass}:${ply}`) ?? 0) + 1);
     const movetimeMs = pass === 1 ? GAME_ANALYSIS.fastMs : GAME_ANALYSIS.deepMs;
     const e = await motore.analizza(r.fens[ply]!, {
       movetimeMs,
@@ -104,6 +121,7 @@ export async function analizzaPartita(
       totaleMs: movetimeMs + GAME_ANALYSIS.engineMarginMs,
     });
     if (e.tipo === 'ok') {
+      src = analisi.engine = e.evaluation.src;
       positions.push({ ply, pass, eval: e.evaluation });
       diFila = 0;
       if (++daSalvare >= GAME_ANALYSIS.saveEvery) await salva();
@@ -115,16 +133,35 @@ export async function analizzaPartita(
     return ferma?.aborted ? 'fermata' : null;
   };
 
+  /** I motori che hanno analizzato la posizione; `null` = decisa sulla scacchiera. */
+  const motori = (i: number, minPass: 1 | 2): Set<string> | null =>
+    r.terminali[i] ? null : new Set(positions.filter((p) => p.ply === i && p.pass >= minPass).map((p) => p.eval.src));
+
+  /** Le posizioni da analizzare perché la mossa `i` abbia due analisi dello stesso motore. */
+  const mancanti = (i: number, minPass: 1 | 2): number[] => {
+    const a = motori(i, minPass);
+    const b = motori(i + 1, minPass);
+    if (a && !a.size) return b && !b.size ? [i, i + 1] : [i];
+    if (b && !b.size) return [i + 1];
+    if (!a || !b || [...a].some((s) => b.has(s))) return [];
+    // Motori diversi: si rifà quella che non è del motore in uso (se non è ancora noto, la prima).
+    if (src === undefined) return [i];
+    return [...(a.has(src) ? [] : [i]), ...(b.has(src) ? [] : [i + 1])];
+  };
+
+  // Una posizione si ritenta al massimo una volta (il motore potrebbe cambiare ancora).
+  const tentabile = (i: number, pass: 1 | 2) => !fallite.has(`${pass}:${i}`) && (tentate.get(`${pass}:${i}`) ?? 0) < 2;
+
   // Passata 1: ciò che i dati non coprono, più il confine (un giudizio confronta lo stesso motore).
   const daPassata1 = (): number[] => {
     const per = perPosizione(positions);
-    const scoperta = (i: number) => i >= 0 && i <= n && !r.terminali[i] && !per.get(i)?.[0];
-    const out: number[] = [];
-    for (let i = 0; i <= n; i++) {
-      if (r.terminali[i] || per.get(i)?.[1] || per.get(i)?.[2]) continue;
-      if (scoperta(i) || scoperta(i - 1) || scoperta(i + 1)) out.push(i);
+    const pronta = (i: number) => r.terminali[i] || per.get(i)?.[0];
+    const out = new Set<number>();
+    for (let i = 0; i < n; i++) {
+      if (pronta(i) && pronta(i + 1)) continue;
+      for (const k of mancanti(i, 1)) if (tentabile(k, 1)) out.add(k);
     }
-    return out;
+    return [...out].sort((a, b) => a - b);
   };
 
   // Passata 2: prima e dopo le mosse critiche; prima le mie, dal calo più grande. Valgono sia le critiche
@@ -137,32 +174,27 @@ export async function analizzaPartita(
       if (m.critica && m.fonte === 'motore') critiche.set(m.ply, m);
     }
     const mia = (m: MossaValutata) => (m.chi === partita.myColor ? 0 : 1);
-    const per = perPosizione(positions);
     const out = new Set<number>();
     for (const m of [...critiche.values()].sort((a, b) => mia(a) - mia(b) || b.calo! - a.calo! || a.ply - b.ply)) {
-      for (const i of [m.ply, m.ply + 1]) {
-        if (!r.terminali[i] && !per.get(i)?.[2] && !fallite.has(`2:${i}`)) out.add(i);
-      }
+      for (const i of mancanti(m.ply, 2)) if (tentabile(i, 2)) out.add(i);
     }
     return [...out];
   };
 
   try {
     let stop: 'fermata' | 'errore' | null = ferma?.aborted ? 'fermata' : null;
-    const prima = stop ? [] : daPassata1();
-    for (let k = 0; k < prima.length && !stop; k++) {
-      stop = await analizza(prima[k]!, 1);
-      dip.avanzamento?.({ passata: 1, fatte: k + 1, totale: prima.length, analisi });
+    for (const pass of [1, 2] as const) {
+      const elenco = pass === 1 ? daPassata1 : daPassata2;
+      let fatte = 0;
+      let resto = stop ? [] : elenco();
+      while (resto.length && !stop) {
+        stop = await analizza(resto[0]!, pass);
+        fatte++;
+        resto = elenco();
+        dip.avanzamento?.({ passata: pass, fatte, totale: fatte + resto.length, analisi });
+      }
     }
-    let fatte = 0;
-    let resto = stop ? [] : daPassata2();
-    while (resto.length && !stop) {
-      stop = await analizza(resto[0]!, 2);
-      fatte++;
-      resto = daPassata2();
-      dip.avanzamento?.({ passata: 2, fatte, totale: fatte + resto.length, analisi });
-    }
-    analisi.complete = !stop && fallite.size === 0;
+    analisi.complete = !stop && fallite.size === 0 && !daPassata1().length && !daPassata2().length;
     await salva();
     return esito(stop ?? (analisi.complete ? 'completa' : 'parziale'));
   } finally {

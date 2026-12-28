@@ -52,11 +52,12 @@ export function creaImportatore(o: OpzioniRete = {}): Importatore {
 
 /** Toglie i nomi; per il PGN il colore lo dice l'utente. */
 export function daSalvare(p: PartitaTrovata, colore: Color, adesso: string): ImportedGame {
-  const { nomi: _nomi, elo, myColor: _myColor, troppoCorta: _corta, ...resto } = p;
+  const { nomi: _nomi, elo, myColor: _myColor, troppoCorta: _corta, semimosse: _n, mosse, ...resto } = p;
   const mio = elo[colore];
   const suo = elo[colore === 'w' ? 'b' : 'w'];
   return {
     ...resto,
+    ...mosse(),
     myColor: colore,
     ...(mio !== undefined ? { myElo: mio } : {}),
     ...(suo !== undefined ? { oppElo: suo } : {}),

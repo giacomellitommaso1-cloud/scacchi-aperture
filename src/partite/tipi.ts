@@ -63,8 +63,15 @@ export interface ArchivioAnalisi {
   salva(analisi: GameAnalysis): Promise<void>;
 }
 
+export type Mosse = Pick<ImportedGame, 'moves' | 'clocksMs'>;
+
 /** Partita trovata, solo in memoria: i nomi non si salvano mai. */
-export interface PartitaTrovata extends Omit<ImportedGame, keyof UserBase | 'myColor' | 'myElo' | 'oppElo'> {
+export interface PartitaTrovata
+  extends Omit<ImportedGame, keyof UserBase | 'myColor' | 'myElo' | 'oppElo' | 'moves' | 'clocksMs'> {
+  /** Contate senza rigiocarle. */
+  semimosse: number;
+  /** Rigioca la partita quando viene scelta; lancia `ErroreImportazione` se non si legge. */
+  mosse(): Mosse;
   nomi: { w?: string; b?: string };
   elo: { w?: number; b?: number };
   /** Dal nome utente; per il PGN manca e va chiesto. */

@@ -42,7 +42,7 @@ export function rigioca(moves: readonly string[]): PartitaRigiocata {
 }
 
 /**
- * - `certo`: entrambe le posizioni a profondità >= 18 (o decise sulla scacchiera), stesso motore;
+ * - `certo`: entrambe le posizioni a profondità >= 18 (o decise sulla scacchiera), stesso `src`;
  * - `possibile`: ogni imprecisione;
  * - `da-controllare`: errore non ancora passato dalla seconda passata;
  * - `provvisorio`: tutto il resto.
@@ -100,6 +100,7 @@ export function perPosizione(positions: readonly PosizioneAnalizzata[]): Map<num
 interface Lato {
   valore: Valore;
   eval?: Evaluation;
+  pass?: 1 | 2;
 }
 
 const lato = (e: Evaluation | undefined): Lato | null => {
@@ -115,7 +116,24 @@ export function valutaPartita(x: DaValutare): PartitaValutata {
     return v ? { valore: v } : null;
   };
   const dati = (i: number) => terminale(i) ?? lato(per.get(i)?.[0]);
-  const motore = (i: number) => terminale(i) ?? lato(per.get(i)?.[2] ?? per.get(i)?.[1]);
+  // Tutte le analisi del motore di una posizione (anche di motori diversi): prima le approfondite, poi le più nuove.
+  const analisi = new Map<number, Lato[]>();
+  for (const p of [...x.positions].reverse().sort((a, b) => b.pass - a.pass)) {
+    const l = p.pass > 0 ? lato(p.eval) : null;
+    if (l) analisi.set(p.ply, [...(analisi.get(p.ply) ?? []), { ...l, pass: p.pass as 1 | 2 }]);
+  }
+  const candidati = (i: number, minPass: 1 | 2): Lato[] => {
+    const t = terminale(i);
+    return t ? [t] : (analisi.get(i) ?? []).filter((l) => l.pass! >= minPass);
+  };
+  const stessoSrc = (a: Lato, b: Lato) => !a.eval || !b.eval || a.eval.src === b.eval.src;
+  /** La prima coppia di analisi dello stesso motore. */
+  const coppiaMotore = (i: number, minPass: 1 | 2): [Lato, Lato] | null => {
+    for (const a of candidati(i, minPass)) {
+      for (const b of candidati(i + 1, minPass)) if (stessoSrc(a, b)) return [a, b];
+    }
+    return null;
+  };
   const approfondita = (i: number) => terminale(i) ?? lato(per.get(i)?.[2]);
   const migliore = (i: number) => approfondita(i) ?? dati(i) ?? lato(per.get(i)?.[1]);
 
@@ -126,18 +144,18 @@ export function valutaPartita(x: DaValutare): PartitaValutata {
     };
     if (r.ripetizione && x.result === '1/2-1/2' && i === x.moves.length - 1) return vuota;
     // Mai dati dell'app contro motore: due analisi approfondite, poi due dati pronti, poi due del motore.
-    let coppia: [Lato | null, Lato | null] = [approfondita(i), approfondita(i + 1)];
+    // Le analisi del motore si confrontano solo se hanno lo stesso `src`.
+    let coppia = coppiaMotore(i, 2);
     let fonte: 'dati' | 'motore' = 'motore';
-    if (!coppia[0] || !coppia[1]) {
-      coppia = [dati(i), dati(i + 1)];
-      fonte = 'dati';
+    if (!coppia) {
+      const [a, b] = [dati(i), dati(i + 1)];
+      if (a && b) {
+        coppia = [a, b];
+        fonte = 'dati';
+      } else coppia = coppiaMotore(i, 1);
     }
-    if (!coppia[0] || !coppia[1]) {
-      coppia = [motore(i), motore(i + 1)];
-      fonte = 'motore';
-    }
+    if (!coppia) return vuota;
     const [a, b] = coppia;
-    if (!a || !b) return vuota;
     const giudizio = giudica({
       prima: a.valore, dopo: b.valore, chi, unica: r.uniche[i], repertorio: x.repertorio?.(i),
     });
@@ -145,8 +163,8 @@ export function valutaPartita(x: DaValutare): PartitaValutata {
     const profonda = (l: Lato) => !l.eval || l.eval.depth >= GAME_ANALYSIS.deepDepth;
     let sicurezza: Sicurezza | null = null;
     if (giudizio === 'errore' || giudizio === 'errore-grave') {
-      const passata2 = fonte === 'dati' || (approfondita(i) && approfondita(i + 1));
-      sicurezza = profonda(a) && profonda(b) ? 'certo' : passata2 ? 'provvisorio' : 'da-controllare';
+      const passata2 = fonte === 'dati' || [a, b].every((l) => !l.eval || l.pass === 2);
+      sicurezza = profonda(a) && profonda(b) && stessoSrc(a, b) ? 'certo' : passata2 ? 'provvisorio' : 'da-controllare';
     } else if (giudizio === 'imprecisione') sicurezza = 'possibile';
     else if (giudizio === 'ottima' || giudizio === 'buona') sicurezza = 'provvisorio';
     return {

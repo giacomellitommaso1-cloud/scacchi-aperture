@@ -1185,3 +1185,9 @@ Scelte dove `SPEC_MEMORIA.md` non dice o dove due regole si toccano.
 - **Precisione:** deviazione standard della popolazione e precisione minima 1 nella media armonica (ipotesi sul comportamento della libreria `scalalib`, non verificata).
 - **`ending`** non si salva per le partite PGN: il campo `Termination` di solito contiene il nome di un giocatore.
 - **Chess.com:** l'identificativo è `chesscom:<live|daily>-<numero>`; le partite illeggibili si saltano e si contano.
+
+## 2026-12-28 — Analisi delle partite: correzioni dopo la revisione (DA RIVEDERE)
+- **Motore = `evaluation.src`**, non `motore.variante` (il motore automatico si crea tardi e può cambiare). Si confrontano solo analisi con lo stesso `src`; se serve si rifà una delle due. **`src` diversi non danno mai «certo»**, nemmeno tra dati pronti dell'app (lì il giudizio resta, «provvisorio»).
+- **Analisi completa mai rifatta** né sovrascritta, anche se ora c'è un motore più forte (sostituisce «se cambia il motore si riparte dalla passata 1» di SPEC_ANALISI 2.1). Una incompleta si riprende senza buttare nulla.
+- **Elenco leggero:** solo intestazioni e conteggio; le mosse si rigiocano quando si sceglie la partita. In un PGN con più partite una mossa illegale si scopre alla scelta; l'`id` PGN usa le mosse come scritte (senza segni), non in UCI.
+

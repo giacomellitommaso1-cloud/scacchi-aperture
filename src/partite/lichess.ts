@@ -1,9 +1,9 @@
 // Partite pubbliche da Lichess (SPEC_ANALISI 1.1): 20 alla volta, in NDJSON, senza accesso.
 import { Chess } from 'chess.js';
 import { GAME_ANALYSIS, GAME_IMPORT } from '../core/analisi';
-import { nomeUtente, nonRisponde } from './rete';
+import { intero, nomeUtente, nonRisponde, oggetto, partitaIlleggibile, punteggio, testoCorto } from './rete';
 import type { Rete } from './rete';
-import type { PartitaTrovata, Risultato } from './tipi';
+import type { Mosse, PartitaTrovata, Risultato } from './tipi';
 
 const VELOCITA = 'ultraBullet,bullet,blitz,rapid,classical,correspondence';
 const SENZA_ESITO = ['created', 'started', 'aborted', 'noStart', 'unknownFinish'];
@@ -41,19 +41,38 @@ export interface PaginaLichess {
 /** `null` = regole diverse; lancia se non si legge. */
 export function daLichess(g: PartitaLichess, nome: string): PartitaTrovata | null {
   if (g.variant !== 'standard' || g.initialFen) return null;
-  if (!g.id || !/^[A-Za-z0-9]+$/.test(g.id)) throw new Error('senza codice');
-  const c = new Chess();
-  const moves = (g.moves ?? '')
-    .split(' ')
-    .filter(Boolean)
-    .map((san) => {
-      const m = c.move(san);
-      return `${m.from}${m.to}${m.promotion ?? ''}`;
-    });
+  if (typeof g.id !== 'string' || !/^[A-Za-z0-9]{1,16}$/.test(g.id)) throw new Error('senza codice');
+  const san = (g.moves ?? '').split(' ').filter(Boolean);
+  const orologi = g.clocks;
+  const mosse = (): Mosse => {
+    const c = new Chess();
+    let moves: string[];
+    try {
+      moves = san.map((s) => {
+        const m = c.move(s);
+        return `${m.from}${m.to}${m.promotion ?? ''}`;
+      });
+    } catch {
+      throw partitaIlleggibile();
+    }
+    return {
+      moves,
+      // Centesimi di secondo; a volte c'è un valore in più alla fine.
+      ...(moves.length && orologi && orologi.length >= moves.length
+        ? { clocksMs: orologi.slice(0, moves.length).map((x) => x * 10) }
+        : {}),
+    };
+  };
+  const status = testoCorto(g.status);
+  const speed = testoCorto(g.speed);
+  const iniziale = intero(g.clock?.initial, 1e6);
+  const incremento = intero(g.clock?.increment, 1e4) ?? 0;
   const result: Risultato =
-    g.winner === 'white' ? '1-0' : g.winner === 'black' ? '0-1' : SENZA_ESITO.includes(g.status ?? '') ? '*' : '1/2-1/2';
+    g.winner === 'white' ? '1-0' : g.winner === 'black' ? '0-1' : SENZA_ESITO.includes(status ?? '') ? '*' : '1/2-1/2';
   const w = g.players?.white ?? {};
   const b = g.players?.black ?? {};
+  const we = punteggio(w.rating);
+  const be = punteggio(b.rating);
   const io = nome.toLowerCase();
   const myColor = w.user?.name?.toLowerCase() === io ? 'w' : b.user?.name?.toLowerCase() === io ? 'b' : undefined;
   return {
@@ -62,18 +81,15 @@ export function daLichess(g: PartitaLichess, nome: string): PartitaTrovata | nul
     url: `https://lichess.org/${g.id}`,
     ...(g.createdAt ? { playedAt: new Date(g.createdAt).toISOString() } : {}),
     result,
-    ...(g.status ? { ending: g.status } : {}),
-    ...(g.speed ? { speed: g.speed } : {}),
-    ...(g.clock?.initial !== undefined ? { timeControl: `${g.clock.initial}+${g.clock.increment ?? 0}` } : {}),
-    moves,
-    // Centesimi di secondo; a volte c'è un valore in più alla fine.
-    ...(moves.length && g.clocks && g.clocks.length >= moves.length
-      ? { clocksMs: g.clocks.slice(0, moves.length).map((x) => x * 10) }
-      : {}),
+    ...(status ? { ending: status } : {}),
+    ...(speed ? { speed } : {}),
+    ...(iniziale !== undefined ? { timeControl: `${iniziale}+${incremento}` } : {}),
+    semimosse: san.length,
+    mosse,
     nomi: { ...(w.user?.name ? { w: w.user.name } : {}), ...(b.user?.name ? { b: b.user.name } : {}) },
-    elo: { ...(w.rating ? { w: w.rating } : {}), ...(b.rating ? { b: b.rating } : {}) },
+    elo: { ...(we ? { w: we } : {}), ...(be ? { b: be } : {}) },
     ...(myColor ? { myColor } : {}),
-    troppoCorta: moves.length < GAME_ANALYSIS.minPlies,
+    troppoCorta: san.length < GAME_ANALYSIS.minPlies,
   };
 }
 
@@ -92,6 +108,10 @@ export async function altreLichess(rete: Rete, cursore: CursoreLichess, annulla?
       g = JSON.parse(r) as PartitaLichess;
     } catch {
       throw nonRisponde('lichess');
+    }
+    if (!oggetto(g)) {
+      pagina.illeggibili++;
+      continue;
     }
     ultima = g.createdAt ?? ultima;
     try {

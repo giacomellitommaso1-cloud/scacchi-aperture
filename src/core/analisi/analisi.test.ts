@@ -132,6 +132,17 @@ describe('valutazione della partita', () => {
     const senza = valutaPartita({ moves, result: '*', positions: [...pos([500, 500], 0, 30), ...pos([null, null, 0, 0])] }).mosse;
     expect(senza[1]!.giudizio).toBeNull(); // un dato pronto e un'analisi del motore non si confrontano
   });
+  it('`src` diversi: mai «certo», e due motori diversi non si confrontano', () => {
+    const una = (ply: number, x: number, pass: 0 | 1 | 2, src: string) => ({ ply, pass, eval: ev(x, 30, src) });
+    const uno = { moves: ['e2e4'], result: '*' };
+    const giudizio = (...positions: PosizioneAnalizzata[]) => valutaPartita({ ...uno, positions }).mosse[0]!;
+    expect(giudizio(una(0, 0, 0, 'a'), una(1, -400, 0, 'a')).sicurezza).toBe('certo');
+    expect(giudizio(una(0, 0, 0, 'a'), una(1, -400, 0, 'b')).sicurezza).toBe('provvisorio');
+    expect(giudizio(una(0, 0, 2, 'a'), una(1, -400, 2, 'b')).giudizio).toBeNull();
+    // Se c'è anche un'analisi meno profonda dello stesso motore, si usa quella coppia.
+    const m = giudizio(una(0, 0, 2, 'a'), una(1, -400, 2, 'b'), { ply: 1, pass: 1, eval: ev(-300, 14, 'a') });
+    expect([m.prima!.src, m.dopo!.src, m.sicurezza]).toEqual(['a', 'a', 'da-controllare']);
+  });
   it('precisione assente se manca una posizione', () => {
     expect(valutaPartita({ moves, result: '*', positions: pos([0, 0, 0, null]) }).precisione).toEqual({ w: null, b: null });
     expect(valutaPartita({ moves, result: '*', positions: pos([0, 0, 0, 0]) }).precisione).toEqual({ w: 100, b: 100 });

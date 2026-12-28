@@ -11,6 +11,7 @@ export type TipoErrore =
   | 'troppe-richieste'
   | 'senza-rete'
   | 'sito-non-risponde'
+  | 'sito-non-disponibile'
   | 'annullata'
   | 'pgn-illeggibile'
   | 'pgn-troppo-grande';
@@ -29,6 +30,20 @@ export class ErroreImportazione extends Error {
 
 export const nonRisponde = (sito: Sito) =>
   new ErroreImportazione('sito-non-risponde', `${NOME_SITO[sito]} non risponde all'app. Puoi incollare la partita (PGN).`);
+
+export const nonDisponibile = (sito: Sito) =>
+  new ErroreImportazione('sito-non-disponibile', `${NOME_SITO[sito]} non è disponibile in questo momento. Riprova più tardi.`);
+
+export const partitaIlleggibile = (n?: number) =>
+  new ErroreImportazione('pgn-illeggibile', n ? `Non riesco a leggere la partita ${n}.` : 'Non riesco a leggere questa partita.');
+
+/** I campi dei siti si tengono solo se hanno il tipo atteso e sono corti. */
+export const testoCorto = (v: unknown): string | undefined =>
+  typeof v === 'string' && /^[A-Za-z0-9_+/:-]{1,32}$/.test(v) ? v : undefined;
+export const intero = (v: unknown, max: number): number | undefined =>
+  typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= max ? v : undefined;
+export const punteggio = (v: unknown): number | undefined => intero(v, 9999) || undefined;
+export const oggetto = (v: unknown): v is object => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 export function nomeUtente(nome: string): string {
   const n = nome.trim();
@@ -83,6 +98,7 @@ export function creaRete(o: OpzioniRete = {}): Rete {
         bloccato[sito] = adesso() + GAME_IMPORT.retryAfterMs;
         throw troppe(sito, GAME_IMPORT.retryAfterMs);
       }
+      if (r.status >= 500) throw nonDisponibile(sito);
       if (!r.ok) throw nonRisponde(sito);
       return await r.text();
     } catch (e) {
