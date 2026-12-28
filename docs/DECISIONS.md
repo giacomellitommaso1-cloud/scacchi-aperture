@@ -1146,9 +1146,12 @@ Scelte dove `SPEC_MEMORIA.md` non dice o dove due regole si toccano.
 - **Intermezzo:** 5 ripassi per **ogni** tappa (le linee sono corte: spesso ci sono 2-4 tappe al giorno). Senza ripassi il richiamo finale segue subito il richiamo 1.
 - **Errore nel richiamo 1:** la sessione fa rigiocare la mossa (prova) prima di continuare. **Errore nel richiamo finale:** si va avanti e la prova torna a fine sessione.
 - **Primo ripasso il giorno dopo:** il tetto vale per tutte le risposte del giorno del primo voto, quindi anche per la nuova prova di fine sessione.
-- **Tratto già giocato bene:** nei ripassi lo scorre l'app; nella tappa, nel richiamo 1 e in quello finale si gioca dalla mossa 1.
+- **Tratto già giocato bene:** lo scorre l'app nei ripassi, in «Impara» e nel richiamo 1 (mai le nuove della tappa), così una linea lunga non si rigioca tre volte dalla mossa 1. Il richiamo finale resta intero.
+- **Ripasso tenuto per l'intermezzo e incontrato sulla strada:** si chiede lì, con il voto. **Ripasso saltato:** nella stessa sessione non torna, nemmeno come passaggio.
+- **Proposta di programma:** i passaggi sbagliati non contano (i giusti non si registrano: la quota risulterebbe falsata verso il basso).
 - **Deviazione fuori repertorio:** solo dopo un ripasso giusto, mai dentro una tappa né in «Gioca l'apertura».
 - **Prova iniziale:** le posizioni riconosciute non consumano le nuove del giorno.
 - **Proposta di programma:** «primo ripasso» = prima risposta in un giorno successivo al primo voto (la nuova prova dello stesso giorno non dice se la mossa è rimasta).
 - **Stima dei minuti:** una posizione nuova vale 60 s fissi (presentazione, prove e richiami non si misurano dalle risposte); i passaggi non sono nella stima, che con «Tutta la linea» resta bassa.
-- **Simulazione (30 giorni, 3 alberi di livello 2, 5 nuove; tempi per passo ipotizzati):** «Tutta la linea» 8,4 minuti medi (circa 12 nei giorni con nuove), 19 il massimo; «Solo la posizione» 6 e 14; con oblio forte 12 e 21. Nessuna regola cambiata per questo: da misurare sull'uso vero.
+- **Simulazione (30 giorni, 3 alberi di livello 2, 5 nuove; tempi per passo ipotizzati):** «Tutta la linea» 5,7 minuti medi, 13,1 il massimo; «Solo la posizione» 5,1 e 14,1; con oblio forte 11,5 e 16,9. 60 posizioni su 60 e 23 linee su 23 completate. Da misurare sull'uso vero.
+- **SPEC_V2, scelte del director (2026-12-28, DA RIVEDERE):** sfida solo su posizioni già studiate (DESIGN_V2 3.1 si adegua); nomi dei giocatori delle partite dei Maestri pubblicati perché sono partite pubbliche di tornei e la licenza chiede l'attribuzione (da segnalare all'utente prima della pubblicazione); un solo cambio di schema dei dati utente per tutta la fase 2 (memoria, puzzle, attività, analisi), con backup formato 2, da fare prima di pubblicare.
