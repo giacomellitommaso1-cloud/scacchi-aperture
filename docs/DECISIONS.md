@@ -1175,3 +1175,13 @@ Scelte dove `SPEC_MEMORIA.md` non dice o dove due regole si toccano.
 - **Prova iniziale.** `rispondi` restituisce `giusta`, `sbagliata`, `illegale` o `null` (ignorata).
 - **Simulazione sull'albero unico (Italiana, 1...e5, 1...d5; tempi ipotizzati, oblio a seme fisso).** 5 nuove al giorno: a 30 giorni 12,2 minuti medi (massimo 21,1), coda media 13 (massimo 24), linee dei giri 1 e 2 finite 9/9 e 18/18; a 90 giorni 22,7 minuti (40,8), coda 28 (54), 450 posizioni su 640. Il limite della coda non è «stabile a 30 giorni»: finché entrano schede nuove sale; si controlla che resti sotto i 100 ripassi al giorno e scenda fermando le nuove.
 - **Analisi delle partite (SPEC_ANALISI, 2026-12-28, DA RIVEDERE):** errori dati per certi solo a profondità 18, imprecisioni sempre «possibili»; nomi dei giocatori non salvati; niente aggiramento delle protezioni di Chess.com. **Correzione:** la voce «Chess.com verificato» vale per gli script; da un Chromium vero in questo ambiente il sito risponde 403 (protezione anti-bot). Su un telefono vero non è ancora noto (A0). Ripiego: PGN incollato.
+
+## 2026-12-28 — A3, A4, A5: logica dell'analisi delle partite (DA RIVEDERE)
+- **Parametri** in `core/analisi/parametri.ts` (non in `core/params.ts`, occupato): da unire. Aggiunti a quelli di SPEC_ANALISI 7: salvataggio ogni 5, margine di 10 s per l'avvio del motore, stop dopo 3 fallimenti di fila, dati dell'app cercati solo fino alla posizione 30.
+- **Mosse salvate in UCI**, non in SAN. `ply` è l'indice della posizione (0 = iniziale).
+- **Più valutazioni per posizione** (una per passata) in `GameAnalysis.positions`: si confrontano due approfondite, altrimenti due dati dell'app, altrimenti due del motore; mai dati contro motore. Tutti i dati dell'app contano come un solo «motore».
+- **Seconda passata:** oltre alle mosse critiche della passata veloce, anche quelle che diventano critiche approfondendo. Una posizione approfondita sotto la profondità 18 non si ritenta: resta «provvisorio».
+- **Matto:** i casi seguono Advice.scala, quindi concedere matto quando si stava già peggio di −10 è «Possibile imprecisione», non «Errore grave».
+- **Precisione:** deviazione standard della popolazione e precisione minima 1 nella media armonica (ipotesi sul comportamento della libreria `scalalib`, non verificata).
+- **`ending`** non si salva per le partite PGN: il campo `Termination` di solito contiene il nome di un giocatore.
+- **Chess.com:** l'identificativo è `chesscom:<live|daily>-<numero>`; le partite illeggibili si saltano e si contano.

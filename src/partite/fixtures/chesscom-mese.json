@@ -1,0 +1,58 @@
+{
+ "games": [
+  {
+   "url": "https://www.chess.com/game/live/1000000001",
+   "pgn": "[Event \"Live Chess\"]\n[Site \"Chess.com\"]\n[Date \"2026.01.01\"]\n[White \"Utente_Prova\"]\n[Black \"avversario-a\"]\n[Result \"1-0\"]\n[Link \"https://www.chess.com/game/live/1000000001\"]\n\n1. e4 {[%clk 0:09:59.9]} 1... e5 {[%clk 0:09:58.9]} 2. Nf3 {[%clk 0:09:57.9]} 2... Nc6 {[%clk 0:09:56.9]} 3. d4 {[%clk 0:09:55.9]} 3... exd4 {[%clk 0:09:54.9]} 4. Nxd4 {[%clk 0:09:53.9]} 4... Nxd4 {[%clk 0:09:52.9]} 5. Qxd4 {[%clk 0:09:51.9]} 5... d6 {[%clk 0:09:50.9]} 6. Nc3 {[%clk 0:09:49.9]} 6... Nf6 {[%clk 0:09:48.9]} 7. e5 {[%clk 0:09:47.9]} 7... c5 {[%clk 0:09:46.9]} 8. Qf4 {[%clk 0:09:45.9]} 8... Qe7 {[%clk 0:09:44.9]} 9. Be3 {[%clk 0:09:43.9]} 9... Qxe5 {[%clk 0:09:42.9]} 10. Qxe5+ {[%clk 0:09:41.9]} 10... dxe5 {[%clk 0:09:40.9]} 11. Bb5+ {[%clk 0:09:39.9]} 11... Bd7 {[%clk 0:09:38.9]} 12. O-O {[%clk 0:09:37.9]} 12... Bd6 {[%clk 0:09:36.9]} 13. Rad1 {[%clk 0:09:35.9]} 13... Be7 {[%clk 0:09:34.9]} 14. Bxd7+ {[%clk 0:09:33.9]} 14... Nxd7 {[%clk 0:09:32.9]} 15. Nd5 {[%clk 0:09:31.9]} 15... Nf6 {[%clk 0:09:30.9]} 16. Nc7+ {[%clk 0:09:29.9]} 16... Kf8 {[%clk 0:09:28.9]} 17. Nxa8 {[%clk 0:09:27.9]} 17... g6 {[%clk 0:09:26.9]} 18. Nc7 {[%clk 0:09:25.9]} 18... Kg7 {[%clk 0:09:24.9]} 19. Nd5 {[%clk 0:09:23.9]} 19... Nxd5 {[%clk 0:09:22.9]} 20. Rxd5 {[%clk 0:09:21.9]} 20... Rc8 {[%clk 0:09:20.9]} 21. Rd7 {[%clk 0:09:19.9]} 21... c4 {[%clk 0:09:18.9]} 22. Rxe7 {[%clk 0:09:17.9]} 1-0\n",
+   "rules": "chess",
+   "end_time": 1767229200,
+   "time_class": "rapid",
+   "time_control": "600",
+   "white": {
+    "username": "Utente_Prova",
+    "rating": 901,
+    "result": "win"
+   },
+   "black": {
+    "username": "avversario-a",
+    "rating": 951,
+    "result": "resigned"
+   }
+  },
+  {
+   "url": "https://www.chess.com/game/live/1000000002",
+   "pgn": "[Event \"Live Chess\"]\n[Site \"Chess.com\"]\n[Date \"2026.01.02\"]\n[White \"avversario-b\"]\n[Black \"Utente_Prova\"]\n[Result \"1-0\"]\n[Link \"https://www.chess.com/game/live/1000000002\"]\n\n1. e4 {[%clk 0:09:59.9]} 1... e5 {[%clk 0:09:58.9]} 2. Qh5 {[%clk 0:09:57.9]} 2... Nc6 {[%clk 0:09:56.9]} 3. c3 {[%clk 0:09:55.9]} 3... Nf6 {[%clk 0:09:54.9]} 4. Qf3 {[%clk 0:09:53.9]} 4... Bc5 {[%clk 0:09:52.9]} 5. g4 {[%clk 0:09:51.9]} 5... d6 {[%clk 0:09:50.9]} 6. h3 {[%clk 0:09:49.9]} 6... O-O {[%clk 0:09:48.9]} 7. Ne2 {[%clk 0:09:47.9]} 7... b6 {[%clk 0:09:46.9]} 8. Ng3 {[%clk 0:09:45.9]} 8... Bb7 {[%clk 0:09:44.9]} 9. Bc4 {[%clk 0:09:43.9]} 9... Ne7 {[%clk 0:09:42.9]} 10. d3 {[%clk 0:09:41.9]} 10... Ng6 {[%clk 0:09:40.9]} 11. g5 {[%clk 0:09:39.9]} 11... Nh4 {[%clk 0:09:38.9]} 12. Qe2 {[%clk 0:09:37.9]} 12... Ng2+ {[%clk 0:09:36.9]} 13. Kd1 {[%clk 0:09:35.9]} 13... Nf4 {[%clk 0:09:34.9]} 14. Bxf4 {[%clk 0:09:33.9]} 14... exf4 {[%clk 0:09:32.9]} 15. Nf5 {[%clk 0:09:31.9]} 15... Re8 {[%clk 0:09:30.9]} 16. gxf6 {[%clk 0:09:29.9]} 16... Qxf6 {[%clk 0:09:28.9]} 17. Qg4 {[%clk 0:09:27.9]} 17... g6 {[%clk 0:09:26.9]} 18. Nh6+ {[%clk 0:09:25.9]} 18... Kg7 {[%clk 0:09:24.9]} 19. Nxf7 {[%clk 0:09:23.9]} 19... Bxf2 {[%clk 0:09:22.9]} 20. Ng5 {[%clk 0:09:21.9]} 20... h6 {[%clk 0:09:20.9]} 21. Nf3 {[%clk 0:09:19.9]} 21... Bc8 {[%clk 0:09:18.9]} 22. Qg2 {[%clk 0:09:17.9]} 22... Bg3 {[%clk 0:09:16.9]} 23. Nbd2 {[%clk 0:09:15.9]} 23... a5 {[%clk 0:09:14.9]} 24. a4 {[%clk 0:09:13.9]} 24... Ba6 {[%clk 0:09:12.9]} 25. Bd5 {[%clk 0:09:11.9]} 25... Ra7 {[%clk 0:09:10.9]} 26. c4 {[%clk 0:09:59.9]} 26... Qxb2 {[%clk 0:09:58.9]} 27. Ke2 {[%clk 0:09:57.9]} 27... Qc2 {[%clk 0:09:56.9]} 28. h4 {[%clk 0:09:55.9]} 28... Bxc4 {[%clk 0:09:54.9]} 29. Bxc4 {[%clk 0:09:53.9]} 29... c6 {[%clk 0:09:52.9]} 30. Rac1 {[%clk 0:09:51.9]} 30... Qxa4 {[%clk 0:09:50.9]} 31. h5 {[%clk 0:09:49.9]} 31... g5 {[%clk 0:09:48.9]} 32. Bb3 {[%clk 0:09:47.9]} 32... Qb5 {[%clk 0:09:46.9]} 33. Nc4 {[%clk 0:09:45.9]} 33... Qxb3 {[%clk 0:09:44.9]} 34. Nxd6 {[%clk 0:09:43.9]} 34... Rd8 {[%clk 0:09:42.9]} 35. Nf5+ {[%clk 0:09:41.9]} 35... Kg8 {[%clk 0:09:40.9]} 36. N3d4 {[%clk 0:09:39.9]} 36... c5 {[%clk 0:09:38.9]} 1-0\n",
+   "rules": "chess",
+   "end_time": 1767232800,
+   "time_class": "rapid",
+   "time_control": "600",
+   "white": {
+    "username": "avversario-b",
+    "rating": 902,
+    "result": "win"
+   },
+   "black": {
+    "username": "Utente_Prova",
+    "rating": 952,
+    "result": "resigned"
+   }
+  },
+  {
+   "url": "https://www.chess.com/game/live/1000000003",
+   "pgn": "[Event \"Live Chess\"]\n[Site \"Chess.com\"]\n[Date \"2026.01.03\"]\n[White \"avversario-b\"]\n[Black \"Utente_Prova\"]\n[Result \"1-0\"]\n[Link \"https://www.chess.com/game/live/1000000003\"]\n\n1. e4 {[%clk 0:09:59.9]} 1... e5 {[%clk 0:09:58.9]} 2. Nf3 {[%clk 0:09:57.9]} 2... Nc6 {[%clk 0:09:56.9]} 3. d4 {[%clk 0:09:55.9]} 3... exd4 {[%clk 0:09:54.9]} 4. Nxd4 {[%clk 0:09:53.9]} 4... Nxd4 {[%clk 0:09:52.9]} 5. Qxd4 {[%clk 0:09:51.9]} 5... d6 {[%clk 0:09:50.9]} 6. Nc3 {[%clk 0:09:49.9]} 6... Nf6 {[%clk 0:09:48.9]} 7. e5 {[%clk 0:09:47.9]} 7... c5 {[%clk 0:09:46.9]} 8. Qf4 {[%clk 0:09:45.9]} 8... Qe7 {[%clk 0:09:44.9]} 9. Be3 {[%clk 0:09:43.9]} 9... Qxe5 {[%clk 0:09:42.9]} 10. Qxe5+ {[%clk 0:09:41.9]} 10... dxe5 {[%clk 0:09:40.9]} 11. Bb5+ {[%clk 0:09:39.9]} 11... Bd7 {[%clk 0:09:38.9]} 12. O-O {[%clk 0:09:37.9]} 12... Bd6 {[%clk 0:09:36.9]} 13. Rad1 {[%clk 0:09:35.9]} 13... Be7 {[%clk 0:09:34.9]} 14. Bxd7+ {[%clk 0:09:33.9]} 14... Nxd7 {[%clk 0:09:32.9]} 15. Nd5 {[%clk 0:09:31.9]} 15... Nf6 {[%clk 0:09:30.9]} 16. Nc7+ {[%clk 0:09:29.9]} 16... Kf8 {[%clk 0:09:28.9]} 17. Nxa8 {[%clk 0:09:27.9]} 17... g6 {[%clk 0:09:26.9]} 18. Nc7 {[%clk 0:09:25.9]} 18... Kg7 {[%clk 0:09:24.9]} 19. Nd5 {[%clk 0:09:23.9]} 19... Nxd5 {[%clk 0:09:22.9]} 20. Rxd5 {[%clk 0:09:21.9]} 20... Rc8 {[%clk 0:09:20.9]} 21. Rd7 {[%clk 0:09:19.9]} 21... c4 {[%clk 0:09:18.9]} 22. Rxe7 {[%clk 0:09:17.9]} 1-0\n",
+   "rules": "chess960",
+   "end_time": 1767236400,
+   "time_class": "rapid",
+   "time_control": "600",
+   "white": {
+    "username": "avversario-b",
+    "rating": 903,
+    "result": "win"
+   },
+   "black": {
+    "username": "Utente_Prova",
+    "rating": 953,
+    "result": "resigned"
+   }
+  }
+ ]
+}
