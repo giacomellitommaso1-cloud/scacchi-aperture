@@ -7,7 +7,7 @@ import type { AlberoLinee, Linea, PosizioneLinea } from '../core/srs/linee';
 import type { Storage } from '../storage';
 import { fenDopo, indicizza, percorso } from './indice';
 import type { TappaPiano } from './piano';
-import { registraSaputa } from './saputa';
+import { postoLibero, registraSaputa } from './saputa';
 import type { EsitoProva } from './partenza';
 
 export interface DomandaLaSo {
@@ -44,7 +44,7 @@ export async function creaLaSoGia(o: {
   const ultima = new Map(ripassi.map((r) => [r.cardId, Date.parse(r.ts)]));
   /** Posizioni sbagliate in questa sessione: le linee che ci passano non si ripropongono. */
   const sbagliate = new Set<string>();
-  let posto = 0;
+  let posto = await postoLibero(o.storage, now(), o.timeZone);
   let sapute = 0;
   let occupata = false;
   let linea: Linea<AlberoLinee> | undefined;

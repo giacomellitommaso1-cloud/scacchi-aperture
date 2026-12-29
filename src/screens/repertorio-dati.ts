@@ -6,7 +6,7 @@ import { keyLineOf } from '../core/repertoire';
 import type { Dati } from '../data';
 import type { Storage } from '../storage';
 import { impostazioni } from '../app/impostazioni';
-import { alberoEffettivo, conScelta, daRicostruire, diverse, scelteRaggiungibili, type Effettivo, type Limiti, type Motivo, type Scelte } from './albero-dati';
+import { alberoEffettivo, conScelta, daRicostruire, diverse, scelteRaggiungibili, senzaPosizioni, type Effettivo, type Limiti, type Motivo, type Scelte } from './albero-dati';
 import { mosseDi } from './esplora-comune';
 import { FEN_INIZIALE } from './esplora-ricerca';
 
@@ -24,7 +24,7 @@ export interface Scelto {
 }
 
 export const AVVISI: Record<Motivo, string> = {
-  mosse: 'Le mosse che hai cambiato non si possono applicare con i dati e le impostazioni di ora: vedi quelle consigliate.',
+  mosse: 'Le mosse che hai cambiato non si possono applicare con i dati e le impostazioni di ora: vedi quelle consigliate. Quelle posizioni non si allenano e i tuoi progressi restano.',
   dati: 'Non riesco a leggere i file delle linee: vedi quelle consigliate. Riprova più tardi.',
 };
 
@@ -51,7 +51,7 @@ export async function leggiScelti(storage: Storage, dati: Dati): Promise<Scelto[
 }
 
 /** Da aumentare se cambia il modo di ricalcolare: le linee salvate prima non valgono più. */
-const VERSIONE_RICALCOLO = 2;
+const VERSIONE_RICALCOLO = 3;
 
 /**
  * Il ricalcolo costa (centinaia di millisecondi su un telefono): il risultato riuscito resta sul dispositivo (`treeCache`,
@@ -87,6 +87,19 @@ export async function risolvi(record: readonly RepertoireRecord[], dati: Dati, s
       ...(e.albero !== albero || 'motivo' in e || diverse(albero, r.choices).length > 0 ? { consigliato: albero } : {}),
     };
   }));
+}
+
+/**
+ * Gli alberi di `miei` da allenare. Dove una mossa cambiata non si può applicare si vede quella consigliata, ma non si insegna
+ * (in nessun albero di quel colore): la scheda con la mossa dell'utente resta com'è.
+ */
+export function daStudiare(scelti: readonly Scelto[], miei: readonly Scelto[] = scelti): AlberoUnito[] {
+  const ferme: Record<Color, Set<string>> = { w: new Set(), b: new Set() };
+  for (const s of scelti) {
+    if (s.motivo !== 'mosse') continue;
+    for (const c of diverse(s.consigliato ?? s.albero!, s.record.choices)) ferme[s.record.color].add(c.key);
+  }
+  return miei.flatMap((s) => (s.albero ? [senzaPosizioni(s.albero, ferme[s.record.color])] : []));
 }
 
 /** Tutti gli alberi dell'elenco (circa 0,6 MB in tutto): serve solo a sapere quali contengono una posizione. */

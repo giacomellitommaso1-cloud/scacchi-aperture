@@ -31,6 +31,33 @@ describe('primo ripasso scaglionato', () => {
   });
 });
 
+describe('scaglionamento tra una sessione e l’altra', () => {
+  const giorni = async (storage: Awaited<ReturnType<typeof nuovo>>) =>
+    (await storage.cards.list()).map((c) => localDay(Date.parse(c.due), TZ)).sort();
+
+  it('«La so già» ricomincia dal posto dopo l’ultimo di oggi', async () => {
+    const storage = await nuovo();
+    for (let volta = 0; volta < 3; volta++) {
+      // Ogni volta una sessione nuova, come dopo una ricarica.
+      const s = await creaLaSoGia({ storage, alberi: ALBERI, timeZone: TZ, now });
+      expect(await s.rispondi(s.domanda()!.uci)).toBe('giusta');
+    }
+    expect(await giorni(storage)).toEqual(['2026-03-11', '2026-03-12', '2026-03-13']);
+    storage.close();
+  });
+
+  it('anche «Da dove parti» continua dallo stesso conto', async () => {
+    const storage = await nuovo();
+    const s = await creaLaSoGia({ storage, alberi: ALBERI, timeZone: TZ, now });
+    const prima = s.domanda()!;
+    await s.rispondi(prima.uci);
+    const prova = creaProvaIniziale({ storage, alberi: ALBERI, timeZone: TZ, now, studiate: [prima.cardId] });
+    await prova.rispondi(prova.domanda()!.uci);
+    expect(await giorni(storage)).toEqual(['2026-03-11', '2026-03-12']);
+    storage.close();
+  });
+});
+
 describe('«La so già»', () => {
   it('145 posizioni sapute: le nuove del giorno restano tutte e i ripassi si spargono su 7 giorni', async () => {
     const storage = await nuovo();

@@ -2,7 +2,7 @@
 
 import { applicaUci, arroccoUciStandard } from '../core/chess';
 import { PARTENZA, TETTO } from '../core/params';
-import { registraSaputa } from './saputa';
+import { postoLibero, registraSaputa } from './saputa';
 import { lineeDi, nuoveMassime, proponiProgramma, prossimaDomandaProva } from '../core/srs';
 import type { Linea, Proposta } from '../core/srs';
 import type { Storage } from '../storage';
@@ -42,6 +42,8 @@ export function creaProvaIniziale(o: {
   let max = blocco + esiti.size;
   /** Il posto di ogni linea nella prova, per scaglionare i primi ripassi. */
   const posti = new Map<string, number>();
+  /** Il primo posto di questa prova: dopo quelli già usati oggi (si legge alla prima risposta). */
+  let base: number | undefined;
   let sapute = 0;
   let errori = 0;
   let occupata = false;
@@ -70,7 +72,8 @@ export function creaProvaIniziale(o: {
         }
         const giusta = uci === arroccoUciStandard(d.fen, d.uci);
         const linea = prossima()!.linea.id;
-        if (!posti.has(linea)) posti.set(linea, posti.size);
+        base ??= await postoLibero(o.storage, now(), o.timeZone);
+        if (!posti.has(linea)) posti.set(linea, base + posti.size);
         if (giusta) {
           await registraSaputa(o.storage, { cardId: d.cardId, attesa: d.uci, risposta: uci, t: now(), posto: posti.get(linea)!, timeZone: o.timeZone, ms: opz.ms });
           sapute++;

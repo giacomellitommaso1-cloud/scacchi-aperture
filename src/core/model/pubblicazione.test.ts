@@ -19,6 +19,8 @@ describe('pubblicazione', () => {
     const [prima, pubblica] = yml.split('\n  pubblica:\n');
     const comando = 'src/core/model/pubblicazione.test.ts';
     expect(prima).not.toContain(comando);
+    // La variabile della transizione non la legge più nessuno.
+    expect(yml).not.toContain('CONTROLLO_PUBBLICAZIONE');
     expect(pubblica!.indexOf(comando)).toBeGreaterThan(0);
     expect(pubblica!.indexOf(comando)).toBeLessThan(pubblica!.indexOf('actions/deploy-pages'));
   });

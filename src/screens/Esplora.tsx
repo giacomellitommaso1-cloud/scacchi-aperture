@@ -3,7 +3,6 @@
 // `#/esplora/<id>/posizione` (mosse: `Posizione.tsx`).
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { impostazioni, impostazioniPronte } from '../app/impostazioni';
-import { FiltroPartite } from '../ui/FiltroPartite';
 import type { Opening, PlanRecord } from '../core/model/types';
 import { dati, type DatiError } from '../data';
 import { useAnteprimaLinea } from '../ui/anteprima';
@@ -185,7 +184,6 @@ function Elenco({ indice }: { indice: VoceIndice[] }) {
     <div class="espl">
       <div class="espl-testa">
         <h1 id="titolo-pagina" tabIndex={-1}>Esplora</h1>
-        <FiltroPartite />
       </div>
       <Intro pagina="esplora" />
       <div class="espl-filtri">

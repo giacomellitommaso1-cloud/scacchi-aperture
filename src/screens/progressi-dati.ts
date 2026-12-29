@@ -8,13 +8,13 @@ import { backupReminderDue } from '../storage/backup';
 import type { Storage } from '../storage';
 import { calcolaStatistiche, indicizza, preparaPiano, type GiornoGrafico, type Modo, type Statistiche } from '../trainer';
 import { fusoOrario, prossimoRipasso, quante, type Limiti } from './allenamento-dati';
-import { AVVISI, leggiScelti } from './repertorio-dati';
+import { AVVISI, daStudiare, leggiScelti } from './repertorio-dati';
 
 /** Chi ha scelto un repertorio e le sue linee. `alberi` vuoto con `scelto` vero: le linee non ci sono più nei dati. */
 async function mieLinee(storage: Storage, dati: Dati): Promise<{ scelto: boolean; alberi: AlberoUnito[] }> {
   const scelti = await leggiScelti(storage, dati);
   if (scelti.some((s) => s.motivo === 'dati')) throw new Error(AVVISI.dati);
-  return { scelto: scelti.length > 0, alberi: scelti.flatMap((s) => (s.albero ? [s.albero] : [])) };
+  return { scelto: scelti.length > 0, alberi: daStudiare(scelti) };
 }
 
 export interface DatiOggi {

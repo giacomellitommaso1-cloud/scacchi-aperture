@@ -4,8 +4,10 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { impostazioni } from '../app/impostazioni';
 import { apriStorage } from '../app/motore-completo';
 import { applicaUci, uciToSan } from '../core/chess';
-import type { Opening, PositionRecord, AlberoUnito } from '../core/model/types';
-import { INITIAL_FEN, type LeafReason } from '../core/repertoire';
+import type { Level, Opening, PositionRecord, AlberoUnito } from '../core/model/types';
+import { INITIAL_FEN, partiteMossa, type LeafReason } from '../core/repertoire';
+import { statisticheDi } from '../core/statistiche-fasce';
+import { partiteContate } from '../app/filtro-partite';
 import { dati } from '../data';
 import { useAnteprimaLinea } from '../ui/anteprima';
 import { Approfondimento } from '../ui/Approfondimento';
@@ -69,7 +71,10 @@ interface Info {
   /** «3.» per il Bianco, «3…» per il Nero. */
   numero: string;
   mia: boolean;
+  /** Solo per le risposte dell'avversario; si riempie quando le partite della posizione sono lette. */
   freq?: number;
+  /** Le fasce contate nella percentuale. */
+  fasce?: Level[];
   errore: boolean;
   /** Mai nomi misti: il nome intero italiano, oppure la famiglia in italiano con l'intero originale accanto. */
   variante?: { nome: string; inglese: boolean; originale?: string };
@@ -102,11 +107,21 @@ function informazioni(albero: AlberoUnito, aperture: readonly Opening[], nomeRad
       uci: n.via!, san: uciToSan(fen[n.parent]!, n.via!), fen: fen[i]!, fenPrima: fen[n.parent]!,
       numero: n.ply % 2 === 1 ? `${(n.ply + 1) / 2}.` : `${n.ply / 2}…`,
       mia, errore: opp?.cls === 'errore-utile',
-      ...(opp ? { freq: opp.freq } : {}),
       ...(nuovo ? { variante: variante(apertura!) } : {}),
     };
   });
   return out;
+}
+
+/**
+ * La percentuale di una risposta: su tutte le partite delle fasce che hanno la posizione, mai quella dell'albero, che viene
+ * dalla fascia più bassa di ogni mossa (risposte vicine verrebbero da giocatori diversi). `null` = dato non disponibile.
+ */
+export function quotaRisposta(record: PositionRecord | null | undefined, uci: string): { freq: number; fasce: Level[] } | null {
+  const somma = statisticheDi(record, 'tutti');
+  if (!somma || somma.games <= 0) return null;
+  const games = partiteMossa({ ...somma, src: somma.src.join(' ') }, uci, false);
+  return games === undefined ? null : { freq: games / somma.games, fasce: somma.fasce };
 }
 
 const percento = (q: number): string => (q < 0.01 ? 'meno dell’1%' : `${Math.round(q * 100)}%`);
@@ -128,7 +143,7 @@ export function Albero({ albero, scelto, aperture, onCambia }: PropsAlbero) {
   useTitolo(`Linee: ${nome}`);
   useEffect(() => { window.scrollTo(0, 0); }, []);
 
-  const info = useMemo(() => informazioni(albero, aperture, nome), [albero, aperture]);
+  const senzaQuote = useMemo(() => informazioni(albero, aperture, nome), [albero, aperture]);
   const voci = useMemo(() => rami(albero.nodes), [albero]);
   const tutte = useMemo(() => {
     const out: Voce[] = [];
@@ -153,6 +168,21 @@ export function Albero({ albero, scelto, aperture, onCambia }: PropsAlbero) {
     if (vista.aperti.has(x.id)) raccogli(x.figli, livello + 1, x.id);
   });
   raccogli(voci, 1, null);
+
+  // Le percentuali si leggono dalle posizioni, solo per le righe che si vedono.
+  const [lette, setLette] = useState<ReadonlyMap<string, PositionRecord | null>>(new Map());
+  const servono = [...new Set([...visibili.map((r) => r.i), ...(scelta ? [scelta.i] : [])]
+    .filter((i) => !senzaQuote[i]!.mia).map((i) => albero.nodes[albero.nodes[i]!.parent!]!.key))].filter((k) => !lette.has(k));
+  useEffect(() => {
+    if (servono.length === 0) return;
+    let vivo = true;
+    // Ciò che non si legge resta senza percentuale: nessun numero di ripiego.
+    void Promise.all(servono.map(async (k) => [k, await dati().posizione(k).catch(() => null)] as const)).then((nuove) => {
+      if (vivo) setLette((prima) => new Map([...prima, ...nuove]));
+    });
+    return () => { vivo = false; };
+  }, [servono.join('|')]);
+  const info = senzaQuote.map((m, i) => (m.mia ? m : { ...m, ...quotaRisposta(lette.get(albero.nodes[albero.nodes[i]!.parent!]!.key), m.uci) }));
 
   const radice = useRef<HTMLUListElement>(null);
   const daFocalizzare = useRef<string | null>(null);
@@ -310,7 +340,7 @@ export function Albero({ albero, scelto, aperture, onCambia }: PropsAlbero) {
     const testa = x.figli.length > 0;
     const etichetta = [
       `${m.numero} ${descriviSan(m.san)}`,
-      m.mia ? 'tua mossa' : `avversario, ${percento(m.freq!)}`,
+      m.mia ? 'tua mossa' : m.freq === undefined ? 'avversario' : `avversario, ${percento(m.freq)}`,
       m.errore && 'errore dell’avversario',
       cambiataIn(x.i) && 'scelta da te',
       st && STATI[st],
@@ -474,10 +504,11 @@ function Scelta({ albero, info, i, largo, stato, azioni }: PropsScelta) {
     <div class="alb-scelta-testo">
       <h2 class="alb-scelta-mossa"><span class="solo-lettori">Mossa scelta: </span>{m.numero} <MossaSan san={m.san} notazione={imp.notazione} /></h2>
       <p class="alb-nota">
-        {m.mia ? 'Tua mossa' : `Avversario, ${percento(m.freq!)}`}
+        {m.mia ? 'Tua mossa' : m.freq === undefined ? 'Avversario' : `Avversario, ${percento(m.freq)}`}
         {stato && ` · ${STATI[stato]}`}
       </p>
       {n.leaf && <p class="alb-nota">Linea terminata: {FOGLIE[n.leaf]}</p>}
+      {m.fasce && partiteContate(m.fasce) && <p class="alb-nota">{partiteContate(m.fasce)}</p>}
     </div>
   );
   if (largo) {
@@ -626,6 +657,7 @@ function Cambia({ base, albero, scelto, nodo, info, onChiudi, onScegli }: PropsC
                 </li>
               ))}
             </ul>
+            {stato.offerte.length > 0 && partiteContate(stato.fasce) && <p class="alb-nota">{partiteContate(stato.fasce)}</p>}
             {stato.senzaDati > 0 && <p class="alb-nota" data-testid="alb-senza-dati">{senza(stato.senzaDati)}: mancano i dati per le linee che seguono.</p>}
           </>
         )}

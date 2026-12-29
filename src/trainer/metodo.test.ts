@@ -116,6 +116,25 @@ const fineDi = (s: SessioneAllenamento) => {
 };
 const voti = async (storage: Storage, c: string) => (await storage.reviews.list({ cardId: c })).map((r) => r.rating);
 
+describe('tempo speso oggi', () => {
+  it('ciò che si sapeva già non conta il giorno in cui nasce la scheda; il ripasso del giorno dopo sì', async () => {
+    const storage = await nuovo();
+    const s = createFsrsScheduler();
+    const voto = async (c: string, t: Date, log: Record<string, number>) => {
+      const r = s.review(s.newCard(c, indicizza([DUE]).get(c)!.uci, t), 'good', t);
+      // Non in scadenza: nel piano resta solo il tempo già speso.
+      await storage.recordReview({ ...r.card, due: '2026-05-01T00:00:00Z' }, { cardId: c, ts: t.toISOString(), rating: 3, answerUci: r.card.uci, correct: true, hintUsed: false, ms: 1000, log: { ...r.log, ...log } });
+    };
+    const piano = () => preparaPiano({ storage, alberi: [DUE], now: now(), timeZone: 'Europe/Rome', minutes: 2, dailyNew: 10 });
+    for (const c of [P1, P2, A3, A4]) await voto(c, now(), { partenza: 1 });
+    expect((await piano()).piano.news).toEqual([B3]);
+    avanza(86_400_000);
+    for (const c of [P1, P2, A3, A4]) await voto(c, now(), {});
+    // Quattro ripassi fatti oggi: nei 2 minuti la mossa nuova non sta più.
+    expect((await piano()).piano.news).toEqual([]);
+  });
+});
+
 describe('linee e tappe', () => {
   it('le linee vanno dalla radice alle foglie; la tappa è di una sola linea, in ordine', async () => {
     const linee = lineeDi([DUE]);

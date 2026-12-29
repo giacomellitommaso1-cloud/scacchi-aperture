@@ -5,7 +5,7 @@ import { localDay, startOfLocalDay } from '../core/srs';
 import type { Dati } from '../data';
 import type { Storage } from '../storage';
 import { indicizza, preparaPiano, type Indice, type Modo, type OggiPreparato, type PrincipioCalcolato } from '../trainer';
-import { AVVISI, leggiScelti, nomeAlbero, type Scelto } from './repertorio-dati';
+import { AVVISI, daStudiare, leggiScelti, nomeAlbero, type Scelto } from './repertorio-dati';
 
 export interface Parametri {
   /** Id del repertorio salvato; assente = tutti quelli scelti. */
@@ -76,7 +76,7 @@ export async function carica(
   if (miei.length === 0) return { stato: 'repertorio-assente' };
   // File delle linee illeggibili: rispondere con le mosse consigliate al posto di quelle scelte farebbe ripartire le schede.
   if (miei.some((s) => s.motivo === 'dati')) throw new Error(AVVISI.dati);
-  const alberi = miei.flatMap((s) => (s.albero ? [s.albero] : []));
+  const alberi = daStudiare(scelti, miei);
   if (alberi.length === 0) return { stato: 'senza-linee' };
   const aperture = await dati.aperture().catch(() => []);
   const indice = indicizza(alberi);

@@ -162,10 +162,8 @@ jobs:
       - name: Installa le dipendenze
         run: npm ci
 
-      # Solo qui, non sui rami di lavoro: l'app con la transizione ancora accesa non si pubblica.
+      # Lo schema dei dati utente pubblicato non si cambia più: si controlla che sia quello finale.
       - name: Controllo prima della pubblicazione
-        env:
-          CONTROLLO_PUBBLICAZIONE: '1'
         run: npx vitest run src/core/model/pubblicazione.test.ts
 
       - name: Build di produzione da zero, per /scacchi-aperture/

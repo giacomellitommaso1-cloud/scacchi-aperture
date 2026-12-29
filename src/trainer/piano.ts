@@ -122,8 +122,8 @@ export async function preparaPiano(o: OpzioniPiano): Promise<OggiPreparato> {
     }
     return n * tempi.new + passi * tempi.pass;
   };
-  // Il tempo già speso oggi conta nel tetto (ciò che si sapeva alla prova iniziale no).
-  const fatteOggi = [...ultima].filter(([id, r]) => Date.parse(r.ts) >= inizio && !prima.get(id)!.log?.['partenza']);
+  // Il tempo già speso oggi conta nel tetto. Ciò che si sapeva già non conta solo il giorno in cui nasce la scheda.
+  const fatteOggi = [...ultima].filter(([id, r]) => Date.parse(r.ts) >= inizio && !(iniziataOggi(id) && prima.get(id)!.log?.['partenza']));
   const nuoveOggi = fatteOggi.filter(([id]) => iniziataOggi(id)).length;
   const minutes = o.minutes ?? TETTO.predefinito;
   const piano = buildPlan({

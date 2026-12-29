@@ -1281,3 +1281,10 @@ Scelte dove `SPEC_MEMORIA.md` non dice o dove due regole si toccano.
 - **Scritture.** `createMistakes` e `recordAnswer` in `storage/db.ts` controllano e scrivono in una sola transazione (schema invariato). Senza la partita non si vota e non si crea.
 - **Giudizio della risposta.** Vale il metro della partita (`giudica`): va bene solo ciò che sarebbe «ottima» o «buona». Diverso dalla specifica 5.2 («calo < 0,1»): un matto mancato o concesso è sbagliato anche con calo piccolo, pure quando in partita sarebbe solo «imprecisione».
 - **Uscita.** `alberoId` di un'uscita mia è l'albero che dà la mossa attesa (con più repertori, il primo che ne ha una).
+
+## 2026-12-29 — Progressi e numeri: correzioni dopo la revisione di U8 (DA RIVEDERE)
+- **Mossa cambiata.** Vale se si può applicare in almeno una fascia che ne ha la posizione, con tutti i dati. Le fasce senza dati in quei rami danno solo il resto dell'albero. Sui file `rep/1…5`, delle 16.105 alternative entro 0,30 la v1 ne permetteva 1.076: prima 556 non si applicavano (sempre frequenze mancanti in un'altra fascia), ora 0.
+- **Se non si applica** in nessuna fascia: si vede l'albero consigliato, ma le posizioni cambiate non si allenano in nessun albero di quel colore (`daStudiare`), così la scheda non viene sovrascritta.
+- **Percentuali dell'Albero:** su tutte le partite delle fasce della posizione (`statisticheDi`), lette per le sole righe visibili; finché non sono lette non c'è numero.
+- **Resta aperto:** le mosse dell'avversario in allenamento sono ancora pesate con `opp.freq` e `excluded.freq`, che possono venire da fasce diverse tra risposte sorelle (non si mostrano). Anche l'ordine dei rami dell'Albero usa `reach`.
+- **Scaglionamento di «La so già» e «Da dove parti»:** il posto si salva nel ripasso (`log.posto`) e si continua dall'ultimo di oggi.

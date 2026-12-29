@@ -108,16 +108,45 @@ const albero1 = (albero: AlberoUnito, fascia: Level, nodes: TreeNode[]): Reperto
 export interface Ricalcolo {
   nodes: NodoUnito[];
   bands: Level[];
-  /** Falso se manca qualche dato. */
+  /** Falso se manca qualche dato; con mosse cambiate, se manca in tutte le fasce che ne hanno la posizione. */
   completo: boolean;
-  /** Falso se una mossa chiesta non è stata applicata in ogni fascia che ne ha la posizione. */
+  /** Falso se una mossa chiesta non è applicata in nessuna fascia con i dati completi. */
   rispettate: boolean;
+  /** Le mie posizioni di tutti gli alberi costruiti, anche di quelli scartati perché senza dati. */
+  raggiunte: ReadonlySet<string>;
+}
+
+/**
+ * Senza ciò che sta sotto le posizioni cambiate, con la mossa dell'utente al loro posto: è quanto resta di una fascia che in
+ * quei rami non ha i dati. Il resto dell'albero è quello pubblicato.
+ */
+function pota(albero: RepertoireTree, mie: ReadonlyMap<string, string>): RepertoireTree {
+  const posto = new Map<number, number>();
+  const cambiati = new Set<number>();
+  const nodes: TreeNode[] = [];
+  albero.nodes.forEach((n, i) => {
+    if (n.parent !== undefined && (!posto.has(n.parent) || cambiati.has(n.parent))) return;
+    const x: TreeNode = n.parent === undefined ? { ...n } : { ...n, parent: posto.get(n.parent)! };
+    const uci = libera(n) ? mie.get(n.key) : undefined;
+    if (uci !== undefined) {
+      cambiati.add(i);
+      x.my = { uci, rule: 'scelta' };
+      delete x.opp;
+      delete x.excluded;
+      delete x.leaf;
+    }
+    posto.set(i, nodes.length);
+    nodes.push(x);
+  });
+  return { ...albero, nodes };
 }
 
 /**
  * L'albero ricostruito dai dati, con le linee intere. Si ricalcolano solo le fasce che passano da una posizione cambiata (senza
  * scelte: tutte), poi si riuniscono. Le mie mosse dell'albero pubblicato entrano come scelte fisse, con quelle dell'utente
  * sopra: la tolleranza più larga serve ad accettare le sue scelte, non a cambiare altre mosse.
+ * Una mossa cambiata vale se la si può applicare in almeno una fascia che ne ha la posizione: le fasce senza dati danno solo
+ * ciò che non passa di lì.
  * `null` se le mosse di partenza dell'apertura non si trovano o le fasce ricalcolate non si possono riunire.
  */
 export function ricalcola(
@@ -157,8 +186,12 @@ async function calcola(
   const toccate = cambiate.size === 0 ? albero.bands
     : albero.bands.filter((l) => albero.nodes.some((n) => cambiate.has(n.key) && n.fasce.includes(l)));
 
-  let tutto = true, rispettate = true;
+  let tutto = true;
   const alberi: RepertoireTree[] = [];
+  /** Fasce ricostruite con tutti i dati, e fasce che nei rami cambiati non li hanno. */
+  const buone: RepertoireTree[] = [];
+  const scartate = new Set<Level>();
+  const raggiunte = new Set<string>();
   for (const fascia of albero.bands) {
     if (!toccate.includes(fascia)) { alberi.push(proietta(albero, fascia)); continue; }
     const params = albero.params[fascia] ?? {};
@@ -193,18 +226,39 @@ async function calcola(
         if (p?.uci === n.my.uci) n.my = { ...n.my, rule: p.rule };
         else if (!mie.has(n.key)) n.my = { ...n.my, rule: 'migliore' };
       }
-      tutto &&= completo(esito);
-      // Con un dato mancante il cambio non si offre comunque: le altre fasce non si costruiscono.
-      if (!tutto && cambiate.size > 0) return { nodes: [], bands: [], completo: false, rispettate: false };
-      rispettate &&= esito.nodes.every((n) => !cambiate.has(n.key) || !libera(n) || n.my!.uci === mie.get(n.key));
-      alberi.push(albero1(albero, fascia, esito.nodes));
+      for (const n of esito.nodes) if (libera(n)) raggiunte.add(n.key);
+      const ricostruito = albero1(albero, fascia, esito.nodes);
+      const presa = esito.nodes.every((n) => !cambiate.has(n.key) || !libera(n) || n.my!.uci === mie.get(n.key));
+      if (cambiate.size === 0) {
+        tutto &&= completo(esito);
+        alberi.push(ricostruito);
+      } else if (completo(esito) && presa) {
+        buone.push(ricostruito);
+        alberi.push(ricostruito);
+      } else {
+        scartate.add(fascia);
+        alberi.push(pota(proietta(albero, fascia), new Map([...mie].filter(([k]) => cambiate.has(k)))));
+      }
       break;
     }
   }
+  if (scartate.size > 0 && buone.length === 0) return { nodes: [], bands: [], completo: false, rispettate: false, raggiunte };
+  const rispettate = [...cambiate].every((k) => buone.some((a) => a.nodes.some((n) => n.key === k && libera(n) && n.my!.uci === mie.get(k))));
   try {
     const { nodes, bands } = unisciAlberi(alberi);
-    rispettate &&= [...cambiate].every((k) => nodes.some((n) => n.key === k && libera(n)));
-    return { nodes, bands, completo: tutto, rispettate };
+    // Nella posizione cambiata una fascia scartata non «finisce»: non ne nasce una linea corta.
+    for (const n of nodes) {
+      if (!cambiate.has(n.key) || !n.fine?.some((l) => scartate.has(l))) continue;
+      const fine = n.fine.filter((l) => !scartate.has(l));
+      if (fine.length) {
+        n.reachFine = buone.find((a) => a.level === fine[0])!.nodes.find((x) => x.key === n.key)!.reach;
+        n.fine = fine;
+      } else {
+        delete n.fine;
+        delete n.reachFine;
+      }
+    }
+    return { nodes, bands, completo: tutto, rispettate, raggiunte };
   } catch {
     // Due fasce darebbero mosse diverse: non si sceglie in silenzio (SPEC_UNICA 1.4).
     return null;
@@ -231,6 +285,29 @@ export function taglia(albero: AlberoUnito, maxMosse: number): AlberoUnito {
       const { opp: _opp, ...resto } = x;
       x = { ...resto, leaf: 'profondita', fine: n.fasce, reachFine: n.fine?.length ? n.reachFine! : n.reach };
     }
+    nodes.push(x);
+  });
+  return { ...albero, nodes };
+}
+
+/**
+ * L'albero senza le posizioni `chiavi` e ciò che ne segue: sono quelle con una mossa cambiata che non si riesce ad applicare.
+ * Non si insegnano, così le loro schede non vengono mai sovrascritte; le linee finiscono un passo prima.
+ */
+export function senzaPosizioni(albero: AlberoUnito, chiavi: ReadonlySet<string>): AlberoUnito {
+  if (!albero.nodes.some((n) => n.my && chiavi.has(n.key))) return albero;
+  const posto = new Map<number, number>();
+  const ferme = new Set<number>();
+  const nodes: NodoUnito[] = [];
+  albero.nodes.forEach((n, i) => {
+    if (n.parent !== undefined && (!posto.has(n.parent) || ferme.has(n.parent))) return;
+    let x: NodoUnito = n.parent === undefined ? { ...n } : { ...n, parent: posto.get(n.parent)! };
+    if (n.my && chiavi.has(n.key)) {
+      ferme.add(i);
+      const { my: _my, opp: _opp, excluded: _excluded, leaf: _leaf, ...resto } = x;
+      x = { ...resto, fine: n.fasce, reachFine: n.reach };
+    }
+    posto.set(i, nodes.length);
     nodes.push(x);
   });
   return { ...albero, nodes };
@@ -295,7 +372,7 @@ export async function scelteRaggiungibili(albero: AlberoUnito, scelte: Scelte, l
   if (cambi.length === 0) return scelte;
   const esito = await ricalcola(albero, scelte, limiti, dati);
   if (!esito || !esito.completo) return scelte;
-  const via = new Set(cambi.filter((c) => !esito.nodes.some((n) => n.key === c.key && libera(n))).map((c) => c.key));
+  const via = new Set(cambi.filter((c) => !esito.raggiunte.has(c.key)).map((c) => c.key));
   return scelte.filter((s) => !via.has(s.key));
 }
 
@@ -321,6 +398,8 @@ export interface Alternative {
   punizione: boolean;
   /** La mossa fa parte delle mosse di partenza dell'apertura: non si cambia. */
   apertura: boolean;
+  /** Le fasce le cui partite entrano nelle percentuali. */
+  fasce: Level[];
 }
 
 /** Le mosse con cui si può davvero sostituire la mia nella posizione del nodo `nodo` di `ora` (albero effettivo). */
@@ -330,7 +409,7 @@ export async function alternativeAlla(
   const n = ora.nodes[nodo]!;
   const punizione = n.my?.rule === 'punizione';
   const apertura = chiaviApertura(base, await dati.aperture()).has(n.key);
-  const vuoto = { offerte: [], senzaDati: 0, punizione, apertura };
+  const vuoto = { offerte: [], senzaDati: 0, punizione, apertura, fasce: [] };
   if (!n.my || punizione || apertura) return vuoto;
   const record = await dati.posizione(n.key);
   // Quanto si gioca: su tutte le partite delle fasce che hanno la posizione.
@@ -359,7 +438,7 @@ export async function alternativeAlla(
       consigliata: consigliata(base, n.key) === c.uci,
     });
   }
-  return { offerte, senzaDati, punizione, apertura };
+  return { offerte, senzaDati, punizione, apertura, fasce: somma.fasce };
 }
 
 // ---- Stato delle schede -----------------------------------------------------------------------
