@@ -1323,3 +1323,9 @@ Detto dall'utente:
 - Scacchi per tutti, senza perdere chi già gioca.
 
 Non ancora deciso (chiesto all'utente): classifica globale (richiede un server e dati di altre persone: VISION 5 esclude gli account solo dalla prima versione), quanto spingere sulla serie di giorni, se partire da chi non conosce le regole.
+
+## 2026-12-29 — Risposte dell'utente («ok a tutto»)
+1. **Classifica globale rimandata alla fase 3.** Ora: record personali e sfida del giorno uguale per tutti, da condividere.
+2. **Serie di giorni: spinta media**, con giorni di pausa che non la azzerano.
+3. **Anche chi non sa muovere i pezzi:** breve percorso iniziale, che gli altri saltano.
+4. **Maestro a scelta fra Ada, Bruno e Tasso**, Bruno all'inizio. Cambiano volto e tono dei saluti, non le spiegazioni.
