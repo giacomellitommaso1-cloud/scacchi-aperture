@@ -55,7 +55,9 @@ function validateNode(v: unknown, i: number, p: string, e: Errors, unito = false
   });
   const leaf = fEnum(o, p, 'leaf', e, LEAF_REASONS, true);
   if (my && opp && opp.length > 0) add(e, p, 'un nodo non può avere insieme la mia mossa e le mosse dell\'avversario');
-  if (leaf && (my || (opp && opp.length > 0))) add(e, at(p, 'leaf'), 'una foglia non ha mosse in uscita');
+  // In un albero unico un nodo può essere foglia in una fascia (`fine`) e continuare in un'altra.
+  if (leaf && !unito && (my || (opp && opp.length > 0))) add(e, at(p, 'leaf'), 'una foglia non ha mosse in uscita');
+  if (leaf && unito && o['fine'] === undefined) add(e, at(p, 'leaf'), 'una foglia ha le fasce in cui finisce (fine)');
 }
 
 export function validateRepertoireTree(v: unknown, p = 'tree'): Errors {

@@ -163,6 +163,24 @@ describe('scelta del prossimo puzzle', () => {
     expect(await prossimoPuzzle(l, { tentativi: [tentativo(1, { puzzleId: 'solo' })], seme: 'd' })).toMatchObject({ ripetuto: true });
     expect(await prossimoPuzzle(l, { tentativi: [], seme: 'd', tema: 'inesistente' })).toBeNull();
   });
+  it('il puzzle proposto non cambia se altre attività ne segnano altri come visti', async () => {
+    const l = lettoreFinto(molti);
+    for (const seme of ['a', 'b', 'c', 'd', 'e']) {
+      const primo = (await prossimoPuzzle(l, { tentativi: [], seme }))!.puzzle.id;
+      const giaVisti = new Set(molti.filter((p, i) => i % 2 === 0 && p.id !== primo).map((p) => p.id));
+      expect((await prossimoPuzzle(l, { tentativi: [], seme, giaVisti }))!.puzzle.id).toBe(primo);
+      const perTema = [...giaVisti].slice(0, 20).map((id, i) => tentativo(i, { puzzleId: id }));
+      expect((await prossimoPuzzle(l, { tentativi: perTema, seme }))!.puzzle.id).toBe(primo);
+    }
+  });
+  it('rivede anche i puzzle di «Dalle mie aperture», che stanno solo nei file delle famiglie', async () => {
+    const l = lettoreFinto(molti);
+    const indice = await l.indice();
+    indice.families = [{ family: 'Sicilian Defense', id: 'sicilian_defense', file: 'f-sicilian_defense', count: 1, difficulty: {} }];
+    const conFamiglie = { indice: l.indice, file: async (nome: string) => (nome === 'f-sicilian_defense' ? { formatVersion: 1, puzzles: [puzzle('fam')] } : l.file(nome)) };
+    const t = [tentativo(1, { puzzleId: 'fam', solved: false, puzzleRating: 1000, themes: ['endgame'] })];
+    expect((await prossimoDaRivedere(conFamiglie, t))?.id).toBe('fam');
+  });
   it('rivedere i sbagliati: il più recente, finché non è risolto', async () => {
     const l = lettoreFinto(molti);
     const t = [tentativo(1, { puzzleId: 'q1', solved: false, puzzleRating: 901 }), tentativo(2, { puzzleId: 'q2', solved: false, puzzleRating: 902 }), tentativo(3, { puzzleId: 'v1', solved: false })];

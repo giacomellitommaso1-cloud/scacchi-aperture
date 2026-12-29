@@ -220,6 +220,11 @@ Punteggi dal punto di vista di chi muove (SPEC 3.1). `B` = migliore, `P` = mossa
 
 Con `sbagliata` risulta sempre `U < P`: la frase «per il motore è più forte della tua» è vera. Con «Mostra la mossa»: `mostrata`, che conta nel totale ma non tra le buone. La riga con le due valutazioni compare solo se `U` è calcolata, mai con il limite `Z`.
 
+**Precisazioni fissate con il codice (T3):**
+- `B`, `P`, `U` si leggono solo da valutazioni con profondità >= 18. Se manca `eval`, o `P` non è né in `eval` né in `played`, il risultato è `senza-analisi` (le prime due righe valgono comunque).
+- Alla riga «`Z < soglia`» si aggiunge un'eccezione: se `P >= 500` senza matto e `Z >= 500`, è `senza-analisi`. La mossa potrebbe valere almeno 500, cioè essere `equivalente` per la riga sopra: non si può chiamarla sbagliata.
+- Il matto di `played` si conta dalla posizione dopo la mossa: se è a favore di chi ha mosso vale una mossa in più prima di confrontarlo.
+
 **Partita a metà:** è l'ultimo `run` con `kind: 'maestri'`, se non ha tutte le posizioni chieste. Si riprende dalla prima senza risposta. Iniziandone un'altra, la vecchia non è più l'ultima: nessuno stato in più da salvare.
 
 ### 6.7 File
@@ -227,14 +232,27 @@ Con `sbagliata` risulta sempre `U < P`: la frase «per il motore è più forte d
 interface GuessGame {
   id: string;                    // ultimo segmento di GameURL
   src: string;                   // fonte `lichess-broadcast` del mese
-  url: string; white: string; black: string; whiteElo: number; blackElo: number;
+  url: string; white?: string; black?: string; whiteElo: number; blackElo: number;   // nomi solo se presenti nel PGN
   event: string; date: string; round?: string;
   opening: string;               // id dell'ultima apertura con nome
   winner: 'w' | 'b'; moves: string[];              // UCI, partita intera
   finalEval?: Evaluation;        // assente solo se finisce con matto
   questions: { ply: number; eval: Evaluation; played?: Evaluation }[];
 }
+// index.json.gz
+interface GuessIndexFile {
+  formatVersion: 1; license: 'CC-BY-SA-4.0';
+  games: { id; url; white?; black?; whiteElo; blackElo; event; date; round?; opening; winner;  // copiati dalla partita
+           file: 'g-0' | …;  family: string;  questions: number }[];                             // family = Opening.family
+}
+// g-<n>.json.gz
+interface GuessGamesFile { formatVersion: 1; games: GuessGame[] }
 ```
+- `ply`: indice in `moves`, da 0, della mossa da indovinare (pari se vince il Bianco, dispari se vince il Nero); `questions` in ordine di `ply`, senza doppioni.
+- `eval`: posizione **prima** di `moves[ply]`. `cp` e `mate` dal punto di vista del **Bianco** (come in tutto il progetto); linee ordinate dalla migliore per chi muove; `multipv` = linee chieste nell'ultimo passaggio.
+- `played`: presente se e solo se `moves[ply]` non apre nessuna linea di `eval`; è la valutazione della posizione **dopo** la mossa (la linea comincia con la risposta dell'avversario), 1 linea, profondità >= 18.
+- Mosse in UCI standard (arrocco `e1g1`), anche nelle linee.
+- `data:bundle` deve mettere i file di `maestri/` nel manifest: l'app legge solo ciò che è elencato lì.
 - `public/data/maestri/index.json.gz` (dati per l'elenco) e `g-0.json.gz` … `g-4.json.gz` da 20 partite. Linee salvate: 8 semimosse la prima, 4 le altre.
 - Peso: 1,64 KB per partita compressa [MISURATO su 6 partite con 5 linee]; circa 2,2 KB con il secondo passaggio: **circa 0,25 MB per 100 partite** [STIMA].
 - Fonte nuova `lichess-broadcast`, una voce per mese: `version` = ETag e Last-Modified, `license` = `CC-BY-SA-4.0`, `params` = `months`, `gamesRead`, `gamesKept`. Le valutazioni hanno la loro fonte `stockfish-pipeline`.

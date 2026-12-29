@@ -2,7 +2,7 @@
 import type { Color, Puzzle, RepertoireTree } from '../core/model/types';
 import { fnv1a32 } from '../core/model/bucket';
 import { CHALLENGE } from '../core/params';
-import { iniziaPuzzle, punteggioAttuale, puzzleVistiInSfida } from '../puzzles';
+import { punteggioAttuale, puzzleVistiInSfida } from '../puzzles';
 import type { LettorePuzzle } from '../puzzles';
 import type { Storage } from '../storage';
 import { fenDopo, indicizza } from '../trainer';
@@ -99,14 +99,16 @@ async function daiPuzzle(o: OpzioniMazzo): Promise<CartaPuzzle[]> {
   const minimo = Math.min(...fasce.map((f) => f.rating));
   const massimo = Math.max(...fasce.map((f) => f.rating)) + 99;
   // Un punteggio fuori dalla raccolta si riporta dentro, altrimenti la finestra sarebbe vuota.
-  let alto = Math.min(massimo, Math.max(minimo, r + CHALLENGE.puzzleTo));
-  let basso = alto - (CHALLENGE.puzzleTo - CHALLENGE.puzzleFrom);
+  const ampiezza = CHALLENGE.puzzleTo - CHALLENGE.puzzleFrom;
+  const alto = Math.min(massimo, Math.max(minimo + ampiezza, r + CHALLENGE.puzzleTo));
+  let basso = alto - ampiezza;
   const scelti = new Map<string, Puzzle>();
   const letti = new Set<string>();
   for (;;) {
     for (const f of fasce.filter((b) => b.rating <= alto && b.rating + 99 >= basso && !letti.has(b.file))) {
+      // La soluzione si controlla solo alla pesca (`creaSfida`): qui sarebbe lavoro su migliaia di puzzle.
       for (const p of (await o.lettore.file(f.file)).puzzles) {
-        if (p.rating >= basso && p.rating <= alto && !visti.has(p.id) && mieMosse(p) <= CHALLENGE.puzzleMaxMyMoves && iniziaPuzzle(p)) scelti.set(p.id, p);
+        if (p.rating >= basso && p.rating <= alto && !visti.has(p.id) && mieMosse(p) <= CHALLENGE.puzzleMaxMyMoves) scelti.set(p.id, p);
       }
       // Un file si segna come letto solo se la finestra lo copre tutto: altrimenti scendendo va ripreso.
       if (f.rating >= basso && f.rating + 99 <= alto) letti.add(f.file);

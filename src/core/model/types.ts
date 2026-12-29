@@ -10,7 +10,7 @@ export type Color = 'w' | 'b';
 export const SOURCE_KINDS = [
   'chess-openings', 'lichess-explorer', 'lichess-masters', 'lichess-games-archive',
   'lichess-cloud-eval', 'lichess-eval-archive', 'stockfish-pipeline',
-  'lichess-puzzles', 'team-text', 'derived',
+  'lichess-puzzles', 'lichess-broadcast', 'team-text', 'derived',
 ] as const;
 export type SourceKind = (typeof SOURCE_KINDS)[number];
 export type SourceParamValue = string | number | string[];
@@ -619,4 +619,56 @@ export interface DataManifest {
   dataVersion: string;
   params: Record<string, unknown>;
   files: ManifestFile[];
+}
+
+// ---- «Indovina la mossa» (SPEC_V2 6.7): file in `public/data/maestri` ---------------------------------
+export interface GuessQuestion {
+  /** Indice in `moves` (da 0) della mossa del vincitore da indovinare: la posizione è quella dopo `moves.slice(0, ply)`. */
+  ply: number;
+  /** Posizione prima della mossa: linee in ordine di chi muove, punteggi dal punto di vista del Bianco. */
+  eval: Evaluation;
+  /** Solo se la mossa della partita non è tra le linee di `eval`: posizione DOPO la mossa, 1 linea. */
+  played?: Evaluation;
+}
+export interface GuessGame {
+  /** Ultimo segmento di `url`. */
+  id: string;
+  /** Fonte `lichess-broadcast` del mese. */
+  src: string;
+  url: string;
+  /** I nomi ci sono solo se presenti nel PGN: non si ricostruiscono. */
+  white?: string;
+  black?: string;
+  whiteElo: number;
+  blackElo: number;
+  event: string;
+  date: string;
+  round?: string;
+  /** Id dell'ultima apertura con nome. */
+  opening: string;
+  winner: Color;
+  /** UCI standard, partita intera. */
+  moves: string[];
+  /** Assente solo se finisce con matto. */
+  finalEval?: Evaluation;
+  questions: GuessQuestion[];
+}
+export interface GuessIndexEntry extends Pick<GuessGame, 'id' | 'url' | 'white' | 'black' | 'whiteElo' | 'blackElo' | 'event' | 'date' | 'round' | 'opening' | 'winner'> {
+  /** `g-0` … `g-4`: il file che contiene la partita. */
+  file: string;
+  /** Famiglia dell'apertura (come `Opening.family`). */
+  family: string;
+  /** Quante posizioni si chiedono (`questions.length`). */
+  questions: number;
+}
+/** `public/data/maestri/index.json.gz` */
+export interface GuessIndexFile {
+  formatVersion: number;
+  license: 'CC-BY-SA-4.0';
+  games: GuessIndexEntry[];
+}
+/** `public/data/maestri/g-<n>.json.gz` */
+export interface GuessGamesFile {
+  formatVersion: number;
+  games: GuessGame[];
 }

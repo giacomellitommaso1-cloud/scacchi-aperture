@@ -235,6 +235,14 @@ export const ERROR_MAP = {
   minAnswers: 20, minPerOpening: 10, minErrorsPerPosition: 2, minPerTheme: 5, maxPositions: 10, trainPositions: 5, windowDays: 30,
 } as const;
 
+/** «Indovina la mossa» (SPEC_V2 6). I criteri di scelta e di analisi li usa `data:maestri`. */
+export const GUESS = {
+  minElo: 2500, title: 'GM', minClockMinutes: 60, minWinnerMoves: 20, maxWinnerMoves: 40, finalAdvantageCp: 300,
+  maxGames: 100, maxPerGroup: 12, treePliesCap: 10, firstMove: 6, lastFirstMove: 12, maxQuestions: 20,
+  equivalentCp: 30, decisiveCp: 500, multipv: 5, nodes: 4_000_000, playedNodes: 2_000_000, multipvWide: 10,
+  gamesPerFile: 20, maxHours: 6,
+} as const;
+
 // ---- Corso (V1-055) ----------------------------------------------------------------------------
 /**
  * Con `check: 'principio'` una mossa che migliora il principio è giusta (`expect`) solo se perde al massimo questo rispetto

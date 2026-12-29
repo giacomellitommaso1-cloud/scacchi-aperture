@@ -112,6 +112,23 @@ describe('mazzo', () => {
   });
 });
 
+describe('mazzo: casi limite', () => {
+  it('con punteggio 400 la finestra resta larga', async () => {
+    const s = await archivio();
+    await s.profile.put({ puzzleStart: 400 });
+    const l = lettore([puzzle('minimo', 400), puzzle('mezzo', 520), puzzle('orlo', 650), puzzle('oltre', 651)]);
+    const m = await mazzo(s, { modo: 'puzzle', lettore: l });
+    expect(m.carte.map((c) => c.item).sort()).toEqual(['p:mezzo', 'p:minimo', 'p:orlo']);
+  });
+  it('le soluzioni si controllano alla pesca, non preparando il mazzo', async () => {
+    const s = await archivio();
+    const rotto = puzzle('rotto', 800, { moves: ['e8e7', 'a1h8'] });
+    const m = await mazzo(s, { modo: 'puzzle', lettore: lettore([rotto]) });
+    expect(m.puzzle).toBe(1);
+    expect(sfida(s, m.carte).stato()).toMatchObject({ fase: 'finita', riepilogo: { motivo: 'contenuti' } });
+  });
+});
+
 describe('sfida', () => {
   it('non scrive mai in cards, reviews, puzzleAttempts o profilo; salva una risposta per posizione', async () => {
     const s = await archivio();

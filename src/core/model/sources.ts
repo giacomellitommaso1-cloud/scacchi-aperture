@@ -41,6 +41,7 @@ const REQUIRED_PARAMS: Partial<Record<SourceKind, readonly string[]>> = {
   'lichess-masters': ['since', 'until'],
   'lichess-games-archive': ['months', 'speeds', 'bytesRead', 'gamesRead', 'gamesKept'],
   'stockfish-pipeline': ['engine', 'nodes', 'multipv', 'hash'],
+  'lichess-broadcast': ['months', 'gamesRead', 'gamesKept'],
   'team-text': ['author'],
 };
 
@@ -60,7 +61,9 @@ export function validateSourceRef(v: unknown, p = 'source'): Errors {
   fIso(o, p, 'retrievedAt', e);
   const version = fStr(o, p, 'version', e);
   if (version !== undefined && hasSecret(version)) add(e, at(p, 'version'), 'contiene un token o un dato riservato');
-  fStr(o, p, 'license', e);
+  const license = fStr(o, p, 'license', e);
+  // SPEC_V2 6.8: le partite restano con la loro licenza.
+  if (kind === 'lichess-broadcast' && license !== undefined && license !== 'CC-BY-SA-4.0') add(e, at(p, 'license'), 'deve essere CC-BY-SA-4.0');
   const params = o['params'];
   if (params === undefined) add(e, at(p, 'params'), 'campo mancante');
   else if (!isRec(params)) add(e, at(p, 'params'), 'deve essere un oggetto');

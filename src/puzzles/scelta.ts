@@ -1,6 +1,7 @@
 // Il prossimo puzzle dalla raccolta generale (SPEC_PUZZLE_V2 3). Deterministico: stessi tentativi e stesso seme, stesso puzzle.
 // Per questo una ricarica a metà ripropone lo stesso: non si può saltare un puzzle difficile. Si leggono solo le fasce che servono.
 import { FINESTRA_FASI, PUNTEGGIO, QUOTE_FASI } from '../core/punteggio';
+import { fnv1a32 } from '../core/model';
 import type { Puzzle, PuzzleAttempt } from '../core/model';
 import type { LettorePuzzle } from './lettore';
 import { iniziaPuzzle } from './risoluzione';
@@ -24,6 +25,17 @@ function casuale(seme: string): () => number {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+/**
+ * Ordine dei candidati: ognuno ha il suo posto, che dipende solo da seme, numero e id. Così il puzzle proposto non cambia
+ * quando altre attività (temi, sfida, corso) segnano come visti altri puzzle.
+ */
+function posto(chiave: string): number {
+  let h = fnv1a32(chiave);
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  return (h ^ (h >>> 16)) >>> 0;
 }
 
 /** Le fasi, dalla più indietro rispetto alla sua quota negli ultimi puzzle con punteggio. */
@@ -77,7 +89,8 @@ export async function prossimoPuzzle(lettore: Lettura, o: RichiestaPuzzle): Prom
   const centro = Math.min(alto, Math.max(basso, o.bersaglio ?? stato.r));
   const finestra = o.bersaglio !== undefined ? PUNTEGGIO.finestraMin : Math.min(PUNTEGGIO.finestraMax, Math.max(PUNTEGGIO.finestraMin, stato.rd));
   const n = conPunteggio ? stato.giocati : o.tentativi.length;
-  const rnd = casuale(`${o.seme}:${n}:${o.tema ?? ''}:${o.bersaglio ?? ''}`);
+  const seme = `${o.seme}:${n}:${o.tema ?? ''}:${o.bersaglio ?? ''}`;
+  const rnd = casuale(seme);
   // La fascia da cui cominciare è a caso dentro la finestra: di solito basta leggere quel file.
   const mira = centro + (rnd() * 2 - 1) * finestra;
   const distanza = (b: { rating: number }): number => Math.abs(b.rating + 50 - mira);
@@ -96,10 +109,8 @@ export async function prossimoPuzzle(lettore: Lettura, o: RichiestaPuzzle): Prom
         (o.tema === undefined || p.themes.includes(o.tema)) &&
         (fase === null || faseDaiTemi(p.themes) === fase) &&
         (temiLiberi || !p.themes.some((t) => evita.has(t))));
-      while (adatti.length > 0) {
-        const [p] = adatti.splice(Math.floor(rnd() * adatti.length), 1);
-        if (iniziaPuzzle(p!) !== null) return p!;
-      }
+      const inFila = adatti.map((p) => [posto(`${seme}:${p.id}`), p] as const).sort((a, b) => a[0] - b[0]);
+      for (const [, p] of inFila) if (iniziaPuzzle(p) !== null) return p;
     }
     return null;
   }
@@ -124,8 +135,8 @@ export async function prossimoPuzzle(lettore: Lettura, o: RichiestaPuzzle): Prom
 }
 
 /**
- * Il puzzle di un tentativo sbagliato: nella fascia del suo rating; altrimenti vicino al punteggio di allora o nei file dei suoi temi.
- * `null` se non si ritrova (es. tentativi v1, senza rating né temi).
+ * Il puzzle di un tentativo sbagliato: nella fascia del suo rating (o vicino al punteggio di allora), poi nei file dei suoi temi,
+ * infine in quelli delle aperture («Dalle mie aperture»: il tentativo non dice quale). `null` se non si ritrova.
  */
 export async function puzzleDelTentativo(lettore: Lettura, t: PuzzleAttempt): Promise<Puzzle | null> {
   const indice = await lettore.indice();
@@ -137,6 +148,7 @@ export async function puzzleDelTentativo(lettore: Lettura, t: PuzzleAttempt): Pr
     .sort((a, b) => Math.abs(a.rating + 50 - riferimento) - Math.abs(b.rating + 50 - riferimento))
     .map((b) => b.file);
   file.push(...indice.themes.filter((v) => t.themes?.includes(v.theme)).map((v) => v.file));
+  file.push(...indice.families.map((v) => v.file));
   for (const f of file) {
     const p = (await lettore.file(f)).puzzles.find((x) => x.id === t.puzzleId);
     if (p) return p;
