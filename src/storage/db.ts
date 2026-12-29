@@ -1,11 +1,10 @@
-// Archiviazione locale su IndexedDB (SPEC 3.13, schema v1). Nessuna dipendenza dal DOM oltre a `indexedDB`,
+// Archiviazione locale su IndexedDB (SPEC 3.13, schema v2: SPEC_UNICA 4.2). Nessuna dipendenza dal DOM oltre a `indexedDB`,
 // che si può passare dall'esterno (nei test: fake-indexeddb). Ogni scrittura è validata prima di toccare il database.
 import { wrap } from 'idb';
 import type { IDBPDatabase } from 'idb';
-import { validateCard, validateCourseProgress, validateMeta, validateProfile, validatePuzzleAttempt, validateRepertoireRecord, validateReview } from '../core/model';
-import { BACKUP_STORES } from '../core/model';
+import { BACKUP_STORES, STORE_VALIDATORS, validateAnswer, validateCard, validateCourseProgress, validateGame, validateGameAnalysis, validateMeta, validateMistake, validateProfile, validatePuzzleAttempt, validateRepertoireRecord, validateReview } from '../core/model';
 import type { Errors } from '../core/model';
-import type { Backup, Card, CourseProgress, Meta, Profile, PuzzleAttempt, RepertoireRecord, Review, UserBase } from '../core/model/types';
+import type { Backup, Card, CourseProgress, ExtraAnswer, GameAnalysis, ImportedGame, Meta, Mistake, Profile, PuzzleAttempt, RepertoireRecord, Review, UserBase } from '../core/model/types';
 import { StorageError, invalidData, isStorageError, toStorageError } from './errors';
 import { DB_NAME, MIGRATIONS } from './migrations';
 import type { Migration, UpgradeTx } from './migrations';
@@ -39,12 +38,14 @@ export type BackupStores = Backup['stores'];
 export interface BackupIO {
   /** Copia coerente (una sola transazione) di tutti i record, cancellati logici compresi. */
   snapshot(): Promise<BackupStores>;
-  /** Sostituisce i sei archivi in UNA transazione (e svuota `treeCache`, ricalcolabile); se qualcosa fallisce non cambia nulla. */
+  /** Sostituisce gli archivi del backup in UNA transazione (svuota `treeCache` e toglie le analisi di partite non più presenti); se qualcosa fallisce non cambia nulla. */
   replaceAll(stores: BackupStores, opts?: { lastBackupAt?: string }): Promise<void>;
 }
 
 export interface ReviewFilter { cardId?: string; since?: string }
 export interface TreeCacheRecord { repertoireId: string; [k: string]: unknown }
+
+export interface AnswerFilter { since?: string; kind?: ExtraAnswer['kind']; ref?: string }
 
 export interface Storage {
   readonly deviceId: string;
@@ -63,6 +64,28 @@ export interface Storage {
   /** Scheda aggiornata e ripasso registrato nella stessa transazione: o entrambi o nessuno. */
   recordReview(card: Omit<Card, 'createdAt' | 'updatedAt' | 'deleted'> & Partial<UserBase>, review: Omit<Review, 'id' | 'deviceId'> & Partial<Pick<Review, 'id'>>): Promise<{ card: Card; review: Review }>;
   backupIO: BackupIO;
+  /** Risposte di linea del giorno, sfida, maestri ed errori in partita: si aggiungono soltanto. */
+  answers: {
+    add(a: Omit<ExtraAnswer, 'id' | 'deviceId'> & Partial<Pick<ExtraAnswer, 'id'>>): Promise<ExtraAnswer>;
+    /** In ordine di tempo; dei doppioni di `(run, item)` resta il primo. */
+    list(f?: AnswerFilter): Promise<ExtraAnswer[]>;
+    count(): Promise<number>;
+  };
+  /** Partite importate, senza nomi dei giocatori. La cancellazione è VERA (SPEC_ANALISI 6.3). */
+  games: Pick<UserStore<ImportedGame>, 'get' | 'list' | 'put'> & {
+    /** Toglie la partita, la sua analisi e i suoi esercizi; le risposte restano ma senza il riferimento. */
+    delete(id: string): Promise<boolean>;
+    /** «Elimina tutte le partite e i nomi»: partite, analisi, esercizi e nomi utente. */
+    deleteAll(): Promise<void>;
+  };
+  analyses: {
+    get(gameId: string): Promise<GameAnalysis | undefined>;
+    list(): Promise<GameAnalysis[]>;
+    /** Sostituisce l'analisi e tiene solo le `keep` più recenti. Rifiuta (`non-trovato`) se la partita non c'è. */
+    put(a: GameAnalysis, o: { keep: number }): Promise<void>;
+    delete(gameId: string): Promise<void>;
+  };
+  mistakes: UserStore<Mistake> & { delete(id: string): Promise<void> };
   /** Dati del dispositivo (non vanno nel backup). */
   meta: { get(): Promise<Meta>; update(patch: Partial<Omit<Meta, 'id' | 'deviceId' | 'schemaVersion'>>): Promise<Meta>; incrementSessions(): Promise<Meta> };
   /** Albero calcolato: ricalcolabile, senza campi di cancellazione logica. */
@@ -103,17 +126,26 @@ export async function openStorage(o: OpenOptions = {}): Promise<Storage> {
   try {
     // Come `openDB` di idb, ma con la fabbrica indicata (nei test non è quella globale).
     const req = factory.open(o.name ?? DB_NAME, migrations.length);
-    req.addEventListener('upgradeneeded', (ev) => {
-      const tx = wrap(req.transaction!) as unknown as UpgradeTx;
-      tx.done.catch(() => undefined); // l'errore arriva da `wrap(req)` sotto
-      try {
-        for (let v = ev.oldVersion; v < migrations.length; v++) migrations[v]!(wrap(req.result) as IDBPDatabase<unknown>, tx);
-      } catch (e) {
-        req.transaction!.abort(); // IndexedDB annulla tutto: il database resta alla versione precedente
-        failure = e;
-      }
-    });
     let failure: unknown;
+    req.addEventListener('upgradeneeded', (ev) => {
+      const raw = req.transaction!;
+      const tx = wrap(raw) as unknown as UpgradeTx;
+      tx.done.catch(() => undefined); // l'errore arriva da `wrap(req)` sotto
+      // IndexedDB annulla tutto: il database resta alla versione precedente.
+      const annulla = (e: unknown) => {
+        failure = e;
+        try { raw.abort(); } catch { /* già annullata */ }
+      };
+      // Le migrazioni vanno in fila: se una è asincrona, la successiva aspetta che finisca.
+      let v = ev.oldVersion;
+      const avanti = (): void => {
+        while (v < migrations.length) {
+          const r = migrations[v++]!(wrap(req.result) as IDBPDatabase<unknown>, tx);
+          if (r) { r.then(avanti).catch(annulla); return; }
+        }
+      };
+      try { avanti(); } catch (e) { annulla(e); }
+    });
     const opened = wrap(req).catch((e: unknown) => { throw failure ?? e; }) as unknown as Promise<IDBPDatabase<unknown>>;
     // Un'altra scheda con una versione vecchia tiene aperto il database: `open` non finirebbe mai.
     const blocked = new Promise<never>((_, reject) => {
@@ -185,6 +217,8 @@ export async function openStorage(o: OpenOptions = {}): Promise<Storage> {
     const cur = (await tx.store.get(META_ID)) as Meta | undefined;
     if (!cur) { tx.abort(); await tx.done.catch(() => undefined); throw new StorageError('errore', { message: 'Dati del dispositivo mancanti.' }); }
     const next: Meta = { ...cur, ...(typeof patch === 'function' ? patch(cur) : patch), id: META_ID, deviceId: cur.deviceId, schemaVersion: Math.max(cur.schemaVersion, migrations.length) };
+    // Un campo passato come `undefined` si toglie davvero (es. `accounts`).
+    for (const k of Object.keys(next) as (keyof Meta)[]) if (next[k] === undefined) delete next[k];
     const errs = validateMeta(next);
     if (errs.length) { tx.abort(); await tx.done.catch(() => undefined); throw invalidData('meta', errs); }
     await tx.store.put(next);
@@ -198,9 +232,6 @@ export async function openStorage(o: OpenOptions = {}): Promise<Storage> {
 
   const saveMetaPersist = async (s: PersistState) => { if (s.supported) await writeMeta({ persist: s.granted }); return s; };
 
-  const BACKUP_VALIDATORS: Record<(typeof BACKUP_STORES)[number], (v: unknown) => Errors> = {
-    profile: validateProfile, repertoires: validateRepertoireRecord, cards: validateCard, reviews: validateReview, puzzleAttempts: validatePuzzleAttempt, courseProgress: validateCourseProgress,
-  };
   const backupIO: BackupIO = {
     snapshot: () => guard(async () => {
       const tx = db.transaction([...BACKUP_STORES], 'readonly');
@@ -213,9 +244,9 @@ export async function openStorage(o: OpenOptions = {}): Promise<Storage> {
       for (const name of BACKUP_STORES) {
         const arr = (stores as Record<string, unknown>)[name];
         if (!Array.isArray(arr)) throw invalidData(name, [{ path: name, reason: 'deve essere un elenco' }]);
-        arr.forEach((r, i) => check(name, BACKUP_VALIDATORS[name](r).map((x) => ({ path: `[${i}].${x.path}`, reason: x.reason }))));
+        arr.forEach((r, i) => check(name, STORE_VALIDATORS[name](r).map((x) => ({ path: `[${i}].${x.path}`, reason: x.reason }))));
       }
-      const tx = db.transaction([...BACKUP_STORES, 'treeCache', 'meta'], 'readwrite');
+      const tx = db.transaction([...BACKUP_STORES, 'analyses', 'treeCache', 'meta'], 'readwrite');
       tx.done.catch(() => undefined);
       try {
         for (const name of BACKUP_STORES) {
@@ -224,6 +255,9 @@ export async function openStorage(o: OpenOptions = {}): Promise<Storage> {
           for (const r of (stores as Record<string, unknown[]>)[name]!) await st.put(r);
         }
         await tx.objectStore('treeCache').clear();
+        // Le analisi non sono nel backup: restano quelle delle partite che ci sono ancora.
+        const partite = new Set(stores.games.map((g) => g.id));
+        for (const k of await tx.objectStore('analyses').getAllKeys()) if (!partite.has(k as string)) await tx.objectStore('analyses').delete(k);
         if (opts?.lastBackupAt) {
           const cur = (await tx.objectStore('meta').get(META_ID)) as Meta | undefined;
           if (cur) await tx.objectStore('meta').put({ ...cur, lastBackupAt: opts.lastBackupAt });
@@ -237,9 +271,92 @@ export async function openStorage(o: OpenOptions = {}): Promise<Storage> {
     }),
   };
 
+  /** Cancellazione vera di una partita (o di tutte, senza `id`) con ciò che ne deriva, in una transazione. */
+  async function deleteGames(id: string | undefined): Promise<boolean> {
+    const tx = db.transaction(['games', 'analyses', 'mistakes', 'answers', 'meta'], 'readwrite');
+    tx.done.catch(() => undefined);
+    const games = tx.objectStore('games'), mistakes = tx.objectStore('mistakes'), answers = tx.objectStore('answers');
+    let found = true;
+    if (id === undefined) {
+      await games.clear();
+      await tx.objectStore('analyses').clear();
+      await mistakes.clear();
+      const cur = (await tx.objectStore('meta').get(META_ID)) as Meta | undefined;
+      if (cur) { const { accounts: _a, ...resto } = cur; await tx.objectStore('meta').put(resto); }
+    } else {
+      found = (await games.getKey(id)) !== undefined;
+      await games.delete(id);
+      await tx.objectStore('analyses').delete(id);
+      for (const m of (await mistakes.getAll()) as Mistake[]) if (m.gameId === id) await mistakes.delete(m.id);
+    }
+    // Le risposte contano per la serie dei giorni: restano, ma non indicano più la partita.
+    for (const a of (await answers.getAll()) as ExtraAnswer[]) {
+      if (a.kind !== 'errori' || a.ref === undefined || (id !== undefined && a.ref !== id)) continue;
+      const { ref: _r, ...resto } = a;
+      await answers.put(resto);
+    }
+    await tx.done;
+    return found;
+  }
+
+  const gameStore = userStore<ImportedGame>('games', validateGame, (r) => r.id);
+
   return {
     deviceId,
     backupIO,
+    answers: {
+      add: (a) => guard(async () => {
+        const full: ExtraAnswer = { ...a, id: a.id ?? newId(), deviceId };
+        check('answers', validateAnswer(full));
+        await db.add('answers', full);
+        return full;
+      }),
+      list: (f) => guard(async () => {
+        const all = (await db.getAll('answers')) as ExtraAnswer[];
+        all.sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts));
+        const visti = new Set<string>();
+        const primi = all.filter((a) => { const k = `${a.run} ${a.item}`; if (visti.has(k)) return false; visti.add(k); return true; });
+        return primi.filter((a) => (!f?.since || Date.parse(a.ts) >= Date.parse(f.since)) && (!f?.kind || a.kind === f.kind) && (!f?.ref || a.ref === f.ref));
+      }),
+      count: () => guard(() => db.count('answers')),
+    },
+    games: {
+      get: gameStore.get,
+      list: gameStore.list,
+      put: gameStore.put,
+      delete: (id) => guard(() => deleteGames(id)),
+      deleteAll: () => guard(async () => { await deleteGames(undefined); }),
+    },
+    analyses: {
+      get: (id) => guard(async () => (await db.get('analyses', id)) as GameAnalysis | undefined),
+      list: () => guard(async () => (await db.getAll('analyses')) as GameAnalysis[]),
+      put: (a, o) => guard(async () => {
+        check('analyses', validateGameAnalysis(a));
+        const tx = db.transaction(['games', 'analyses'], 'readwrite');
+        tx.done.catch(() => undefined);
+        // Una partita eliminata durante l'analisi non deve lasciare nulla.
+        if ((await tx.objectStore('games').getKey(a.gameId)) === undefined) {
+          await tx.done;
+          throw new StorageError('non-trovato');
+        }
+        const st = tx.objectStore('analyses');
+        await st.put(a);
+        const dalPiuVecchio = await st.index('analyzedAt').getAllKeys();
+        let troppe = dalPiuVecchio.length - Math.max(1, o.keep);
+        for (const k of dalPiuVecchio) {
+          if (troppe <= 0) break;
+          if (k === a.gameId) continue;
+          await st.delete(k);
+          troppe--;
+        }
+        await tx.done;
+      }),
+      delete: (id) => guard(() => db.delete('analyses', id)),
+    },
+    mistakes: {
+      ...userStore<Mistake>('mistakes', validateMistake, (r) => r.id),
+      delete: (id) => guard(() => db.delete('mistakes', id)),
+    },
     schemaVersion: migrations.length,
     profile: {
       get: () => guard(async () => (await db.get('profile', 'profile')) as Profile | undefined),

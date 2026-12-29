@@ -1,6 +1,6 @@
 // Backup esportabile e importabile (SPEC 3.14). Nessun DOM: si lavora con testo e Blob; download e scelta del file sono dell'interfaccia.
 // SHA-256 con `crypto.subtle` (Node 22 e browser). Il tempo entra come parametro.
-import { BACKUP_FORMAT, BACKUP_FORMAT_VERSION, BACKUP_STORES, validateBackup } from '../core/model';
+import { BACKUP_FORMAT, BACKUP_FORMAT_VERSION, BACKUP_STORES, STORE_ID, migraBackup1, validateBackup } from '../core/model';
 import type { Backup } from '../core/model/types';
 import { localDay } from '../core/srs/day';
 import type { BackupStores, Storage } from './db';
@@ -48,7 +48,6 @@ export const hashOfBackup = (b: object) => {
   return sha256Hex(canonicalJson(rest));
 };
 
-const STORE_ID: Record<(typeof BACKUP_STORES)[number], string> = { profile: 'id', repertoires: 'id', cards: 'id', reviews: 'id', puzzleAttempts: 'id', courseProgress: 'lessonId' };
 const sortStores = (s: BackupStores): BackupStores => {
   const out: Record<string, unknown[]> = {};
   for (const n of BACKUP_STORES) {
@@ -66,7 +65,7 @@ export interface ExportOptions {
 }
 export interface ExportedBackup { filename: string; text: string; blob: Blob; backup: Backup }
 
-/** Crea il backup dei dati dell'utente (non esporta `meta` né `treeCache`). Non segna il backup come fatto: lo fa `markBackupDone` quando il file è stato salvato. */
+/** Crea il backup dei dati dell'utente (non esporta `meta`, `treeCache` né `analyses`, che si ricalcolano). Non segna il backup come fatto: lo fa `markBackupDone` quando il file è stato salvato. */
 export async function exportBackup(storage: Storage, o: ExportOptions): Promise<ExportedBackup> {
   const stores = sortStores(await storage.backupIO.snapshot());
   const body: Omit<Backup, 'sha256'> = {
@@ -84,8 +83,10 @@ export async function markBackupDone(storage: Storage, now: Date): Promise<void>
   await storage.meta.update({ lastBackupAt: now.toISOString() });
 }
 
-/** Migrazioni del formato: `BACKUP_MIGRATIONS[v]` porta un backup dalla versione v alla v+1 (ora esiste solo la 1). */
-export const BACKUP_MIGRATIONS: Readonly<Record<number, (raw: Record<string, unknown>) => Record<string, unknown>>> = {};
+/** Migrazioni del formato: `BACKUP_MIGRATIONS[v]` porta un backup dalla versione v alla v+1 (la 1 usa le stesse funzioni della migrazione di IndexedDB). */
+export const BACKUP_MIGRATIONS: Readonly<Record<number, (raw: Record<string, unknown>) => Record<string, unknown>>> = {
+  1: (raw) => migraBackup1(raw),
+};
 
 /** Passi 1-4 dell'importazione. Non scrive nulla. */
 export interface ParseOptions {

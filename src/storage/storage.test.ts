@@ -20,15 +20,15 @@ const code = async (p: Promise<unknown>) => p.then(() => 'ok', (e: unknown) => (
 
 beforeEach(() => { factory = new IDBFactory(); (globalThis as { indexedDB: IDBFactory }).indexedDB = factory; clock = new Date('2026-12-18T10:00:00Z'); n = 0; });
 
-describe('apertura e schema v1', () => {
+describe('apertura e schema v2', () => {
   it('crea tutti gli archivi e i dati del dispositivo', async () => {
     const s = await open();
-    expect(s.schemaVersion).toBe(1);
+    expect(s.schemaVersion).toBe(2);
     const m = await s.meta.get();
-    expect(m).toMatchObject({ id: 'device', schemaVersion: 1, sessions: 0 });
+    expect(m).toMatchObject({ id: 'device', schemaVersion: 2, sessions: 0 });
     s.close();
     const raw = await openDB('scacchi-aperture', undefined, { });
-    expect([...raw.objectStoreNames].sort()).toEqual(['cards', 'courseProgress', 'meta', 'profile', 'puzzleAttempts', 'repertoires', 'reviews', 'treeCache']);
+    expect([...raw.objectStoreNames].sort()).toEqual(['analyses', 'answers', 'cards', 'courseProgress', 'games', 'meta', 'mistakes', 'profile', 'puzzleAttempts', 'repertoires', 'reviews', 'treeCache']);
     raw.close();
   });
   it('il deviceId resta lo stesso alla riapertura', async () => {
@@ -70,20 +70,20 @@ describe('apertura e schema v1', () => {
 });
 
 describe('migrazioni', () => {
-  const v2: Migration = (db, tx) => {
+  const v3: Migration = (db, tx) => {
     db.createObjectStore('extra', { keyPath: 'id' });
     void tx.objectStore('cards'); // le migrazioni vedono gli archivi esistenti
   };
-  it('da v1 a v2 senza perdere dati e con schemaVersion aggiornato', async () => {
+  it('da v2 a v3 senza perdere dati e con schemaVersion aggiornato', async () => {
     const a = await open();
     await a.cards.put(newCard());
     await a.reviews.add(reviewOf(`w:${KEY}`));
     a.close();
-    const b = await open({ migrations: [...MIGRATIONS, v2] });
-    expect(b.schemaVersion).toBe(2);
+    const b = await open({ migrations: [...MIGRATIONS, v3] });
+    expect(b.schemaVersion).toBe(3);
     expect((await b.cards.list()).length).toBe(1);
     expect(await b.reviews.count()).toBe(1);
-    expect((await b.meta.get()).schemaVersion).toBe(2);
+    expect((await b.meta.get()).schemaVersion).toBe(3);
     b.close();
     const raw = await openDB('scacchi-aperture');
     expect(raw.objectStoreNames.contains('extra')).toBe(true);
@@ -94,13 +94,13 @@ describe('migrazioni', () => {
     const bad: Migration = () => { throw new Error('rotta'); };
     expect(await code(open({ migrations: [...MIGRATIONS, bad] }))).toBe('errore');
     const again = await open();
-    expect(again.schemaVersion).toBe(1);
+    expect(again.schemaVersion).toBe(2);
     expect((await again.cards.list()).length).toBe(1);
   });
   it('database più nuovo dell\'app: versione-futura, dati intatti', async () => {
-    const a = await open({ migrations: [...MIGRATIONS, v2] }); await a.cards.put(newCard()); a.close();
+    const a = await open({ migrations: [...MIGRATIONS, v3] }); await a.cards.put(newCard()); a.close();
     expect(await code(open())).toBe('versione-futura');
-    const b = await open({ migrations: [...MIGRATIONS, v2] });
+    const b = await open({ migrations: [...MIGRATIONS, v3] });
     expect((await b.cards.list()).length).toBe(1);
   });
 });

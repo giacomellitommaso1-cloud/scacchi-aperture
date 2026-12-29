@@ -8,10 +8,11 @@ import { EXCLUDED_REASONS, FORMAT_VERSION, LEAF_REASONS, MY_MOVE_RULES, OPP_CLAS
 
 const COLORS = ['w', 'b'] as const;
 
-function validateNode(v: unknown, i: number, p: string, e: Errors): void {
+/** `unito`: nodo di un albero unico, con `giro`, `fasce`, `fine`, `reachFine` e `da` sulle mosse dell'avversario. */
+function validateNode(v: unknown, i: number, p: string, e: Errors, unito = false): void {
   const o = obj(v, p, e);
   if (!o) return;
-  only(o, p, e, ['key', 'ply', 'reach', 'parent', 'via', 'main', 'my', 'opp', 'excluded', 'leaf']);
+  only(o, p, e, ['key', 'ply', 'reach', 'parent', 'via', 'main', 'my', 'opp', 'excluded', 'leaf', ...(unito ? ['giro', 'fasce', 'fine', 'reachFine'] : [])]);
   fKey(o, p, 'key', e);
   fInt(o, p, 'ply', e, 0, 200);
   const reach = fNum(o, p, 'reach', e, 0, 1);
@@ -33,7 +34,8 @@ function validateNode(v: unknown, i: number, p: string, e: Errors): void {
     const mp = idx(at(p, 'opp'), j);
     const mo = obj(m, mp, e);
     if (!mo) return;
-    only(mo, mp, e, ['uci', 'freq', 'games', 'cls', 'why', 'ext']);
+    only(mo, mp, e, ['uci', 'freq', 'games', 'cls', 'why', 'ext', ...(unito ? ['da'] : [])]);
+    if (unito) fInt(mo, mp, 'da', e, 1, 5);
     fUci(mo, mp, 'uci', e); fNum(mo, mp, 'freq', e, 0, 1); fInt(mo, mp, 'games', e, 0);
     const cls = fEnum(mo, mp, 'cls', e, OPP_CLASSES);
     const why = fArr(mo, mp, 'why', e, true, 0, MAX_STR_LIST);
@@ -47,7 +49,8 @@ function validateNode(v: unknown, i: number, p: string, e: Errors): void {
     const mp = idx(at(p, 'excluded'), j);
     const mo = obj(m, mp, e);
     if (!mo) return;
-    only(mo, mp, e, ['uci', 'freq', 'reason']);
+    only(mo, mp, e, ['uci', 'freq', 'reason', ...(unito ? ['da'] : [])]);
+    if (unito) fInt(mo, mp, 'da', e, 1, 5);
     fUci(mo, mp, 'uci', e); fNum(mo, mp, 'freq', e, 0, 1); fEnum(mo, mp, 'reason', e, EXCLUDED_REASONS);
   });
   const leaf = fEnum(o, p, 'leaf', e, LEAF_REASONS, true);
@@ -141,6 +144,107 @@ export function validateRepertoireFile(v: unknown, ctx: SourceCtx, p = 'rep'): E
     const xp = idx(at(p, 'proposals'), i);
     pushAll(e, validateProposal(x, ctx, xp));
     if (isRec(x) && typeof x['treeId'] === 'string' && !idSet.has(x['treeId'])) add(e, at(xp, 'treeId'), `l'albero "${clip(x['treeId'])}" non esiste nel file`);
+  });
+  return e;
+}
+
+// ---- Alberi uniti e indice (SPEC_UNICA 5) --------------------------------------------------------
+const GRUPPI_PROPOSTE = ['bianco', 'e4', 'd4'] as const;
+const METRICHE_CONFRONTO = ['solidity', 'popularity', 'positions'] as const;
+
+function fasce(o: Record<string, unknown>, p: string, campo: string, e: Errors, facoltativo = false): void {
+  const a = fArr(o, p, campo, e, facoltativo, 1, 5);
+  a?.forEach((x, i) => {
+    if (typeof x !== 'number' || !Number.isInteger(x) || x < 1 || x > 5) add(e, idx(at(p, campo), i), 'fascia non valida');
+    else if (i > 0 && typeof a[i - 1] === 'number' && x <= (a[i - 1] as number)) add(e, idx(at(p, campo), i), 'le fasce sono in ordine crescente, senza doppioni');
+  });
+}
+
+function metricheUnite(o: Record<string, unknown>, p: string, e: Errors): void {
+  const m = fObj(o, p, 'metrics', e);
+  if (!m) return;
+  const mp = at(p, 'metrics');
+  only(m, mp, e, ['solidityCp', 'popularity', 'positions']);
+  fNum(m, mp, 'solidityCp', e); fNum(m, mp, 'popularity', e, 0, 1);
+  const pos = fArr(m, mp, 'positions', e, false, 5, 5);
+  pos?.forEach((x, i) => { if (typeof x !== 'number' || !Number.isInteger(x) || x < 0) add(e, idx(at(mp, 'positions'), i), 'deve essere un intero non negativo'); });
+}
+
+export function validateUnitedTree(v: unknown, p = 'tree'): Errors {
+  const e: Errors = [];
+  const o = obj(v, p, e);
+  if (!o) return e;
+  only(o, p, e, ['id', 'color', 'bands', 'key', 'label', 'firstMove', 'params', 'nodes', 'metrics']);
+  fStr(o, p, 'id', e); fEnum(o, p, 'color', e, COLORS); fasce(o, p, 'bands', e);
+  fStr(o, p, 'key', e); fStr(o, p, 'label', e, true); fUci(o, p, 'firstMove', e, true);
+  const pr = fObj(o, p, 'params', e);
+  if (pr) {
+    for (const [l, val] of Object.entries(pr)) {
+      if (!isRec(val) || Object.values(val).some((x) => typeof x !== 'number' || !Number.isFinite(x))) add(e, at(at(p, 'params'), l), 'parametri numerici per fascia');
+    }
+  }
+  const nodes = fArr(o, p, 'nodes', e, false, 1, MAX_TREE_NODES);
+  nodes?.forEach((n, i) => {
+    const np = idx(at(p, 'nodes'), i);
+    validateNode(n, i, np, e, true);
+    if (!isRec(n)) return;
+    fInt(n, np, 'giro', e, 1, 5); fasce(n, np, 'fasce', e); fasce(n, np, 'fine', e, true);
+    fNum(n, np, 'reachFine', e, 0, 1, true);
+    if ((n['fine'] === undefined) !== (n['reachFine'] === undefined)) add(e, at(np, 'reachFine'), 'c\'è se e solo se c\'è fine');
+  });
+  metricheUnite(o, p, e);
+  return e;
+}
+
+export function validateUnitedTreeFile(v: unknown, p = 'rep'): Errors {
+  const e: Errors = [];
+  const o = obj(v, p, e);
+  if (!o) return e;
+  only(o, p, e, ['formatVersion', 'src', 'tree']);
+  checkFormatVersion(o, p, e, FORMAT_VERSION);
+  fStr(o, p, 'src', e);
+  pushAll(e, validateUnitedTree(o['tree'], at(p, 'tree')));
+  return e;
+}
+
+export function validateRepIndex(v: unknown, p = 'rep'): Errors {
+  const e: Errors = [];
+  const o = obj(v, p, e);
+  if (!o) return e;
+  only(o, p, e, ['formatVersion', 'trees', 'proposals']);
+  checkFormatVersion(o, p, e, FORMAT_VERSION);
+  const ids = new Set<string>();
+  const elenco: (string | undefined)[] = [];
+  fArr(o, p, 'trees', e, false, 0, MAX_TREES_PER_FILE)?.forEach((x, i) => {
+    const xp = idx(at(p, 'trees'), i);
+    const t = obj(x, xp, e);
+    if (!t) return;
+    only(t, xp, e, ['id', 'src', 'color', 'key', 'nameIt', 'label', 'firstMove', 'bands', 'listed', 'metrics']);
+    fStr(t, xp, 'id', e); fStr(t, xp, 'src', e); fEnum(t, xp, 'color', e, COLORS); fStr(t, xp, 'key', e);
+    fStr(t, xp, 'nameIt', e, true); fStr(t, xp, 'label', e, true); fUci(t, xp, 'firstMove', e, true); fasce(t, xp, 'bands', e);
+    if (typeof t['listed'] !== 'boolean') add(e, at(xp, 'listed'), 'deve essere vero o falso');
+    metricheUnite(t, xp, e);
+    if (typeof t['id'] === 'string') { ids.add(t['id']); elenco.push(t['id']); }
+  });
+  unique(elenco, at(p, 'trees'), e, 'id di albero');
+  fArr(o, p, 'proposals', e)?.forEach((x, i) => {
+    const xp = idx(at(p, 'proposals'), i);
+    const q = obj(x, xp, e);
+    if (!q) return;
+    only(q, xp, e, ['id', 'treeId', 'group', 'order', 'pros', 'cons']);
+    fStr(q, xp, 'id', e); fStr(q, xp, 'treeId', e); fEnum(q, xp, 'group', e, GRUPPI_PROPOSTE); fInt(q, xp, 'order', e, 1, 9);
+    if (typeof q['treeId'] === 'string' && !ids.has(q['treeId'])) add(e, at(xp, 'treeId'), `l'albero "${clip(q['treeId'])}" non è nell'indice`);
+    for (const k of ['pros', 'cons'] as const) {
+      fArr(q, xp, k, e)?.forEach((c, j) => {
+        const cp = idx(at(xp, k), j);
+        const co = obj(c, cp, e);
+        if (!co) return;
+        only(co, cp, e, ['metric', 'value', 'other']);
+        fEnum(co, cp, 'metric', e, METRICHE_CONFRONTO); fNum(co, cp, 'value', e);
+        const other = fObj(co, cp, 'other', e);
+        if (other) { only(other, at(cp, 'other'), e, ['treeId', 'value']); fStr(other, at(cp, 'other'), 'treeId', e); fNum(other, at(cp, 'other'), 'value', e); }
+      });
+    }
   });
   return e;
 }

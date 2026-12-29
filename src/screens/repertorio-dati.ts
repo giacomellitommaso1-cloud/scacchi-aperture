@@ -97,6 +97,7 @@ async function salvaScelte(storage: Storage, dati: Dati, record: RepertoireRecor
   await storage.repertoires.put({
     id: record.id, color: record.color, level: record.level, dataVersion: record.dataVersion,
     ...(record.proposalId !== undefined ? { proposalId: record.proposalId } : {}),
+    ...(record.treeId !== undefined ? { treeId: record.treeId } : {}),
     choices: [...scelte.filter((c) => !chiave.some((k) => k.key === c.key)), ...chiave],
   });
   const scelti = await leggiScelti(storage, dati);

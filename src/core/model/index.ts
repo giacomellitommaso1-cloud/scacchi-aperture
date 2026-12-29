@@ -8,3 +8,4 @@ export * from './data';
 export * from './repertoire';
 export * from './content';
 export * from './user';
+export * from './migra';

@@ -445,13 +445,13 @@ describe('Dati dell\'utente', () => {
 describe('Backup', () => {
   const base = { createdAt: T0, updatedAt: T0, deleted: false };
   const backup = (): M.Backup => ({
-    format: 'scacchi-aperture-backup', formatVersion: 1, exportedAt: T0, app: { version: '1.0.0', dataVersion: '1' }, deviceId: UUID,
+    format: 'scacchi-aperture-backup', formatVersion: 2, exportedAt: T0, app: { version: '1.0.0', dataVersion: '1' }, deviceId: UUID,
     stores: {
       profile: [{ id: 'profile', ...base }],
       repertoires: [{ id: UUID, ...base, color: 'w', level: 2, choices: [], dataVersion: '1' }],
       cards: [{ id: `w:${KEY}`, ...base, uci: 'e2e4', due: T0, stability: 1, difficulty: 5, elapsed_days: 0, scheduled_days: 1, reps: 0, lapses: 0, state: 0, suspended: false }],
       reviews: [{ id: UUID, cardId: `w:${KEY}`, ts: T0, rating: 3, answerUci: 'e2e4', correct: true, hintUsed: false, ms: 1000, deviceId: UUID }],
-      puzzleAttempts: [], courseProgress: [],
+      puzzleAttempts: [], courseProgress: [], answers: [], games: [], mistakes: [],
     },
     sha256: SHA,
   });
@@ -459,7 +459,7 @@ describe('Backup', () => {
   it('rotto', () => {
     bad(M.validateBackup('non un oggetto'), 'backup');
     bad(M.validateBackup({ ...backup(), format: 'altro' }), 'format');
-    bad(M.validateBackup({ ...backup(), formatVersion: 2 }), 'formatVersion');
+    bad(M.validateBackup({ ...backup(), formatVersion: 3 }), 'formatVersion');
     bad(M.validateBackup({ ...backup(), sha256: 'abc' }), 'sha256');
     bad(M.validateBackup({ ...backup(), exportedAt: 'oggi' }), 'exportedAt');
     const b1 = backup(); (b1.stores as unknown as Record<string, unknown>)['meta'] = []; bad(M.validateBackup(b1), 'stores.meta'); // meta non va nel backup

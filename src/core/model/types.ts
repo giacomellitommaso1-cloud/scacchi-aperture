@@ -197,6 +197,40 @@ export interface AlberoUnito {
   metrics: MetricheUnite;
 }
 
+// ---- File degli alberi uniti (SPEC_UNICA 5): `rep/index.json.gz` e `rep/<id>.json.gz` ------------
+/** `public/data/rep/<id>.json.gz`: un solo albero. `src` = fonte derivata dell'albero. */
+export interface FileAlberoUnito { formatVersion: number; src: string; tree: AlberoUnito }
+export type GruppoProposte = 'bianco' | 'e4' | 'd4';
+export interface VoceIndiceRepertorio {
+  id: string;
+  src: string;
+  color: Color;
+  key: string;
+  nameIt?: string;
+  label?: string;
+  firstMove?: string;
+  bands: Level[];
+  /** Falso per le aperture generiche del Bianco: restano nei file ma non si offrono a chi non le ha già scelte. */
+  listed: boolean;
+  metrics: MetricheUnite;
+}
+/** Confronto con un'altra proposta dello stesso gruppo: solo numeri (i testi li compone l'interfaccia). */
+export interface ConfrontoProposta {
+  metric: 'solidity' | 'popularity' | 'positions';
+  value: number;
+  other: { treeId: string; value: number };
+}
+export interface PropostaUnita {
+  id: string;
+  treeId: string;
+  group: GruppoProposte;
+  /** Posto nel gruppo, da 1; la prima è «Per cominciare». */
+  order: number;
+  pros: ConfrontoProposta[];
+  cons: ConfrontoProposta[];
+}
+export interface IndiceRepertori { formatVersion: number; trees: VoceIndiceRepertorio[]; proposals: PropostaUnita[] }
+
 export type ProposalCategory = 'sistema' | 'classica-tattica';
 /**
  * La categoria scritta nel file: la casella, oppure `altra` per un ripiego che non è né un sistema né una «classica e tattica»
@@ -378,7 +412,10 @@ export type Notation = 'simboli' | 'lettere';
 export type ExplanationDepth = 'base' | 'approfondita';
 export interface Profile extends UserBase {
   id: 'profile';
+  /** Schema 1. Nel formato 2 non esiste: resta solo finché `TRANSIZIONE_LIVELLI` (model/migra.ts) è vero. */
   level?: Level;
+  /** Difficoltà di partenza dei puzzle, dalla prova iniziale (400-2900). */
+  puzzleStart?: number;
   color?: Color;
   notation?: Notation;
   theme?: 'chiaro' | 'scuro' | 'sistema';
@@ -394,14 +431,19 @@ export interface Profile extends UserBase {
     ripassi?: 'linea' | 'posizione';
     /** Ultima proposta di programma a cui l'utente ha risposto. */
     lastProposalAt?: string;
+    /** Obiettivo del giorno: 0 (nessuno), 5, 10 o 20; assente = predefinito. */
+    dailyGoal?: 0 | 5 | 10 | 20;
   };
   advanced?: { toleranceCp?: number; maxMoves?: number };
 }
 export interface RepertoireRecord extends UserBase {
   id: string; // UUID
   color: Color;
+  /** `level` e `proposalId` sono dello schema 1: restano solo finché `TRANSIZIONE_LIVELLI` è vero (U8 li toglie). */
   level: Level;
   proposalId?: string;
+  /** Albero unico scelto (schema 2), es. "w-italian-game". */
+  treeId?: string;
   choices: { key: string; uci: string }[];
   dataVersion: string;
 }
@@ -438,6 +480,10 @@ export interface PuzzleAttempt extends UserBase {
   solved: boolean;
   firstTry: boolean;
   ms: number;
+  /** I temi del puzzle al momento del tentativo. */
+  themes?: string[];
+  /** Punteggio personale dopo la risposta (Glicko-2); assente = tentativo senza punteggio. */
+  score?: { r: number; rd: number; vol: number };
 }
 export interface CourseProgress extends UserBase {
   lessonId: string;
@@ -458,6 +504,8 @@ export interface Meta {
   sessions: number;
   engineFull?: { state: (typeof ENGINE_FULL_STATES)[number]; piecesPresent: number[]; version?: string; failedStarts?: number; abandonedStarts?: number };
   strongAnalysis?: boolean;
+  /** Nomi utente per scaricare le partite: solo sul dispositivo. Mai password o token. */
+  accounts?: { chesscom?: string; lichess?: string };
 }
 /** Piano di oggi (SPEC 3.13): calcolato, è una proposta e non un limite. Non si salva. */
 export interface DailyPlan {
@@ -468,10 +516,76 @@ export interface DailyPlan {
   extraBlocks: number; // quante volte è stato usato "Ancora 5 minuti"
 }
 
+// ---- Schema 2: risposte, partite, analisi, errori in partita (SPEC_V2 1.1, SPEC_ANALISI 6.1) -----
+export const ANSWER_KINDS = ['linea', 'sfida', 'maestri', 'errori'] as const;
+export const ANSWER_RESULTS = ['giusta', 'equivalente', 'sbagliata', 'mostrata', 'senza-analisi'] as const;
+/** Archivio `answers`: solo aggiunte. */
+export interface ExtraAnswer {
+  id: string; // UUID
+  ts: string;
+  kind: (typeof ANSWER_KINDS)[number];
+  run: string; // UUID della sessione
+  /** linea: id della linea · maestri e errori: id della partita (tolto se la partita si elimina). */
+  ref?: string;
+  item: string;
+  answerUci?: string;
+  result: (typeof ANSWER_RESULTS)[number];
+  ms: number;
+  deviceId: string;
+}
+export const GAME_SOURCES = ['chesscom', 'lichess', 'pgn'] as const;
+export const GAME_RESULTS = ['1-0', '0-1', '1/2-1/2', '*'] as const;
+/** Partita importata. I nomi dei giocatori non si salvano mai. */
+export interface ImportedGame extends UserBase {
+  id: string; // "chesscom:<codice>" · "lichess:<codice>" · "pgn:<sha256>"
+  source: (typeof GAME_SOURCES)[number];
+  url?: string;
+  playedAt?: string;
+  myColor: Color;
+  myElo?: number;
+  oppElo?: number;
+  result: (typeof GAME_RESULTS)[number];
+  ending?: string;
+  speed?: string;
+  timeControl?: string;
+  /** Mosse in UCI standard dalla posizione iniziale. */
+  moves: string[];
+  clocksMs?: number[];
+}
+/** Analisi di una partita: ricalcolabile, non va nel backup. */
+export interface GameAnalysis {
+  gameId: string;
+  formatVersion: number;
+  engine: string;
+  analyzedAt: string;
+  complete: boolean;
+  /** `pass` 0 = dati dell'app, 1 = veloce, 2 = approfondita. */
+  positions: { ply: number; pass: 0 | 1 | 2; eval: Evaluation }[];
+}
+/** Esercizio nato da un errore in partita. */
+export interface Mistake extends UserBase {
+  id: string; // "<colore>:<chiave di posizione>"
+  gameId: string;
+  ply: number;
+  playedUci: string;
+  before: Evaluation;
+  after: Evaluation;
+  due: string;
+  stability: number;
+  difficulty: number;
+  elapsed_days: number;
+  scheduled_days: number;
+  reps: number;
+  lapses: number;
+  state: 0 | 1 | 2 | 3;
+  last_review?: string;
+  suspended: boolean;
+}
+
 // ---- 3.14 Backup -------------------------------------------------------------------------------
 export const BACKUP_FORMAT = 'scacchi-aperture-backup';
-export const BACKUP_FORMAT_VERSION = 1;
-export const BACKUP_STORES = ['profile', 'repertoires', 'cards', 'reviews', 'puzzleAttempts', 'courseProgress'] as const;
+export const BACKUP_FORMAT_VERSION = 2;
+export const BACKUP_STORES = ['profile', 'repertoires', 'cards', 'reviews', 'puzzleAttempts', 'courseProgress', 'answers', 'games', 'mistakes'] as const;
 export interface Backup {
   format: typeof BACKUP_FORMAT;
   formatVersion: number;
@@ -485,6 +599,9 @@ export interface Backup {
     reviews: Review[];
     puzzleAttempts: PuzzleAttempt[];
     courseProgress: CourseProgress[];
+    answers: ExtraAnswer[];
+    games: ImportedGame[];
+    mistakes: Mistake[];
   };
   sha256: string;
 }

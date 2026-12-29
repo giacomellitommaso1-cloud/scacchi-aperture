@@ -30,8 +30,8 @@ describe('esportazione', () => {
     const x = await exportBackup(s, { now: NOW, app: APP, timeZone: 'Europe/Rome' });
     expect(x.filename).toBe('scacchi-aperture-backup-2026-12-18.json');
     const b = JSON.parse(x.text);
-    expect(b).toMatchObject({ format: 'scacchi-aperture-backup', formatVersion: 1, exportedAt: '2026-12-18T10:00:00.000Z', app: APP, deviceId: s.deviceId });
-    expect(Object.keys(b.stores)).toEqual(['profile', 'repertoires', 'cards', 'reviews', 'puzzleAttempts', 'courseProgress']);
+    expect(b).toMatchObject({ format: 'scacchi-aperture-backup', formatVersion: 2, exportedAt: '2026-12-18T10:00:00.000Z', app: APP, deviceId: s.deviceId });
+    expect(Object.keys(b.stores)).toEqual(['profile', 'repertoires', 'cards', 'reviews', 'puzzleAttempts', 'courseProgress', 'answers', 'games', 'mistakes']);
     expect(b.stores.cards).toHaveLength(1);
     expect(b.sha256).toBe(await hashOfBackup(b));
     expect(await x.blob.text()).toBe(x.text);
@@ -114,16 +114,16 @@ describe('importazione rifiutata: i dati esistenti restano intatti', () => {
     const vecchio = { ...good, campoVecchio: 1 }; await reseal(vecchio);
     expect(await code(parseBackup(JSON.stringify(vecchio)))).toBe('dati-non-validi');
     const m = vi.fn((r: Record<string, unknown>) => { const { campoVecchio: _c, ...resto } = r; return resto; });
-    const parsed = await parseBackup(JSON.stringify(vecchio), { migrations: { 1: m }, currentVersion: 2 });
+    const parsed = await parseBackup(JSON.stringify(vecchio), { migrations: { 2: m }, currentVersion: 3 });
     expect(m).toHaveBeenCalledTimes(1);
     expect(parsed.stores).toEqual(good.stores);
   });
   it('migrazione mancante: formato', async () => {
-    expect(await code(parseBackup(JSON.stringify(good), { migrations: {}, currentVersion: 2 }))).toBe('formato');
+    expect(await code(parseBackup(JSON.stringify(good), { migrations: {}, currentVersion: 3 }))).toBe('formato');
   });
   it('hash di un altro file', async () => { expect(await tryImport(JSON.stringify({ ...good, sha256: 'a'.repeat(64) }))).toBe('hash'); });
   it('versione futura', async () => {
-    const e = await importBackup(s, JSON.stringify({ ...good, formatVersion: 2 }), { now: NOW }).catch((x: unknown) => x);
+    const e = await importBackup(s, JSON.stringify({ ...good, formatVersion: 3 }), { now: NOW }).catch((x: unknown) => x);
     expect((e as BackupError).code).toBe('versione-futura');
     expect((e as BackupError).message).toContain('versione più nuova');
     expect(await snap(s)).toEqual(before);

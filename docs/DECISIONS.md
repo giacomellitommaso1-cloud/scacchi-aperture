@@ -1220,3 +1220,10 @@ Scelte dove `SPEC_MEMORIA.md` non dice o dove due regole si toccano.
 | 20 | forte | 90 | 18,1 / 25,1 | 53 / 55,5 | 98% | 100 |
 | 20 | forte | 180 | 17,5 / 25,1 | 60,6 / 56,4 | 98% | 100 |
 - **Director, sul tetto di tempo:** accettato il compromesso (si impara più piano pur di rispettare i minuti). La soglia più bassa del test di 30 giorni è accettata perché la variante che copriva di più sforava il tempo. Da ritarare sui ripassi veri dell'utente: uno studente che dimentica molto si ferma a 48 posizioni in sei mesi, e questo numero dipende da ipotesi.
+
+## U3 + A1: schema 2 dei dati dell'utente (2026-12-29) — DA RIVEDERE
+- **Schema:** IndexedDB 2 e backup formato 2 come da SPEC_UNICA 4.2 e SPEC_ANALISI 6.1. Nel backup: `profile`, `repertoires`, `cards`, `reviews`, `puzzleAttempts`, `courseProgress`, `answers`, `games`, `mistakes`; fuori: `analyses`, `meta`, `treeCache`.
+- **Transizione:** `TRANSIZIONE_LIVELLI = true` (`core/model/migra.ts`). La migrazione aggiunge `treeId` ma lascia `level` e `proposalId`, e i validatori li ammettono. **Prima di pubblicare va messo `false`**, altrimenti il formato pubblicato non è quello della specifica.
+- **Che cosa resta da togliere (U8/U10):** l'interruttore e i parametri `tollera`; `Profile.level`, `RepertoireRecord.level` e `proposalId` nei tipi; il loro uso in `screens/repertorio-dati`, `Repertorio`, `AggiungiRepertorio`, `PrimoAvvio`, `app/impostazioni`, `app/primo-avvio` (passando a `treeId`). I database v2 creati in prova durante la transizione vanno cancellati: i repertori scelti dopo la migrazione non hanno `treeId`.
+- **Partita eliminata:** spariscono davvero partita, analisi ed esercizi. Le risposte «errori» restano (contano per la serie dei giorni) ma senza il riferimento alla partita.
+- **Dopo un'importazione** si tolgono le analisi delle partite che non ci sono più. Importare un backup di formato 1 sostituisce anche partite ed esercizi con un elenco vuoto, come ogni importazione (l'anteprima lo mostra).
