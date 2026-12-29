@@ -626,7 +626,8 @@ export function creaSessione(o: OpzioniSessione): SessioneAllenamento {
             ms: Number.isFinite(ms) ? ms : 0,
             // Da non contare tra gli errori: `alternativa` (buona mossa fuori repertorio) e `nonGiudicata` (dati non letti).
             log: { ...esito.log, ...(buona ? { alternativa: 1 } : {}), ...(incerta ? { nonGiudicata: 1 } : {}), ...(dimenticata ? { passaggio: 1 } : {}) },
-          });
+          // Una scheda che all'inizio aveva un'altra mossa riparte con questa; una cambiata nel frattempo non si tocca.
+          }, { sostituisci: !studiate.has(passo.cardId) });
         } catch (e) {
           const testo = e instanceof Error && e.name === 'StorageError' ? e.message : 'Risposta non salvata: riprova.';
           const adesso = stato as StatoSessione;

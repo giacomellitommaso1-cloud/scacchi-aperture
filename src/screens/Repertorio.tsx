@@ -24,7 +24,7 @@ import { mostraToast, svuotaToast } from '../ui/toast';
 import { hashAllenamento } from './allenamento-dati';
 import { clicSemplice, fraseErrore, mosseDi, MosseCompatte, tornaSu, useTitolo } from './esplora-comune';
 import { FEN_INIZIALE, giocaMosse } from './esplora-ricerca';
-import { AVVISI, haMosseCambiate, leggiScelti, lineaDiPartenza, notaConsigliate, nomeAlbero, risolvi, scegli, sostituiti, togli, type Scelto } from './repertorio-dati';
+import { AVVISI, haMosseCambiate, leggiScelti, lineaDiPartenza, notaConsigliate, nomeAlbero, risolvi, scegli, sostituiti, studio, togli, type Scelto } from './repertorio-dati';
 import { Albero } from './Albero';
 import { INTRO, TestaInAttesa } from './intro';
 import { pedoni, testiProposta, testoDaStudiare, testoPopolarita, testoSolidita } from './repertorio-testi';
@@ -39,8 +39,8 @@ interface Contenuto {
   scelti: Scelto[] | null;
   /** Archivio del dispositivo, oppure i file `rep/` delle aperture scelte. */
   guasto: { di: 'archivio' } | { di: 'dati'; errore: Error } | null;
-  /** Linee imparate e totali, per id di albero. */
-  imparate: Map<string, { fatte: number; totali: number }>;
+  /** Linee imparate e totali, per id di albero, con l'avviso se qualche posizione non si allena (`studio`). */
+  imparate: Map<string, { fatte: number; totali: number; avviso?: string }>;
 }
 
 /** Colore guardato: vive fuori dai componenti, così si ritrova tornando indietro. */
@@ -64,8 +64,9 @@ async function progressi(scelti: Scelto[]): Promise<Contenuto['imparate']> {
   const storage = await apriStorage();
   const fuso = Intl.DateTimeFormat().resolvedOptions().timeZone;
   return new Map(await Promise.all(scelti.filter((s) => s.albero).map(async (s) => {
-    const st = await calcolaStatistiche({ storage, alberi: [s.albero!], now: new Date(), timeZone: fuso });
-    return [s.albero!.id, { fatte: st.lineeImparate, totali: st.lineeTotali }] as const;
+    const { alberi, avviso } = studio(scelti, [s]);
+    const st = await calcolaStatistiche({ storage, alberi, now: new Date(), timeZone: fuso });
+    return [s.albero!.id, { fatte: st.lineeImparate, totali: st.lineeTotali, ...(avviso ? { avviso } : {}) }] as const;
   })));
 }
 
@@ -423,7 +424,7 @@ function Mio({ s, c, azioni }: { s: Scelto; c: Contenuto; azioni: Azioni }) {
           <p class="rep-nota">{Math.round(quota * 100)}% imparato ({p.fatte} di {p.totali} linee)</p>
         </div>
       )}
-      {s.motivo && <p class="rep-nota">{AVVISI[s.motivo]}</p>}
+      {(p?.avviso || s.motivo) && <p class="rep-nota">{p?.avviso ?? AVVISI[s.motivo!]}</p>}
       {notaConsigliate(s) && <p class="rep-nota" data-testid="rep-nota-consigliate">{notaConsigliate(s)}</p>}
       <div class="rep-azioni">
         <Pulsante variante="testuale" href={`${indirizzo(a)}/albero`} aria-label={`Albero delle linee: ${nome}`} data-testid="rep-albero">Albero delle linee</Pulsante>

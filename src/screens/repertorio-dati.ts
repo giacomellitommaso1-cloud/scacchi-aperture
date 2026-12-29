@@ -5,6 +5,7 @@ import type { AlberoUnito, Color, IndiceRepertori, Opening, RepertoireRecord } f
 import { keyLineOf } from '../core/repertoire';
 import type { Dati } from '../data';
 import type { Storage } from '../storage';
+import { idScheda, indicizza } from '../trainer/indice';
 import { impostazioni } from '../app/impostazioni';
 import { alberoEffettivo, conScelta, daRicostruire, diverse, scelteRaggiungibili, senzaPosizioni, type Effettivo, type Limiti, type Motivo, type Scelte } from './albero-dati';
 import { mosseDi } from './esplora-comune';
@@ -17,14 +18,14 @@ export interface Scelto {
   albero: AlberoUnito | null;
   /** Quello pubblicato, se le scelte o la profondità lo cambiano (o dovrebbero cambiarlo). */
   consigliato?: AlberoUnito;
-  /** Scelte o profondità non applicabili (si vede l'albero consigliato): le schede di quel colore non si toccano. */
+  /** Scelte non applicabili, tutte o in parte (lì si vede la consigliata): le schede di quel colore non si toccano. */
   motivo?: Motivo;
   /** La profondità di Avanzate ha accorciato le linee. */
   ridotta?: true;
 }
 
 export const AVVISI: Record<Motivo, string> = {
-  mosse: 'Le mosse che hai cambiato non si possono applicare con i dati e le impostazioni di ora: vedi quelle consigliate. Quelle posizioni non si allenano e i tuoi progressi restano.',
+  mosse: 'Alcune mosse che hai cambiato non si possono applicare con i dati e le impostazioni di ora: lì vedi quelle consigliate. Quelle posizioni non si allenano e i tuoi progressi restano.',
   dati: 'Non riesco a leggere i file delle linee: vedi quelle consigliate. Riprova più tardi.',
 };
 
@@ -51,7 +52,7 @@ export async function leggiScelti(storage: Storage, dati: Dati): Promise<Scelto[
 }
 
 /** Da aumentare se cambia il modo di ricalcolare: le linee salvate prima non valgono più. */
-const VERSIONE_RICALCOLO = 3;
+const VERSIONE_RICALCOLO = 4;
 
 /**
  * Il ricalcolo costa (centinaia di millisecondi su un telefono): il risultato riuscito resta sul dispositivo (`treeCache`,
@@ -65,11 +66,14 @@ async function effettivo(record: RepertoireRecord, albero: AlberoUnito, dati: Da
   const firma = JSON.stringify([VERSIONE_RICALCOLO, versione, albero.id, record.choices, l]);
   const salvato = await storage.treeCache.get(record.id).catch(() => undefined);
   if (salvato?.['firma'] === firma) {
-    return { albero: { ...albero, nodes: salvato['nodes'] as AlberoUnito['nodes'] }, ...(salvato['ridotta'] ? { ridotta: true as const } : {}) };
+    return {
+      albero: { ...albero, nodes: salvato['nodes'] as AlberoUnito['nodes'] },
+      ...(salvato['parziale'] ? { motivo: 'mosse' as const } : {}), ...(salvato['ridotta'] ? { ridotta: true as const } : {}),
+    };
   }
   const e = await alberoEffettivo(albero, record.choices, l, dati);
-  if (!e.motivo && versione !== undefined) {
-    await storage.treeCache.put({ repertoireId: record.id, firma, nodes: e.albero.nodes, ridotta: !!e.ridotta }).catch(() => undefined);
+  if (e.motivo !== 'dati' && e.albero !== albero && versione !== undefined) {
+    await storage.treeCache.put({ repertoireId: record.id, firma, nodes: e.albero.nodes, ridotta: !!e.ridotta, parziale: e.motivo === 'mosse' }).catch(() => undefined);
   }
   return e;
 }
@@ -89,18 +93,49 @@ export async function risolvi(record: readonly RepertoireRecord[], dati: Dati, s
   }));
 }
 
-/**
- * Gli alberi di `miei` da allenare. Dove una mossa cambiata non si può applicare si vede quella consigliata, ma non si insegna
- * (in nessun albero di quel colore): la scheda con la mossa dell'utente resta com'è.
- */
-export function daStudiare(scelti: readonly Scelto[], miei: readonly Scelto[] = scelti): AlberoUnito[] {
-  const ferme: Record<Color, Set<string>> = { w: new Set(), b: new Set() };
-  for (const s of scelti) {
-    if (s.motivo !== 'mosse') continue;
-    for (const c of diverse(s.consigliato ?? s.albero!, s.record.choices)) ferme[s.record.color].add(c.key);
-  }
-  return miei.flatMap((s) => (s.albero ? [senzaPosizioni(s.albero, ferme[s.record.color])] : []));
+/** Perché qualche posizione non si allena, quando dipende da un altro repertorio. */
+const AVVISO_ALTRO = 'Alcune posizioni non si allenano qui: per la stessa posizione un altro tuo repertorio ha una mossa diversa. I tuoi progressi restano.';
+
+export interface Studio {
+  alberi: AlberoUnito[];
+  /** La frase da mostrare ovunque si contano o si allenano queste linee. */
+  avviso?: string;
 }
+
+/**
+ * Gli alberi di `miei` da allenare: il filtro unico di Oggi, Statistiche, Allenamento e Repertorio. La mossa scelta
+ * dall'utente in un repertorio (applicata o no) vale in tutti quelli dello stesso colore: dove un albero ne dà un'altra la
+ * posizione non si insegna, così la scheda non viene sovrascritta. Non si impone la mossa scelta: in quell'albero non ci
+ * sono le linee che la seguono. Con due scelte diverse per la stessa posizione non si insegna in nessuno.
+ */
+export function studio(scelti: readonly Scelto[], miei: readonly Scelto[] = scelti): Studio {
+  const mosse: Record<Color, Map<string, Set<string>>> = { w: new Map(), b: new Map() };
+  for (const s of scelti) {
+    const base = s.consigliato ?? s.albero;
+    for (const c of base ? diverse(base, s.record.choices) : s.record.choices) {
+      const per = mosse[s.record.color];
+      per.set(c.key, (per.get(c.key) ?? new Set()).add(c.uci));
+    }
+  }
+  const senza = (albero: AlberoUnito, ferma: (key: string, uci: string) => boolean): AlberoUnito =>
+    senzaPosizioni(albero, new Set(albero.nodes.flatMap((n) => (n.my && ferma(n.key, n.my.uci) ? [n.key] : []))));
+  const filtrati = new Map(scelti.flatMap((s) => (s.albero ? [[s.record.id, senza(s.albero, (key, uci) => {
+    const scelta = mosse[s.record.color].get(key);
+    return !!scelta && (scelta.size > 1 || !scelta.has(uci));
+  })] as const] : [])));
+  // Due mosse consigliate diverse: vale la stessa anche allenando un repertorio solo.
+  const tutti = indicizza([...filtrati.values()]);
+  const alberi = miei.flatMap((s) => {
+    const a = filtrati.get(s.record.id);
+    return a ? [senza(a, (key, uci) => (tutti.get(idScheda(a.color, key))?.uci ?? uci) !== uci)] : [];
+  });
+  const motivo = miei.find((s) => s.motivo)?.motivo;
+  const ridotti = alberi.some((a) => a !== miei.find((s) => s.albero?.id === a.id)?.albero);
+  const avviso = motivo ? AVVISI[motivo] : ridotti ? AVVISO_ALTRO : undefined;
+  return { alberi, ...(avviso ? { avviso } : {}) };
+}
+
+export const daStudiare = (scelti: readonly Scelto[], miei: readonly Scelto[] = scelti): AlberoUnito[] => studio(scelti, miei).alberi;
 
 /** Tutti gli alberi dell'elenco (circa 0,6 MB in tutto): serve solo a sapere quali contengono una posizione. */
 export async function tuttiGliAlberi(dati: Dati, indice: IndiceRepertori): Promise<AlberoUnito[]> {

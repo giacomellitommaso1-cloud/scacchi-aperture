@@ -86,14 +86,16 @@ describe('ricalcolo con le scelte', () => {
     expect(e.albero).toBe(albero);
   });
 
-  it('una scelta la cui posizione non c’è più viene segnalata, anche insieme a una buona', async () => {
+  it('una scelta la cui posizione non c’è più viene segnalata; una buona insieme si applica lo stesso', async () => {
     const { albero, nodo, opzione } = caso;
     const stantia = { key: 'posizione che non c’è più', uci: 'e2e4' };
-    for (const scelte of [[stantia], [stantia, { key: albero.nodes[nodo]!.key, uci: opzione.uci }]]) {
-      const e = await alberoEffettivo(albero, scelte, limiti, dati);
-      expect(e.motivo).toBe('mosse');
-      expect(e.albero).toBe(albero);
-    }
+    const sola = await alberoEffettivo(albero, [stantia], limiti, dati);
+    expect(sola.motivo).toBe('mosse');
+    expect(sola.albero).toBe(albero);
+    const key = albero.nodes[nodo]!.key;
+    const insieme = await alberoEffettivo(albero, [stantia, { key, uci: opzione.uci }], limiti, dati);
+    expect(insieme.motivo).toBe('mosse');
+    expect(insieme.albero.nodes.find((n) => n.key === key && n.my)!.my!.uci).toBe(opzione.uci);
   });
 
   it('dati mancanti: la scelta non si applica; la profondità ridotta sì, perché non ricalcola', async () => {

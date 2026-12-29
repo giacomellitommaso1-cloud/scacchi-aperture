@@ -228,13 +228,27 @@ describe('archiviazione piena o non disponibile', () => {
     const c = await s.cards.put(newCard());
     const spy = vi.spyOn(IDBObjectStore.prototype, 'add').mockImplementation(() => { throw new DOMException('quota', 'QuotaExceededError'); });
     try {
-      const e = await s.recordReview({ ...c, uci: 'd2d4' }, reviewOf(c.id)).catch((x: unknown) => x);
+      const e = await s.recordReview({ ...c, uci: 'd2d4' }, reviewOf(c.id), { sostituisci: true }).catch((x: unknown) => x);
       expect(e).toBeInstanceOf(StorageError);
       expect((e as StorageError).code).toBe('piena');
       expect((e as StorageError).message).toMatch(/spazio/);
     } finally { spy.mockRestore(); }
     expect((await s.cards.get(c.id))?.uci).toBe('e2e4');
     expect(await s.reviews.count()).toBe(0);
+  });
+  it('una scheda con un’altra mossa si sostituisce solo se lo si dice', async () => {
+    const s = await open();
+    const c = await s.cards.put(newCard());
+    expect(await code(s.recordReview({ ...c, uci: 'd2d4' }, reviewOf(c.id)))).toBe('esistente');
+    expect((await s.cards.get(c.id))?.uci).toBe('e2e4');
+    expect(await s.reviews.count()).toBe(0);
+    await s.recordReview({ ...c, uci: 'd2d4' }, reviewOf(c.id), { sostituisci: true });
+    expect((await s.cards.get(c.id))?.uci).toBe('d2d4');
+    // La stessa mossa e una scheda cancellata non chiedono nulla.
+    await s.recordReview({ ...c, uci: 'd2d4' }, reviewOf(c.id));
+    await s.cards.softDelete(c.id);
+    await s.recordReview({ ...c, uci: 'g1f3' }, reviewOf(c.id));
+    expect((await s.cards.get(c.id))?.uci).toBe('g1f3');
   });
   it('QuotaExceededError in put', async () => {
     const s = await open();

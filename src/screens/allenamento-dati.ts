@@ -5,7 +5,7 @@ import { localDay, startOfLocalDay } from '../core/srs';
 import type { Dati } from '../data';
 import type { Storage } from '../storage';
 import { indicizza, preparaPiano, type Indice, type Modo, type OggiPreparato, type PrincipioCalcolato } from '../trainer';
-import { AVVISI, daStudiare, leggiScelti, nomeAlbero, type Scelto } from './repertorio-dati';
+import { AVVISI, leggiScelti, nomeAlbero, studio, type Scelto } from './repertorio-dati';
 
 export interface Parametri {
   /** Id del repertorio salvato; assente = tutti quelli scelti. */
@@ -57,7 +57,7 @@ export interface Pronto {
   nomi: Map<string, { nome: string; originale?: string }>;
   /** Posizioni già fatte oggi (prima di questa sessione) e non da rifare: chi riprende viene avvisato. */
   giaOggi: number;
-  /** Mosse scelte non applicabili: si studiano quelle consigliate e lo si dice. */
+  /** Posizioni che non si allenano per le mosse cambiate: lo si dice. */
   avviso?: string;
 }
 export type Caricato = Pronto | { stato: 'senza-repertorio' | 'repertorio-assente' | 'senza-linee' | 'posizione-assente' };
@@ -76,7 +76,7 @@ export async function carica(
   if (miei.length === 0) return { stato: 'repertorio-assente' };
   // File delle linee illeggibili: rispondere con le mosse consigliate al posto di quelle scelte farebbe ripartire le schede.
   if (miei.some((s) => s.motivo === 'dati')) throw new Error(AVVISI.dati);
-  const alberi = daStudiare(scelti, miei);
+  const { alberi, avviso } = studio(scelti, miei);
   if (alberi.length === 0) return { stato: 'senza-linee' };
   const aperture = await dati.aperture().catch(() => []);
   const indice = indicizza(alberi);
@@ -92,11 +92,10 @@ export async function carica(
   const daRifare = new Set([...preparato.daRiproporre.ripassi, ...preparato.daRiproporre.nuove]);
   const fatte = p.scheda ? [] : await storage.reviews.list({ since: startOfLocalDay(adesso, fusoOrario()).toISOString() });
   const giaOggi = new Set(fatte.map((r) => r.cardId).filter((id) => indice.has(id) && !daRifare.has(id))).size;
-  const motivo = miei.find((s) => s.motivo)?.motivo;
   return {
     stato: 'pronto', storage, alberi, indice, oggi, giaOggi,
     nomi: new Map(alberi.map((a) => [a.id, nomeAlbero(a, aperture)])),
-    ...(motivo ? { avviso: AVVISI[motivo] } : {}),
+    ...(avviso ? { avviso } : {}),
   };
 }
 

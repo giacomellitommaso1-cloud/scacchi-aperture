@@ -69,7 +69,8 @@ export interface Storage {
     count(): Promise<number>;
   };
   /** Scheda aggiornata e ripasso registrato nella stessa transazione: o entrambi o nessuno. */
-  recordReview(card: Omit<Card, 'createdAt' | 'updatedAt' | 'deleted'> & Partial<UserBase>, review: Omit<Review, 'id' | 'deviceId'> & Partial<Pick<Review, 'id'>>): Promise<{ card: Card; review: Review }>;
+  /** Una scheda con un'altra mossa attesa si sostituisce solo con `sostituisci`: altrimenti errore e non si scrive nulla. */
+  recordReview(card: Omit<Card, 'createdAt' | 'updatedAt' | 'deleted'> & Partial<UserBase>, review: Omit<Review, 'id' | 'deviceId'> & Partial<Pick<Review, 'id'>>, opzioni?: { sostituisci?: boolean }): Promise<{ card: Card; review: Review }>;
   backupIO: BackupIO;
   /**
    * Crea gli esercizi in UNA transazione: salta quelli di partite che non ci sono più, quelli già presenti e quelli oltre
@@ -460,11 +461,16 @@ export async function openStorage(o: OpenOptions = {}): Promise<Storage> {
       await tx.done;
       return out;
     }),
-    recordReview: (card, review) => guard(async () => {
+    recordReview: (card, review, opzioni) => guard(async () => {
       const t = iso(now());
       const rev = finishReview(review, deviceId);
       const tx = db.transaction(['cards', 'reviews'], 'readwrite');
       const old = (await tx.objectStore('cards').get(card.id)) as Card | undefined;
+      if (old && !old.deleted && old.uci !== card.uci && !opzioni?.sostituisci) {
+        tx.done.catch(() => undefined);
+        tx.abort();
+        throw new StorageError('esistente', { message: 'La mossa di questa posizione è cambiata: la risposta non è stata salvata.' });
+      }
       const createdAt = old?.createdAt ?? card.createdAt ?? t;
       const full = { ...card, createdAt, updatedAt: nonPrima(t, createdAt), deleted: card.deleted ?? false } as Card;
       const errs = validateCard(full);

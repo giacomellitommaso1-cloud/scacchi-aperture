@@ -40,7 +40,8 @@ export async function creaLaSoGia(o: {
   const indice = indicizza(o.alberi);
   const linee = lineeDi(o.alberi, (id) => indice.get(id)?.uci);
   const [schede, ripassi] = await Promise.all([o.storage.cards.list(), o.storage.reviews.list()]);
-  const studiate = new Set(schede.filter((c) => indice.get(c.id)?.uci === c.uci).map((c) => c.id));
+  // Anche una scheda con un'altra mossa conta: non si chiede e non si sovrascrive.
+  const studiate = new Set(schede.filter((c) => indice.has(c.id)).map((c) => c.id));
   const ultima = new Map(ripassi.map((r) => [r.cardId, Date.parse(r.ts)]));
   /** Posizioni sbagliate in questa sessione: le linee che ci passano non si ripropongono. */
   const sbagliate = new Set<string>();

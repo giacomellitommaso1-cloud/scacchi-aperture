@@ -114,6 +114,10 @@ export interface Ricalcolo {
   rispettate: boolean;
   /** Le mie posizioni di tutti gli alberi costruiti, anche di quelli scartati perché senza dati. */
   raggiunte: ReadonlySet<string>;
+  /** Le mosse chieste che nessuna fascia applica: in `nodes` lì c'è la consigliata. */
+  mancate: ReadonlySet<string>;
+  /** Vero se qualche fascia non ha i dati sotto una mossa cambiata: ciò che ci sta dietro non si conosce. */
+  parziale: boolean;
 }
 
 /**
@@ -145,8 +149,9 @@ function pota(albero: RepertoireTree, mie: ReadonlyMap<string, string>): Reperto
  * L'albero ricostruito dai dati, con le linee intere. Si ricalcolano solo le fasce che passano da una posizione cambiata (senza
  * scelte: tutte), poi si riuniscono. Le mie mosse dell'albero pubblicato entrano come scelte fisse, con quelle dell'utente
  * sopra: la tolleranza più larga serve ad accettare le sue scelte, non a cambiare altre mosse.
- * Una mossa cambiata vale se la si può applicare in almeno una fascia che ne ha la posizione: le fasce senza dati danno solo
- * ciò che non passa di lì.
+ * Una mossa cambiata vale se la si può applicare in almeno una fascia che ne ha la posizione. Una fascia senza tutti i dati
+ * applica le mosse che può (dalla meno profonda) e sotto le altre si ferma. Le mosse che nessuna fascia applica sono in
+ * `mancate`: l'albero è quello che risulta dalle altre; se non ne resta nessuna `nodes` è vuoto.
  * `null` se le mosse di partenza dell'apertura non si trovano o le fasce ricalcolate non si possono riunire.
  */
 export function ricalcola(
@@ -185,80 +190,125 @@ async function calcola(
   const cambiate = new Set(diverse(albero, scelte).map((s) => s.key));
   const toccate = cambiate.size === 0 ? albero.bands
     : albero.bands.filter((l) => albero.nodes.some((n) => cambiate.has(n.key) && n.fasce.includes(l)));
+  /** Le mosse cambiate dalla meno profonda: una più avanti può esistere solo grazie a quella prima. */
+  const semimossa = (k: string): number => albero.nodes.find((n) => n.key === k)?.ply ?? Number.MAX_SAFE_INTEGER;
+  const inOrdine = [...cambiate].sort((a, b) => semimossa(a) - semimossa(b) || (a < b ? -1 : 1));
 
   let tutto = true;
   const alberi: RepertoireTree[] = [];
-  /** Fasce ricostruite con tutti i dati, e fasce che nei rami cambiati non li hanno. */
-  const buone: RepertoireTree[] = [];
-  const scartate = new Set<Level>();
+  /** Le mosse cambiate applicate da almeno una fascia, e per ogni altra le fasce che non hanno i dati. */
+  const applicate = new Set<string>();
+  const lacune = new Map<string, Set<Level>>();
   const raggiunte = new Set<string>();
   for (const fascia of albero.bands) {
     if (!toccate.includes(fascia)) { alberi.push(proietta(albero, fascia)); continue; }
     const params = albero.params[fascia] ?? {};
     const pubblicata = params['toleranceCp'] ?? limiti.tolleranzaCp;
-    const fisse = new Map([...[...pubblicate].map(([k, m]) => [k, m.uci] as const), ...mie]);
     const dellaFascia = provider(fascia);
-    for (;;) {
-      const esito = await buildTree({
-        id: albero.id, color: albero.color, level: fascia,
-        ...(linea ? { key: albero.key!, keyLine: linea } : {}),
-        ...(albero.color === 'b' && albero.firstMove !== undefined ? { firstMove: albero.firstMove } : {}),
-        maxMoves: params['maxMoves'] ?? limiti.maxMosse,
-        toleranceCp: Math.max(limiti.tolleranzaCp, pubblicata),
-        userChoices: Object.fromEntries(fisse),
-      }, dellaFascia);
-      // Posizioni nuove: anche lì vale la tolleranza pubblicata. Se il nome dell'apertura ha fatto scegliere una mossa oltre
-      // quella soglia, si gioca la migliore (con la soglia pubblicata sarebbe successo questo) e si ricostruisce.
-      let ancora = false;
-      for (const n of esito.nodes) {
-        if (n.my?.rule !== 'identita' || fisse.has(n.key)) continue;
-        const e = (await dellaFascia.valutazione(n.key))!;
-        const entro = candidatesWithinTolerance(e, albero.color, pubblicata);
-        if (entro.some((c) => c.uci === n.my!.uci)) continue;
-        fisse.set(n.key, entro[0]!.uci);
+    /** L'albero della fascia con le sole mosse cambiate `quali`. */
+    const costruisci = async (quali: ReadonlySet<string>): Promise<BuildTreeResult> => {
+      const scelteDellUtente = new Map([...mie].filter(([k]) => !cambiate.has(k) || quali.has(k)));
+      const fisse = new Map([...[...pubblicate].map(([k, m]) => [k, m.uci] as const), ...scelteDellUtente]);
+      for (;;) {
+        const esito = await buildTree({
+          id: albero.id, color: albero.color, level: fascia,
+          ...(linea ? { key: albero.key!, keyLine: linea } : {}),
+          ...(albero.color === 'b' && albero.firstMove !== undefined ? { firstMove: albero.firstMove } : {}),
+          maxMoves: params['maxMoves'] ?? limiti.maxMosse,
+          toleranceCp: Math.max(limiti.tolleranzaCp, pubblicata),
+          userChoices: Object.fromEntries(fisse),
+        }, dellaFascia);
+        // Posizioni nuove: anche lì vale la tolleranza pubblicata. Se il nome dell'apertura ha fatto scegliere una mossa oltre
+        // quella soglia, si gioca la migliore (con la soglia pubblicata sarebbe successo questo) e si ricostruisce.
+        let ancora = false;
+        for (const n of esito.nodes) {
+          if (n.my?.rule !== 'identita' || fisse.has(n.key)) continue;
+          const e = (await dellaFascia.valutazione(n.key))!;
+          const entro = candidatesWithinTolerance(e, albero.color, pubblicata);
+          if (entro.some((c) => c.uci === n.my!.uci)) continue;
+          fisse.set(n.key, entro[0]!.uci);
+          ancora = true;
+        }
+        if (ancora) continue;
+        // «scelta» resta solo sulle mosse davvero cambiate dall'utente.
+        for (const n of esito.nodes) {
+          if (n.my?.rule !== 'scelta') continue;
+          const p = pubblicate.get(n.key);
+          if (p?.uci === n.my.uci) n.my = { ...n.my, rule: p.rule };
+          else if (!scelteDellUtente.has(n.key)) n.my = { ...n.my, rule: 'migliore' };
+        }
+        for (const n of esito.nodes) if (libera(n)) raggiunte.add(n.key);
+        return esito;
+      }
+    };
+    const presente = (e: BuildTreeResult, k: string): boolean => e.nodes.some((n) => n.key === k && libera(n));
+    const rispetta = (e: BuildTreeResult, quali: ReadonlySet<string>): boolean =>
+      completo(e) && e.nodes.every((n) => !quali.has(n.key) || !libera(n) || n.my!.uci === mie.get(n.key));
+
+    const intera = await costruisci(cambiate);
+    if (cambiate.size === 0) {
+      tutto &&= completo(intera);
+      alberi.push(albero1(albero, fascia, intera.nodes));
+      continue;
+    }
+    if (rispetta(intera, cambiate)) {
+      for (const k of cambiate) if (presente(intera, k)) applicate.add(k);
+      alberi.push(albero1(albero, fascia, intera.nodes));
+      continue;
+    }
+    // Mancano dati sotto qualcuna: si aggiungono una alla volta, finché ne entra un'altra.
+    const prese = new Set<string>();
+    let migliore: BuildTreeResult | undefined;
+    for (let ancora = cambiate.size > 1; ancora;) {
+      ancora = false;
+      for (const k of inOrdine) {
+        if (prese.has(k)) continue;
+        const con = new Set([...prese, k]);
+        const e = await costruisci(con);
+        if (!presente(e, k) || !rispetta(e, con)) continue;
+        prese.add(k);
+        migliore = e;
         ancora = true;
       }
-      if (ancora) continue;
-      // «scelta» resta solo sulle mosse davvero cambiate dall'utente.
-      for (const n of esito.nodes) {
-        if (n.my?.rule !== 'scelta') continue;
-        const p = pubblicate.get(n.key);
-        if (p?.uci === n.my.uci) n.my = { ...n.my, rule: p.rule };
-        else if (!mie.has(n.key)) n.my = { ...n.my, rule: 'migliore' };
-      }
-      for (const n of esito.nodes) if (libera(n)) raggiunte.add(n.key);
-      const ricostruito = albero1(albero, fascia, esito.nodes);
-      const presa = esito.nodes.every((n) => !cambiate.has(n.key) || !libera(n) || n.my!.uci === mie.get(n.key));
-      if (cambiate.size === 0) {
-        tutto &&= completo(esito);
-        alberi.push(ricostruito);
-      } else if (completo(esito) && presa) {
-        buone.push(ricostruito);
-        alberi.push(ricostruito);
-      } else {
-        scartate.add(fascia);
-        alberi.push(pota(proietta(albero, fascia), new Map([...mie].filter(([k]) => cambiate.has(k)))));
-      }
-      break;
     }
+    const fuori = new Map([...mie].filter(([k]) => cambiate.has(k) && !prese.has(k)));
+    for (const k of fuori.keys()) lacune.set(k, (lacune.get(k) ?? new Set<Level>()).add(fascia));
+    for (const k of prese) applicate.add(k);
+    // Sotto le mosse che questa fascia non regge resta solo la mossa dell'utente.
+    alberi.push(pota(migliore ? albero1(albero, fascia, migliore.nodes) : proietta(albero, fascia), fuori));
   }
-  if (scartate.size > 0 && buone.length === 0) return { nodes: [], bands: [], completo: false, rispettate: false, raggiunte };
-  const rispettate = [...cambiate].every((k) => buone.some((a) => a.nodes.some((n) => n.key === k && libera(n) && n.my!.uci === mie.get(k))));
+
+  const mancate = new Set([...cambiate].filter((k) => !applicate.has(k)));
+  const parziale = lacune.size > 0;
+  if (mancate.size > 0) {
+    const vuoto: Ricalcolo = { nodes: [], bands: [], completo: false, rispettate: false, raggiunte, mancate, parziale };
+    if (applicate.size === 0) return vuoto;
+    // Le mosse che nessuna fascia applica tornano alla consigliata: il resto si applica lo stesso.
+    const resto = await ricalcola(albero, scelte.filter((s) => !mancate.has(s.key)), limiti, dati, provider);
+    if (!resto) return null;
+    return {
+      ...resto, rispettate: false, raggiunte: new Set([...raggiunte, ...resto.raggiunte]),
+      mancate: new Set([...mancate, ...resto.mancate]), parziale: parziale || resto.parziale,
+    };
+  }
   try {
     const { nodes, bands } = unisciAlberi(alberi);
-    // Nella posizione cambiata una fascia scartata non «finisce»: non ne nasce una linea corta.
-    for (const n of nodes) {
-      if (!cambiate.has(n.key) || !n.fine?.some((l) => scartate.has(l))) continue;
-      const fine = n.fine.filter((l) => !scartate.has(l));
+    // Nella posizione cambiata una fascia senza dati non «finisce»: non ne nasce una linea corta.
+    const conFigli = new Set(nodes.map((n) => n.parent));
+    for (const [i, n] of nodes.entries()) {
+      const senza = lacune.get(n.key);
+      if (!senza || !n.fine?.some((l) => senza.has(l))) continue;
+      const fine = n.fine.filter((l) => !senza.has(l));
       if (fine.length) {
-        n.reachFine = buone.find((a) => a.level === fine[0])!.nodes.find((x) => x.key === n.key)!.reach;
+        n.reachFine = alberi.find((a) => a.level === fine[0])!.nodes.find((x) => x.key === n.key)!.reach;
         n.fine = fine;
-      } else {
+      } else if (conFigli.has(i)) {
         delete n.fine;
         delete n.reachFine;
       }
+      // Senza figli una fine deve restare, o nessuna linea arriva qui.
     }
-    return { nodes, bands, completo: tutto, rispettate, raggiunte };
+    return { nodes, bands, completo: tutto, rispettate: true, raggiunte, mancate, parziale };
   } catch {
     // Due fasce darebbero mosse diverse: non si sceglie in silenzio (SPEC_UNICA 1.4).
     return null;
@@ -326,7 +376,7 @@ export type Motivo = 'mosse' | 'dati';
 
 export interface Effettivo {
   albero: AlberoUnito;
-  /** Con un motivo `albero` è quello pubblicato. */
+  /** Con `dati` `albero` è quello pubblicato; con `mosse` ha le sole mosse che si riescono ad applicare. */
   motivo?: Motivo;
   /** La profondità di Avanzate ha davvero accorciato le linee. */
   ridotta?: true;
@@ -351,14 +401,16 @@ export function alberoEffettivo(albero: AlberoUnito, scelte: Scelte, limiti: Lim
   if (!r) {
     r = (async (): Promise<Effettivo> => {
       let intero = albero;
+      let motivo: Motivo | undefined;
       // Le scelte si controllano sulle linee intere: oltre la profondità ridotta non sono sbagliate, solo non si vedono.
       if (daRicostruire(albero, scelte)) {
         const esito = await ricalcola(albero, scelte, limiti, dati);
-        if (!esito || !esito.completo || !esito.rispettate) return { albero, motivo: 'mosse' };
+        if (!esito || esito.nodes.length === 0 || !esito.completo) return { albero, motivo: 'mosse' };
+        if (!esito.rispettate) motivo = 'mosse';
         intero = { ...albero, nodes: esito.nodes, bands: esito.bands };
       }
       const corto = taglia(intero, limiti.maxMosse);
-      return { albero: corto, ...(corto !== intero ? { ridotta: true as const } : {}) };
+      return { albero: corto, ...(motivo ? { motivo } : {}), ...(corto !== intero ? { ridotta: true as const } : {}) };
     })();
     memo.set(chiave, r);
     void r.catch(() => memo.delete(chiave));
@@ -371,7 +423,8 @@ export async function scelteRaggiungibili(albero: AlberoUnito, scelte: Scelte, l
   const cambi = diverse(albero, scelte);
   if (cambi.length === 0) return scelte;
   const esito = await ricalcola(albero, scelte, limiti, dati);
-  if (!esito || !esito.completo) return scelte;
+  // Con una fascia senza dati non si sa che cosa c'è dietro: nessuna scelta si toglie.
+  if (!esito || !esito.completo || esito.parziale) return scelte;
   const via = new Set(cambi.filter((c) => !esito.raggiunte.has(c.key)).map((c) => c.key));
   return scelte.filter((s) => !via.has(s.key));
 }
@@ -421,13 +474,17 @@ export async function alternativeAlla(
   const prima = ora.nodes.findIndex((x) => x.parent === nodo);
   const oraSegue = prima >= 0 && segue(ora.nodes, prima);
   const provider = await fornitori(base, dati);
+  // Le mosse già cambiate che ora non si applicano: non devono impedire di cambiarne un'altra.
+  const gia = diverse(base, scelte).length ? (await ricalcola(base, scelte, limiti, dati, provider))?.mancate : undefined;
   const offerte: Opzione[] = [];
   let senzaDati = 0;
   for (const c of candidate) {
     const games = partiteMossa(stats, c.uci, false);
     // Sulle linee intere, come poi controlla `alberoEffettivo`.
     const esito = games === undefined ? null : await ricalcola(base, conScelta(scelte, n.key, c.uci), limiti, dati, provider);
-    const qui = esito && esito.completo && esito.rispettate ? esito.nodes.findIndex((x) => x.key === n.key && libera(x) && x.my!.uci === c.uci) : -1;
+    // La mossa offerta deve entrare, e nessun'altra che si raggiunge ancora deve smettere di valere.
+    const entra = esito && !esito.mancate.has(n.key) && [...esito.mancate].every((k) => gia?.has(k) || !esito.raggiunte.has(k));
+    const qui = entra ? esito.nodes.findIndex((x) => x.key === n.key && libera(x) && x.my!.uci === c.uci) : -1;
     const figlio = qui < 0 ? -1 : esito!.nodes.findIndex((x) => x.parent === qui);
     // Mai un ramo vuoto: se la linea di ora continua, anche quella nuova deve continuare.
     if (figlio < 0 || (oraSegue && !segue(esito!.nodes, figlio))) { senzaDati++; continue; }

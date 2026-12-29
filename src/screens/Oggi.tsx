@@ -62,6 +62,7 @@ export function Oggi() {
   return (
     <div class="oggi oggi-pieno">
       <p class="pro-saluto">Ciao!</p>
+      {d.avviso && <p class="pro-nota" role="status" data-testid="oggi-avviso">{d.avviso}</p>}
       <div class="oggi-piano">
         {d.ripassi + d.nuove > 0 ? <Piano d={d} onCambia={() => setFoglio(true)} /> : <Finito d={d} onCambia={() => setFoglio(true)} />}
         {/* Fuori dalle due schede: azzerando il piano il foglio resta aperto. */}

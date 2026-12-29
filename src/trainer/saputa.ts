@@ -24,10 +24,15 @@ export async function postoLibero(storage: Storage, t: Date, timeZone: string): 
   }, 0);
 }
 
-/** `log.partenza`: ciò che si sapeva già non consuma le mosse nuove né il tempo di oggi (`preparaPiano`). */
+/**
+ * `log.partenza`: ciò che si sapeva già non consuma le mosse nuove né il tempo di oggi (`preparaPiano`). Una scheda che c'è
+ * già non si tocca, qualunque albero sia stato dato: con un'altra mossa (scelta dall'utente) la sovrascriverebbe.
+ */
 export async function registraSaputa(storage: Storage, o: {
   cardId: string; attesa: string; risposta: string; t: Date; posto: number; timeZone: string; ms?: number | undefined;
 }): Promise<void> {
+  const gia = await storage.cards.get(o.cardId);
+  if (gia && !gia.deleted) return;
   const scheduler = createFsrsScheduler();
   const esito = scheduler.review(scheduler.newCard(o.cardId, o.attesa, o.t), 'good', o.t);
   await storage.recordReview({ ...esito.card, due: primoRipasso(o.t, o.posto, o.timeZone).toISOString() }, {

@@ -27,7 +27,7 @@ export function Statistiche() {
 
   if (esito.stato === 'errore') return <StatoErrore frase={esito.testo} onRiprova={riprova} />;
   if (esito.stato === 'carico' || !esito.dati) return <StatoCaricamento etichetta="Conto i tuoi progressi" />;
-  const { scelto, statistiche: s } = esito.dati;
+  const { scelto, statistiche: s, avviso } = esito.dati;
 
   // `vuote` segue il filtro: con un colore senza risposte restano i comandi e i numeri a zero.
   if (s.vuote && filtro === 'tutti') {
@@ -46,6 +46,7 @@ export function Statistiche() {
 
   return (
     <div class="stat" data-testid="stat">
+      {avviso && <p class="pro-nota" role="status" data-testid="stat-avviso">{avviso}</p>}
       <Segmentato
         opzioni={[{ valore: 'tutti', etichetta: 'Tutti' }, { valore: 'w', etichetta: 'Bianco' }, { valore: 'b', etichetta: 'Nero' }]}
         valore={filtro}

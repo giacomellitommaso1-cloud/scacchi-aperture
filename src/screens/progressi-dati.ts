@@ -8,13 +8,13 @@ import { backupReminderDue } from '../storage/backup';
 import type { Storage } from '../storage';
 import { calcolaStatistiche, indicizza, preparaPiano, type GiornoGrafico, type Modo, type Statistiche } from '../trainer';
 import { fusoOrario, prossimoRipasso, quante, type Limiti } from './allenamento-dati';
-import { AVVISI, daStudiare, leggiScelti } from './repertorio-dati';
+import { AVVISI, leggiScelti, studio } from './repertorio-dati';
 
 /** Chi ha scelto un repertorio e le sue linee. `alberi` vuoto con `scelto` vero: le linee non ci sono più nei dati. */
-async function mieLinee(storage: Storage, dati: Dati): Promise<{ scelto: boolean; alberi: AlberoUnito[] }> {
+async function mieLinee(storage: Storage, dati: Dati): Promise<{ scelto: boolean; alberi: AlberoUnito[]; avviso?: string }> {
   const scelti = await leggiScelti(storage, dati);
   if (scelti.some((s) => s.motivo === 'dati')) throw new Error(AVVISI.dati);
-  return { scelto: scelti.length > 0, alberi: daStudiare(scelti) };
+  return { scelto: scelti.length > 0, ...studio(scelti) };
 }
 
 export interface DatiOggi {
@@ -32,6 +32,8 @@ export interface DatiOggi {
   backup: boolean;
   /** Non è mai stata salvata una copia. */
   maiSalvato: boolean;
+  /** Posizioni che non si allenano per le mosse cambiate (`studio`). */
+  avviso?: string;
 }
 
 export async function caricaOggi(
@@ -42,7 +44,7 @@ export async function caricaOggi(
     tempi: { review: TIME_PER_CARD.reviewSeconds, new: TIME_PER_CARD.newSeconds, pass: TIME_PER_CARD.passSeconds }, fattoOggi: false, prossimo: null, statistiche: null, backup: false, maiSalvato: false,
   };
   const backup = await backupReminderDue(storage, adesso, fuso, BACKUP_REMINDER_DAYS).catch(() => false);
-  const { scelto, alberi } = await mieLinee(storage, dati);
+  const { scelto, alberi, avviso } = await mieLinee(storage, dati);
   if (!scelto) return { ...vuoto, backup };
   if (alberi.length === 0) return { ...vuoto, stato: 'senza-linee', backup };
   const [o, statistiche, oggi, prossimo] = await Promise.all([
@@ -59,6 +61,7 @@ export async function caricaOggi(
     stato: 'pronto', ripassi: n.ripassi, nuove: n.nuove,
     altriRipassi: o.piano.overflowReviews.length, altreNuove: o.piano.overflowNews.length,
     tempi: o.tempi, fattoOggi: oggi.length > 0, prossimo, statistiche, backup: daRicordare, maiSalvato,
+    ...(avviso ? { avviso } : {}),
   };
 }
 
@@ -87,14 +90,15 @@ export const msAlCambioGiorno = (adesso = new Date(), fuso = fusoOrario()): numb
 export interface DatiStatistiche {
   scelto: boolean;
   statistiche: Statistiche;
+  avviso?: string;
 }
 
 export async function caricaStatistiche(
   storage: Storage, dati: Dati, colore: 'w' | 'b' | undefined, adesso = new Date(), fuso = fusoOrario(),
 ): Promise<DatiStatistiche> {
-  const { scelto, alberi } = await mieLinee(storage, dati);
+  const { scelto, alberi, avviso } = await mieLinee(storage, dati);
   const statistiche = await calcolaStatistiche({ storage, alberi, now: adesso, timeZone: fuso, ...(colore ? { colore } : {}) });
-  return { scelto, statistiche };
+  return { scelto, statistiche, ...(avviso ? { avviso } : {}) };
 }
 
 /** `AAAA-MM-GG` scritto per esteso («3 marzo»): è già un giorno locale, il fuso non lo deve spostare. */

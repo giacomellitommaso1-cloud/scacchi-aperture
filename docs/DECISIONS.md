@@ -1288,3 +1288,17 @@ Scelte dove `SPEC_MEMORIA.md` non dice o dove due regole si toccano.
 - **Percentuali dell'Albero:** su tutte le partite delle fasce della posizione (`statisticheDi`), lette per le sole righe visibili; finché non sono lette non c'è numero.
 - **Resta aperto:** le mosse dell'avversario in allenamento sono ancora pesate con `opp.freq` e `excluded.freq`, che possono venire da fasce diverse tra risposte sorelle (non si mostrano). Anche l'ordine dei rami dell'Albero usa `reach`.
 - **Scaglionamento di «La so già» e «Da dove parti»:** il posto si salva nel ripasso (`log.posto`) e si continua dall'ultimo di oggi.
+
+## 2026-12-29 — A2: Content-Security-Policy nella build (DA RIVEDERE)
+- **Politica.** Quella di SPEC_ANALISI 1.5, direttiva per direttiva. `vite.config.ts` (plugin `content-security-policy`, solo build) mette il `<meta>` dopo il charset e ammette per hash SHA-256 ogni script inline dell'HTML finale: oggi uno solo, quello del tema.
+- **Domini.** `connect-src` ammette `api.chess.com` e `lichess.org` come da specifica, ma l'app non li usa ancora (serviranno ad A3). `explorer.lichess.ovh` e `database.lichess.org` non sono ammessi: l'app non li legge.
+- **Controllo su tutta la suite.** Le prove importano da `tests/e2e/csp.ts` (non da `@playwright/test`; lo verifica una prova). Una violazione non dichiarata fa fallire la prova; ogni sito esterno è intercettato e bloccato. Una violazione attesa si dichiara con l'annotazione `csp-attesa`.
+- **Limiti del `<meta>`:** ignora `frame-ancestors`, `report-uri` e `sandbox`, quindi non protegge dal clickjacking (una pagina ospitata in un `<iframe>` altrui); nessuna segnalazione delle violazioni; non copre il service worker; **non copre i Worker creati dalla pagina** (misurato: un Worker raggiunge un dominio non previsto); vale solo per ciò che viene letto dopo il `<meta>`. Per coprire il clickjacking serve un'intestazione HTTP, che GitHub Pages non permette.
+- **`style-src 'unsafe-inline'`** come da specifica: non verificato se serve davvero.
+- **`E2E_PRODUZIONE`** in `playwright.config.ts`: prove su una build già fatta, senza pagine di sviluppo.
+
+## 2026-12-29 — Schede protette: repertori dello stesso colore, fasce senza dati, scritture (DA RIVEDERE)
+- **Filtro unico (`studio`).** La mossa scelta in un repertorio vale in tutti quelli dello stesso colore: dove un albero ne dà un'altra la posizione si ferma (non si impone la scelta: quell'albero non ha le linee che la seguono). Due scelte diverse: ferma ovunque. Oggi, Statistiche, Allenamento e Repertorio usano questo filtro e il suo avviso.
+- **Mosse applicate in parte.** Una fascia senza dati sotto una mossa regge le altre; le mosse che nessuna fascia regge tornano alla consigliata, si fermano nello studio e c'è l'avviso. Con fasce senza dati nessuna scelta nascosta si cancella.
+- **Ultima difesa.** `recordReview` non sostituisce una scheda con un'altra mossa senza `sostituisci` (schema invariato). La sessione lo passa solo se la scheda aveva già un'altra mossa quando il piano è stato preparato. «La so già» e «Da dove parti» non toccano mai una scheda esistente.
+- **Resta.** Cambiando apertura nella stessa casella, o se dati nuovi cambiano una consigliata, la scheda di una posizione con mossa diversa riparte da nuova quando la si studia. Sfida e mappa degli errori, quando si collegheranno, devono ricevere gli alberi di `daStudiare`.
