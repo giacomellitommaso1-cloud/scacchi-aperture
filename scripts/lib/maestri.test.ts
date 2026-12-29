@@ -1,9 +1,10 @@
 // Logica di data:maestri. Partite, nomi e punteggi qui sono finti: servono solo a provare i criteri.
 import { describe, expect, it } from 'vitest';
 import { Chess } from 'chess.js';
+import { positionKey } from '../../src/core/chess';
 import type { Evaluation } from '../../src/core/model/types';
 import {
-  accorciaEval, conteggiVuoti, filtra, intestazioni, mossaSolida, mosseSan, ordinaCandidate, partitePgn, scegli, semimosseDaChiedere,
+  accorciaEval, conteggiVuoti, filtra, intestazioni, mossaSolida, mosseSan, ordinaCandidate, partitePgn, punteggioPartita, scegli, semimosseDaChiedere,
   semimosseNegliAlberi, senzaDoppioni, servonoPiuLinee, fensDi,
 } from './maestri';
 import type { Ammessa } from './maestri';
@@ -78,10 +79,12 @@ describe('scelta', () => {
   it('doppioni per id o mosse', () => {
     expect(senzaDoppioni([ammessa('a'), ammessa('a'), ammessa('b', { moves: ['a'] })])).toHaveLength(1);
   });
-  it('semimosse negli alberi, al massimo 10', () => {
-    const fens = fensDi(['e2e4', 'c7c5', 'g1f3']);
-    const nodi = new Set(fens.slice(1, 3).map((f) => f.split(' ').slice(0, 4).join(' ')));
-    expect(semimosseNegliAlberi(fens, nodi)).toBeLessThanOrEqual(10);
+  it('semimosse negli alberi: si contano finché restano nei nodi, al massimo 10', () => {
+    const fens = fensDi(filtra(pgn(), conteggiVuoti())!.moves);
+    const nodi = (n: number): Set<string> => new Set(fens.slice(1, n + 1).map(positionKey));
+    expect(semimosseNegliAlberi(fens, nodi(2))).toBe(2);
+    expect(semimosseNegliAlberi(fens, nodi(20))).toBe(10);
+    expect(semimosseNegliAlberi(fens, new Set())).toBe(0);
   });
 });
 
@@ -110,6 +113,14 @@ describe('punteggi', () => {
   it('secondo passaggio solo se l\'ultima linea è ancora buona', () => {
     expect(servonoPiuLinee(fen, 'e2e4', { eval: ev(['e2e4', 40], ['d2d4', 35]) })).toBe(true);
     expect(servonoPiuLinee(fen, 'e2e4', { eval: ev(['e2e4', 40], ['d2d4', 0]) })).toBe(false);
+  });
+  it('fuori dalle linee la mossa della partita non vale più dell\'ultima', () => {
+    const q = { eval: ev(['e2e4', 40], ['d2d4', -15]), played: ev(['e7e5', 10]) };
+    expect(punteggioPartita(q, 'a2a3', 'w')).toBe(-15);
+    expect(mossaSolida(fen, 'a2a3', q)).toBe(false);
+    expect(punteggioPartita({ eval: q.eval, played: ev(['e7e5', -30]) }, 'a2a3', 'w')).toBe(-30);
+    // Ultima linea ancora entro la soglia di equivalenza: servono più linee anche se `played` è più alta.
+    expect(servonoPiuLinee(fen, 'a2a3', { eval: ev(['e2e4', 40], ['d2d4', -5]), played: ev(['e7e5', 20]) })).toBe(true);
   });
   it('linee ordinate per chi muove e accorciate', () => {
     const lunga = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1b5', 'a7a6', 'b5a4', 'g8f6', 'e1g1', 'f8e7'];

@@ -1,0 +1,419 @@
+{
+  "casi": [
+    {
+      "albero": "w-bishop-s-opening",
+      "chiave": "rnbqkb1r/pppp1ppp/5n2/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR w KQkq -",
+      "fascia": 1,
+      "gambetto": true,
+      "gambettoSoloDalNomeAlbero": false,
+      "linea": "3.d4 exd4 4.Nf3 Bb4+ 5.Bd2 Bxd2+ 6.Nbxd2",
+      "lineaMigliore": "3.Nc3 Bc5 4.Nge2 d6 5.d4 exd4 6.Nxd4",
+      "migliore": "Nc3",
+      "mossa": "d4",
+      "pedoni": 1,
+      "percorso": "1.e4 e5 2.Bc4 Nf6",
+      "perditaCp": 19,
+      "posizioniSotto": 58,
+      "profondita": 50,
+      "reach": 0.22769624973139774,
+      "regola": "identita",
+      "sullaLineaDellaChiave": false
+    },
+    {
+      "albero": "b-king-s-pawn-game-e2e4",
+      "chiave": "rnbqkbnr/pppp1ppp/8/4p2Q/4P3/8/PPPP1PPP/RNB1KBNR b KQkq -",
+      "fascia": 1,
+      "gambetto": false,
+      "gambettoSoloDalNomeAlbero": false,
+      "linea": "2...Nf6 3.Qxe5+ Be7 4.Qf4 Nc6 5.Nc3 O-O",
+      "lineaMigliore": "2...Nc6 3.Bc4 g6 4.Qf3 Nf6 5.Ne2 Bg7",
+      "migliore": "Nc6",
+      "mossa": "Nf6",
+      "pedoni": 1,
+      "percorso": "1.e4 e5 2.Qh5",
+      "perditaCp": 26,
+      "posizioniSotto": 1,
+      "profondita": 46,
+      "reach": 0.07395376162820423,
+      "regola": "identita",
+      "sullaLineaDellaChiave": false
+    }
+  ],
+  "casiDiTutteLeVarianti": [
+    {
+      "albero": "b-king-s-pawn-game-e2e4",
+      "linea": "2...Nf6 3.Qxe5+ Be7 4.Qf4 Nc6 5.Nc3 O-O",
+      "lineaMigliore": "2...Nc6 3.Bc4 g6 4.Qf3 Nf6 5.Ne2 Bg7",
+      "migliore": "Nc6",
+      "mossa": "Nf6",
+      "percorso": "1.e4 e5 2.Qh5",
+      "perditaCp": 26,
+      "reach": 0.07395376162820423,
+      "regola": "identita",
+      "varianti": [
+        "saldo alla fine, 7 semimosse",
+        "saldo alla fine, 5 semimosse",
+        "saldo alla fine, 3 semimosse",
+        "sotto di materiale in un momento qualunque, 7 semimosse"
+      ]
+    },
+    {
+      "albero": "b-sicilian-defense-e2e4",
+      "linea": "3...d6 4.Nxd4 Nf6 5.Nc3 a6",
+      "lineaMigliore": "3...e5 4.c3 Nc6 5.cxd4 exd4",
+      "migliore": "e5",
+      "mossa": "d6",
+      "percorso": "1.e4 c5 2.d4 cxd4 3.Nf3",
+      "perditaCp": 20,
+      "reach": 0.002947173557455287,
+      "regola": "identita",
+      "varianti": [
+        "saldo alla fine, 5 semimosse",
+        "saldo alla fine, 3 semimosse"
+      ]
+    },
+    {
+      "albero": "w-bishop-s-opening",
+      "linea": "3.d4 exd4 4.Nf3 Bb4+ 5.Bd2 Bxd2+ 6.Nbxd2",
+      "lineaMigliore": "3.Nc3 Bc5 4.Nge2 d6 5.d4 exd4 6.Nxd4",
+      "migliore": "Nc3",
+      "mossa": "d4",
+      "percorso": "1.e4 e5 2.Bc4 Nf6",
+      "perditaCp": 19,
+      "reach": 0.22769624973139774,
+      "regola": "identita",
+      "varianti": [
+        "saldo alla fine, 7 semimosse",
+        "saldo alla fine, 5 semimosse",
+        "saldo alla fine, 3 semimosse",
+        "sotto di materiale in un momento qualunque, 7 semimosse"
+      ]
+    },
+    {
+      "albero": "w-ruy-lopez",
+      "linea": "4.c3 Nf6 5.d4 exd4 6.e5",
+      "lineaMigliore": "4.O-O d6 5.c3 a6 6.Bxc6+",
+      "migliore": "O-O",
+      "mossa": "c3",
+      "percorso": "1.e4 e5 2.Nf3 Nc6 3.Bb5 Bc5",
+      "perditaCp": 5,
+      "reach": 0.04223385008865558,
+      "regola": "identita",
+      "varianti": [
+        "saldo alla fine, 5 semimosse",
+        "sotto di materiale in un momento qualunque, 7 semimosse"
+      ]
+    }
+  ],
+  "criterio": "mia posizione in cui la mossa consigliata non è la prima del motore; entro 7 semimosse (misura dopo una mia mossa) la sua linea perde almeno 1 punto di materiale (pedone 1) e quella della mossa migliore non ne perde; linee dalle valutazioni pubblicate (profondità >= 18)",
+  "esempi": [
+    {
+      "albero": "b-king-s-pawn-game-e2e4",
+      "chiave": "rnbqkbnr/pppp1ppp/8/4p2Q/4P3/8/PPPP1PPP/RNB1KBNR b KQkq -",
+      "fascia": 1,
+      "fen": "rnbqkbnr/pppp1ppp/8/4p2Q/4P3/8/PPPP1PPP/RNB1KBNR b KQkq - 0 1",
+      "gambetto": false,
+      "gambettoSoloDalNomeAlbero": false,
+      "linea": "2...Nf6 3.Qxe5+ Be7 4.Qf4 Nc6 5.Nc3 O-O",
+      "lineaMigliore": "2...Nc6 3.Bc4 g6 4.Qf3 Nf6 5.Ne2 Bg7",
+      "migliore": "Nc6",
+      "mossa": "Nf6",
+      "pedoni": 1,
+      "percorso": "1.e4 e5 2.Qh5",
+      "perditaCp": 26,
+      "posizioniSotto": 1,
+      "profondita": 46,
+      "reach": 0.07395376162820423,
+      "regola": "identita",
+      "sullaLineaDellaChiave": false
+    }
+  ],
+  "perAlbero": [
+    {
+      "albero": "b-caro-kann-defense-e2e4",
+      "cedono": 0,
+      "daCorreggere": 0,
+      "gambetti": 0,
+      "percentuale": 0,
+      "posizioniMie": 183,
+      "quotaPartiteCheLeIncontrano": 0,
+      "sullaLineaDellaChiave": 0
+    },
+    {
+      "albero": "b-french-defense-e2e4",
+      "cedono": 0,
+      "daCorreggere": 0,
+      "gambetti": 0,
+      "percentuale": 0,
+      "posizioniMie": 145,
+      "quotaPartiteCheLeIncontrano": 0,
+      "sullaLineaDellaChiave": 0
+    },
+    {
+      "albero": "b-indian-defense-d2d4",
+      "cedono": 0,
+      "daCorreggere": 0,
+      "gambetti": 0,
+      "percentuale": 0,
+      "posizioniMie": 97,
+      "quotaPartiteCheLeIncontrano": 0,
+      "sullaLineaDellaChiave": 0
+    },
+    {
+      "albero": "b-king-s-pawn-game-e2e4",
+      "cedono": 1,
+      "daCorreggere": 1,
+      "gambetti": 0,
+      "percentuale": 0.5,
+      "posizioniMie": 196,
+      "quotaPartiteCheLeIncontrano": 7.4,
+      "sullaLineaDellaChiave": 0
+    },
+    {
+      "albero": "b-pirc-defense-e2e4",
+      "cedono": 0,
+      "daCorreggere": 0,
+      "gambetti": 0,
+      "percentuale": 0,
+      "posizioniMie": 132,
+      "quotaPartiteCheLeIncontrano": 0,
+      "sullaLineaDellaChiave": 0
+    },
+    {
+      "albero": "b-queen-s-pawn-game-d2d4",
+      "cedono": 0,
+      "daCorreggere": 0,
+      "gambetti": 0,
+      "percentuale": 0,
+      "posizioniMie": 103,
+      "quotaPartiteCheLeIncontrano": 0,
+      "sullaLineaDellaChiave": 0
+    },
+    {
+      "albero": "b-sicilian-defense-e2e4",
+      "cedono": 0,
+      "daCorreggere": 0,
+      "gambetti": 0,
+      "percentuale": 0,
+      "posizioniMie": 171,
+      "quotaPartiteCheLeIncontrano": 0,
+      "sullaLineaDellaChiave": 0
+    },
+    {
+      "albero": "w-bishop-s-opening",
+      "cedono": 1,
+      "daCorreggere": 0,
+      "gambetti": 1,
+      "percentuale": 0.3,
+      "posizioniMie": 342,
+      "quotaPartiteCheLeIncontrano": 22.8,
+      "sullaLineaDellaChiave": 0
+    },
+    {
+      "albero": "w-italian-game",
+      "cedono": 0,
+      "daCorreggere": 0,
+      "gambetti": 0,
+      "percentuale": 0,
+      "posizioniMie": 341,
+      "quotaPartiteCheLeIncontrano": 0,
+      "sullaLineaDellaChiave": 0
+    },
+    {
+      "albero": "w-king-s-indian-defense",
+      "cedono": 0,
+      "daCorreggere": 0,
+      "gambetti": 0,
+      "percentuale": 0,
+      "posizioniMie": 312,
+      "quotaPartiteCheLeIncontrano": 0,
+      "sullaLineaDellaChiave": 0
+    },
+    {
+      "albero": "w-king-s-knight-opening",
+      "cedono": 0,
+      "daCorreggere": 0,
+      "gambetti": 0,
+      "percentuale": 0,
+      "posizioniMie": 380,
+      "quotaPartiteCheLeIncontrano": 0,
+      "sullaLineaDellaChiave": 0
+    },
+    {
+      "albero": "w-king-s-pawn-game",
+      "cedono": 0,
+      "daCorreggere": 0,
+      "gambetti": 0,
+      "percentuale": 0,
+      "posizioniMie": 294,
+      "quotaPartiteCheLeIncontrano": 0,
+      "sullaLineaDellaChiave": 0
+    },
+    {
+      "albero": "w-lion-defense-anti-philidor",
+      "cedono": 0,
+      "daCorreggere": 0,
+      "gambetti": 0,
+      "percentuale": 0,
+      "posizioniMie": 351,
+      "quotaPartiteCheLeIncontrano": 0,
+      "sullaLineaDellaChiave": 0
+    },
+    {
+      "albero": "w-queen-s-gambit",
+      "cedono": 0,
+      "daCorreggere": 0,
+      "gambetti": 0,
+      "percentuale": 0,
+      "posizioniMie": 287,
+      "quotaPartiteCheLeIncontrano": 0,
+      "sullaLineaDellaChiave": 0
+    },
+    {
+      "albero": "w-queen-s-pawn-game-accelerated-london-system",
+      "cedono": 0,
+      "daCorreggere": 0,
+      "gambetti": 0,
+      "percentuale": 0,
+      "posizioniMie": 232,
+      "quotaPartiteCheLeIncontrano": 0,
+      "sullaLineaDellaChiave": 0
+    },
+    {
+      "albero": "w-queen-s-pawn-game",
+      "cedono": 0,
+      "daCorreggere": 0,
+      "gambetti": 0,
+      "percentuale": 0,
+      "posizioniMie": 242,
+      "quotaPartiteCheLeIncontrano": 0,
+      "sullaLineaDellaChiave": 0
+    },
+    {
+      "albero": "w-ruy-lopez",
+      "cedono": 0,
+      "daCorreggere": 0,
+      "gambetti": 0,
+      "percentuale": 0,
+      "posizioniMie": 368,
+      "quotaPartiteCheLeIncontrano": 0,
+      "sullaLineaDellaChiave": 0
+    },
+    {
+      "albero": "w-scotch-game",
+      "cedono": 0,
+      "daCorreggere": 0,
+      "gambetti": 0,
+      "percentuale": 0,
+      "posizioniMie": 352,
+      "quotaPartiteCheLeIncontrano": 0,
+      "sullaLineaDellaChiave": 0
+    },
+    {
+      "albero": "w-three-knights-opening",
+      "cedono": 0,
+      "daCorreggere": 0,
+      "gambetti": 0,
+      "percentuale": 0,
+      "posizioniMie": 28,
+      "quotaPartiteCheLeIncontrano": 0,
+      "sullaLineaDellaChiave": 0
+    },
+    {
+      "albero": "w-vienna-game",
+      "cedono": 0,
+      "daCorreggere": 0,
+      "gambetti": 0,
+      "percentuale": 0,
+      "posizioniMie": 12,
+      "quotaPartiteCheLeIncontrano": 0,
+      "sullaLineaDellaChiave": 0
+    },
+    {
+      "albero": "w-zukertort-opening",
+      "cedono": 0,
+      "daCorreggere": 0,
+      "gambetti": 0,
+      "percentuale": 0,
+      "posizioniMie": 236,
+      "quotaPartiteCheLeIncontrano": 0,
+      "sullaLineaDellaChiave": 0
+    }
+  ],
+  "proposta": {
+    "effetto": [
+      {
+        "alberi": 1,
+        "casi": 1,
+        "esempioQh5Corretto": true,
+        "perditaMediaCp": 26,
+        "posizioniDistinte": 1,
+        "posizioniSottoDaRifare": 1,
+        "sogliaCp": 0
+      },
+      {
+        "alberi": 1,
+        "casi": 1,
+        "esempioQh5Corretto": true,
+        "perditaMediaCp": 26,
+        "posizioniDistinte": 1,
+        "posizioniSottoDaRifare": 1,
+        "sogliaCp": 20
+      },
+      {
+        "alberi": 0,
+        "casi": 0,
+        "esempioQh5Corretto": false,
+        "perditaMediaCp": 0,
+        "posizioniDistinte": 0,
+        "posizioniSottoDaRifare": 0,
+        "sogliaCp": 30
+      },
+      {
+        "alberi": 0,
+        "casi": 0,
+        "esempioQh5Corretto": false,
+        "perditaMediaCp": 0,
+        "posizioniDistinte": 0,
+        "posizioniSottoDaRifare": 0,
+        "sogliaCp": 50
+      }
+    ],
+    "regola": "Nella scelta della mia mossa, un candidato della regola «identita» si scarta se la sua linea del motore perde un pedone o più mentre quella della mossa migliore non perde niente, e perde almeno X centipedoni rispetto alla migliore. Eccezioni: apertura scelta o posizione ottenuta con «Gambit» nel nome; mosse della linea che definisce l’apertura; scelte fatte dall’utente. Si passa al candidato successivo della stessa identità, altrimenti alla migliore. Se una linea è troppo corta per misurare, la regola non si applica."
+  },
+  "sensibilita": [
+    {
+      "criterio": "saldo alla fine, 7 semimosse",
+      "posizioniDistinte": 2
+    },
+    {
+      "criterio": "saldo alla fine, 5 semimosse",
+      "posizioniDistinte": 4
+    },
+    {
+      "criterio": "saldo alla fine, 3 semimosse",
+      "posizioniDistinte": 3
+    },
+    {
+      "criterio": "sotto di materiale in un momento qualunque, 7 semimosse",
+      "posizioniDistinte": 3
+    }
+  ],
+  "totale": {
+    "casiPerAlbero": 2,
+    "cedonoDistinte": 2,
+    "daCorreggere": 1,
+    "gambetti": 1,
+    "gambettiSoloDalNomeAlbero": 0,
+    "nonLaMiglioreDelMotore": 59,
+    "nonMisurabili": {
+      "lineaCorta": 0,
+      "senzaValutazione": 0
+    },
+    "perRegola": {
+      "identita": 2
+    },
+    "posizioniDistinte": 2303,
+    "sullaLineaDellaChiave": 0
+  }
+}

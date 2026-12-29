@@ -6,13 +6,14 @@
 // Uso: npm run data:maestri -- [--minuti N] [--partite N (prova: scrive in .cache/maestri/prova)] [--solo-filtri] [--pubblica]
 import { closeSync, copyFileSync, createReadStream, existsSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeSync } from 'node:fs';
 import { setPriority } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { Chess } from 'chess.js';
 import { applicaUci } from '../src/core/chess';
 import { FORMAT_VERSION } from '../src/core/model';
 import type { AlberoUnito, Evaluation, GuessGame, GuessGamesFile, GuessIndexFile, GuessQuestion, Opening, SourceRef } from '../src/core/model';
-import { GUESS, MIN_EVAL_DEPTH, PIPELINE_ENGINE } from '../src/core/params';
+import { ricercheContraddittorie } from '../src/core/maestri';
+import { GUESS, MIN_EVAL_DEPTH, PIPELINE_ENGINE, SOUND_LOSS_CP } from '../src/core/params';
 import { registraFonte, scriviRiepilogo } from './lib/fonti';
 import { ClientHttp } from './lib/http';
 import {
@@ -58,12 +59,13 @@ interface Mese {
   conteggi: Conteggi;
   candidate: Candidata[];
 }
-interface Posizione { ply: number; domanda?: GuessQuestion; escluso?: 'profondita' | 'mossa-debole' | 'matto-senza-linea' }
+interface Posizione { ply: number; domanda?: GuessQuestion; escluso?: 'profondita' | 'mossa-debole' | 'matto-senza-linea' | 'ricerche-contraddittorie' }
 interface Analisi { finale?: { eval?: Evaluation; matto?: true }; posizioni: Record<string, Posizione> }
 interface StatoLavoro {
   formatVersion: 1;
   license: typeof LICENZA_MAESTRI;
   motore: Record<string, string | number>;
+  criteri?: typeof CRITERI;
   iniziato?: string;
   secondi: number;
   mesi: Record<string, Mese>;
@@ -75,15 +77,32 @@ const MOTORE = {
   playedNodes: GUESS.playedNodes, multipvWide: GUESS.multipvWide, minDepth: MIN_EVAL_DEPTH, maxDoublings: PIPELINE_ENGINE.maxDoublings, threads: PIPELINE_ENGINE.threads,
 };
 
+/** Criteri da cui dipende ciò che è salvato: le candidate dei mesi e l'esito di ogni posizione. Gli altri si applicano in lettura. */
+const CRITERI = {
+  filtri: { minElo: GUESS.minElo, title: GUESS.title, minClockMinutes: GUESS.minClockMinutes, minWinnerMoves: GUESS.minWinnerMoves, maxWinnerMoves: GUESS.maxWinnerMoves },
+  analisi: { equivalentCp: GUESS.equivalentCp, decisiveCp: GUESS.decisiveCp, soundLossCp: SOUND_LOSS_CP },
+};
+
 function caricaStato(): StatoLavoro {
   const file = existsSync(STATO) ? STATO : existsSync(CHECKPOINT) ? CHECKPOINT : undefined;
-  const nuovo: StatoLavoro = { formatVersion: 1, license: LICENZA_MAESTRI, motore: MOTORE, secondi: 0, mesi: {}, partite: {} };
+  const nuovo: StatoLavoro = { formatVersion: 1, license: LICENZA_MAESTRI, motore: MOTORE, criteri: CRITERI, secondi: 0, mesi: {}, partite: {} };
   if (!file) return nuovo;
   const s = JSON.parse(gunzipSync(readFileSync(file)).toString('utf8')) as StatoLavoro;
   if (jsonStabile(s.motore) !== jsonStabile(MOTORE)) {
     console.log('Parametri del motore cambiati: le analisi salvate non si riusano.');
     return { ...nuovo, mesi: s.mesi };
   }
+  // Uno stato salvato senza criteri è stato preparato con quelli attuali (mai cambiati da quando esiste).
+  const prima = s.criteri ?? CRITERI;
+  if (jsonStabile(prima.filtri) !== jsonStabile(CRITERI.filtri)) {
+    console.log('Filtri delle partite cambiati: i mesi si rileggono.');
+    s.mesi = {};
+  }
+  if (jsonStabile(prima.analisi) !== jsonStabile(CRITERI.analisi)) {
+    console.log('Criteri delle domande cambiati: le analisi salvate non si riusano.');
+    s.partite = {};
+  }
+  s.criteri = CRITERI;
   return s;
 }
 
@@ -224,12 +243,14 @@ async function analizzaPosizione(ply: number, fen: string, mossa: string): Promi
   let esito = await serveDopo(eval_);
   if (esito !== 'ok') return { ply, escluso: esito };
   const q = (): GuessQuestion => ({ ply, eval: eval_!, ...(!nelleLinee(eval_!) && played ? { played } : {}) });
+  if (ricercheContraddittorie({ fen, partita: mossa, domanda: q() })) return { ply, escluso: 'ricerche-contraddittorie' };
   if (!mossaSolida(fen, mossa, q())) return { ply, escluso: 'mossa-debole' };
   if (servonoPiuLinee(fen, mossa, q())) {
     eval_ = await analizza(fen, GUESS.nodes, GUESS.multipvWide);
     if (!eval_) return { ply, escluso: 'profondita' };
     esito = await serveDopo(eval_);
     if (esito !== 'ok') return { ply, escluso: esito };
+    if (ricercheContraddittorie({ fen, partita: mossa, domanda: q() })) return { ply, escluso: 'ricerche-contraddittorie' };
     if (!mossaSolida(fen, mossa, q())) return { ply, escluso: 'mossa-debole' };
   }
   return { ply, domanda: q() };
@@ -263,7 +284,32 @@ async function analizzaPartita(c: Ammessa): Promise<void> {
 
 const passaFinale = (a: Analisi, c: Ammessa): boolean => a.finale?.matto === true || vantaggioChiaro(a.finale?.eval, c.winner);
 const daChiedere = (c: Ammessa): number[] => semimosseDaChiedere(c.moves.length, c.winner, c.semimosseNome);
-const domandeDi = (c: Ammessa): GuessQuestion[] => daChiedere(c).flatMap((p) => stato.partite[c.id]?.posizioni[p]?.domanda ?? []);
+const contraddittoria = (c: Ammessa, q: GuessQuestion, fen: string): boolean => ricercheContraddittorie({ fen, partita: c.moves[q.ply]!, domanda: q });
+/** Le domande pubblicabili: fuori quelle in cui le due ricerche si contraddicono. */
+function domandeDi(c: Ammessa): GuessQuestion[] {
+  const fens = fensDi(c.moves);
+  return daChiedere(c).flatMap((p) => {
+    const q = stato.partite[c.id]?.posizioni[p]?.domanda;
+    return q && !contraddittoria(c, q, fens[p]!) ? [q] : [];
+  });
+}
+/** Toglie le domande salvate che i criteri di oggi analizzerebbero con più linee: si rifanno come in una corsa da zero. */
+function togliDaRifare(partite: readonly Ammessa[]): void {
+  let n = 0;
+  for (const c of partite) {
+    const a = stato.partite[c.id];
+    if (!a) continue;
+    const fens = fensDi(c.moves);
+    for (const [k, p] of Object.entries(a.posizioni)) {
+      const q = p.domanda;
+      if (!q || q.eval.pvs.length > GUESS.multipv || contraddittoria(c, q, fens[q.ply]!)) continue;
+      if (!servonoPiuLinee(fens[q.ply]!, c.moves[q.ply]!, q)) continue;
+      delete a.posizioni[k];
+      n++;
+    }
+  }
+  if (n > 0) console.log(`Posizioni da rifare con più linee: ${n}`);
+}
 function statoDi(c: Ammessa): Stato {
   const a = stato.partite[c.id];
   if (!a?.finale) return 'da-fare';
@@ -312,20 +358,26 @@ function scriviFile(cartella: string, scelte: readonly Ammessa[]): GuessGame[] {
     };
   });
   const indice: GuessIndexFile = { formatVersion: FORMAT_VERSION, license: LICENZA_MAESTRI, games: [] };
-  rmSync(cartella, { recursive: true, force: true });
+  // Si scrive tutto in una cartella temporanea e poi si rinomina: un'interruzione non lascia file mancanti o mescolati.
+  const nuova = join(CACHE, 'scrittura', 'nuova'), vecchia = join(CACHE, 'scrittura', 'vecchia');
+  rmSync(join(CACHE, 'scrittura'), { recursive: true, force: true });
   for (let i = 0; i * GUESS.gamesPerFile < partite.length; i++) {
     const gruppo = partite.slice(i * GUESS.gamesPerFile, (i + 1) * GUESS.gamesPerFile);
     const file: GuessGamesFile = { formatVersion: FORMAT_VERSION, games: gruppo };
-    scriviGz(join(cartella, `g-${i}.json.gz`), file);
+    scriviGz(join(nuova, `g-${i}.json.gz`), file);
     gruppo.forEach((g, k) => {
       const { id, url, white, black, whiteElo, blackElo, event, date, round, opening, winner } = g;
       indice.games.push({
         id, url, ...(white !== undefined ? { white } : {}), ...(black !== undefined ? { black } : {}), whiteElo, blackElo, event, date,
-        ...(round !== undefined ? { round } : {}), opening, winner, file: `g-${i}`, family: scelte[i * GUESS.gamesPerFile + k]!.family, questions: g.questions.length,
+        ...(round !== undefined ? { round } : {}), opening, winner, file: `g-${i}`, family: scelte[i * GUESS.gamesPerFile + k]!.family, questions: g.questions.length, plies: g.questions.map((q) => q.ply),
       });
     });
   }
-  scriviGz(join(cartella, 'index.json.gz'), indice);
+  scriviGz(join(nuova, 'index.json.gz'), indice);
+  mkdirSync(dirname(cartella), { recursive: true });
+  if (existsSync(cartella)) renameSync(cartella, vecchia);
+  renameSync(nuova, cartella);
+  rmSync(vecchia, { recursive: true, force: true });
   return partite;
 }
 
@@ -361,6 +413,7 @@ async function main(): Promise<void> {
   const max = prova ?? GUESS.maxGames;
   console.log(`Candidate: ${ordinate.length}; con il tetto di ${GUESS.maxPerGroup} per famiglia e colore, prima del motore: ${scegli(ordinate, () => 'da-fare', Infinity).length}`);
   if (soloFiltri) return;
+  togliDaRifare(ordinate);
 
   // Partite in ordine di scelta; due insieme per non lasciare processi fermi. Il risultato non dipende dall'ordine di calcolo.
   const inCorso = new Set<string>();
@@ -408,13 +461,17 @@ async function main(): Promise<void> {
   for (const f of fonti) registraFonte(f);
   const posizioni = complete.flatMap((c) => daChiedere(c).map((p) => stato.partite[c.id]!.posizioni[p]!));
   const escluse = (m: Posizione['escluso']): number => posizioni.filter((p) => p.escluso === m).length;
+  const contraddette = escluse('ricerche-contraddittorie') + complete.reduce((n, c) => {
+    const fens = fensDi(c.moves);
+    return n + daChiedere(c).filter((p) => { const q = stato.partite[c.id]!.posizioni[p]!.domanda; return q !== undefined && contraddittoria(c, q, fens[p]!); }).length;
+  }, 0);
   scriviRiepilogo({
     passo: 'maestri',
     fonti: fonti.map((f) => f.id),
     dati: {
       partite: partite.length, completa: finita, famiglie: [...rep.famiglie].sort(),
       domande: partite.reduce((a, g) => a + g.questions.length, 0),
-      escluse: { profondita: escluse('profondita'), mossaDebole: escluse('mossa-debole'), mattoSenzaLinea: escluse('matto-senza-linea') },
+      escluse: { profondita: escluse('profondita'), mossaDebole: escluse('mossa-debole'), mattoSenzaLinea: escluse('matto-senza-linea'), ricercheContraddittorie: contraddette },
       mesi: Object.fromEntries(MESI.map((m) => [m, stato.mesi[m]!.conteggi])),
       candidate: ordinate.length, motore: MOTORE,
     },

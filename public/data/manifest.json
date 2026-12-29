@@ -1,5 +1,5 @@
 {
-  "dataVersion": "58b624081081878a",
+  "dataVersion": "b69ae5bfc3320afd",
   "files": [
     {
       "bytes": 2012,
@@ -1292,14 +1292,14 @@
       "sha256": "34bef5957ec45f5d1b0f7927935d5346dd1e6aaf951b1a66176d29a2da0f14e3"
     },
     {
-      "bytes": 46884,
+      "bytes": 46895,
       "path": "maestri/g-2.json.gz",
-      "sha256": "d16d2971e25ec7c3da713f0e37a3bed9482c744545c7d17d5f1f513acbc3ca66"
+      "sha256": "5132e8dd5629d1c2d7ac4a26e25900d20981e6624647505b673de43e2090f467"
     },
     {
-      "bytes": 46254,
+      "bytes": 46120,
       "path": "maestri/g-3.json.gz",
-      "sha256": "57ea1b096fa112993335d7922e9c7e75cda3cfa449c2843a5d86fc4adca286ac"
+      "sha256": "7a21ceda1caf4ee70ccd02a433e39ecd6ef9f19fae648a7a68e31d9bb461335b"
     },
     {
       "bytes": 47768,
@@ -1307,9 +1307,9 @@
       "sha256": "836563bddc71028316300179631c82248bb33770ad3464c2dcc814cb0af8d0e4"
     },
     {
-      "bytes": 8956,
+      "bytes": 10016,
       "path": "maestri/index.json.gz",
-      "sha256": "c5a0b2edccd89e07ea3233984cbbee9266a069df86ac24f559e5b9d8808e791c"
+      "sha256": "cdebccd02a6d62fe18f8540c43fcb2a71aa96bcb9f0a63e1071018372167b5e0"
     },
     {
       "bytes": 146653,
@@ -1322,9 +1322,9 @@
       "sha256": "145effb88f87a27a6019671e53bdd5d9f886f9a59f0d93cb609dfbbaffa5158b"
     },
     {
-      "bytes": 47311,
+      "bytes": 47351,
       "path": "pos/00.json.gz",
-      "sha256": "1e587337d45b4c0216d99b35b5ebbc0a08effa81c45d6fdca78c265f71cdac6f"
+      "sha256": "a9d29d1c3fd67e1dcef794acd7f3110a76cbd514b47dcc102c7fa3166868063e"
     },
     {
       "bytes": 46680,
@@ -1362,9 +1362,9 @@
       "sha256": "f72a41ed6871848fc39368b76ec618bce664f5392f9be462904284390d3ba4bc"
     },
     {
-      "bytes": 47668,
+      "bytes": 47645,
       "path": "pos/08.json.gz",
-      "sha256": "153e4a8442c041c740e04803ad0efcafa2fae3e0b1af0d2c902e8e5b706b6d72"
+      "sha256": "a502b3644573c4d4005bc0c8882b4b1a49b5fd0656762bc57369e53bfed0d7c4"
     },
     {
       "bytes": 42677,
@@ -1537,9 +1537,9 @@
       "sha256": "5067c7de4be4fb11b0689d171808093b013838324d7282204511c61a2885bf63"
     },
     {
-      "bytes": 45737,
+      "bytes": 45696,
       "path": "pos/2b.json.gz",
-      "sha256": "849cb835ad34905dcee83d29e45f0ec641b1858d257e09e903d7d912bda2abf1"
+      "sha256": "8fd6af0d5d81dae7d5911456fb19c6304ccffe9a5f0561b4c87aa28fe0aabd40"
     },
     {
       "bytes": 49005,
@@ -1817,9 +1817,9 @@
       "sha256": "7f1a894927db56bae41f55f748bb53ba604bbaeea74554dfdc0ac26065734e57"
     },
     {
-      "bytes": 53470,
+      "bytes": 53546,
       "path": "pos/63.json.gz",
-      "sha256": "49e347d4eefe5882cf58d1dcb1b99e927f0382a782f9448c99c786e7de202b96"
+      "sha256": "4ce86d51423741282752654fc960974da15cfd3576934800e8bce0b050aef2ea"
     },
     {
       "bytes": 33713,
@@ -1957,9 +1957,9 @@
       "sha256": "99daa5bec08ed9f16d279571f0fb9202106a85cbfcc1fd4e24d4f983c478b38a"
     },
     {
-      "bytes": 43586,
+      "bytes": 43401,
       "path": "pos/7f.json.gz",
-      "sha256": "9b022ab41e028bf167cdde8808d859d11760708ca663a8a3193d1dc008248dad"
+      "sha256": "f16c1cb3bd419debb4b8f5a754edf0d6adae810294291137939bc4080d7f581d"
     },
     {
       "bytes": 31283,
@@ -1967,9 +1967,9 @@
       "sha256": "6741016a0d791bcf1c7864a4ae323b0cf9d27c37eef92dacb391ff1ffad48746"
     },
     {
-      "bytes": 57593,
+      "bytes": 57725,
       "path": "pos/81.json.gz",
-      "sha256": "6bcf02f4cf1baaaa429cf66287be7178ea0ba538636ba8ea976504ffdaa512b4"
+      "sha256": "b8767edbf9c2b980b07b61091943262d13ae325aa1c4994d5bc2b8e895cfac97"
     },
     {
       "bytes": 62316,
@@ -2147,9 +2147,9 @@
       "sha256": "59f88b1059cdefb5194c363b0e5d1ec080c1192101ce06b2db624dbb532ec15c"
     },
     {
-      "bytes": 41629,
+      "bytes": 41595,
       "path": "pos/a5.json.gz",
-      "sha256": "20de69a3fea58f43efe49a122c2ea084fd7dc779f1c564d37c8803de5a5e297a"
+      "sha256": "7012a46dadfc2d8fd0f29ef731ed64f4beffa29c948737ca19540b54a0f28a98"
     },
     {
       "bytes": 48456,
@@ -3492,39 +3492,39 @@
       "sha256": "b177c92d93db6bd612a1f32a6c512f9b4c070f61d636b2d42c105b17b9f6fab1"
     },
     {
-      "bytes": 31973,
+      "bytes": 42939,
       "path": "rep/b-caro-kann-defense-e2e4.json.gz",
-      "sha256": "9fd34dd93a8d76c1dba57d6692b30d9dd2e552de202beba8f19551e6486c7540"
+      "sha256": "9cace3fc57690aae35f2d14ae15b680b766f7e2ec6d11d8f5f0fdb023cb12c0e"
     },
     {
-      "bytes": 23581,
+      "bytes": 32061,
       "path": "rep/b-french-defense-e2e4.json.gz",
-      "sha256": "c3b2c995d937668834686faab4438e4c287c9eeeff5f5e035857c3e55cf6200e"
+      "sha256": "94beb951b59b444dc56509aefe9fa9cb359b910dd0c347b6031c902f1ec6df02"
     },
     {
-      "bytes": 16544,
+      "bytes": 23175,
       "path": "rep/b-indian-defense-d2d4.json.gz",
-      "sha256": "31225d5ab9dc1c66ef20397bb332245ee27cde7d5b268f7daa15382daf660844"
+      "sha256": "d82d8adc842e5f51baf427b4bb1dbc7f72307e0ea16941a5dd33f013cf70023f"
     },
     {
-      "bytes": 34473,
+      "bytes": 47478,
       "path": "rep/b-king-s-pawn-game-e2e4.json.gz",
-      "sha256": "2ee927b3591496df0d30ba181692eded1bda79e3f95f98f09b42443760598a2d"
+      "sha256": "1d2ddb14eb07b4040795dba6e506e7d3dafdbe2dbe743e9a782448597d6bef7b"
     },
     {
-      "bytes": 22016,
+      "bytes": 30247,
       "path": "rep/b-pirc-defense-e2e4.json.gz",
-      "sha256": "efbac98dec36df84b4892ff9b515b1d6a627ea3507b4ab90a480331fca8b3627"
+      "sha256": "4242c2f3b865d6ab40b46b63ad5cf80f02388e9b8d454996435972e9c00079aa"
     },
     {
-      "bytes": 16208,
+      "bytes": 22891,
       "path": "rep/b-queen-s-pawn-game-d2d4.json.gz",
-      "sha256": "740e8b8c8c15d079e71aed8fb5eeedee56337e62e73754861eba7ee1ccf32195"
+      "sha256": "592da00d44b837622031b17421195a35d1ea520b3a33998cc9976f04155eefeb"
     },
     {
-      "bytes": 26557,
+      "bytes": 36410,
       "path": "rep/b-sicilian-defense-e2e4.json.gz",
-      "sha256": "1165a560659f31c9cebf1f32568d64fcb345a744db59f399d37e2c4e3be23d86"
+      "sha256": "bfca5038e18a09963a0313f3ae7aa42ee3e2ff05fa66aedf9ca071c58a431c25"
     },
     {
       "bytes": 1955,
@@ -3532,74 +3532,74 @@
       "sha256": "d3fdfddf42d96c92d654edca90637eb6a110003f9007897a15e1f0e005a7f6bb"
     },
     {
-      "bytes": 53651,
+      "bytes": 73635,
       "path": "rep/w-bishop-s-opening.json.gz",
-      "sha256": "e94d603d50bee86c24bf5d91fe8d4b0c2533030112ba8ffdcfcae8593eaff0fd"
+      "sha256": "b05e844b0bba1848e5714d229e691f33f38dced423fdd52b7bd9f5b9d39df98a"
     },
     {
-      "bytes": 56850,
+      "bytes": 77716,
       "path": "rep/w-italian-game.json.gz",
-      "sha256": "a2817136ce856ae368cbb90ecf22047b0bebea78befa294e0bc8f9c431741229"
+      "sha256": "a7bb2af860adacd72edef1b3d925dc87a11b1f635e22fdd9c3cdeb66d9b910a4"
     },
     {
-      "bytes": 47717,
+      "bytes": 64700,
       "path": "rep/w-king-s-indian-defense.json.gz",
-      "sha256": "5dc1695b5e2830cd019358bd43b2bb188390b9ccc3d6c2c9019d26f18d3d2f19"
+      "sha256": "d5f050c86bfae01f9851524787c88f72dc3eb18b715b9d264f317b0348af5c0a"
     },
     {
-      "bytes": 59459,
+      "bytes": 80894,
       "path": "rep/w-king-s-knight-opening.json.gz",
-      "sha256": "e413c4bb94e47d9d4eb8a7922b967adb5633df3782bb784537afa0f8c03acf32"
+      "sha256": "aa46fdcc7339779c1fb88acfa16318d2cfe4a264a4882bd8b3647a8ca696067c"
     },
     {
-      "bytes": 44758,
+      "bytes": 60815,
       "path": "rep/w-king-s-pawn-game.json.gz",
-      "sha256": "dfd7f29a52da74a008e6a284aa74f1b8591822f7136c952888b2fb5fe698a272"
+      "sha256": "9017cb89bb6e515fc3dc07f50825d6bbdfd14e33b6ac54370d07717767dd258e"
     },
     {
-      "bytes": 37886,
+      "bytes": 48546,
       "path": "rep/w-lion-defense-anti-philidor.json.gz",
-      "sha256": "8ef921b21df80d7f1be31398d2af1855105ba7d61d6a12267eebdab7e6fa3c13"
+      "sha256": "c0dc5190e2d82ba1c6e7a92b2240d970955bebdc4074cd3aac5950fe9183e57e"
     },
     {
-      "bytes": 47373,
+      "bytes": 64495,
       "path": "rep/w-queen-s-gambit.json.gz",
-      "sha256": "5a899591fd00ff0395becb9ac7279581dab10734c9f127d1f58430f0808ef0e8"
+      "sha256": "881167451368911637791a74c443b40fdca7736e066ef40fb795576ad6082147"
     },
     {
-      "bytes": 39561,
+      "bytes": 54386,
       "path": "rep/w-queen-s-pawn-game-accelerated-london-system.json.gz",
-      "sha256": "e87d212e37d6bdbf0daede8cf894fac4600c192183685eaacd3b251b9003be1c"
+      "sha256": "cfb41e37f9a35aa4c99940cef15b919ee7335a6d378d8727c66dfa52c4fee9b6"
     },
     {
-      "bytes": 41872,
+      "bytes": 57161,
       "path": "rep/w-queen-s-pawn-game.json.gz",
-      "sha256": "d635bea645039934ac51bd17c4397e7245d711316952dd85699c150ae59c81a4"
+      "sha256": "b0bf6902259f4cffe6aae01513b5a7e1f36f8baf353c6b6260f040fb10f11435"
     },
     {
-      "bytes": 56997,
+      "bytes": 77265,
       "path": "rep/w-ruy-lopez.json.gz",
-      "sha256": "6abe14fdb1ed14fead6bd2826151bbc36c95ed19e0d167c2f7673bd9f3ed39bc"
+      "sha256": "74f486a56f1f24f3534be2e2c9713e40b07bf958320bb8360cb8703f5ee4ce1e"
     },
     {
-      "bytes": 55405,
+      "bytes": 75488,
       "path": "rep/w-scotch-game.json.gz",
-      "sha256": "20cd16a50e63a26c99ccaa54f56bd440bc8a8297fb7d28cec1bcc896ebe69dfc"
+      "sha256": "a44a72984d8941983b42f87d56f94ed3b0e02cc4106e7b997e23a8eafc7c15a9"
     },
     {
-      "bytes": 8264,
+      "bytes": 12660,
       "path": "rep/w-three-knights-opening.json.gz",
-      "sha256": "88b25ec56745a5c9c1f9c6a2ddc1ab3dfee0caf19cf40bb4b09688f1b35f4c62"
+      "sha256": "ccb357fbdf9fb804631fb8ab2baffbdae062bd6c3a090f05b76e48050b3bb72d"
     },
     {
-      "bytes": 4114,
+      "bytes": 6077,
       "path": "rep/w-vienna-game.json.gz",
-      "sha256": "e713466541a1ad587175b694cbf842ffa454ddcc58ab499f0a8ff80383787409"
+      "sha256": "03ce6de92c8e6029c86454f8d8c66ca4f97268826662deadee972c82ec7d5f60"
     },
     {
-      "bytes": 27318,
+      "bytes": 35680,
       "path": "rep/w-zukertort-opening.json.gz",
-      "sha256": "ea1f2fb86b7f1c41f03b16291775ed187975e5096ba7d3dfc6155db1d4d3ecf9"
+      "sha256": "11a97348c73d6a418d92d17a3e49592cf5bead0b2d9b2a6b47bbd2c7dfc5ed5e"
     },
     {
       "bytes": 36931,

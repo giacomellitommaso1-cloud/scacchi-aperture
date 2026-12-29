@@ -391,7 +391,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "Il cavallo esce in c6 e da lì controlla le case d4 ed e5 [[f:1]][[f:2]]. Il tuo cavallo entra in gioco e guarda il centro.",
-   "deep": "Cavallo in c6 e il Nero comincia a tirare fuori i pezzi [[f:1]]. Da lì guarda d4, dove sta il pedone bianco, ed e5 [[f:2]]. La risposta più comune del Bianco è [[l:Q:b1c3]], un altro cavallo in campo [[f:3]][[f:4]]. Se il Bianco gioca [[l:Q:b1c3]], la tua mossa è [[l:Q:b1c3 a7a6]] [[f:5]]. Il pedone in a6 toglie al cavallo la casa b5 [[f:5]].",
+   "deep": "Cavallo in c6 e il Nero comincia a tirare fuori i pezzi [[f:1]]. Da lì guarda d4, dove sta il pedone bianco, ed e5 [[f:2]]. Tra le risposte più comuni del Bianco c'è [[l:Q:b1c3]], un altro cavallo in campo [[f:3]][[f:4]]. Se il Bianco gioca [[l:Q:b1c3]], la tua mossa è [[l:Q:b1c3 a7a6]] [[f:5]]. Il pedone in a6 toglie al cavallo la casa b5 [[f:5]].",
    "facts": [
     {
      "kind": "sviluppa",
@@ -416,10 +416,9 @@
      "uci": "b8c6"
     },
     {
-     "level": 2,
-     "percent": 33.85046163160285,
+     "level": 3,
+     "percent": 22.9257340922071,
      "pos": "r1bqkbnr/ppp2ppp/2n5/3p4/3P4/5N2/PPP2PPP/RNBQKB1R w KQkq -",
-     "top": true,
      "type": "frequenza",
      "uci": "b1c3"
     },
@@ -449,7 +448,7 @@
    ],
    "src": [
     "chess-openings",
-    "explorer-l2",
+    "explorer-l3",
     "lichess-eval-archive",
     "team-text"
    ]

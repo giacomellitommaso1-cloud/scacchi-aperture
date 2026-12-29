@@ -2,8 +2,8 @@
 // `risposte` in ordine di tempo, come le dà `storage.answers.list`.
 import type { ExtraAnswer, GuessIndexEntry } from '../core/model/types';
 
-/** Voce dell'indice con le semimosse che la partita chiede oggi (`LettoreMaestri.catalogo`). */
-export type VoceMaestri = GuessIndexEntry & { plies: readonly number[] };
+/** Voce dell'indice (`LettoreMaestri.catalogo`): `plies` sono le semimosse che la partita chiede oggi. */
+export type VoceMaestri = GuessIndexEntry;
 
 export interface Conteggio {
   /** Senza le `senza-analisi`. */

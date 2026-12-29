@@ -188,17 +188,17 @@
     {
      "type": "frequenza",
      "pos": "rnbqkbnr/pp2pppp/3p4/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq -",
-     "level": 2,
+     "level": 3,
      "uci": "f1c4",
-     "percent": 32.55593877564479,
-     "top": true
+     "percent": 24.68451368698228
     },
     {
      "type": "frequenza",
      "pos": "rnbqkbnr/pp2pppp/3p4/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq -",
-     "level": 2,
+     "level": 3,
      "uci": "d2d4",
-     "percent": 30.268928178107213
+     "percent": 40.960886499533714,
+     "top": true
     },
     {
      "type": "effetto",
@@ -218,7 +218,7 @@
    ],
    "src": [
     "chess-openings",
-    "explorer-l2",
+    "explorer-l3",
     "lichess-eval-archive",
     "team-text"
    ]
@@ -351,17 +351,17 @@
     {
      "type": "frequenza",
      "pos": "rnbqkb1r/pp2pppp/3p1n2/2p5/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq -",
-     "level": 2,
+     "level": 3,
      "uci": "b1c3",
-     "percent": 28.101215115502736,
-     "top": true
+     "percent": 29.442465591270565
     },
     {
      "type": "frequenza",
      "pos": "rnbqkb1r/pp2pppp/3p1n2/2p5/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq -",
-     "level": 2,
+     "level": 3,
      "uci": "d2d3",
-     "percent": 24.54488805804068
+     "percent": 32.197316172909915,
+     "top": true
     },
     {
      "type": "effetto",
@@ -396,9 +396,9 @@
     {
      "type": "frequenza",
      "pos": "rnbqkb1r/pp2pppp/3p1n2/2p5/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq -",
-     "level": 2,
+     "level": 3,
      "uci": "f3g5",
-     "percent": 25.334935683446837
+     "percent": 14.574881358485692
     },
     {
      "type": "effetto",
@@ -422,7 +422,7 @@
     }
    ],
    "src": [
-    "explorer-l2",
+    "explorer-l3",
     "lichess-cloud-eval",
     "lichess-eval-archive",
     "team-text"

@@ -602,8 +602,8 @@
    "move": "f2f3",
    "type": "mossa",
    "author": "coach",
-   "base": "Lasciando f2, il pedone in f3 apre alla donna in d4 una nuova strada [[f:1]]. È una mossa che si vede di rado, ma l'analisi la mette al primo posto [[f:2]][[f:3]].",
-   "deep": "Qui si gioca quasi sempre altro, ma l'analisi preferisce [[l:P:f2f3]] [[f:3]][[f:2]]. Il Nero può sviluppare l'alfiere con [[l:Q:f8e7]]. Così si libera anche la strada all'arrocco corto del Nero [[f:4]]. Se il Nero gioca [[l:Q:f8e7]], la tua mossa è [[l:Q:f8e7 c1f4]]: fuori l'alfiere [[f:5]].",
+   "base": "Lasciando f2, il pedone in f3 apre alla donna in d4 una nuova strada [[f:1]]. La mossa più giocata qui è [[l:P:c1g5]], ma l'analisi mette al primo posto quella in f3 [[f:2]][[f:3]].",
+   "deep": "La mossa più giocata qui è [[l:P:c1g5]], ma l'analisi preferisce [[l:P:f2f3]] [[f:3]][[f:2]]. Il Nero può sviluppare l'alfiere con [[l:Q:f8e7]]. Così si libera anche la strada all'arrocco corto del Nero [[f:4]]. Se il Nero gioca [[l:Q:f8e7]], la tua mossa è [[l:Q:f8e7 c1f4]]: fuori l'alfiere [[f:5]].",
    "facts": [
     {
      "type": "effetto",
@@ -618,8 +618,9 @@
      "type": "frequenza",
      "pos": "r1bqkb1r/ppp2ppp/3p1n2/8/3QP3/2N5/PPP2PPP/R1B1KB1R w KQkq -",
      "level": 2,
-     "uci": "f2f3",
-     "percent": 1.0291027935569217
+     "uci": "c1g5",
+     "percent": 35.810442767099836,
+     "top": true
     },
     {
      "type": "migliore",

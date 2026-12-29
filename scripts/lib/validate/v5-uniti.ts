@@ -1,10 +1,12 @@
 // V5, alberi uniti (SPEC_UNICA 5): ogni `rep/<id>.json.gz` si ricostruisce fascia per fascia con `buildTree` dai soli dati
 // pubblicati, si unisce con `unisciAlberi` e si confronta nodo per nodo; indice e proposte si ricalcolano con la regola della
 // sezione 2. In più: una sola mia mossa per posizione, `giro` mai decrescente lungo una linea, accordo con i file per fascia.
+// `freqTutti` (V2-019) si ricalcola dalle statistiche di `pos/`.
 import type { AlberoUnito, Level, LevelStats, RepertoireTree } from '../../../src/core/model';
 import { FORMAT_VERSION } from '../../../src/core/model';
 import { costruisciIndice, idSenzaFascia, keyLineOf, popolaritaSommata, unisciAlberi, voceUnita } from '../../../src/core/repertoire';
 import type { VoceUnita } from '../../../src/core/repertoire';
+import { conFrequenzeTutti } from '../pesi';
 import { jsonStabile } from '../segreti';
 import { tipoDi } from './file-tipi';
 import type { Indice } from './indice';
@@ -108,7 +110,7 @@ export async function controllaUniti(ctx: Contesto, idx: Indice, scarto: (file: 
       const popularity = popolaritaSommata(t.color, linea, (k, l): LevelStats | undefined => idx.posizioni.get(k)?.stats?.[l]);
       if (popularity === undefined) throw new Error('popolarità non calcolabile dai dati pubblicati');
       giusto.metrics = { ...giusto.metrics, popularity };
-      const motivi = differenze(t, giusto);
+      const motivi = differenze(t, conFrequenzeTutti(giusto, idx.posizioni));
       if (motivi.length > 0) ko(motivi.slice(0, 3).join('; '));
       voci.push(voceUnita(giusto, String(u.src), linea, nomiIt.get(giusto.key!)));
     } catch (e) {

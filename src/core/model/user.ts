@@ -2,7 +2,7 @@
 import { pushAll, isDay, add, at, fArr, fBool, fEnum, fInt, fIso, fKey, fMatch, fNum, fObj, fSha256, fStr, fUci, fUuid, idx, isKey, isRec, isUci, obj, only, unique } from './check';
 import type { Errors, Rec } from './check';
 import { ANSWER_KINDS, ANSWER_RESULTS, BACKUP_FORMAT, BACKUP_FORMAT_VERSION, BACKUP_STORES, ENGINE_FULL_STATES, GAME_RESULTS, GAME_SOURCES } from './types';
-import { DAILY_NEW, DAILY_REVIEWS, GOAL, MAX_MOVES, PUZZLE_SELECTION, TETTO, TOLERANCE_CP } from '../params';
+import { DAILY_NEW, DAILY_REVIEWS, GOAL, MAX_EVAL_DEPTH, MAX_MOVES, PUZZLE_SELECTION, TETTO, TOLERANCE_CP } from '../params';
 import { GAME_ANALYSIS } from '../analisi/parametri';
 
 const COLORS = ['w', 'b'] as const;
@@ -235,7 +235,7 @@ function userEval(v: unknown, p: string, e: Errors, minDepth = 1): void {
   if (!o) return;
   only(o, p, e, ['src', 'depth', 'knodes', 'nodes', 'multipv', 'pvs']);
   fStr(o, p, 'src', e);
-  fInt(o, p, 'depth', e, minDepth, 200);
+  fInt(o, p, 'depth', e, minDepth, MAX_EVAL_DEPTH);
   fNum(o, p, 'knodes', e, 0, Infinity, true); fNum(o, p, 'nodes', e, 0, Infinity, true);
   fInt(o, p, 'multipv', e, 1, 500);
   fArr(o, p, 'pvs', e, false, 1)?.forEach((x, i) => {

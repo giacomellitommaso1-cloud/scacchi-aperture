@@ -26,6 +26,7 @@
     "data:spiegazioni": "tsx scripts/data-spiegazioni.ts",
     "data:confutazioni": "tsx scripts/data-confutazioni.ts",
     "data:schede": "tsx scripts/data-schede.ts",
+    "data:pesi": "tsx scripts/data-pesi.ts",
     "data:corso-valutazioni": "tsx scripts/data-corso-valutazioni.ts",
     "data:bundle": "tsx scripts/data-bundle.ts",
     "data:puzzle": "NODE_USE_ENV_PROXY=1 tsx scripts/data-puzzle.ts",

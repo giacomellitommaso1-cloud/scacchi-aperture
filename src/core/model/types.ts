@@ -163,9 +163,13 @@ export interface RepertoireTree {
 }
 // ---- Albero unico (SPEC_UNICA 1.4): un solo albero per apertura, unione delle fasce --------------
 // In SPEC_UNICA si chiama `RepertoireTree`: qui ha un nome suo finché i file per fascia sono ancora letti (fino a U8).
-/** Mossa dell'avversario: frequenza, partite, classe e motivi sono quelli della fascia `da` (nessuna media). */
-export interface OppMoveUnita extends OppMove { da: Level }
-export interface ExcludedMoveUnita extends ExcludedMove { da: Level }
+/**
+ * Mossa dell'avversario: `freq`, partite, classe e motivi sono quelli della fascia `da` (nessuna media). `freqTutti` è la
+ * frequenza su tutte le partite delle fasce presenti nella posizione (`statisticheDi(record, 'tutti')`): è quella da usare
+ * per confrontare mosse sorelle, che in `freq` possono venire da fasce diverse.
+ */
+export interface OppMoveUnita extends OppMove { da: Level; freqTutti?: number }
+export interface ExcludedMoveUnita extends ExcludedMove { da: Level; freqTutti?: number }
 export interface NodoUnito extends Omit<TreeNode, 'opp' | 'excluded'> {
   /** La prima fascia il cui albero contiene il nodo; `reach` è quello di questa fascia. */
   giro: Level;
@@ -655,6 +659,8 @@ export interface GuessIndexEntry extends Pick<GuessGame, 'id' | 'url' | 'white' 
   family: string;
   /** Quante posizioni si chiedono (`questions.length`). */
   questions: number;
+  /** Le semimosse chieste (`questions[i].ply`), in ordine: al catalogo basta l'indice. */
+  plies: number[];
 }
 /** `public/data/maestri/index.json.gz` */
 export interface GuessIndexFile {

@@ -34,8 +34,8 @@ function validateNode(v: unknown, i: number, p: string, e: Errors, unito = false
     const mp = idx(at(p, 'opp'), j);
     const mo = obj(m, mp, e);
     if (!mo) return;
-    only(mo, mp, e, ['uci', 'freq', 'games', 'cls', 'why', 'ext', ...(unito ? ['da'] : [])]);
-    if (unito) fInt(mo, mp, 'da', e, 1, 5);
+    only(mo, mp, e, ['uci', 'freq', 'games', 'cls', 'why', 'ext', ...(unito ? ['da', 'freqTutti'] : [])]);
+    if (unito) { fInt(mo, mp, 'da', e, 1, 5); fNum(mo, mp, 'freqTutti', e, 0, 1, true); }
     fUci(mo, mp, 'uci', e); fNum(mo, mp, 'freq', e, 0, 1); fInt(mo, mp, 'games', e, 0);
     const cls = fEnum(mo, mp, 'cls', e, OPP_CLASSES);
     const why = fArr(mo, mp, 'why', e, true, 0, MAX_STR_LIST);
@@ -49,8 +49,8 @@ function validateNode(v: unknown, i: number, p: string, e: Errors, unito = false
     const mp = idx(at(p, 'excluded'), j);
     const mo = obj(m, mp, e);
     if (!mo) return;
-    only(mo, mp, e, ['uci', 'freq', 'reason', ...(unito ? ['da'] : [])]);
-    if (unito) fInt(mo, mp, 'da', e, 1, 5);
+    only(mo, mp, e, ['uci', 'freq', 'reason', ...(unito ? ['da', 'freqTutti'] : [])]);
+    if (unito) { fInt(mo, mp, 'da', e, 1, 5); fNum(mo, mp, 'freqTutti', e, 0, 1, true); }
     fUci(mo, mp, 'uci', e); fNum(mo, mp, 'freq', e, 0, 1); fEnum(mo, mp, 'reason', e, EXCLUDED_REASONS);
   });
   const leaf = fEnum(o, p, 'leaf', e, LEAF_REASONS, true);

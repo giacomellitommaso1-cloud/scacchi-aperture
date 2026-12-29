@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { applicaUci, arroccoUciStandard, caricaPosizione } from '../../../src/core/chess';
-import { giudicaIndovina } from '../../../src/core/maestri';
+import { giudicaIndovina, ricercheContraddittorie } from '../../../src/core/maestri';
 import type { AlberoUnito, Evaluation, GuessGame, GuessIndexEntry, GuessQuestion, Opening } from '../../../src/core/model';
 import { GUESS, MIN_EVAL_DEPTH } from '../../../src/core/params';
 import { usableEval } from '../../../src/core/repertoire/score';
@@ -17,6 +17,7 @@ import type { Contesto, Controllo, EsitoControllo, Scarto } from './tipi';
 
 const CARTELLA = 'public/data/maestri/';
 const INDICE = `${CARTELLA}index.json.gz`;
+const MANIFEST = 'public/data/manifest.json';
 const RE_PARTITE = /^public\/data\/maestri\/(g-[0-9]+)\.json\.gz$/;
 
 type Obj = Record<string, unknown>;
@@ -47,7 +48,8 @@ function controllaEval(e: Evaluation | undefined, fen: string, ammesse: readonly
     return false;
   }
   const legali = caricaPosizione(fen).moves().length;
-  if (!ammesse.includes(e.multipv) || e.pvs.length !== Math.min(e.multipv, legali)) out.push(`${nome}: numero di linee sbagliato (${e.pvs.length}, chieste ${e.multipv}, mosse legali ${legali})`);
+  // `multipv` salvato è quello davvero possibile: con poche mosse legali è il loro numero.
+  if (!ammesse.some((a) => Math.min(a, legali) === e.multipv) || e.pvs.length !== e.multipv) out.push(`${nome}: numero di linee sbagliato (${e.pvs.length}, dichiarate ${e.multipv}, mosse legali ${legali})`);
   if (e.pvs.some((p) => p.moves.length === 0 || !lineaLegale(fen, p.moves))) {
     out.push(`${nome}: linea con una mossa illegale`);
     return false;
@@ -66,6 +68,7 @@ function controllaDomanda(g: GuessGame, q: GuessQuestion, fen: string, out: stri
   const dentro = q.eval.pvs.some((p) => p.moves[0] === mossa);
   if (dentro === (q.played !== undefined)) out.push(`${prima}: \`played\` ${dentro ? 'presente ma non serve' : 'mancante'}`);
   if (q.played !== undefined && !controllaEval(q.played, applicaUci(fen, mossa), [1], `${prima} (mossa della partita)`, out)) return;
+  if (ricercheContraddittorie({ fen, partita: mossa, domanda: q })) return void out.push(`${prima}: le due ricerche del motore si contraddicono, la domanda va esclusa`);
   if (!mossaSolida(fen, mossa, q)) out.push(`${prima}: la mossa della partita perde troppo secondo il motore (o non è valutata)`);
   if (giudicaIndovina({ fen, uci: mossa, partita: mossa, domanda: q }).risultato !== 'giusta') out.push(`${prima}: la mossa della partita non risulta giusta`);
 }
@@ -109,7 +112,7 @@ export function controllaPartita(g: GuessGame, r: Riferimenti): string[] {
   return out;
 }
 
-/** Confronto con il PGN salvato da `data:maestri` (titolo, orologio, risultato, mosse). */
+/** Confronto con il PGN salvato da `data:maestri`: titolo, orologio, risultato, mosse, Elo e i dati di attribuzione. */
 function controllaPgn(ctx: Contesto, g: GuessGame, cache: Map<string, Record<string, string>>): string[] {
   const mese = g.src.replace('broadcast-', '');
   let pgn = cache.get(mese);
@@ -122,7 +125,10 @@ function controllaPgn(ctx: Contesto, g: GuessGame, cache: Map<string, Record<str
   if (testo === undefined) return ['PGN non presente in .cache/maestri: rilancia data:maestri'];
   const c = filtra(testo, conteggiVuoti());
   if (!c) return ['il PGN non passa i criteri (risultato, Elo, titolo, orologio o durata)'];
-  return c.winner === g.winner && c.moves.join(' ') === g.moves.join(' ') && c.whiteElo === g.whiteElo && c.blackElo === g.blackElo ? [] : ['dati diversi dal PGN'];
+  const campi = ['winner', 'whiteElo', 'blackElo', 'white', 'black', 'event', 'date', 'round', 'url'] as const;
+  const diversi: string[] = campi.filter((k) => c[k] !== g[k]);
+  if (c.moves.join(' ') !== g.moves.join(' ')) diversi.push('moves');
+  return diversi.length === 0 ? [] : [`dati diversi dal PGN: ${diversi.join(', ')}`];
 }
 
 export const v15Maestri: Controllo = {
@@ -133,6 +139,9 @@ export const v15Maestri: Controllo = {
     const scarto = (file: string, id: string, motivo: string): void => void scarti.push({ file, id, tipo: 'maestri', motivo });
     const nostri = ctx.file.filter((f) => f.startsWith(CARTELLA));
     const esito = (controllati: number): EsitoControllo => ({ id: 'V15', nome: 'Indovina la mossa', controllati, scarti, avvisi: [] });
+    // Se il manifest prevede le partite, devono esserci davvero.
+    const previsti = elencoDi(ctx, MANIFEST, 'files').map((x) => `public/data/${String(x['path'])}`).filter((p) => p.startsWith(CARTELLA));
+    for (const p of previsti) if (!nostri.includes(p)) scarto(p, p.slice(CARTELLA.length), 'file previsto dal manifest ma assente');
     if (nostri.length === 0) return esito(0);
     if (!nostri.includes(INDICE)) scarto(INDICE, 'indice', 'indice mancante');
 
@@ -174,6 +183,7 @@ export const v15Maestri: Controllo = {
         partite.push({ g, file: nome, family: family ?? '' });
       }
     }
+    if (partite.length === 0 && previsti.length > 0) scarto(INDICE, 'indice', 'il manifest prevede le partite ma non ce n\'è nessuna');
     if (partite.length > GUESS.maxGames) scarto(INDICE, 'indice', `${partite.length} partite: il massimo è ${GUESS.maxGames}`);
     for (const [k, n] of perGruppo) if (n > GUESS.maxPerGroup) scarto(INDICE, k, `${n} partite per la stessa famiglia e colore: il massimo è ${GUESS.maxPerGroup}`);
 
@@ -186,8 +196,8 @@ export const v15Maestri: Controllo = {
         scarto(INDICE, g.id, 'partita assente dall\'indice');
         continue;
       }
-      const attesa: Obj = { id: g.id, url: g.url, white: g.white, black: g.black, whiteElo: g.whiteElo, blackElo: g.blackElo, event: g.event, date: g.date, round: g.round, opening: g.opening, winner: g.winner, file, family, questions: g.questions.length };
-      const diversi = Object.keys(attesa).filter((k) => attesa[k] !== (v as unknown as Obj)[k]);
+      const attesa: Obj = { id: g.id, url: g.url, white: g.white, black: g.black, whiteElo: g.whiteElo, blackElo: g.blackElo, event: g.event, date: g.date, round: g.round, opening: g.opening, winner: g.winner, file, family, questions: g.questions.length, plies: g.questions.map((q) => q.ply) };
+      const diversi = Object.keys(attesa).filter((k) => JSON.stringify(attesa[k]) !== JSON.stringify((v as unknown as Obj)[k]));
       if (diversi.length > 0) scarto(INDICE, g.id, `l'indice non coincide con la partita: ${diversi.join(', ')}`);
     }
     return esito(partite.length);

@@ -6,12 +6,13 @@ import type { VoceMaestri } from './catalogo';
 
 export interface LettoreMaestri {
   indice(): Promise<GuessIndexFile | null>;
-  /** Le voci dell'indice con le semimosse chieste, lette dalle partite; quelle tolte non ci sono. */
+  /** Le voci dell'indice (con le semimosse chieste): basta l'indice, i file delle partite non si leggono. */
   catalogo(): Promise<VoceMaestri[] | null>;
   partita(id: string): Promise<GuessGame | null>;
 }
 
-const formaIndice: Forma = (x) => typeof x['license'] === 'string' && elenco(x['games'], 'id', 'file', 'opening', 'family', 'winner');
+const formaIndice: Forma = (x) => typeof x['license'] === 'string' && elenco(x['games'], 'id', 'file', 'opening', 'family', 'winner') &&
+  (x['games'] as Record<string, unknown>[]).every((g) => Array.isArray(g['plies']));
 const formaPartite: Forma = (x) =>
   elenco(x['games'], 'id', 'winner') && (x['games'] as Record<string, unknown>[]).every((g) => Array.isArray(g['moves']) && Array.isArray(g['questions']));
 
@@ -30,14 +31,7 @@ export function creaLettoreMaestri(o?: OpzioniLettura): LettoreMaestri {
   return {
     indice,
     async catalogo() {
-      const voci = (await indice())?.games;
-      if (!voci) return null;
-      const tutte = (await Promise.all([...new Set(voci.map((v) => v.file))].map(partite))).flat();
-      const perId = new Map(tutte.map((g) => [g.id, g]));
-      return voci.flatMap((v) => {
-        const g = perId.get(v.id);
-        return g ? [{ ...v, plies: g.questions.map((q) => q.ply) }] : [];
-      });
+      return (await indice())?.games ?? null;
     },
     async partita(id) {
       const voce = (await indice())?.games.find((g) => g.id === id);

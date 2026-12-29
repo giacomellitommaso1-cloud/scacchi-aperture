@@ -245,11 +245,16 @@ export function validateGuessIndexFile(v: unknown, p = 'maestriIndice'): Errors 
     const q = idx(at(p, 'games'), i);
     const r = obj(x, q, e);
     if (!r) return;
-    only(r, q, e, [...CAMPI_PARTITA, 'file', 'family', 'questions']);
+    only(r, q, e, [...CAMPI_PARTITA, 'file', 'family', 'questions', 'plies']);
     campiPartita(r, q, e);
     fMatch(r, q, 'file', e, (s) => /^g-[0-9]+$/.test(s), 'nome di file (g-<n>)');
     fStr(r, q, 'family', e);
-    fInt(r, q, 'questions', e, 1);
+    const n = fInt(r, q, 'questions', e, 1);
+    const plies = fArr(r, q, 'plies', e, false, 1);
+    plies?.forEach((x, k) => {
+      if (typeof x !== 'number' || !Number.isInteger(x) || x < 0 || (k > 0 && x <= (plies[k - 1] as number))) add(e, idx(at(q, 'plies'), k), 'semimosse intere, non negative, in ordine crescente');
+    });
+    if (plies && n !== undefined && plies.length !== n) add(e, at(q, 'plies'), 'tante semimosse quante sono le domande');
   });
   unique(a.map((x) => (isRec(x) && typeof x['id'] === 'string' ? x['id'] : undefined)), at(p, 'games'), e, 'id di partita');
   return e;

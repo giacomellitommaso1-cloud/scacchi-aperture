@@ -64,6 +64,13 @@ export const MAIN_LINE_MIN_MOVES = 10;
 /** Estremo basso dell'intervallo di toleranza: le confutazioni precalcolate valgono per ogni tolleranza. */
 export const MIN_TOLERANCE_CP = 10;
 export const SOUND_LOSS_CP = 50;
+/**
+ * Profondità massima che una valutazione può dichiarare: è il massimo di Stockfish (`MAX_PLY = 246`, ciclo
+ * `rootDepth + 1 < MAX_PLY`), raggiunto nelle posizioni con matto forzato. Sorgente ufficiale, versione 19:
+ * https://github.com/official-stockfish/Stockfish/blob/sf_19/src/types.h#L116
+ * https://github.com/official-stockfish/Stockfish/blob/sf_19/src/search.cpp#L333
+ */
+export const MAX_EVAL_DEPTH = 245;
 /** Distacco «minimo» tra due mosse nel confronto delle spiegazioni (centesimi di pedone). Scelta del team. */
 export const GAP_MINIMAL_CP = 15;
 export const ERROR_MIN_ADVANTAGE_CP = 50;

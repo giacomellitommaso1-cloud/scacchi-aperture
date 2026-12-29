@@ -235,14 +235,26 @@ export const punteggioDi = (pv: PvLine, lato: Color): number => povScore(lineSco
 
 /** Punteggio (per chi muove) della mossa della partita: dalle linee, o da `played` riportato alla posizione prima. */
 export function punteggioPartita(q: Pick<GuessQuestion, 'eval' | 'played'>, mossa: string, lato: Color): number | undefined {
+  const linea = lineaPartita(q, mossa, lato);
+  return linea && punteggioDi(linea, lato);
+}
+
+/**
+ * La linea che dà il valore alla mossa della partita, con lo stesso tetto di `core/maestri/giudizio`: fuori dalle linee di
+ * `eval` non vale più dell'ultima (la peggiore per chi muove).
+ */
+function lineaPartita(q: Pick<GuessQuestion, 'eval' | 'played'>, mossa: string, lato: Color): PvLine | undefined {
   const dentro = findLine(q.eval, mossa);
-  if (dentro) return punteggioDi(dentro, lato);
+  if (dentro) return dentro;
   if (!q.played || !usableEval(q.played)) return undefined;
   const { cp, mate } = q.played.pvs[0]!;
-  if (cp !== undefined) return povScore(cp, lato);
-  const segno = Math.sign(mate!);
-  const m = povScore(segno, lato) > 0 ? mate! + segno : mate!;
-  return punteggioDi({ moves: [mossa], mate: m }, lato);
+  let linea: PvLine;
+  if (cp !== undefined) linea = { moves: [mossa], cp };
+  else {
+    const segno = Math.sign(mate!);
+    linea = { moves: [mossa], mate: povScore(segno, lato) > 0 ? mate! + segno : mate! };
+  }
+  return q.eval.pvs.reduce((a, b) => (punteggioDi(b, lato) < punteggioDi(a, lato) ? b : a), linea);
 }
 
 /** Vero se la mossa della partita perde al massimo `SOUND_LOSS_CP` rispetto alla migliore. */
@@ -263,7 +275,7 @@ export function servonoPiuLinee(fen: string, mossa: string, q: Pick<GuessQuestio
   if (P === undefined) return false;
   const soglia = Math.min(punteggioDi(q.eval.pvs[0]!, lato) - GUESS.equivalentCp, P);
   const z = punteggioDi(q.eval.pvs[q.eval.pvs.length - 1]!, lato);
-  const linea = findLine(q.eval, mossa) ?? q.played?.pvs[0];
+  const linea = lineaPartita(q, mossa, lato);
   const vintaSenzaMatto = linea?.mate === undefined && P >= GUESS.decisiveCp;
   return z >= soglia || (vintaSenzaMatto && z >= GUESS.decisiveCp);
 }

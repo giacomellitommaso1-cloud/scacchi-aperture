@@ -42,10 +42,9 @@
     {
      "type": "frequenza",
      "pos": "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq -",
-     "level": 2,
+     "level": 3,
      "uci": "c1f4",
-     "percent": 26.247542612100737,
-     "top": true
+     "percent": 23.587035983715197
     },
     {
      "type": "effetto",
@@ -60,7 +59,7 @@
    ],
    "src": [
     "chess-openings",
-    "explorer-l2",
+    "explorer-l3",
     "lichess-eval-archive",
     "team-text"
    ]

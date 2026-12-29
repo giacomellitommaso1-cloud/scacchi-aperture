@@ -1302,3 +1302,9 @@ Scelte dove `SPEC_MEMORIA.md` non dice o dove due regole si toccano.
 - **Mosse applicate in parte.** Una fascia senza dati sotto una mossa regge le altre; le mosse che nessuna fascia regge tornano alla consigliata, si fermano nello studio e c'è l'avviso. Con fasce senza dati nessuna scelta nascosta si cancella.
 - **Ultima difesa.** `recordReview` non sostituisce una scheda con un'altra mossa senza `sostituisci` (schema invariato). La sessione lo passa solo se la scheda aveva già un'altra mossa quando il piano è stato preparato. «La so già» e «Da dove parti» non toccano mai una scheda esistente.
 - **Resta.** Cambiando apertura nella stessa casella, o se dati nuovi cambiano una consigliata, la scheda di una posizione con mossa diversa riparte da nuova quando la si studia. Sfida e mappa degli errori, quando si collegheranno, devono ricevere gli alberi di `daStudiare`.
+
+## 2026-12-29 — data-engineer: Maestri validati, V2-019 e misura V2-018 — DA RIVEDERE
+- **Profondità massima 245** (`MAX_EVAL_DEPTH`): in Stockfish 19 `MAX_PLY = 246` e il ciclo è `rootDepth + 1 < MAX_PLY` (https://github.com/official-stockfish/Stockfish/blob/sf_19/src/types.h#L116, https://github.com/official-stockfish/Stockfish/blob/sf_19/src/search.cpp#L333). Era 200.
+- **Maestri:** la domanda in cui le due ricerche si contraddicono non si pubblica (1869 domande). La pipeline valuta la mossa della partita con lo stesso tetto del giudizio (una posizione rifatta con 10 linee). L'indice ha `plies`: il catalogo non legge più i file delle partite.
+- **V2-019:** `freqTutti` negli alberi unici = `statisticheDi(record,'tutti')` sulle statistiche pubblicate in `pos/`, cioè sulle sole fasce presenti nella posizione. Lo scrive `data:pesi`, dopo tutti i passi che scrivono `pos/`. `freq` resta finché l'app non passa al nuovo campo.
+- **V2-018:** solo misura (`scripts/misura-cessioni.ts`, `reports/data/cessioni.json`); gli alberi non cambiano.

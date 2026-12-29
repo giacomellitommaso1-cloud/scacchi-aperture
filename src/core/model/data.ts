@@ -6,7 +6,7 @@ import { validateExplanation } from './explain';
 import { checkSrc } from './sources';
 import type { SourceCtx } from './sources';
 import { FORMAT_VERSION } from './types';
-import { MAX_BUCKET_RECORDS, EXPLORER_MOVES_REQUESTED, MAX_PV_PLIES, MIN_EVAL_DEPTH, OPENING_ID_LENGTH } from '../params';
+import { MAX_BUCKET_RECORDS, EXPLORER_MOVES_REQUESTED, MAX_PV_PLIES, MAX_EVAL_DEPTH, MIN_EVAL_DEPTH, OPENING_ID_LENGTH } from '../params';
 
 const OPENING_ID_RE = new RegExp(`^[0-9a-f]{${OPENING_ID_LENGTH}}$`); // compilata una sola volta
 
@@ -18,7 +18,7 @@ export function validateEvaluation(v: unknown, ctx: SourceCtx, p = 'eval'): Erro
   only(o, p, e, ['src', 'depth', 'knodes', 'nodes', 'multipv', 'pvs']);
   checkSrc(o, p, 'src', ctx, e, ['lichess-cloud-eval', 'lichess-eval-archive', 'stockfish-pipeline']);
   // Regola n.1: la profondità è obbligatoria. Una valutazione senza `depth` è rifiutata.
-  fInt(o, p, 'depth', e, ctx.minDepth ?? MIN_EVAL_DEPTH, 200);
+  fInt(o, p, 'depth', e, ctx.minDepth ?? MIN_EVAL_DEPTH, MAX_EVAL_DEPTH);
   fNum(o, p, 'knodes', e, 0, Infinity, true);
   fNum(o, p, 'nodes', e, 0, Infinity, true);
   const multipv = fInt(o, p, 'multipv', e, 1, 500);

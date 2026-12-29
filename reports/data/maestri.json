@@ -2,11 +2,12 @@
   "dati": {
     "candidate": 313,
     "completa": true,
-    "domande": 1870,
+    "domande": 1869,
     "escluse": {
       "mattoSenzaLinea": 0,
       "mossaDebole": 103,
-      "profondita": 13
+      "profondita": 13,
+      "ricercheContraddittorie": 1
     },
     "famiglie": [
       "Bishop's Opening",
