@@ -27,7 +27,7 @@ export function migraRepertorio(v: unknown): unknown {
 
 /**
  * Backup di formato 1 → 2 (il numero di formato lo scrive chi chiama). Le schede, i ripassi e il resto non
- * cambiano; i tre archivi nuovi nascono vuoti.
+ * cambiano; i quattro archivi nuovi nascono vuoti.
  */
 export function migraBackup1(raw: Record<string, unknown>): Record<string, unknown> {
   const stores = raw['stores'];
@@ -42,6 +42,7 @@ export function migraBackup1(raw: Record<string, unknown>): Record<string, unkno
       answers: [],
       games: [],
       mistakes: [],
+      runs: [],
     },
   };
 }

@@ -28,7 +28,7 @@ describe('apertura e schema v2', () => {
     expect(m).toMatchObject({ id: 'device', schemaVersion: 2, sessions: 0 });
     s.close();
     const raw = await openDB('scacchi-aperture', undefined, { });
-    expect([...raw.objectStoreNames].sort()).toEqual(['analyses', 'answers', 'cards', 'courseProgress', 'games', 'meta', 'mistakes', 'profile', 'puzzleAttempts', 'repertoires', 'reviews', 'treeCache']);
+    expect([...raw.objectStoreNames].sort()).toEqual(['analyses', 'answers', 'cards', 'courseProgress', 'games', 'meta', 'mistakes', 'profile', 'puzzleAttempts', 'repertoires', 'reviews', 'runs', 'treeCache']);
     raw.close();
   });
   it('il deviceId resta lo stesso alla riapertura', async () => {

@@ -451,7 +451,7 @@ describe('Backup', () => {
       repertoires: [{ id: UUID, ...base, color: 'w', choices: [], dataVersion: '1' }],
       cards: [{ id: `w:${KEY}`, ...base, uci: 'e2e4', due: T0, stability: 1, difficulty: 5, elapsed_days: 0, scheduled_days: 1, reps: 0, lapses: 0, state: 0, suspended: false }],
       reviews: [{ id: UUID, cardId: `w:${KEY}`, ts: T0, rating: 3, answerUci: 'e2e4', correct: true, hintUsed: false, ms: 1000, deviceId: UUID }],
-      puzzleAttempts: [], courseProgress: [], answers: [], games: [], mistakes: [],
+      puzzleAttempts: [], courseProgress: [], answers: [], games: [], mistakes: [], runs: [],
     },
     sha256: SHA,
   });

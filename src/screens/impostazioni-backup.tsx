@@ -13,7 +13,7 @@ import { mostraToast } from '../ui/toast';
 
 const ETICHETTE: [keyof ImportPreview['incoming'], string][] = [
   ['repertoires', 'Repertori'], ['cards', 'Posizioni in ripasso'], ['reviews', 'Ripassi registrati'], ['puzzleAttempts', 'Puzzle tentati'], ['courseProgress', 'Lezioni del corso'],
-  ['answers', 'Risposte di allenamento'], ['games', 'Partite importate'], ['mistakes', 'Esercizi dalle tue partite'],
+  ['answers', 'Risposte di allenamento'], ['games', 'Partite importate'], ['mistakes', 'Esercizi dalle tue partite'], ['runs', 'Gare e sfide'],
 ];
 
 const dataLunga = (iso: string): string => {

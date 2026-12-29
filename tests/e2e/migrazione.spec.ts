@@ -93,7 +93,7 @@ test('database v1 aperto dall’app nuova: migrazione interrotta senza danni, po
   for (const nome of INVARIATI) expect(perId(dopo.dati[nome]!)).toEqual(perId(STORES[nome]!));
   expect(dopo.dati['repertoires']).toHaveLength(STORES['repertoires']!.length);
   for (const r of dopo.dati['repertoires']!) expect(String(r['treeId'])).toMatch(/^[wb]-/);
-  for (const nome of ['answers', 'games', 'analyses', 'mistakes']) expect(dopo.dati[nome]).toEqual([]);
+  for (const nome of ['answers', 'games', 'analyses', 'mistakes', 'runs']) expect(dopo.dati[nome]).toEqual([]);
   expect(errori).toEqual([]);
 });
 

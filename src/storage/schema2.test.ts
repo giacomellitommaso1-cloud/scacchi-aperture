@@ -87,7 +87,7 @@ describe.each(LIVELLI)('backup vero della versione 1, livello %i', (l) => {
       expect(dopo['repertoires']!.find((x) => x['id'] === r['id'])).toEqual({ ...resto, treeId });
     }
     expect(dopo['profile']![0]!['explanation']).toBe(l >= 4 ? 'approfondita' : l === 2 ? 'base' : undefined);
-    for (const name of ['answers', 'games', 'mistakes']) expect(dopo[name]).toEqual([]);
+    for (const name of ['answers', 'games', 'mistakes', 'runs']) expect(dopo[name]).toEqual([]);
     // Il giro completo col formato nuovo restituisce gli stessi dati.
     const x = await exportBackup(s, { now: NOW, app: APP });
     expect(x.backup.formatVersion).toBe(2);
@@ -271,8 +271,8 @@ describe('archivi nuovi', () => {
   });
   it('campi nuovi di profilo e tentativi, con i limiti', async () => {
     const s = await open();
-    await s.profile.put({ puzzleStart: 400, plan: { dailyGoal: 0, minutes: 10 } });
-    for (const bad of [{ puzzleStart: 399 }, { puzzleStart: 2901 }, { plan: { dailyGoal: 7 as never } }]) await expect(s.profile.put(bad)).rejects.toMatchObject({ code: 'dati-non-validi' });
+    await s.profile.put({ puzzleStart: 400, plan: { minutes: 10 } });
+    for (const bad of [{ puzzleStart: 399 }, { puzzleStart: 2901 }, { plan: { dailyGoal: 5 } as never }]) await expect(s.profile.put(bad)).rejects.toMatchObject({ code: 'dati-non-validi' });
     const t = { id: uuid(), puzzleId: 'p', ts: '2026-12-29T09:00:00Z', solved: true, firstTry: true, ms: 1 };
     await s.puzzleAttempts.put({ ...t, themes: ['fork'], score: { r: 1008, rd: 300, vol: 0.06 } });
     await expect(s.puzzleAttempts.put({ ...t, score: { r: 1 } as never })).rejects.toMatchObject({ code: 'dati-non-validi' });
@@ -321,7 +321,7 @@ describe('backup di formato 2', () => {
     ['id di partita di un altro sito', (b) => { b.stores.games[0]!.id = 'lichess:x'; }],
     ['esercizio con profondità 17', (b) => { b.stores.mistakes[0]!.before.depth = 17; }],
     ['esercizio con due motori', (b) => { b.stores.mistakes[0]!.after.src = 'altro'; }],
-    ['risposta con tipo inventato', (b) => { b.stores.answers[0]!.kind = 'x' as never; }],
+    ['risposta con tipo inventato', (b) => { b.stores.answers[0]!.kind = 'Tipo Inventato' as never; }],
     ['archivio analyses nel file', (b) => { (b.stores as unknown as Grezzo)['analyses'] = []; }],
     ['archivio mancante', (b) => { delete (b.stores as unknown as Grezzo)['games']; }],
     ['partita doppia', (b) => { b.stores.games.push(b.stores.games[0]!); }],

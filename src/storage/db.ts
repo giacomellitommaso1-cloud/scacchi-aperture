@@ -2,9 +2,10 @@
 // che si può passare dall'esterno (nei test: fake-indexeddb). Ogni scrittura è validata prima di toccare il database.
 import { wrap } from 'idb';
 import type { IDBPDatabase } from 'idb';
-import { BACKUP_STORES, STORE_VALIDATORS, validateAnswer, validateCard, validateCourseProgress, validateGame, validateGameAnalysis, validateMeta, validateMistake, validateProfile, validatePuzzleAttempt, validateRepertoireRecord, validateReview } from '../core/model';
+import { BACKUP_STORES, STORE_VALIDATORS, validateAnswer, validateCard, validateCourseProgress, validateGame, validateGameAnalysis, validateMeta, validateMistake, validateProfile, validatePuzzleAttempt, validateRepertoireRecord, validateReview, validateRun, isIso } from '../core/model';
 import type { Errors } from '../core/model';
-import type { Backup, Card, CourseProgress, ExtraAnswer, GameAnalysis, ImportedGame, Meta, Mistake, Profile, PuzzleAttempt, RepertoireRecord, Review, UserBase } from '../core/model/types';
+import type { Backup, Card, CourseProgress, ExtraAnswer, GameAnalysis, ImportedGame, Meta, Mistake, Profile, PuzzleAttempt, RepertoireRecord, Review, Run, UserBase } from '../core/model/types';
+import { localDay } from '../core/srs/day';
 import { StorageError, invalidData, isStorageError, toStorageError } from './errors';
 import { DB_NAME, MIGRATIONS } from './migrations';
 import type { Migration, UpgradeTx } from './migrations';
@@ -20,6 +21,8 @@ export interface OpenOptions {
   now?: () => Date;
   newId?: () => string;
   storageManager?: StorageManagerLike;
+  /** Fuso IANA del giorno scritto nelle risposte. Predefinito: quello del dispositivo al momento della scrittura. */
+  timeZone?: string;
 }
 
 /** Archivio di record con `createdAt`/`updatedAt`/`deleted`: la cancellazione è sempre logica. */
@@ -90,6 +93,13 @@ export interface Storage {
     add(a: Omit<ExtraAnswer, 'id' | 'deviceId'> & Partial<Pick<ExtraAnswer, 'id'>>): Promise<ExtraAnswer>;
     /** In ordine di tempo; dei doppioni di `(run, item)` resta il primo. */
     list(f?: AnswerFilter): Promise<ExtraAnswer[]>;
+    count(): Promise<number>;
+  };
+  /** Partite di Palestra (gare, sfida del giorno, minigiochi): si aggiungono soltanto. `day` lo scrive `storage`. */
+  runs: {
+    add(r: Omit<Run, 'day' | 'deviceId'>): Promise<Run>;
+    /** In ordine di tempo. */
+    list(): Promise<Run[]>;
     count(): Promise<number>;
   };
   /** Partite importate, senza nomi dei giocatori. La cancellazione è VERA (SPEC_ANALISI 6.3). */
@@ -186,7 +196,30 @@ export async function openStorage(o: OpenOptions = {}): Promise<Storage> {
   }
   const check = (what: string, errs: Errors) => { if (errs.length) throw invalidData(what, errs); };
 
-  function userStore<T extends UserBase>(name: string, validate: (v: unknown) => Errors, idOf: (r: T) => string): UserStore<T> {
+  /** Giorno locale di un istante, col fuso di adesso. Un istante illeggibile non ha giorno: lo rifiuta la validazione. */
+  const giorno = (ts: string | undefined): string | undefined =>
+    ts !== undefined && isIso(ts) ? localDay(Date.parse(ts), o.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone) : undefined;
+  /** `day` di un record nuovo: sempre quello calcolato qui, mai quello passato da chi chiama. */
+  const conGiorno = <T extends { ts: string; day?: string }>(r: T): T => {
+    const { day: _passato, ...resto } = r;
+    const day = giorno(r.ts);
+    return (day === undefined ? resto : { ...resto, day }) as T;
+  };
+  /** Solo nei database di sviluppo dello schema 2 creati prima di `runs`: l'archivio manca e il resto deve funzionare. */
+  const archivi = BACKUP_STORES.filter((n) => db.objectStoreNames.contains(n));
+  /** Un database di sviluppo può avere ancora `plan.dailyGoal`, ora rifiutato: si toglie in lettura. */
+  const senzaObiettivo = <T>(p: T): T => {
+    const plan = (p as Profile | undefined)?.plan as Record<string, unknown> | undefined;
+    if (!plan || !('dailyGoal' in plan)) return p;
+    const { dailyGoal: _via, ...resto } = plan;
+    return { ...p, plan: resto };
+  };
+
+  function userStore<T extends UserBase>(
+    name: string, validate: (v: unknown) => Errors, idOf: (r: T) => string,
+    /** Aggiunge i campi che scrive `storage` (il giorno locale), guardando il record precedente. */
+    completa: (nuovo: T, vecchio: T | undefined) => T = (nuovo) => nuovo,
+  ): UserStore<T> {
     return {
       get: (id) => guard(async () => (await db.get(name, id)) as T | undefined),
       list: (opts) => guard(async () => ((await db.getAll(name)) as T[]).filter((r) => opts?.includeDeleted || !r.deleted)),
@@ -196,7 +229,7 @@ export async function openStorage(o: OpenOptions = {}): Promise<Storage> {
         const probe = rec as unknown as T;
         const old = (await tx.store.get(idOf(probe))) as T | undefined;
         const createdAt = old?.createdAt ?? rec.createdAt ?? t;
-        const full = { ...rec, createdAt, updatedAt: nonPrima(t, createdAt), deleted: rec.deleted ?? false } as T;
+        const full = completa({ ...rec, createdAt, updatedAt: nonPrima(t, createdAt), deleted: rec.deleted ?? false } as T, old);
         const errs = validate(full);
         if (errs.length) { tx.abort(); await tx.done.catch(() => undefined); throw invalidData(name, errs); }
         tx.done.catch(() => undefined); // se `put` rifiuta, anche `done` rifiuta: l'errore arriva da `put`
@@ -217,7 +250,7 @@ export async function openStorage(o: OpenOptions = {}): Promise<Storage> {
   }
 
   const finishReview = (r: Omit<Review, 'id' | 'deviceId'> & Partial<Pick<Review, 'id'>>, deviceId: string): Review => {
-    const full: Review = { ...r, id: r.id ?? newId(), deviceId };
+    const full: Review = conGiorno({ ...r, id: r.id ?? newId(), deviceId });
     check('reviews', validateReview(full));
     return full;
   };
@@ -255,10 +288,11 @@ export async function openStorage(o: OpenOptions = {}): Promise<Storage> {
 
   const backupIO: BackupIO = {
     snapshot: () => guard(async () => {
-      const tx = db.transaction([...BACKUP_STORES], 'readonly');
+      const tx = db.transaction(archivi, 'readonly');
       const out = {} as Record<string, unknown[]>;
-      for (const name of BACKUP_STORES) out[name] = await tx.objectStore(name).getAll();
+      for (const name of BACKUP_STORES) out[name] = archivi.includes(name) ? await tx.objectStore(name).getAll() : [];
       await tx.done;
+      out['profile'] = out['profile']!.map(senzaObiettivo);
       return out as unknown as BackupStores;
     }),
     replaceAll: (stores, opts) => guard(async () => {
@@ -267,10 +301,15 @@ export async function openStorage(o: OpenOptions = {}): Promise<Storage> {
         if (!Array.isArray(arr)) throw invalidData(name, [{ path: name, reason: 'deve essere un elenco' }]);
         arr.forEach((r, i) => check(name, STORE_VALIDATORS[name](r).map((x) => ({ path: `[${i}].${x.path}`, reason: x.reason }))));
       }
-      const tx = db.transaction([...BACKUP_STORES, 'analyses', 'treeCache', 'meta'], 'readwrite');
+      for (const name of BACKUP_STORES) {
+        if (!archivi.includes(name) && (stores as unknown as Record<string, unknown[]>)[name]!.length > 0) {
+          throw new StorageError('errore', { message: 'Questo archivio di prova è di una versione precedente: va cancellato prima di importare. Non è stato cambiato nulla.' });
+        }
+      }
+      const tx = db.transaction([...archivi, 'analyses', 'treeCache', 'meta'], 'readwrite');
       tx.done.catch(() => undefined);
       try {
-        for (const name of BACKUP_STORES) {
+        for (const name of archivi) {
           const st = tx.objectStore(name);
           await st.clear();
           for (const r of (stores as Record<string, unknown[]>)[name]!) await st.put(r);
@@ -327,7 +366,7 @@ export async function openStorage(o: OpenOptions = {}): Promise<Storage> {
     backupIO,
     answers: {
       add: (a) => guard(async () => {
-        const full: ExtraAnswer = { ...a, id: a.id ?? newId(), deviceId };
+        const full: ExtraAnswer = conGiorno({ ...a, id: a.id ?? newId(), deviceId });
         check('answers', validateAnswer(full));
         await db.add('answers', full);
         return full;
@@ -340,6 +379,16 @@ export async function openStorage(o: OpenOptions = {}): Promise<Storage> {
         return primi.filter((a) => (!f?.since || Date.parse(a.ts) >= Date.parse(f.since)) && (!f?.kind || a.kind === f.kind) && (!f?.ref || a.ref === f.ref));
       }),
       count: () => guard(() => db.count('answers')),
+    },
+    runs: {
+      add: (r) => guard(async () => {
+        const full = conGiorno({ ...r, deviceId } as Run);
+        check('runs', validateRun(full));
+        await db.add('runs', full); // add: mai una sovrascrittura
+        return full;
+      }),
+      list: () => guard(async () => (archivi.includes('runs') ? ((await db.getAll('runs')) as Run[]).sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts)) : [])),
+      count: () => guard(async () => (archivi.includes('runs') ? db.count('runs') : 0)),
     },
     games: {
       get: gameStore.get,
@@ -380,7 +429,7 @@ export async function openStorage(o: OpenOptions = {}): Promise<Storage> {
     },
     schemaVersion: migrations.length,
     profile: {
-      get: () => guard(async () => (await db.get('profile', 'profile')) as Profile | undefined),
+      get: () => guard(async () => senzaObiettivo((await db.get('profile', 'profile')) as Profile | undefined)),
       put: (p) => guard(async () => {
         const t = iso(now());
         const tx = db.transaction('profile', 'readwrite');
@@ -397,8 +446,18 @@ export async function openStorage(o: OpenOptions = {}): Promise<Storage> {
     },
     repertoires: userStore<RepertoireRecord>('repertoires', validateRepertoireRecord, (r) => r.id),
     cards: userStore<Card>('cards', validateCard, (r) => r.id),
-    puzzleAttempts: userStore<PuzzleAttempt>('puzzleAttempts', validatePuzzleAttempt, (r) => r.id),
-    courseProgress: userStore<CourseProgress>('courseProgress', validateCourseProgress, (r) => r.lessonId),
+    // Un tentativo già salvato senza giorno (versione 1) resta senza.
+    puzzleAttempts: userStore<PuzzleAttempt>('puzzleAttempts', validatePuzzleAttempt, (r) => r.id, (n, v) => {
+      if (!v) return conGiorno(n);
+      const { day: _passato, ...resto } = n;
+      return v.day === undefined ? resto : { ...resto, day: v.day };
+    }),
+    courseProgress: userStore<CourseProgress>('courseProgress', validateCourseProgress, (r) => r.lessonId, (n, v) => {
+      const { completedDay: _passato, ...resto } = n;
+      // Rileggere una lezione finita non ne cambia il giorno.
+      const day = v && v.completedAt === n.completedAt ? v.completedDay : giorno(n.completedAt);
+      return day === undefined ? resto : { ...resto, completedDay: day };
+    }),
     reviews: {
       add: (r) => guard(async () => {
         const full = finishReview(r, deviceId);
@@ -450,7 +509,7 @@ export async function openStorage(o: OpenOptions = {}): Promise<Storage> {
           if (!risposte.some((a) => a.run === run && a.item === id)) {
             const x = calcola(old);
             out = { ...x.mistake, id, createdAt: old.createdAt, updatedAt: nonPrima(t, old.createdAt) };
-            const answer: ExtraAnswer = { ...x.answer, run, item: id, id: newId(), deviceId };
+            const answer: ExtraAnswer = conGiorno({ ...x.answer, run, item: id, id: newId(), deviceId });
             check('mistakes', validateMistake(out));
             check('answers', validateAnswer(answer));
             await tx.objectStore('mistakes').put(out);

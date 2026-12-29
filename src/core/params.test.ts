@@ -74,3 +74,16 @@ describe('parametri di default (SPEC 3.3, revisione 2)', () => {
     expect(P.COURSE_THEMES).toHaveLength(8);
   });
 });
+
+describe('preferenze (SPEC_HUB 1.2)', () => {
+  it('ogni predefinito è tra i valori ammessi e tutto rientra nei limiti della validazione', () => {
+    for (const [chiave, p] of Object.entries(P.PREFERENZE)) {
+      expect(chiave).toMatch(/^[a-z][a-z0-9-]{0,29}$/);
+      if (p.predefinito !== null) expect(p.valori).toContain(p.predefinito);
+      for (const v of p.valori) expect(v.length).toBeLessThanOrEqual(P.DATI_UTENTE.valoreMax);
+    }
+  });
+  it('lingua italiana, voce spenta, scacchiera in basso con il maestro sopra', () => {
+    expect([P.PREFERENZE.lingua.predefinito, P.PREFERENZE.voce.predefinito, P.PREFERENZE.allenamento.predefinito]).toEqual(['it', 'spenta', 'maestro-sopra']);
+  });
+});

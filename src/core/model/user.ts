@@ -1,13 +1,18 @@
 // Validatori dei dati dell'utente e del backup (SPEC 3.13, 3.14).
 import { pushAll, isDay, add, at, fArr, fBool, fEnum, fInt, fIso, fKey, fMatch, fNum, fObj, fSha256, fStr, fUci, fUuid, idx, isKey, isRec, isUci, obj, only, unique } from './check';
 import type { Errors, Rec } from './check';
-import { ANSWER_KINDS, ANSWER_RESULTS, BACKUP_FORMAT, BACKUP_FORMAT_VERSION, BACKUP_STORES, ENGINE_FULL_STATES, GAME_RESULTS, GAME_SOURCES } from './types';
-import { DAILY_NEW, DAILY_REVIEWS, GOAL, MAX_EVAL_DEPTH, MAX_MOVES, PUZZLE_SELECTION, TETTO, TOLERANCE_CP } from '../params';
+import { ANSWER_RESULTS, BACKUP_FORMAT, BACKUP_FORMAT_VERSION, BACKUP_STORES, ENGINE_FULL_STATES, GAME_RESULTS, GAME_SOURCES, RUN_ENDS } from './types';
+import { DAILY_NEW, DAILY_REVIEWS, DATI_UTENTE, MAX_EVAL_DEPTH, MAX_MOVES, PUZZLE_SELECTION, TETTO, TOLERANCE_CP } from '../params';
 import { GAME_ANALYSIS } from '../analisi/parametri';
 
 const COLORS = ['w', 'b'] as const;
 const BASE = ['createdAt', 'updatedAt', 'deleted'];
-const DAILY_GOALS: readonly unknown[] = GOAL.choices;
+/** Chiavi di `prefs` e id dei riquadri. */
+const PREF_KEY = /^[a-z][a-z0-9-]{0,29}$/;
+/** `answers.kind` e `runs.game`: parole aperte, per i backup di versioni future (SPEC_HUB 1.3). */
+const PAROLA = /^[a-z][a-z-]{0,19}$/;
+const isPrefKey = (s: string) => PREF_KEY.test(s);
+const isParola = (s: string) => PAROLA.test(s);
 const isCardId = (s: string) => /^[wb]:/.test(s) && isKey(s.slice(2));
 
 function base(o: Rec, p: string, e: Errors): void {
@@ -15,6 +20,11 @@ function base(o: Rec, p: string, e: Errors): void {
   const u = fIso(o, p, 'updatedAt', e);
   fBool(o, p, 'deleted', e);
   if (c !== undefined && u !== undefined && Date.parse(u) < Date.parse(c)) add(e, at(p, 'updatedAt'), 'non può precedere createdAt');
+}
+/** Giorno locale facoltativo: un fuso dista al massimo un giorno dalla data UTC dell'istante `ts`. */
+function fDay(o: Rec, p: string, k: string, ts: string | undefined, e: Errors, opt = true): void {
+  const d = fMatch(o, p, k, e, isDay, 'data AAAA-MM-GG (esistente)', opt);
+  if (d !== undefined && ts !== undefined && Math.abs(Date.parse(d) - Date.parse(ts.slice(0, 10))) > 86_400_000) add(e, at(p, k), 'dista più di un giorno dalla data del record');
 }
 function inRange(o: Rec, p: string, k: string, e: Errors, a: { min: number; max: number; step: number }): void {
   const v = fInt(o, p, k, e, a.min, a.max, true);
@@ -25,7 +35,25 @@ export function validateProfile(v: unknown, p = 'profile'): Errors {
   const e: Errors = [];
   const o = obj(v, p, e);
   if (!o) return e;
-  only(o, p, e, ['id', ...BASE, 'puzzleStart', 'color', 'notation', 'theme', 'boardStyle', 'explanation', 'sound', 'reducedMotion', 'plan', 'advanced']);
+  only(o, p, e, ['id', ...BASE, 'puzzleStart', 'color', 'notation', 'theme', 'boardStyle', 'explanation', 'sound', 'reducedMotion', 'plan', 'advanced', 'prefs', 'oggi']);
+  const prefs = fObj(o, p, 'prefs', e, true);
+  if (prefs) {
+    const pp = at(p, 'prefs');
+    const voci = Object.entries(prefs);
+    if (voci.length > DATI_UTENTE.vociMax) add(e, pp, `al massimo ${DATI_UTENTE.vociMax} voci`);
+    for (const [k, val] of voci) {
+      if (!isPrefKey(k)) add(e, at(pp, k), 'chiave non valida');
+      else if (typeof val !== 'string' || val.length < 1 || val.length > DATI_UTENTE.valoreMax) add(e, at(pp, k), `deve essere un testo da 1 a ${DATI_UTENTE.valoreMax} caratteri`);
+    }
+  }
+  fArr(o, p, 'oggi', e, true, 0, DATI_UTENTE.vociMax)?.forEach((x, i) => {
+    const xp = idx(at(p, 'oggi'), i);
+    const q = obj(x, xp, e);
+    if (!q) return;
+    only(q, xp, e, ['id', 'on']);
+    fMatch(q, xp, 'id', e, isPrefKey, 'un id di riquadro');
+    fBool(q, xp, 'on', e);
+  });
   if (o['id'] !== 'profile') add(e, at(p, 'id'), 'deve essere "profile"');
   base(o, p, e);
   fInt(o, p, 'puzzleStart', e, PUZZLE_SELECTION.minRating, PUZZLE_SELECTION.maxRating, true);
@@ -38,7 +66,7 @@ export function validateProfile(v: unknown, p = 'profile'): Errors {
   if (s) { only(s, at(p, 'sound'), e, ['enabled', 'volume']); fBool(s, at(p, 'sound'), 'enabled', e, true); fNum(s, at(p, 'sound'), 'volume', e, 0, 1, true); }
   fBool(o, p, 'reducedMotion', e, true);
   const plan = fObj(o, p, 'plan', e, true);
-  if (plan) { only(plan, at(p, 'plan'), e, ['dailyNew', 'dailyReviews', 'minutes', 'ripassi', 'lastProposalAt', 'dailyGoal']); if (plan['dailyGoal'] !== undefined && !DAILY_GOALS.includes(plan['dailyGoal'])) add(e, at(at(p, 'plan'), 'dailyGoal'), `deve essere uno di ${DAILY_GOALS.join(', ')}`); if (plan['minutes'] !== undefined && !(TETTO.minuti as readonly unknown[]).includes(plan['minutes'])) add(e, at(at(p, 'plan'), 'minutes'), `deve essere uno di ${TETTO.minuti.join(', ')}`); fEnum(plan, at(p, 'plan'), 'ripassi', e, ['linea', 'posizione'], true); fIso(plan, at(p, 'plan'), 'lastProposalAt', e, true); inRange(plan, at(p, 'plan'), 'dailyNew', e, DAILY_NEW); inRange(plan, at(p, 'plan'), 'dailyReviews', e, DAILY_REVIEWS); }
+  if (plan) { only(plan, at(p, 'plan'), e, ['dailyNew', 'dailyReviews', 'minutes', 'ripassi', 'lastProposalAt']); if (plan['minutes'] !== undefined && !(TETTO.minuti as readonly unknown[]).includes(plan['minutes'])) add(e, at(at(p, 'plan'), 'minutes'), `deve essere uno di ${TETTO.minuti.join(', ')}`); fEnum(plan, at(p, 'plan'), 'ripassi', e, ['linea', 'posizione'], true); fIso(plan, at(p, 'plan'), 'lastProposalAt', e, true); inRange(plan, at(p, 'plan'), 'dailyNew', e, DAILY_NEW); inRange(plan, at(p, 'plan'), 'dailyReviews', e, DAILY_REVIEWS); }
   const adv = fObj(o, p, 'advanced', e, true);
   if (adv) { only(adv, at(p, 'advanced'), e, ['toleranceCp', 'maxMoves']); inRange(adv, at(p, 'advanced'), 'toleranceCp', e, TOLERANCE_CP); inRange(adv, at(p, 'advanced'), 'maxMoves', e, MAX_MOVES); }
   return e;
@@ -87,10 +115,10 @@ export function validateReview(v: unknown, p = 'review'): Errors {
   const e: Errors = [];
   const o = obj(v, p, e);
   if (!o) return e;
-  only(o, p, e, ['id', 'cardId', 'ts', 'rating', 'answerUci', 'correct', 'hintUsed', 'ms', 'log', 'deviceId']);
+  only(o, p, e, ['id', 'cardId', 'ts', 'rating', 'answerUci', 'correct', 'hintUsed', 'ms', 'log', 'deviceId', 'day']);
   fUuid(o, p, 'id', e);
   fMatch(o, p, 'cardId', e, (s) => /^[wb]:/.test(s) && isKey(s.slice(2)), '"<colore>:<chiave di posizione>"');
-  fIso(o, p, 'ts', e);
+  fDay(o, p, 'day', fIso(o, p, 'ts', e), e);
   fInt(o, p, 'rating', e, 1, 4);
   fUci(o, p, 'answerUci', e);
   fBool(o, p, 'correct', e); fBool(o, p, 'hintUsed', e);
@@ -105,7 +133,7 @@ export function validatePuzzleAttempt(v: unknown, p = 'puzzleAttempt'): Errors {
   const e: Errors = [];
   const o = obj(v, p, e);
   if (!o) return e;
-  only(o, p, e, ['id', ...BASE, 'puzzleId', 'ts', 'solved', 'firstTry', 'ms', 'themes', 'puzzleRating', 'score']);
+  only(o, p, e, ['id', ...BASE, 'puzzleId', 'ts', 'solved', 'firstTry', 'ms', 'themes', 'puzzleRating', 'score', 'day']);
   fInt(o, p, 'puzzleRating', e, 0, 4000, true);
   fArr(o, p, 'themes', e, true)?.forEach((x, i) => { if (typeof x !== 'string' || x === '') add(e, idx(at(p, 'themes'), i), 'deve essere un testo non vuoto'); });
   const sc = fObj(o, p, 'score', e, true);
@@ -113,7 +141,7 @@ export function validatePuzzleAttempt(v: unknown, p = 'puzzleAttempt'): Errors {
   fUuid(o, p, 'id', e);
   base(o, p, e);
   fStr(o, p, 'puzzleId', e);
-  fIso(o, p, 'ts', e);
+  fDay(o, p, 'day', fIso(o, p, 'ts', e), e);
   fBool(o, p, 'solved', e); fBool(o, p, 'firstTry', e);
   fInt(o, p, 'ms', e, 0);
   if (o['firstTry'] === true && o['solved'] === false) add(e, at(p, 'firstTry'), 'non può essere vero se il puzzle non è risolto');
@@ -124,7 +152,7 @@ export function validateCourseProgress(v: unknown, p = 'courseProgress'): Errors
   const e: Errors = [];
   const o = obj(v, p, e);
   if (!o) return e;
-  only(o, p, e, [...BASE, 'lessonId', 'state', 'completedAt', 'step', 'done']);
+  only(o, p, e, [...BASE, 'lessonId', 'state', 'completedAt', 'completedDay', 'step', 'done']);
   fInt(o, p, 'step', e, 0, 1000, true);
   fInt(o, p, 'done', e, 0, 1000, true);
   base(o, p, e);
@@ -132,6 +160,8 @@ export function validateCourseProgress(v: unknown, p = 'courseProgress'): Errors
   const st = fEnum(o, p, 'state', e, ['non-iniziata', 'in-corso', 'completata']);
   const done = fIso(o, p, 'completedAt', e, true);
   if (st === 'completata' && done === undefined && o['completedAt'] === undefined) add(e, at(p, 'completedAt'), 'obbligatoria se la lezione è completata');
+  fDay(o, p, 'completedDay', done, e);
+  if (o['completedDay'] !== undefined && o['completedAt'] === undefined) add(e, at(p, 'completedDay'), 'senza completedAt non ha senso');
   return e;
 }
 
@@ -188,10 +218,10 @@ export function validateAnswer(v: unknown, p = 'answer'): Errors {
   const e: Errors = [];
   const o = obj(v, p, e);
   if (!o) return e;
-  only(o, p, e, ['id', 'ts', 'kind', 'run', 'ref', 'item', 'answerUci', 'result', 'ms', 'deviceId']);
+  only(o, p, e, ['id', 'ts', 'kind', 'run', 'ref', 'item', 'answerUci', 'result', 'ms', 'deviceId', 'day']);
   fUuid(o, p, 'id', e);
-  fIso(o, p, 'ts', e);
-  fEnum(o, p, 'kind', e, ANSWER_KINDS);
+  fDay(o, p, 'day', fIso(o, p, 'ts', e), e);
+  fMatch(o, p, 'kind', e, isParola, 'una parola minuscola di al massimo 20 lettere');
   fUuid(o, p, 'run', e);
   fStr(o, p, 'ref', e, true);
   fStr(o, p, 'item', e);
@@ -296,6 +326,26 @@ export function validateMistake(v: unknown, p = 'mistake'): Errors {
   return e;
 }
 
+export function validateRun(v: unknown, p = 'run'): Errors {
+  const e: Errors = [];
+  const o = obj(v, p, e);
+  if (!o) return e;
+  only(o, p, e, ['id', 'ts', 'day', 'deviceId', 'game', 'cat', 'score', 'total', 'ms', 'end', 'seed', 'seq', 'ref', 'marks', 'rival']);
+  fUuid(o, p, 'id', e);
+  fDay(o, p, 'day', fIso(o, p, 'ts', e), e, false);
+  fUuid(o, p, 'deviceId', e);
+  fMatch(o, p, 'game', e, isParola, 'una parola minuscola di al massimo 20 lettere');
+  const corto = (s: string) => s.trim() !== '' && s.length <= DATI_UTENTE.testoRunMax;
+  const che = `un testo da 1 a ${DATI_UTENTE.testoRunMax} caratteri`;
+  fMatch(o, p, 'cat', e, corto, che);
+  for (const k of ['seed', 'seq', 'ref'] as const) fMatch(o, p, k, e, corto, che, true);
+  fMatch(o, p, 'marks', e, (s) => /^[gvxn]+$/.test(s) && s.length <= DATI_UTENTE.testoRunMax, 'una lettera per risposta tra g, v, x, n', true);
+  fInt(o, p, 'score', e, 0); fInt(o, p, 'total', e, 0); fInt(o, p, 'ms', e, 0);
+  fInt(o, p, 'rival', e, 0, undefined, true);
+  fEnum(o, p, 'end', e, RUN_ENDS);
+  return e;
+}
+
 type BackupStore = (typeof BACKUP_STORES)[number];
 /** Validatore e chiave di ogni archivio che va nel backup: li usa anche `storage`. */
 export const STORE_VALIDATORS: Record<BackupStore, (v: unknown, p?: string) => Errors> = {
@@ -308,9 +358,10 @@ export const STORE_VALIDATORS: Record<BackupStore, (v: unknown, p?: string) => E
   answers: validateAnswer,
   games: validateGame,
   mistakes: validateMistake,
+  runs: validateRun,
 };
 export const STORE_ID: Record<BackupStore, string> = {
-  profile: 'id', repertoires: 'id', cards: 'id', reviews: 'id', puzzleAttempts: 'id', courseProgress: 'lessonId', answers: 'id', games: 'id', mistakes: 'id',
+  profile: 'id', repertoires: 'id', cards: 'id', reviews: 'id', puzzleAttempts: 'id', courseProgress: 'lessonId', answers: 'id', games: 'id', mistakes: 'id', runs: 'id',
 };
 
 /**

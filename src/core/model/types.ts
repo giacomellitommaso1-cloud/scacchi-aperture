@@ -433,10 +433,15 @@ export interface Profile extends UserBase {
     ripassi?: 'linea' | 'posizione';
     /** Ultima proposta di programma a cui l'utente ha risposto. */
     lastProposalAt?: string;
-    /** Obiettivo del giorno: 0 (nessuno), 5, 10 o 20; assente = predefinito. */
-    dailyGoal?: 0 | 5 | 10 | 20;
   };
   advanced?: { toleranceCp?: number; maxMoves?: number };
+  /**
+   * Borsa aperta delle preferenze (SPEC_HUB 1.2): valori ammessi e predefiniti in `PREFERENZE` (core/params). Chiavi e valori
+   * sconosciuti si conservano com'erano: chi legge usa il predefinito (e legge con `Object.hasOwn`).
+   */
+  prefs?: Record<string, string>;
+  /** Solo per la schermata Oggi «La mia»: ordine e accensione dei riquadri. Id sconosciuti e doppioni si conservano (vale il primo). */
+  oggi?: { id: string; on: boolean }[];
 }
 export interface RepertoireRecord extends UserBase {
   id: string; // UUID
@@ -471,6 +476,8 @@ export interface Review {
   ms: number;
   log?: Record<string, string | number>; // campi del log ts-fsrs
   deviceId: string;
+  /** Giorno locale "AAAA-MM-GG" al momento della risposta: lo scrive `storage`. Assente nei record della versione 1. */
+  day?: string;
 }
 export interface PuzzleAttempt extends UserBase {
   id: string;
@@ -485,11 +492,15 @@ export interface PuzzleAttempt extends UserBase {
   puzzleRating?: number;
   /** Punteggio personale dopo la risposta (Glicko-2); assente = tentativo senza punteggio. */
   score?: { r: number; rd: number; vol: number };
+  /** Giorno locale del tentativo: lo scrive `storage`. Assente nei record della versione 1. */
+  day?: string;
 }
 export interface CourseProgress extends UserBase {
   lessonId: string;
   state: 'non-iniziata' | 'in-corso' | 'completata';
   completedAt?: string;
+  /** Giorno locale di `completedAt`: lo scrive `storage`. */
+  completedDay?: string;
   /** Passo a cui si è arrivati (da 0) ed esercizi già fatti: servono a riprendere dal punto giusto. */
   step?: number;
   done?: number;
@@ -518,8 +529,12 @@ export interface DailyPlan {
 }
 
 // ---- Schema 2: risposte, partite, analisi, errori in partita (SPEC_V2 1.1, SPEC_ANALISI 6.1) -----
-export const ANSWER_KINDS = ['linea', 'sfida', 'maestri', 'errori'] as const;
-export const ANSWER_RESULTS = ['giusta', 'equivalente', 'sbagliata', 'mostrata', 'senza-analisi'] as const;
+/**
+ * I tipi di risposta che l'app conosce. L'archivio e il backup accettano anche parole nuove (`^[a-z][a-z-]{0,19}$`,
+ * SPEC_HUB 1.3): chi legge ignora quelle che non sono in questo elenco.
+ */
+export const ANSWER_KINDS = ['linea', 'sfida', 'maestri', 'errori', 'gara', 'giorno', 'valuta', 'elo'] as const;
+export const ANSWER_RESULTS = ['giusta', 'equivalente', 'vicina', 'sbagliata', 'mostrata', 'senza-analisi'] as const;
 /** Archivio `answers`: solo aggiunte. */
 export interface ExtraAnswer {
   id: string; // UUID
@@ -528,11 +543,44 @@ export interface ExtraAnswer {
   run: string; // UUID della sessione
   /** linea: id della linea · maestri e errori: id della partita (tolto se la partita si elimina). */
   ref?: string;
+  /** gara: `r:<cardId>` · giorno: `<n>:p:<id>` o `<n>:v:<chiave>` · valuta: `v:<chiave>` · elo: `e:<id>`. */
   item: string;
   answerUci?: string;
   result: (typeof ANSWER_RESULTS)[number];
   ms: number;
   deviceId: string;
+  /** Giorno locale al momento della risposta: lo scrive `storage`. */
+  day?: string;
+}
+
+/** Come può finire una partita di Palestra. */
+export const RUN_ENDS = ['errore', 'tempo', 'contenuti', 'chiusa'] as const;
+/** I giochi che l'app conosce; come per le risposte, parole nuove si accettano e chi legge le ignora. */
+export const RUN_GAMES = ['errore', 'tempo', 'duello', 'giorno', 'valuta', 'elo'] as const;
+/** Archivio `runs` (SPEC_HUB 1.1): solo aggiunte, nel backup. */
+export interface Run {
+  /** UUID, lo stesso di `answers.run`. */
+  id: string;
+  ts: string;
+  /** Giorno locale di `ts`: lo scrive `storage`. */
+  day: string;
+  deviceId: string;
+  game: (typeof RUN_GAMES)[number];
+  /** Con che cosa si confronta il record: "errore:0k3-7ab", "tempo:3:puzzle". */
+  cat: string;
+  score: number;
+  total: number;
+  ms: number;
+  end: (typeof RUN_ENDS)[number];
+  /** Seme e versione della sequenza (SPEC_HUB 6.1). */
+  seed?: string;
+  seq?: string;
+  /** Sfida del giorno: "A:2026-12-30" (edizione e data). */
+  ref?: string;
+  /** Sfida del giorno: una lettera per risposta, g / v / x / n. */
+  marks?: string;
+  /** Duello: punti di chi ha invitato. */
+  rival?: number;
 }
 export const GAME_SOURCES = ['chesscom', 'lichess', 'pgn'] as const;
 export const GAME_RESULTS = ['1-0', '0-1', '1/2-1/2', '*'] as const;
@@ -586,7 +634,7 @@ export interface Mistake extends UserBase {
 // ---- 3.14 Backup -------------------------------------------------------------------------------
 export const BACKUP_FORMAT = 'scacchi-aperture-backup';
 export const BACKUP_FORMAT_VERSION = 2;
-export const BACKUP_STORES = ['profile', 'repertoires', 'cards', 'reviews', 'puzzleAttempts', 'courseProgress', 'answers', 'games', 'mistakes'] as const;
+export const BACKUP_STORES = ['profile', 'repertoires', 'cards', 'reviews', 'puzzleAttempts', 'courseProgress', 'answers', 'games', 'mistakes', 'runs'] as const;
 export interface Backup {
   format: typeof BACKUP_FORMAT;
   formatVersion: number;
@@ -603,6 +651,7 @@ export interface Backup {
     answers: ExtraAnswer[];
     games: ImportedGame[];
     mistakes: Mistake[];
+    runs: Run[];
   };
   sha256: string;
 }

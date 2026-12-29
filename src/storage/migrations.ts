@@ -31,6 +31,7 @@ export const STORE_KEYS = Object.freeze({
   games: 'id',
   analyses: 'gameId',
   mistakes: 'id',
+  runs: 'id',
 } as const);
 export type StoreName = keyof typeof STORE_KEYS;
 
@@ -42,7 +43,7 @@ const migrazione1: Migration = (db) => {
   }
 };
 
-/** Schema 1 → 2 (SPEC_UNICA 4): quattro archivi nuovi, poi profilo e repertori record per record. */
+/** Schema 1 → 2 (SPEC_UNICA 4): cinque archivi nuovi, poi profilo e repertori record per record. */
 export const migrazione2: Migration = async (db, tx) => {
   const nuovo = (name: StoreName) => db.createObjectStore(name, { keyPath: STORE_KEYS[name] });
   const answers = nuovo('answers');
@@ -50,6 +51,7 @@ export const migrazione2: Migration = async (db, tx) => {
   nuovo('games').createIndex('playedAt', 'playedAt');
   nuovo('analyses').createIndex('analyzedAt', 'analyzedAt');
   nuovo('mistakes').createIndex('due', 'due');
+  nuovo('runs').createIndex('ts', 'ts');
   // Anche i record cancellati logicamente, o il backup non passerebbe la validazione.
   for (const [name, migra] of [['profile', migraProfilo], ['repertoires', migraRepertorio]] as const) {
     const store = tx.objectStore(name);

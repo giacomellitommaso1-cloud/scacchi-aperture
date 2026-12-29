@@ -45,7 +45,7 @@ const BLOCCO_MS = 900_000;
 
 export function calcolaSerie(o: {
   eventi: readonly EventoStudio[]; now: Date; timeZone: string;
-  /** `profile.plan.dailyGoal`; assente = `GOAL.default`. */
+  /** Obiettivo in risposte; assente = `GOAL.default`. Il profilo non lo salva più (SPEC_HUB): sparisce con H02. */
   obiettivo?: number;
 }): StatoSerie {
   const oggi = localDay(o.now, o.timeZone);

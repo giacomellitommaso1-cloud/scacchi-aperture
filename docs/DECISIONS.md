@@ -1355,3 +1355,9 @@ L'utente vuole una modalità di competizione online sulle aperture, senza fine f
 - Valgono le nove scelte della sezione 12 di SPEC_HUB.
 - Scelto dal director: i puzzle contano per la serie; pubblicazione in due volte (prima il cuore, poi duelli, Elo e il resto).
 - Le osservazioni dell'utente sul secondo giro sono arrivate dopo: per le parti [A] vale il terzo giro, e le schermate nuove nascono già in due lingue (V2-031).
+
+## 2026-12-29 — trainer-dev: H01, schema 2 completo — DA RIVEDERE
+- Preferenze in `PREFERENZE` (`core/params`): aggiunte `lingua` (`it`, `en`) e `voce` (spenta). `allenamento` ha come predefinito `maestro-sopra` (scacchiera in basso), come chiesto dal director; SPEC_HUB 1.2 diceva il contrario.
+- `day` e `completedDay` li scrive solo `storage`; un record della versione 1 riscritto resta senza giorno.
+- Database di sviluppo dello schema 2 senza `runs`: niente schema 3. L'app funziona, `runs` è vuoto, le gare non si salvano finché il database non si cancella; `plan.dailyGoal` rimasto si toglie in lettura. Un backup con `dailyGoal` si rifiuta.
+- `GOAL` resta in `core/params` e in `serie.ts` finché H02 non riscrive la serie.

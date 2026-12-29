@@ -82,6 +82,8 @@ export const WRONG_MOVE_MIN_FREQ = { percent: 1, games: 10 } as const;
 /** Valore di un matto nel confronto (SPEC 3.1): ±(MATE_SCORE − 100·|mate|). */
 export const MATE_SCORE = 100_000;
 export const MATE_PLY_COST = 100;
+/** V2-018: semimosse della linea del motore entro cui si guarda se un candidato cede materiale. */
+export const MATERIAL_HORIZON_PLIES = 7;
 export const MATERIAL_VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9 } as const;
 /** Quanti candidati di mossa tiene l'analisi nelle mie posizioni. */
 export const MIN_PVS_MY_POSITION = 3;
@@ -228,7 +230,7 @@ export const PASSAGGI = { oltre: 6, stabilitaSicura: 21, ultime: 3 } as const;
 export const PERSIST_FROM_SESSION = 3;
 
 // ---- Seconda fase: obiettivo, linea del giorno, sfida, mappa degli errori (SPEC_V2 7) ----------
-/** Obiettivo del giorno in risposte (0 = nessuno). Le mosse di passaggio non contano. */
+/** Obiettivo del giorno in risposte: sostituito da `SERIE` (SPEC_HUB 2). Lo usa ancora `core/srs/serie`: sparisce con H02. */
 export const GOAL = { default: 5, choices: [0, 5, 10, 20] } as const;
 /** `minGiro`: si pesca fino al giro dopo quello in corso, e mai meno di questo (SPEC_UNICA). */
 export const LINE_OF_DAY = { minMyMoves: 2, minGiro: 2 } as const;
@@ -323,3 +325,68 @@ export const PRINCIPLES = { minLightDeveloped: 2 } as const;
 // ---- Piano di oggi: dettagli (V1-029) ----------------------------------------------------------
 /** Finestra (ore) in cui `core/srs` cerca la mezzanotte locale: i giorni durano 23-25 ore. */
 export const DAY_SEARCH_WINDOW_HOURS = 49;
+
+// ---- Fase 2: hub, serie, minigiochi e gare (SPEC_HUB, H01) -------------------------------------
+/** Limiti di `prefs`, di `oggi` e dei testi di un `Run`: servono alla validazione dei dati e dei backup. */
+export const DATI_UTENTE = { vociMax: 40, valoreMax: 60, testoRunMax: 100 } as const;
+/**
+ * Preferenze in `profile.prefs` (SPEC_HUB 1.2): chiave, valori che l'app conosce e predefinito (`null` = nessuno). Un valore
+ * sconosciuto si conserva e vale il predefinito. `contrasto` è la quarta raccolta di colori.
+ */
+export const PREFERENZE = {
+  oggi: { valori: ['pulita', 'completa', 'mia'], predefinito: 'pulita' },
+  colori: { valori: ['registro', 'circolo', 'legno', 'contrasto'], predefinito: 'registro' },
+  maestro: { valori: ['ada', 'bruno', 'tasso'], predefinito: 'bruno' },
+  /** Dove sta il maestro in allenamento. `maestro-sopra` = scacchiera in basso (predefinito). */
+  allenamento: { valori: ['maestro-sopra', 'maestro-sotto'], predefinito: 'maestro-sopra' },
+  momento: { valori: ['mattina', 'pausa', 'cena'], predefinito: null },
+  lingua: { valori: ['it', 'en'], predefinito: 'it' },
+  /** Voce del maestro. */
+  voce: { valori: ['spenta', 'accesa'], predefinito: 'spenta' },
+} as const;
+
+/** Serie (2.1-2.2): risposte perché un giorno valga, riposi a settimana, peso di una lezione completata. */
+export const SERIE = { risposte: 5, riposi: 2, lezione: 5 } as const;
+/** Programma di oggi (2.3). `puzzleBreve` vale con il tetto `minutiBreve`; `secondiPuzzle` finché non c'è la media personale. */
+export const PROGRAMMA_OGGI = { puzzle: 3, puzzleBreve: 2, minutiBreve: 5, secondiPuzzle: 40 } as const;
+
+/** Giudizio di una mossa fuori dalle linee (6.2): da questa perdita in su è un errore provato. La soglia buona nelle gare è `SOUND_LOSS_CP`. */
+export const GIUDIZIO = { erroreDaCp: 100 } as const;
+/** Gare sulle aperture (6.1-6.3). La durata delle gare a tempo sta in `CHALLENGE.minutes`. */
+export const GARE = {
+  sogliaCp: SOUND_LOSS_CP,
+  /** Il giro cresce di uno ogni tante domande, fino a `giroMax`. */
+  domandePerGiro: 10, giroMax: 5,
+  /** Le mie prime mosse, giocate dall'app. */
+  mosseApp: 2,
+  maxSenzaAnalisi: 3,
+  pesoFrequenza: 1_000_000,
+  cifreSeq: 6,
+  apertureConsigliate: 3,
+} as const;
+/** Link del duello (6.4). */
+export const DUELLO = { formato: 1, caratteriApertura: 3, lunghezzaMax: 200, puntiMax: 2303 } as const;
+
+/** «Valuta la posizione» (4.1). Le soglie di «pari» e «meglio» sono quelle delle parole usate altrove. */
+export const VALUTA = {
+  profonditaMin: 22, pariFinoCp: WORD_SCALE_CP.balanced, meglioDaCp: WORD_SCALE_CP.slight, oltreEscluseCp: 600,
+  perClasse: 400, domande: 10,
+} as const;
+/** «Indovina l'Elo» (4.2). `fasceDa` = inizio di ogni fascia sulla media dei due rating, dopo quella sotto il primo valore. */
+export const ELO = {
+  cadenza: 'rapid', fette: 12, fettaBytes: 10_000_000, scaricoMaxBytes: 200_000_000,
+  differenzaMax: 100, variazioneMax: 20, mosseMin: 20, mosseMax: 60,
+  fasceDa: [800, 1000, 1200, 1400, 1600, 1800, 2000, 2200], perFascia: 40,
+  cursore: { min: 400, max: 2400, passo: 50 }, giustaEntro: 100, vicinaEntro: 250, domande: 5,
+} as const;
+/** Sfida del giorno (5): fasce di rating dei tre puzzle (tra l'uno e l'altro una domanda di Valuta). */
+export const SFIDA_GIORNO = {
+  domande: 5, puzzleRating: [[800, 1000], [1200, 1400], [1600, 1800]], giorniEdizione: 365, anticipoGiorni: 30,
+} as const;
+/** Primi passi (7). */
+export const PRIMI_PASSI = { tappe: 6, eserciziPerTappa: 3, caratteriSpiegazione: 160, semiDiProva: 10_000 } as const;
+/** Budget della fase 2 (3.2, 3.3, 4.3, 9). */
+export const BUDGET_HUB = {
+  primoCaricamentoBytes: 90 * 1024, schermataBytes: 50 * 1024, riquadroBytes: 8 * 1024, maestroBytes: 12 * 1024, carattereBytes: 40 * 1024,
+  valutaBytes: 30 * 1024, eloBytes: 80 * 1024, giornoBytes: 200 * 1024,
+} as const;

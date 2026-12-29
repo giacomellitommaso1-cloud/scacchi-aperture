@@ -103,7 +103,8 @@ export async function creaIndovina(o: OpzioniIndovina): Promise<Indovina | null>
   // Ciò che è già stato risposto resta com'è stato salvato.
   const esiti: EsitoMossa[] = tutte.flatMap((d) => {
     const a = gia.get(String(d.ply));
-    return a ? [esitoDi(d, a.result, a.answerUci)] : [];
+    // `vicina` è dei minigiochi: qui non si scrive mai.
+    return a && a.result !== 'vicina' ? [esitoDi(d, a.result, a.answerUci)] : [];
   });
   const fatte = new Set(esiti.map((e) => e.ply));
   const daFare = tutte.filter((d) => !fatte.has(d.ply));

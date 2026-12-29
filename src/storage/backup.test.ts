@@ -31,7 +31,7 @@ describe('esportazione', () => {
     expect(x.filename).toBe('scacchi-aperture-backup-2026-12-18.json');
     const b = JSON.parse(x.text);
     expect(b).toMatchObject({ format: 'scacchi-aperture-backup', formatVersion: 2, exportedAt: '2026-12-18T10:00:00.000Z', app: APP, deviceId: s.deviceId });
-    expect(Object.keys(b.stores)).toEqual(['profile', 'repertoires', 'cards', 'reviews', 'puzzleAttempts', 'courseProgress', 'answers', 'games', 'mistakes']);
+    expect(Object.keys(b.stores)).toEqual(['profile', 'repertoires', 'cards', 'reviews', 'puzzleAttempts', 'courseProgress', 'answers', 'games', 'mistakes', 'runs']);
     expect(b.stores.cards).toHaveLength(1);
     expect(b.sha256).toBe(await hashOfBackup(b));
     expect(await x.blob.text()).toBe(x.text);
