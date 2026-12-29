@@ -9,7 +9,7 @@ import { INITIAL_FEN } from '../core/repertoire';
 import { componiTappe, createFsrsScheduler, lineeDi } from '../core/srs';
 import { openStorage } from '../storage';
 import type { Storage } from '../storage';
-import { calcolaProposta, creaProvaIniziale, creaSessione, indicizza, nomiLinee, preparaPiano } from './index';
+import { calcolaProposta, creaProvaIniziale, creaSessione, indicizza, nomiLinee, preparaPiano, programmaDaMinuti } from './index';
 import type { OpzioniSessione, SessioneAllenamento, StatoSessione } from './index';
 
 const fen = (m: readonly string[]) => m.reduce((f, u) => applicaUci(f, u), INITIAL_FEN);
@@ -171,7 +171,7 @@ describe('linee e tappe', () => {
   it('le presenze nelle linee si contano una volta sola per tutte le tappe', () => {
     let letture = 0;
     const linee = Array.from({ length: 50 }, (_, i) => ({
-      id: `l${i}`, albero: DUE, foglia: 0, mosse: [], reach: 1,
+      id: `l${i}`, albero: DUE, foglia: 0, mosse: [], giro: 1 as const, reach: 1,
       get posizioni() { letture++; return [{ cardId: `c${i}`, nodo: 0, uci: 'e2e4', reach: 1, mossa: 1 }]; },
     }));
     expect(componiTappe(linee, new Set())).toHaveLength(50);
@@ -524,12 +524,13 @@ describe('prova iniziale', () => {
     const storage = await nuovo();
     const p = creaProvaIniziale({ storage, alberi: [DUE], timeZone: 'Europe/Rome', now });
     expect(p.domanda()).toMatchObject({ cardId: P1, mosse: [], fatte: 0 });
-    expect(await p.rispondi('e2e4')).toBe(true);
-    expect(await p.rispondi('g1f3')).toBe(true);
-    expect(await p.rispondi('a2a3')).toBe(false); // A3: la linea A si ferma; B prosegue da B3
+    expect(await p.rispondi('e2e4')).toBe('giusta');
+    expect(await p.rispondi('g1f3')).toBe('giusta');
+    expect(await p.rispondi('a2a3')).toBe('sbagliata'); // A3: la linea A si ferma; B prosegue da B3
     expect(p.domanda()).toMatchObject({ cardId: B3 });
     await p.rispondi('d2d4');
     expect(p.domanda()).toBeNull();
+    expect(await p.rispondi('d2d4')).toBeNull();
     expect(p.sapute()).toBe(3);
     expect((await storage.cards.list()).map((c) => c.due)).toEqual(Array(3).fill('2026-03-10T23:00:00.000Z'));
     expect(await voti(storage, A3)).toEqual([]);
@@ -537,13 +538,13 @@ describe('prova iniziale', () => {
     expect(oggi.piano.news.map(nome)).toEqual(['A3', 'A4']);
   });
 
-  it('una mossa illegale è ignorata: stessa domanda, nessun errore', async () => {
+  it('una mossa illegale si distingue da un errore: stessa domanda, nessuna risposta contata', async () => {
     const storage = await nuovo();
     const p = creaProvaIniziale({ storage, alberi: [DUE], timeZone: 'UTC', now });
-    expect(await p.rispondi('e2e5')).toBe(false);
-    expect(await p.rispondi('ciao')).toBe(false);
+    expect(await p.rispondi('e2e5')).toBe('illegale');
+    expect(await p.rispondi('ciao')).toBe('illegale');
     expect(p.domanda()).toMatchObject({ cardId: P1, fatte: 0 });
-    expect(await p.rispondi('e2e4')).toBe(true);
+    expect(await p.rispondi('e2e4')).toBe('giusta');
   });
 
   it('al massimo le posizioni chieste; una seconda prova non richiede le schede già fatte', async () => {
@@ -575,7 +576,7 @@ describe('proposta di programma', () => {
     await registra('2026-03-10T09:30:00Z', false); // nuova prova dello stesso giorno: non è ancora un primo ripasso
     expect(await proposta()).toBeNull();
     await registra('2026-03-11T09:00:00Z', true);
-    expect(await proposta()).toMatchObject({ ricordate: 21, su: 21, nuove: 7 });
+    expect(await proposta()).toMatchObject({ ricordate: 21, su: 21, tipo: 'minuti', nuove: 8, minuti: 20 });
   });
 });
 
@@ -586,5 +587,46 @@ describe('profilo (campi nuovi, facoltativi)', () => {
     expect(validateProfile({ ...base, plan: { ripassi: 'linea', lastProposalAt: '2026-03-10T09:00:00Z' } })).toEqual([]);
     expect(validateProfile({ ...base, plan: { ripassi: 'tutto' } })).not.toEqual([]);
     expect(validateProfile({ ...base, plan: { lastProposalAt: 'ieri' } })).not.toEqual([]);
+  });
+});
+
+describe('tetto di tempo nella sessione (SPEC_MEMORIA 10)', () => {
+  const LUNGA = 'a2a3 a7a6 b2b3 b7b6 c2c3 c7c6 d2d3 d7d6 e2e3 e7e6 f2f3 f7f6 g2g3 g7g6 h2h3 h7h6 a3a4 a6a5 b3b4';
+  const L = albero('lunga', [[LUNGA, 1]]);
+  const mosse = LUNGA.split(' ');
+  const ids = Array.from({ length: 10 }, (_, i) => id(...mosse.slice(0, 2 * i)));
+
+  async function passaggi(stabilita: number): Promise<{ momento: string; i: number }[]> {
+    const storage = await nuovo();
+    await sapute(storage, ids, [L]);
+    for (const [i, c] of ids.entries()) {
+      await storage.cards.put({ ...(await storage.cards.get(c))!, stability: stabilita, ...(i === 9 ? { due: '2026-03-10T00:00:00Z' } : {}) });
+    }
+    const s = await sessione(storage, { alberi: [L] });
+    const viste: { momento: string; i: number }[] = [];
+    await gioca(s, (p) => { viste.push({ momento: p.passo.momento, i: ids.indexOf(p.passo.cardId) }); return false; }, [L]);
+    return viste;
+  }
+
+  it('un tratto lungo e sicuro lo scorre l’app: restano le ultime 3 mosse prima della dovuta', async () => {
+    expect(await passaggi(30)).toEqual([...[6, 7, 8].map((i) => ({ momento: 'passaggio', i })), { momento: 'ripasso', i: 9 }]);
+  });
+  it('se le mosse non sono ancora sicure si giocano tutte', async () => {
+    expect((await passaggi(5)).map((v) => v.i)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  });
+  it('il piano predefinito ha un tetto di 10 minuti e conta i passaggi', async () => {
+    const storage = await nuovo();
+    await sapute(storage, ids, [L]);
+    await storage.cards.put({ ...(await storage.cards.get(ids[9]!))!, due: '2026-03-10T00:00:00Z', stability: 5 });
+    const oggi = await preparaPiano({ storage, alberi: [L], now: now(), timeZone: 'UTC' });
+    expect(oggi.piano.seconds).toBe(20 + 9 * 3);
+    expect(oggi.minuti).toBe(1);
+    expect(oggi.sicure).toEqual([]);
+  });
+  it('il profilo accetta solo 5, 10, 20 o 30 minuti', () => {
+    const p = (minutes: number) => validateProfile({ id: 'profile', createdAt: '2026-03-10T09:00:00Z', updatedAt: '2026-03-10T09:00:00Z', deleted: false, plan: { minutes } });
+    expect([5, 10, 20, 30].flatMap(p)).toEqual([]);
+    expect(p(15)).toHaveLength(1);
+    expect(programmaDaMinuti(20)).toEqual({ minutes: 20, dailyNew: 8 });
   });
 });

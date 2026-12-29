@@ -184,7 +184,11 @@ export const PUZZLE_OPENING_TAG_MAX_MOVE = 20;
 export const DAILY_NEW: Adjustable = { default: 5, min: 0, max: 30, step: 1 };
 export const DAILY_REVIEWS: Adjustable = { default: 100, min: 0, max: 300, step: 10 };
 export const EXTRA_MINUTES = 5;
-export const TIME_PER_CARD = { reviewSeconds: 20, newSeconds: 60, minSamples: 20, windowDays: 30 } as const;
+/**
+ * `passSeconds` = un passaggio (mia mossa nota rigiocata per arrivare a una posizione); `errorSeconds` = ciò che un errore
+ * aggiunge (guardare la confutazione), da sommare alla mediana personale che misura solo la risposta [IPOTESI, SPEC_MEMORIA 10].
+ */
+export const TIME_PER_CARD = { reviewSeconds: 20, newSeconds: 60, passSeconds: 3, errorSeconds: 25, minSamples: 20, windowDays: 30 } as const;
 export const SRS = { desiredRetention: 0.9, maximumIntervalDays: 365, enableFuzz: false, againRequeueAfter: 3 } as const;
 export const BACKUP_REMINDER_DAYS = 7;
 
@@ -198,9 +202,18 @@ export const METODO = {
   partite: 5,
 } as const;
 /** Proposta di cambiare le mosse nuove al giorno. Soglie [IPOTESI]. */
-export const PROGRAMMA = { giorni: 14, minCampioni: 20, sotto: 0.7, sopra: 0.9, passo: 2, min: 2, max: 15, ogniGiorni: 7 } as const;
-/** «Da dove parti»: posizioni della prova e mosse nuove al giorno secondo i minuti dichiarati. */
-export const PARTENZA = { posizioni: 12, nuovePerMinuti: { 5: 3, 10: 5, 20: 8 } } as const;
+export const PROGRAMMA = { giorni: 14, minCampioni: 20, sotto: 0.7, sopra: 0.9, passo: 2, min: 2, ogniGiorni: 7 } as const;
+/** «Da dove parti»: posizioni della prova. I minuti scelti lì sono il tetto (`TETTO`). */
+export const PARTENZA = { posizioni: 12 } as const;
+/**
+ * Tetto di tempo al giorno (SPEC_MEMORIA 10): l'utente sceglie i minuti; le mosse nuove sono un massimo che ne segue.
+ * Le nuove si propongono solo se c'è tempo per almeno `minNuove`.
+ */
+export const TETTO = { minuti: [5, 10, 20, 30], predefinito: 10, nuovePerMinuti: { 5: 3, 10: 5, 20: 8, 30: 10 }, minNuove: 2,
+  /** Il piano riempie solo questa parte del tetto: il resto è riserva per errori e ripetizioni del giorno (dalla simulazione). */
+  margine: 0.9 } as const;
+/** Passaggi ridotti: oltre `oltre` mie mosse sicure (stabilità in giorni) sul tratto, si giocano solo le ultime `ultime`. */
+export const PASSAGGI = { oltre: 6, stabilitaSicura: 21, ultime: 3 } as const;
 export const PERSIST_FROM_SESSION = 3;
 
 // ---- Corso (V1-055) ----------------------------------------------------------------------------

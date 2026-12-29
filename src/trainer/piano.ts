@@ -1,14 +1,16 @@
 // La coda giornaliera (SPEC 3.13): dalle schede salvate e dagli alberi al piano di oggi. Legge soltanto, non scrive nulla
 // (tranne `allineaSchede`, che cambia solo `suspended`).
 import type { Color, RepertoireTree, Review } from '../core/model/types';
-import { TIME_PER_CARD } from '../core/params';
+import { PASSAGGI, TETTO, TIME_PER_CARD } from '../core/params';
 import { localDay, startOfLocalDay } from '../core/srs/day';
 import { componiTappe, lineeDi, tagliaTappe } from '../core/srs/linee';
 import type { Tappa } from '../core/srs/linee';
-import { buildPlan, estimateMinutes, timePerCard } from '../core/srs/plan';
+import { buildPlan, nuoveMassime, passaggiDaGiocare, timePerCard } from '../core/srs/plan';
 import type { Plan, TimePerCard } from '../core/srs/plan';
 import type { Storage } from '../storage';
-import { indicizza } from './indice';
+import { idScheda, indicizza } from './indice';
+
+export const MESSAGGIO_SOLO_RIPASSI = 'Oggi solo ripassi: le mosse nuove tornano quando c’è spazio.';
 
 /** `gioca` = «Gioca l'apertura» (SPEC_MEMORIA 4). */
 export type Modo = 'impara' | 'ripassa' | 'piano' | 'gioca';
@@ -40,6 +42,8 @@ export interface OggiPreparato {
   /** Schede già studiate, e tra queste quelle con l'ultima risposta sbagliata. */
   studiate: string[];
   inErrore: string[];
+  /** Schede sicure (stabilità alta): nei tratti lunghi la loro mossa la scorre l'app. */
+  sicure: string[];
 }
 
 export interface OpzioniPiano {
@@ -48,8 +52,11 @@ export interface OpzioniPiano {
   alberi: readonly RepertoireTree[];
   now: Date;
   timeZone: string;
+  /** Massimo di posizioni nuove; senza, quello del tetto. */
   dailyNew?: number;
   dailyReviews?: number;
+  /** Tetto di tempo al giorno, predefinito 10. */
+  minutes?: number;
 }
 
 export async function preparaPiano(o: OpzioniPiano): Promise<OggiPreparato> {
@@ -64,12 +71,16 @@ export async function preparaPiano(o: OpzioniPiano): Promise<OggiPreparato> {
   const prima = new Map<string, Review>();
   const ultima = new Map<string, Review>();
   const msRipasso: number[] = [];
+  let sbagliati = 0;
   for (const r of ripassi) { // già in ordine di data
     const nuova = !prima.has(r.cardId);
     if (nuova) prima.set(r.cardId, r);
     ultima.set(r.cardId, r);
     // Il tempo di una posizione nuova (presentazione, prove, richiami) non si misura dalle risposte: vale quello di partenza.
-    if (!nuova && Date.parse(r.ts) >= da30) msRipasso.push(r.ms);
+    if (!nuova && Date.parse(r.ts) >= da30) {
+      msRipasso.push(r.ms);
+      if (r.rating === 1) sbagliati++;
+    }
   }
   const iniziataOggi = (id: string): boolean => Date.parse(prima.get(id)!.ts) >= inizio;
   const daRiproporre = { ripassi: [] as string[], nuove: [] as string[] };
@@ -80,6 +91,40 @@ export async function preparaPiano(o: OpzioniPiano): Promise<OggiPreparato> {
   const giaDentro = new Set([...daRiproporre.ripassi, ...daRiproporre.nuove]);
   const linee = lineeDi(o.alberi, (id) => indice.get(id)?.uci);
   const tappe = componiTappe(linee, conScheda, (id) => (ultima.has(id) ? Date.parse(ultima.get(id)!.ts) : 0));
+  const tempi = timePerCard(msRipasso, [], sbagliati / Math.max(1, msRipasso.length));
+  const sicure = new Set(valide.filter((c) => c.stability >= PASSAGGI.stabilitaSicura).map((c) => c.id));
+  /** Le mie mosse note prima di `nodo`, in ordine. */
+  const tratto = (albero: RepertoireTree, nodo: number): string[] => {
+    const out: string[] = [];
+    for (let i = albero.nodes[nodo]!.parent; i !== undefined; i = albero.nodes[i]!.parent) {
+      const n = albero.nodes[i]!;
+      const id = idScheda(albero.color, n.key);
+      if (n.my && conScheda.has(id) && indice.get(id)?.uci === n.my.uci) out.push(id);
+    }
+    return out.reverse();
+  };
+  const strada = (id: string): string[] => {
+    const occorrenza = indice.get(id)!.occorrenze[0]!;
+    return passaggiDaGiocare(tratto(occorrenza.albero, occorrenza.nodo), (x) => sicure.has(x));
+  };
+  /** Le nuove: ogni posizione con tutti i suoi giri, più i passaggi per arrivarci (in «impara» e nella prova finale, intera). */
+  const secondiNuove = (n: number): number => {
+    let passi = 0;
+    const giocate = new Set<string>();
+    for (const t of tagliaTappe(tappe, n).scelte) {
+      const primo = t.linea.posizioni.findIndex((p) => p.cardId === t.posizioni[0]!.cardId);
+      for (const p of t.linea.posizioni.slice(0, primo)) {
+        passi += giocate.has(p.cardId) ? 1 : 2;
+        giocate.add(p.cardId);
+      }
+      for (const p of t.posizioni) giocate.add(p.cardId);
+    }
+    return n * tempi.new + passi * tempi.pass;
+  };
+  // Il tempo già speso oggi conta nel tetto (ciò che si sapeva alla prova iniziale no).
+  const fatteOggi = [...ultima].filter(([id, r]) => Date.parse(r.ts) >= inizio && !prima.get(id)!.log?.['partenza']);
+  const nuoveOggi = fatteOggi.filter(([id]) => iniziataOggi(id)).length;
+  const minutes = o.minutes ?? TETTO.predefinito;
   const piano = buildPlan({
     cards: valide.filter((c) => !giaDentro.has(c.id)),
     newCandidates: tappe.flatMap((t) => t.posizioni.map((p) => ({ id: p.cardId }))),
@@ -88,15 +133,19 @@ export async function preparaPiano(o: OpzioniPiano): Promise<OggiPreparato> {
     timeZone: o.timeZone,
     // Ciò che si sapeva già alla prova iniziale non consuma le nuove di oggi.
     newStartedToday: [...prima].filter(([id, r]) => iniziataOggi(id) && !r.log?.['partenza']).length,
-    ...(o.dailyNew !== undefined ? { dailyNew: o.dailyNew } : {}),
+    minutes: minutes * TETTO.margine,
+    dailyNew: o.dailyNew ?? nuoveMassime(minutes),
+    spentSeconds: nuoveOggi * tempi.new + (fatteOggi.length - nuoveOggi) * tempi.review,
+    times: tempi,
+    path: strada,
+    newSeconds: secondiNuove,
     ...(o.dailyReviews !== undefined ? { dailyReviews: o.dailyReviews } : {}),
   });
-  const tempi = timePerCard(msRipasso, []);
   const { scelte, resto } = tagliaTappe(tappe, piano.news.length);
   return {
-    piano, daRiproporre, tempi, minuti: estimateMinutes(piano.reviews.length, piano.news.length, tempi),
+    piano, daRiproporre, tempi, minuti: Math.ceil(piano.seconds! / 60),
     tappe: scelte.map(inPiano), tappeFuori: resto.map(inPiano),
-    studiate: [...conScheda], inErrore: [...conScheda].filter((id) => ultima.get(id)?.rating === 1),
+    studiate: [...conScheda], inErrore: [...conScheda].filter((id) => ultima.get(id)?.rating === 1), sicure: [...sicure],
   };
 }
 

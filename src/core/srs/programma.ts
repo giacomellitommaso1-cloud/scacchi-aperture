@@ -1,12 +1,18 @@
 // Il programma si adatta (SPEC_MEMORIA 6): calcolo puro, sempre e solo una proposta.
 import type { Card, Review } from '../model/types';
-import { PROGRAMMA } from '../params';
+import { PROGRAMMA, TETTO } from '../params';
 import { localDay, startOfLocalDay } from './day';
+import { nuoveMassime } from './plan';
 
 export interface Proposta {
+  /** `nuove`: cambia solo il numero massimo di nuove, dentro il tetto; `minuti`: propone un tetto di tempo più alto. */
+  tipo: 'nuove' | 'minuti';
   /** Nuove al giorno proposte. */
   nuove: number;
   attuali: number;
+  /** Tetto proposto e attuale (uguali se `tipo` è `nuove`). */
+  minuti: number;
+  minutiAttuali: number;
   /** Primi ripassi giusti e totali negli ultimi `giorni` giorni. */
   ricordate: number;
   su: number;
@@ -18,6 +24,8 @@ export interface IngressoProposta {
   /** Le schede del repertorio (per i ripassi rimasti indietro). */
   cards: readonly Card[];
   dailyNew: number;
+  /** Tetto di tempo scelto (predefinito 10). */
+  minutes?: number;
   now: Date;
   timeZone: string;
   /** Quando è stata fatta (e accettata o rifiutata) l'ultima proposta. */
@@ -55,8 +63,21 @@ export function proponiProgramma(i: IngressoProposta): Proposta | null {
   const quota = ricordate / su;
   const inizio = startOfLocalDay(i.now, i.timeZone).getTime();
   const indietro = i.cards.some((c) => !c.deleted && !c.suspended && Date.parse(c.due) < inizio);
-  let nuove = i.dailyNew;
+  const minutiAttuali = i.minutes ?? TETTO.predefinito;
+  const massimo = nuoveMassime(minutiAttuali);
+  let nuove = i.dailyNew, minuti = minutiAttuali;
   if (quota < PROGRAMMA.sotto) nuove = Math.min(i.dailyNew, Math.max(PROGRAMMA.min, i.dailyNew - PROGRAMMA.passo));
-  else if (quota > PROGRAMMA.sopra && !indietro) nuove = Math.max(i.dailyNew, Math.min(PROGRAMMA.max, i.dailyNew + PROGRAMMA.passo));
-  return nuove === i.dailyNew ? null : { nuove, attuali: i.dailyNew, ricordate, su, giorni: PROGRAMMA.giorni };
+  else if (quota > PROGRAMMA.sopra && !indietro) {
+    if (i.dailyNew < massimo) nuove = Math.min(massimo, i.dailyNew + PROGRAMMA.passo);
+    else {
+      // Già al massimo del tetto: più mosse nuove chiedono più tempo.
+      const su2 = TETTO.minuti.find((m) => m > minutiAttuali && nuoveMassime(m) > i.dailyNew);
+      if (su2 !== undefined) { minuti = su2; nuove = nuoveMassime(su2); }
+    }
+  }
+  if (nuove === i.dailyNew) return null;
+  return {
+    tipo: minuti === minutiAttuali ? 'nuove' : 'minuti', nuove, attuali: i.dailyNew, minuti, minutiAttuali,
+    ricordate, su, giorni: PROGRAMMA.giorni,
+  };
 }

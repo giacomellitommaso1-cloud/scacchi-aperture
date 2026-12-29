@@ -161,6 +161,42 @@ export interface RepertoireTree {
   nodes: TreeNode[];
   metrics: TreeMetrics;
 }
+// ---- Albero unico (SPEC_UNICA 1.4): un solo albero per apertura, unione delle fasce --------------
+// In SPEC_UNICA si chiama `RepertoireTree`: qui ha un nome suo finché i file per fascia sono ancora letti (fino a U8).
+/** Mossa dell'avversario: frequenza, partite, classe e motivi sono quelli della fascia `da` (nessuna media). */
+export interface OppMoveUnita extends OppMove { da: Level }
+export interface ExcludedMoveUnita extends ExcludedMove { da: Level }
+export interface NodoUnito extends Omit<TreeNode, 'opp' | 'excluded'> {
+  /** La prima fascia il cui albero contiene il nodo; `reach` è quello di questa fascia. */
+  giro: Level;
+  fasce: Level[];
+  /** Fasce in cui il nodo è una foglia, in ordine crescente: una linea finisce anche qui. */
+  fine?: Level[];
+  /** `reach` nella fascia `fine[0]` (il giro della linea che finisce qui). C'è se e solo se c'è `fine`. */
+  reachFine?: number;
+  opp?: OppMoveUnita[];
+  excluded?: ExcludedMoveUnita[];
+}
+export interface MetricheUnite {
+  solidityCp: number;
+  popularity: number;
+  /** Mie posizioni distinte fino a ogni giro, da 1 a 5. */
+  positions: number[];
+}
+export interface AlberoUnito {
+  /** Quello della v1 senza la cifra della fascia: "w-italian-game". */
+  id: string;
+  color: Color;
+  key?: string;
+  label?: string;
+  firstMove?: string;
+  /** Fasce unite, in ordine crescente. */
+  bands: Level[];
+  params: Partial<Record<Level, Record<string, number>>>;
+  nodes: NodoUnito[];
+  metrics: MetricheUnite;
+}
+
 export type ProposalCategory = 'sistema' | 'classica-tattica';
 /**
  * La categoria scritta nel file: la casella, oppure `altra` per un ripiego che non è né un sistema né una «classica e tattica»
@@ -352,6 +388,8 @@ export interface Profile extends UserBase {
   reducedMotion?: boolean;
   plan?: {
     dailyNew?: number; dailyReviews?: number;
+    /** Tetto di tempo al giorno: 5, 10 (predefinito), 20 o 30 (`TETTO.minuti`). */
+    minutes?: number;
     /** Come si ripassa: tutta la linea (predefinito) o solo la posizione. */
     ripassi?: 'linea' | 'posizione';
     /** Ultima proposta di programma a cui l'utente ha risposto. */

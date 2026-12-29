@@ -9,6 +9,7 @@ import { gunzipSync } from 'node:zlib';
 import type { LevelStats, Opening } from '../src/core/model';
 import { FINESTRA, GRAPH_CAP_POSITIONS, KEYS_PER_GROUP, MIN_EVAL_DEPTH, MIN_PVS_MY_POSITION, WRONG_MOVE_MIN_FREQ } from '../src/core/params';
 import { sideToMove, usableEval } from '../src/core/repertoire';
+import { costruisciAlberiExtra } from './lib/fasce-extra';
 import { applicaMadre, leggiGrezze } from './lib/conteggio';
 import type { Grezze, PerLivello } from './lib/conteggio';
 import { scriviRiepilogo } from './lib/fonti';
@@ -81,6 +82,8 @@ async function main(): Promise<void> {
     // Stesse scelte e stessi alberi di `data:repertori` (costruisciAlberiLivello: stesso id, stesso buildTree) e stesso conteggio dei pendenti.
     const al = await costruisciAlberiLivello({ level: l, candidate, fenIniziale: FEN_INIZIALE, fornitore: { dati, stats, filtrata } });
     const scelte = al.scelte;
+    // Fasce completate (SPEC_UNICA 1.3): stessi dati e stessi controlli degli altri alberi.
+    al.alberi.push(...await costruisciAlberiExtra({ level: l, candidate, fenIniziale: FEN_INIZIALE, fornitore: { dati, stats }, gia: al.alberi }));
     let alberi = 0, nodiTot = 0, appoggioTot = 0, senzaMossa = 0, nonIdonee = 0, nonCalcolabili = 0;
     const foglie: Record<string, number> = {};
     const c2 = new Set<string>();

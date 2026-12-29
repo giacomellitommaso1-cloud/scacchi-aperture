@@ -1,6 +1,9 @@
-// Linee e tappe (SPEC_MEMORIA 1). Funzioni pure: una «linea» va dalla radice a una foglia di un albero scelto; le sue
-// «posizioni» sono i nodi in cui tocca a me. Una «tappa» sono le prossime posizioni senza scheda di una sola linea.
-import type { RepertoireTree } from '../model/types';
+// Linee e tappe (SPEC_MEMORIA 1, SPEC_UNICA 1.5). Funzioni pure: una «linea» va dalla radice a una fine di un albero scelto; le
+// sue «posizioni» sono i nodi in cui tocca a me. Una «tappa» sono le prossime posizioni senza scheda di una sola linea.
+// Vale sia per l'albero di una fascia (la linea finisce alle foglie, giro 1) sia per l'albero unico (finisce in ogni `fine`).
+import type { AlberoUnito, Level, RepertoireTree } from '../model/types';
+
+export type AlberoLinee = RepertoireTree | AlberoUnito;
 
 export interface PosizioneLinea {
   cardId: string;
@@ -10,29 +13,46 @@ export interface PosizioneLinea {
   /** Numero della mia mossa nella linea (da 1). */
   mossa: number;
 }
-export interface Linea {
+export interface Linea<A extends AlberoLinee = RepertoireTree> {
   /** Stabile: albero + mosse UCI. */
   id: string;
-  albero: RepertoireTree;
+  albero: A;
   foglia: number;
   mosse: string[];
-  /** `reach` della foglia. */
+  /** La prima fascia il cui albero contiene la linea (1 negli alberi di una sola fascia). */
+  giro: Level;
+  /** `reach` dell'ultimo nodo nella fascia del giro. */
   reach: number;
   posizioni: PosizioneLinea[];
 }
-export interface Tappa { linea: Linea; posizioni: PosizioneLinea[] }
+export interface Tappa<A extends AlberoLinee = RepertoireTree> { linea: Linea<A>; posizioni: PosizioneLinea[] }
+
+const unito = (a: AlberoLinee): a is AlberoUnito => 'bands' in a;
+
+/** L'ordine di studio: giro, poi `reach` nella fascia del giro (decrescente), poi id. */
+const ordineLinee = (a: Linea<AlberoLinee>, b: Linea<AlberoLinee>): number =>
+  a.giro - b.giro || b.reach - a.reach || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
 /**
- * Tutte le linee degli alberi, nell'ordine di alberi e foglie. `attesa` dà la mossa della scheda di una posizione: dove un
+ * Tutte le linee degli alberi, nell'ordine di alberi e nodi. `attesa` dà la mossa della scheda di una posizione: dove un
  * albero ne ha un'altra (due alberi dello stesso colore) la posizione non si chiede in quella linea. Di due linee con le stesse
- * posizioni resta quella con `reach` più alto; una linea che è l'inizio di un'altra non è una linea a sé.
+ * posizioni resta quella con il giro più basso (poi `reach` più alto). Negli alberi di una sola fascia una linea che è
+ * l'inizio di un'altra non è una linea a sé; nell'albero unico sì, perché ha una sua `fine`.
  */
-export function lineeDi(alberi: readonly RepertoireTree[], attesa?: (cardId: string) => string | undefined): Linea[] {
-  const perPosizioni = new Map<string, Linea>();
+export function lineeDi<A extends AlberoLinee = RepertoireTree>(
+  alberi: readonly A[], attesa?: (cardId: string) => string | undefined,
+): Linea<A>[] {
+  const perPosizioni = new Map<string, Linea<A>>();
   for (const albero of alberi) {
     const conFigli = new Set(albero.nodes.map((n) => n.parent));
-    albero.nodes.forEach((n, foglia) => {
-      if (conFigli.has(foglia)) return;
+    /** I nodi dove finisce una linea, con giro e `reach` della fascia in cui finisce (la più bassa). */
+    const fini: { foglia: number; giro: Level; reach: number }[] = [];
+    if (unito(albero)) {
+      albero.nodes.forEach((n, foglia) => { if (n.fine?.length) fini.push({ foglia, giro: n.fine[0]!, reach: n.reachFine! }); });
+    } else {
+      albero.nodes.forEach((n, foglia) => { if (!conFigli.has(foglia)) fini.push({ foglia, giro: 1, reach: n.reach }); });
+    }
+    for (const { foglia, giro, reach } of fini) {
       const catena: number[] = [];
       for (let i: number | undefined = foglia; i !== undefined; i = albero.nodes[i]!.parent) catena.push(i);
       catena.reverse();
@@ -46,23 +66,25 @@ export function lineeDi(alberi: readonly RepertoireTree[], attesa?: (cardId: str
         if (attesa && attesa(cardId) !== x.my.uci) continue;
         posizioni.push({ cardId, nodo: i, uci: x.my.uci, reach: x.reach, mossa });
       }
-      if (posizioni.length === 0) return;
+      if (posizioni.length === 0) continue;
       const mosse = catena.slice(1).map((i) => albero.nodes[i]!.via!);
       const k = posizioni.map((p) => p.cardId).join('|');
       const gia = perPosizioni.get(k);
-      if (!gia || n.reach > gia.reach) perPosizioni.set(k, { id: `${albero.id}:${mosse.join(' ')}`, albero, foglia, mosse, reach: n.reach, posizioni });
-    });
+      if (!gia || giro < gia.giro || (giro === gia.giro && reach > gia.reach)) {
+        perPosizioni.set(k, { id: `${albero.id}:${mosse.join(' ')}`, albero, foglia, mosse, giro, reach, posizioni });
+      }
+    }
   }
   const inizi = new Set<string>();
   for (const k of perPosizioni.keys()) {
     const p = k.split('|');
     for (let i = 1; i < p.length; i++) inizi.add(p.slice(0, i).join('|'));
   }
-  return [...perPosizioni].filter(([k]) => !inizi.has(k)).map(([, l]) => l);
+  return [...perPosizioni].filter(([k, l]) => unito(l.albero) || !inizi.has(k)).map(([, l]) => l);
 }
 
 /** Tutte le posizioni hanno una scheda e l'ultima risposta di nessuna è `Again`. */
-export function lineaImparata(l: Linea, studiate: ReadonlySet<string>, inErrore: ReadonlySet<string>): boolean {
+export function lineaImparata(l: Linea<AlberoLinee>, studiate: ReadonlySet<string>, inErrore: ReadonlySet<string>): boolean {
   return l.posizioni.every((p) => studiate.has(p.cardId) && !inErrore.has(p.cardId));
 }
 
@@ -70,65 +92,103 @@ export function lineaImparata(l: Linea, studiate: ReadonlySet<string>, inErrore:
 export interface DatiLinee {
   /** In quante linee sta ogni posizione. */
   presenze: ReadonlyMap<string, number>;
-  /** Per albero, il `reach` di ogni sua posizione. */
-  reach: ReadonlyMap<RepertoireTree, ReadonlyMap<string, number>>;
+  /** Per linea (id), quante altre linee la continuano (cominciano con tutte le sue posizioni). */
+  estensioni: ReadonlyMap<string, number>;
+  /** Per linea (id), le lunghezze (in posizioni) delle linee che ne sono l'inizio. */
+  inizi: ReadonlyMap<string, readonly number[]>;
+  /** Per albero e giro, le posizioni che in quell'albero compaiono per la prima volta in quel giro. */
+  delGiro: ReadonlyMap<AlberoLinee, ReadonlyMap<Level, readonly string[]>>;
 }
-export function datiLinee(linee: readonly Linea[]): DatiLinee {
+export function datiLinee(linee: readonly Linea<AlberoLinee>[]): DatiLinee {
   const presenze = new Map<string, number>();
-  const reach = new Map<RepertoireTree, Map<string, number>>();
+  const chiavi = new Map(linee.map((l) => [l.posizioni.map((p) => p.cardId).join('|'), l.id]));
+  const estensioni = new Map<string, number>();
+  const inizi = new Map<string, number[]>();
+  const primoGiro = new Map<AlberoLinee, Map<string, Level>>();
   for (const l of linee) {
-    let r = reach.get(l.albero);
-    if (!r) reach.set(l.albero, (r = new Map()));
+    let g = primoGiro.get(l.albero);
+    if (!g) primoGiro.set(l.albero, (g = new Map()));
+    const inizio: string[] = [];
     for (const p of l.posizioni) {
       presenze.set(p.cardId, (presenze.get(p.cardId) ?? 0) + 1);
-      r.set(p.cardId, p.reach);
+      g.set(p.cardId, Math.min(l.giro, g.get(p.cardId) ?? l.giro) as Level);
+      inizio.push(p.cardId);
+      const piuCorta = inizio.length < l.posizioni.length ? chiavi.get(inizio.join('|')) : undefined;
+      if (piuCorta === undefined) continue;
+      estensioni.set(piuCorta, (estensioni.get(piuCorta) ?? 0) + 1);
+      const v = inizi.get(l.id);
+      if (v) v.push(inizio.length);
+      else inizi.set(l.id, [inizio.length]);
     }
   }
-  return { presenze, reach };
+  const delGiro = new Map<AlberoLinee, Map<Level, string[]>>();
+  for (const [albero, posizioni] of primoGiro) {
+    const perGiro = new Map<Level, string[]>();
+    for (const [id, giro] of posizioni) {
+      const v = perGiro.get(giro);
+      if (v) v.push(id);
+      else perGiro.set(giro, [id]);
+    }
+    delGiro.set(albero, perGiro);
+  }
+  return { presenze, estensioni, inizi, delGiro };
 }
 
 /**
- * La linea da continuare: quella già iniziata (una posizione solo sua, studiata, e non finita), la più recente; altrimenti,
- * nell'albero con la quota appresa (pesata con `reach`) più bassa, la linea con `reach` più alto. Pari: l'ordine dato.
+ * La linea da continuare: quella già iniziata (non finita, con una posizione sua e studiata), la più recente. «Sua» = sta
+ * solo in questa linea, nei suoi inizi e nelle linee che la continuano, e in nessuna linea già finita. Altrimenti la prossima: giro più basso; tra gli alberi che ne hanno una
+ * di quel giro, quello con la quota più bassa di posizioni studiate nel giro (pari: il primo dato); poi `reach` e id.
  * `quando` = istante dell'ultima risposta di una posizione.
  */
-export function scegliLinea(
-  linee: readonly Linea[], studiate: ReadonlySet<string>, quando: (cardId: string) => number = () => 0,
+export function scegliLinea<A extends AlberoLinee = RepertoireTree>(
+  linee: readonly Linea<A>[], studiate: ReadonlySet<string>, quando: (cardId: string) => number = () => 0,
   dati: DatiLinee = datiLinee(linee),
-): Linea | undefined {
-  const aperte = linee.filter((l) => l.posizioni.some((p) => !studiate.has(p.cardId)));
+): Linea<A> | undefined {
+  const aperte: Linea<A>[] = [];
+  /** Le posizioni delle linee già finite: averle studiate non fa iniziare un'altra linea. */
+  const finite = new Set<string>();
+  for (const l of linee) {
+    const posizioni = l.posizioni;
+    if (posizioni.some((p) => !studiate.has(p.cardId))) aperte.push(l);
+    else for (const p of posizioni) finite.add(p.cardId);
+  }
   if (aperte.length === 0) return undefined;
 
-  let iniziata: Linea | undefined;
+  let iniziata: Linea<A> | undefined;
   let recente = -Infinity;
   for (const l of aperte) {
-    const proprie = l.posizioni.filter((p) => dati.presenze.get(p.cardId) === 1 && studiate.has(p.cardId));
+    const avanti = dati.estensioni.get(l.id) ?? 0;
+    const indietro = dati.inizi.get(l.id) ?? [];
+    const proprie = l.posizioni.filter((p, i) => studiate.has(p.cardId) && !finite.has(p.cardId)
+      && dati.presenze.get(p.cardId) === 1 + avanti + indietro.filter((lunga) => lunga > i).length);
     if (proprie.length === 0) continue;
     const t = Math.max(...proprie.map((p) => quando(p.cardId)));
-    if (t > recente || (t === recente && l.reach > iniziata!.reach)) { iniziata = l; recente = t; }
+    if (t > recente || (t === recente && ordineLinee(l, iniziata!) < 0)) { iniziata = l; recente = t; }
   }
   if (iniziata) return iniziata;
 
-  const quota = (albero: RepertoireTree): number => {
-    let tot = 0, so = 0;
-    for (const [id, r] of dati.reach.get(albero)!) { tot += r; if (studiate.has(id)) so += r; }
-    return tot > 0 ? so / tot : 0;
+  const giro = Math.min(...aperte.map((l) => l.giro)) as Level;
+  const delGiro = aperte.filter((l) => l.giro === giro);
+  const quota = (albero: A): number => {
+    const ids = dati.delGiro.get(albero)!.get(giro) ?? [];
+    return ids.length > 0 ? ids.filter((id) => studiate.has(id)).length / ids.length : 0;
   };
-  let albero = aperte[0]!.albero;
+  // Nell'ordine degli alberi dati, non in quello delle linee.
+  let albero = delGiro[0]!.albero;
   let minima = quota(albero);
-  for (const a of new Set(aperte.map((l) => l.albero))) {
+  for (const a of new Set(delGiro.map((l) => l.albero))) {
     const q = quota(a);
     if (q < minima) { albero = a; minima = q; }
   }
-  return aperte.filter((l) => l.albero === albero).reduce((a, b) => (b.reach > a.reach ? b : a));
+  return delGiro.filter((l) => l.albero === albero).reduce((a, b) => (ordineLinee(b, a) < 0 ? b : a));
 }
 
 /** Tutte le posizioni senza scheda, nell'ordine di studio: una tappa (cioè una linea) dopo l'altra. */
-export function componiTappe(
-  linee: readonly Linea[], studiate: ReadonlySet<string>, quando?: (cardId: string) => number,
-): Tappa[] {
+export function componiTappe<A extends AlberoLinee = RepertoireTree>(
+  linee: readonly Linea<A>[], studiate: ReadonlySet<string>, quando?: (cardId: string) => number,
+): Tappa<A>[] {
   const gia = new Set(studiate);
-  const out: Tappa[] = [];
+  const out: Tappa<A>[] = [];
   const dati = datiLinee(linee);
   for (let l = scegliLinea(linee, gia, quando, dati); l; l = scegliLinea(linee, gia, quando, dati)) {
     const posizioni: PosizioneLinea[] = [];
@@ -139,8 +199,10 @@ export function componiTappe(
 }
 
 /** Divide le tappe: le prime `max` posizioni sono di oggi, il resto resta fuori (una tappa può essere spezzata). */
-export function tagliaTappe(tappe: readonly Tappa[], max: number): { scelte: Tappa[]; resto: Tappa[] } {
-  const scelte: Tappa[] = [], resto: Tappa[] = [];
+export function tagliaTappe<A extends AlberoLinee = RepertoireTree>(
+  tappe: readonly Tappa<A>[], max: number,
+): { scelte: Tappa<A>[]; resto: Tappa<A>[] } {
+  const scelte: Tappa<A>[] = [], resto: Tappa<A>[] = [];
   let posto = Math.max(0, max);
   for (const t of tappe) {
     const n = Math.min(posto, t.posizioni.length);
@@ -152,24 +214,32 @@ export function tagliaTappe(tappe: readonly Tappa[], max: number): { scelte: Tap
 }
 
 /**
- * «Da dove parti» (SPEC_MEMORIA 5.2): la prossima posizione della prova iniziale, o `undefined` se è finita. Si va linea per
- * linea, dall'inizio, alternando gli alberi; al primo errore la linea si interrompe. `esiti`: posizione -> risposta giusta.
+ * «Da dove parti» (SPEC_MEMORIA 5.2): la prossima posizione della prova iniziale, o `undefined` se è finita. Stesso ordine dello
+ * studio: un giro dopo l'altro e, nel giro, linea per linea alternando gli alberi (in ognuno per `reach` e id); al primo errore
+ * la linea si interrompe. `esiti`: posizione -> risposta giusta.
  */
-export function prossimaDomandaProva(
-  linee: readonly Linea[], esiti: ReadonlyMap<string, boolean>, max: number,
-): { linea: Linea; posizione: PosizioneLinea } | undefined {
+export function prossimaDomandaProva<A extends AlberoLinee = RepertoireTree>(
+  linee: readonly Linea<A>[], esiti: ReadonlyMap<string, boolean>, max: number,
+): { linea: Linea<A>; posizione: PosizioneLinea } | undefined {
   if (esiti.size >= max) return undefined;
-  const perAlbero = new Map<RepertoireTree, Linea[]>();
-  for (const l of linee) perAlbero.set(l.albero, [...(perAlbero.get(l.albero) ?? []), l]);
-  const code = [...perAlbero.values()].map((v) => [...v].sort((a, b) => b.reach - a.reach));
-  for (let i = 0; code.some((c) => i < c.length); i++) {
-    for (const c of code) {
-      const linea = c[i];
-      if (!linea) continue;
-      for (const posizione of linea.posizioni) {
-        const e = esiti.get(posizione.cardId);
-        if (e === undefined) return { linea, posizione };
-        if (!e) break;
+  for (const giro of [...new Set(linee.map((l) => l.giro))].sort((a, b) => a - b)) {
+    const perAlbero = new Map<A, Linea<A>[]>();
+    for (const l of linee) {
+      // La mappa tiene l'ordine in cui sono dati gli alberi, anche per chi in questo giro non ha linee.
+      const v = perAlbero.get(l.albero) ?? [];
+      perAlbero.set(l.albero, v);
+      if (l.giro === giro) v.push(l);
+    }
+    const code = [...perAlbero.values()].map((v) => v.sort(ordineLinee));
+    for (let i = 0; code.some((c) => i < c.length); i++) {
+      for (const c of code) {
+        const linea = c[i];
+        if (!linea) continue;
+        for (const posizione of linea.posizioni) {
+          const e = esiti.get(posizione.cardId);
+          if (e === undefined) return { linea, posizione };
+          if (!e) break;
+        }
       }
     }
   }

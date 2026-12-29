@@ -17,18 +17,27 @@ const proponi = (reviews: Review[], extra: Partial<IngressoProposta> = {}) =>
 describe('proposta di programma', () => {
   it('servono almeno 20 primi ripassi', () => {
     expect(proponi(storia(19, 0))).toBeNull();
-    expect(proponi(storia(20, 11))).toEqual({ nuove: 3, attuali: 5, ricordate: 11, su: 20, giorni: 14 });
+    expect(proponi(storia(20, 11))).toEqual({ tipo: 'nuove', minuti: 10, minutiAttuali: 10, nuove: 3, attuali: 5, ricordate: 11, su: 20, giorni: 14 });
   });
-  it('sotto il 70% due in meno (minimo 2); sopra il 90% due in più (massimo 15); in mezzo nulla', () => {
+  it('sotto il 70% due in meno (minimo 2); sopra il 90% due in più, senza superare il tetto; in mezzo nulla', () => {
     expect(proponi(storia(20, 14))).toBeNull(); // 70% esatto
     expect(proponi(storia(20, 18))).toBeNull(); // 90% esatto
-    expect(proponi(storia(20, 19))).toMatchObject({ nuove: 7 });
+    expect(proponi(storia(20, 19))).toMatchObject({ tipo: 'minuti', nuove: 8, minuti: 20, minutiAttuali: 10 });
     expect(proponi(storia(20, 0), { dailyNew: 3 })).toMatchObject({ nuove: 2 });
     expect(proponi(storia(20, 0), { dailyNew: 2 })).toBeNull();
     expect(proponi(storia(20, 0), { dailyNew: 1 })).toBeNull(); // mai in su quando si ricorda poco
     expect(proponi(storia(20, 0), { dailyNew: 0 })).toBeNull();
-    expect(proponi(storia(20, 20), { dailyNew: 14 })).toMatchObject({ nuove: 15 });
-    expect(proponi(storia(20, 20), { dailyNew: 20 })).toBeNull();
+    expect(proponi(storia(20, 20), { dailyNew: 20 })).toBeNull(); // nessun tetto ne propone di più
+  });
+  it('più nuove dentro il tetto, poi più minuti; mai oltre 30 minuti', () => {
+    const su = (minutes: number, dailyNew: number) => proponi(storia(20, 20), { minutes, dailyNew });
+    expect(su(20, 7)).toMatchObject({ tipo: 'nuove', nuove: 8, minuti: 20 }); // non oltre il massimo del tetto
+    expect(su(5, 3)).toMatchObject({ tipo: 'minuti', nuove: 5, minuti: 10 });
+    expect(su(20, 8)).toMatchObject({ tipo: 'minuti', nuove: 10, minuti: 30 });
+    expect(su(30, 9)).toMatchObject({ tipo: 'nuove', nuove: 10 });
+    expect(su(30, 10)).toBeNull();
+    // Poco ricordo: si tolgono nuove, i minuti restano.
+    expect(proponi(storia(20, 0), { minutes: 20, dailyNew: 8 })).toMatchObject({ tipo: 'nuove', nuove: 6, minuti: 20 });
   });
   it('niente «in più» con ripassi rimasti indietro', () => {
     const card = (due: string) => ({ due, deleted: false, suspended: false }) as Card;

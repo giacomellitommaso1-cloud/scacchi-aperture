@@ -1,6 +1,6 @@
 // Piano di oggi (SPEC 3.13): una proposta, mai un limite. Funzioni pure: il tempo e il fuso entrano come parametri.
 import type { Card } from '../model/types';
-import { DAILY_NEW, DAILY_REVIEWS, EXTRA_MINUTES, OUT_OF_BOOK_MAX_MY_MOVES, SRS, TIME_PER_CARD } from '../params';
+import { DAILY_NEW, DAILY_REVIEWS, EXTRA_MINUTES, OUT_OF_BOOK_MAX_MY_MOVES, PASSAGGI, SRS, TETTO, TIME_PER_CARD } from '../params';
 import { endOfLocalDay } from './day';
 
 export interface PlanInput {
@@ -15,6 +15,15 @@ export interface PlanInput {
   dailyReviews?: number;
   /** Posizioni nuove già iniziate oggi (anche fuori dal piano). */
   newStartedToday?: number;
+  /** Tetto di tempo (SPEC_MEMORIA 10). Senza, valgono solo i limiti di numero. */
+  minutes?: number;
+  /** Secondi del tetto già usati oggi. */
+  spentSeconds?: number;
+  times?: TimePerCard;
+  /** Le schede da rigiocare come passaggi per arrivare a `id` (già ridotte: `passaggiDaGiocare`). */
+  path?: (id: string) => readonly string[];
+  /** Secondi per le prime `n` posizioni nuove, tutti i giri e passaggi compresi. Senza, `n` volte il tempo di una nuova. */
+  newSeconds?: (n: number) => number;
 }
 export interface Plan {
   /** Id delle schede da ripassare proposte, in ordine. */
@@ -25,37 +34,94 @@ export interface Plan {
   overflowReviews: string[];
   /** Nuove non proposte, nello stesso ordine. */
   overflowNews: string[];
+  /** Vero se oggi le nuove ci sarebbero, ma il tetto di tempo non lascia spazio. */
+  soloRipassi?: boolean;
+  /** Secondi stimati del piano, passaggi compresi. */
+  seconds?: number;
+}
+
+/** Il massimo di posizioni nuove per un tetto di minuti (un valore fuori elenco prende quello del tetto più vicino sotto). */
+export function nuoveMassime(minutes: number = TETTO.predefinito): number {
+  const sotto = TETTO.minuti.filter((m) => m <= minutes);
+  return TETTO.nuovePerMinuti[sotto[sotto.length - 1] ?? TETTO.minuti[0]];
+}
+
+/**
+ * Passaggi ridotti (SPEC_MEMORIA 10): `tratto` = le mie mosse note fino alla posizione dovuta, in ordine. Se le sicure sono
+ * più di 6, di quelle sicure si giocano solo le ultime 3 prima della dovuta; le altre mosse note si giocano sempre.
+ */
+export function passaggiDaGiocare(tratto: readonly string[], sicura: (id: string) => boolean): string[] {
+  if (tratto.filter(sicura).length <= PASSAGGI.oltre) return [...tratto];
+  return tratto.filter((id, i) => i >= tratto.length - PASSAGGI.ultime || !sicura(id));
 }
 
 export function buildPlan(i: PlanInput): Plan {
   const maxRev = Math.max(0, i.dailyReviews ?? DAILY_REVIEWS.default);
-  const maxNew = Math.max(0, i.dailyNew ?? DAILY_NEW.default);
+  const maxNew = Math.max(0, i.dailyNew ?? (i.minutes === undefined ? DAILY_NEW.default : nuoveMassime(i.minutes)));
+  const t = i.times ?? timePerCard([], []);
+  const cap = i.minutes === undefined ? Infinity : i.minutes * 60 - Math.max(0, i.spentSeconds ?? 0);
   const end = endOfLocalDay(i.now, i.timeZone).getTime();
   const r = (id: string) => i.reach[id] ?? 0;
   const due = i.cards
     // Una `due` illeggibile (NaN) non fa sparire la scheda: vale come scaduta da sempre, quindi si ripassa per prima.
     .map((c) => ({ c, t: Number.isNaN(Date.parse(c.due)) ? 0 : Date.parse(c.due) }))
     .filter(({ c, t }) => !c.deleted && !c.suspended && t < end)
-    .map(({ c, t }) => ({ id: c.id, t }))
-    .sort((a, b) => a.t - b.t || r(b.id) - r(a.id) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    // Ritardo (fino a stasera) rispetto all'intervallo della scheda.
+    .map(({ c, t }) => ({ id: c.id, q: (end - t) / (Math.max(1, c.scheduled_days || 0) * 86_400_000) }))
+    .sort((a, b) => b.q - a.q || r(b.id) - r(a.id) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
     .map((x) => x.id);
+
+  /** Passaggi già contati: un tratto comune si gioca una volta sola. */
+  const passaggi = new Set<string>();
+  const scelte = new Set<string>();
+  let usati = 0;
+  for (const id of due) {
+    if (scelte.size >= maxRev) break;
+    const nuovi = (i.path?.(id) ?? []).filter((x) => !passaggi.has(x) && !scelte.has(x));
+    // Se era contata come passaggio, ora è un ripasso.
+    const costo = t.review + (nuovi.length - (passaggi.has(id) ? 1 : 0)) * t.pass;
+    if (usati + costo > cap) break;
+    usati += costo;
+    passaggi.delete(id);
+    for (const x of nuovi) passaggi.add(x);
+    scelte.add(id);
+  }
+  const overflowReviews = due.slice(scelte.size);
+
   const fresh = i.newCandidates.map((c) => c.id);
-  const room = Math.max(0, maxNew - Math.max(0, i.newStartedToday ?? 0));
+  const room = Math.min(fresh.length, Math.max(0, maxNew - Math.max(0, i.newStartedToday ?? 0)));
+  const costoNuove = i.newSeconds ?? ((n: number) => n * t.new);
+  let n = room;
+  if (i.minutes !== undefined) {
+    // Con ripassi rimasti fuori non si apre nulla di nuovo.
+    if (overflowReviews.length > 0) n = 0;
+    while (n > 0 && usati + costoNuove(n) > cap) n--;
+    if (n < Math.min(TETTO.minNuove, room)) n = 0;
+  }
   return {
-    reviews: due.slice(0, maxRev), overflowReviews: due.slice(maxRev),
-    news: fresh.slice(0, room), overflowNews: fresh.slice(room),
+    reviews: due.slice(0, scelte.size), overflowReviews,
+    news: fresh.slice(0, n), overflowNews: fresh.slice(n),
+    soloRipassi: n === 0 && room > 0, seconds: usati + (n > 0 ? costoNuove(n) : 0),
   };
 }
 
-export interface TimePerCard { review: number; new: number }
+export interface TimePerCard { review: number; new: number; pass: number }
 /** Secondi per scheda: mediana personale (ultimi 30 giorni, a cura di chi chiama) se ci sono almeno 20 campioni, altrimenti il valore di partenza. */
-export function timePerCard(reviewMs: readonly number[], newMs: readonly number[]): TimePerCard {
+export function timePerCard(reviewMs: readonly number[], newMs: readonly number[], errorRate = 0): TimePerCard {
   const med = (a: readonly number[], d: number) => {
     if (a.length < TIME_PER_CARD.minSamples) return d;
     const s = [...a].sort((x, y) => x - y), m = s.length >> 1;
     return (s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2) / 1000;
   };
-  return { review: med(reviewMs, TIME_PER_CARD.reviewSeconds), new: med(newMs, TIME_PER_CARD.newSeconds) };
+  // I passaggi giusti non si registrano: il loro tempo resta un valore fisso (quelli sbagliati sono tra gli errori).
+  let review = med(reviewMs, TIME_PER_CARD.reviewSeconds);
+  // La mediana misura solo la risposta. Con una quota q di risposte sbagliate, per ogni scheda in programma servono in media
+  // 1/(1-q) risposte, e ogni errore costa anche la spiegazione. Quota limitata a metà: oltre, la stima non avrebbe senso.
+  if (reviewMs.length >= TIME_PER_CARD.minSamples) {
+    const q = Math.min(0.5, Math.max(0, errorRate));
+    review = (review + q * TIME_PER_CARD.errorSeconds) / (1 - q);
+  }
+  return { review, new: med(newMs, TIME_PER_CARD.newSeconds), pass: TIME_PER_CARD.passSeconds };
 }
 /** Minuti stimati, arrotondati per eccesso. */
 export function estimateMinutes(nReviews: number, nNew: number, t: TimePerCard): number {
@@ -83,6 +149,7 @@ export function extendPlan(p: Plan, t: TimePerCard, minutes: number = EXTRA_MINU
   return {
     reviews: [...p.reviews, ...revs], news: [...p.news, ...news],
     overflowReviews: p.overflowReviews.slice(ri), overflowNews: p.overflowNews.slice(ni),
+    soloRipassi: false,
   };
 }
 

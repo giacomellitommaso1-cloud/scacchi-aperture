@@ -9,7 +9,7 @@ import type { Lexicon } from '../core/explain';
 import type { Color, Explanation, RepertoireTree } from '../core/model/types';
 import { METODO, SRS } from '../core/params';
 import { candidatesWithinTolerance, clampToleranceCp, INITIAL_FEN, usableEval } from '../core/repertoire';
-import { createFsrsScheduler, extendPlan, GRADE_RATING, gradeFor, lineaImparata, lineeDi } from '../core/srs';
+import { createFsrsScheduler, extendPlan, GRADE_RATING, gradeFor, lineaImparata, lineeDi, passaggiDaGiocare } from '../core/srs';
 import type { Grade, Linea, Plan, PosizioneLinea, Scheduler } from '../core/srs';
 import { endOfLocalDay, localDay } from '../core/srs/day';
 import { DatiError } from '../data';
@@ -206,6 +206,7 @@ export function creaSessione(o: OpzioniSessione): SessioneAllenamento {
   const lineaPerId = new Map(linee.map((l) => [l.id, l]));
   const studiate = new Set(o.oggi.studiate);
   const inErrore = new Set(o.oggi.inErrore);
+  const sicure = new Set(o.oggi.sicure);
   const giaImparate = new Set(linee.filter((l) => lineaImparata(l, studiate, inErrore)).map((l) => l.id));
   const imparate: string[] = [];
 
@@ -375,20 +376,24 @@ export function creaSessione(o: OpzioniSessione): SessioneAllenamento {
       const catena: number[] = [];
       for (let i = b.albero.nodes[b.nodo]!.parent; i !== undefined; i = b.albero.nodes[i]!.parent) catena.push(i);
       const da = linea && linea.albero === b.albero && sotto(b.albero, b.nodo, linea.nodo) ? linea.nodo : undefined;
-      if (da !== undefined) catena.splice(catena.indexOf(da));
-      for (const nodo of catena.reverse()) {
+      catena.reverse();
+      const dopo = da === undefined ? 0 : catena.indexOf(da) + 1;
+      // Il primo ripasso tenuto per l'intermezzo sulla strada è dovuto: ci si ferma lì, con il voto.
+      let fermata: { nodo: number; cardId: string } = b;
+      /** Le mie mosse note prima della dovuta, dalla mossa 1: su queste si decide quanto scorrere. */
+      const tratto: { nodo: number; cardId: string; i: number }[] = [];
+      for (const [i, nodo] of catena.entries()) {
         const n = b.albero.nodes[nodo]!;
         const id = idScheda(b.albero.color, n.key);
         if (!n.my || indice.get(id)?.uci !== n.my.uci) continue;
-        // Un ripasso tenuto per l'intermezzo e incontrato sulla strada è dovuto: si chiede qui, con il voto.
-        if (riserva.includes(id) && !sbagliate.has(id)) {
-          const l = lineaDi(b.albero, b.cardId);
-          return { ...comune, nodo, cardId: id, momento: 'ripasso', ...(l ? { lineaId: l } : {}) };
-        }
-        if (!studiate.has(id) || giocate.has(id) || scorse.has(id) || coda.includes(id)) continue;
-        const l = lineaDi(b.albero, b.cardId);
-        return { ...comune, nodo, cardId: id, momento: 'passaggio', ...(l ? { lineaId: l } : {}) };
+        if (i >= dopo && riserva.includes(id) && !sbagliate.has(id)) { fermata = { nodo, cardId: id }; break; }
+        if (studiate.has(id) && !coda.includes(id)) tratto.push({ nodo, cardId: id, i });
       }
+      const daGiocare = new Set(passaggiDaGiocare(tratto.map((x) => x.cardId), (id) => sicure.has(id)));
+      const passo = tratto.find((x) => x.i >= dopo && daGiocare.has(x.cardId) && !giocate.has(x.cardId) && !scorse.has(x.cardId));
+      const l = lineaDi(b.albero, b.cardId);
+      const meta = passo ?? fermata;
+      return { ...comune, nodo: meta.nodo, cardId: meta.cardId, momento: passo ? 'passaggio' : 'ripasso', ...(l ? { lineaId: l } : {}) };
     }
     const l = lineaDi(b.albero, b.cardId);
     return { ...comune, nodo: b.nodo, cardId: b.cardId, momento: 'ripasso', ...(l ? { lineaId: l } : {}) };

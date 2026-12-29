@@ -3,7 +3,7 @@ import { TIME_PER_CARD } from '../core/params';
 import { minutiPiano } from '../core/srs';
 import { giornoEsteso, minutiScelti, modoScelto, msAlCambioGiorno, stimaPersonale, totali } from './progressi-dati';
 
-const tempi = { review: TIME_PER_CARD.reviewSeconds, new: TIME_PER_CARD.newSeconds };
+const tempi = { review: TIME_PER_CARD.reviewSeconds, new: TIME_PER_CARD.newSeconds, pass: TIME_PER_CARD.passSeconds };
 
 describe('scelta del piano', () => {
   it('parte solo ciò che è spuntato e c’è', () => {
@@ -24,7 +24,7 @@ describe('scelta del piano', () => {
   it('dice se la stima usa i tempi dell’utente', () => {
     expect(stimaPersonale(tempi)).toBe(false);
     expect(stimaPersonale({ ...tempi, review: tempi.review - 1 })).toBe(false);
-    expect(stimaPersonale({ review: tempi.review - 1, new: tempi.new - 1 })).toBe(true);
+    expect(stimaPersonale({ ...tempi, review: tempi.review - 1, new: tempi.new - 1 })).toBe(true);
   });
 });
 

@@ -2,7 +2,7 @@
 import { pushAll, isDay, add, at, fArr, fBool, fEnum, fInt, fIso, fKey, fMatch, fNum, fObj, fSha256, fStr, fUci, fUuid, idx, isKey, isRec, obj, only, unique } from './check';
 import type { Errors, Rec } from './check';
 import { BACKUP_FORMAT, BACKUP_FORMAT_VERSION, BACKUP_STORES, ENGINE_FULL_STATES } from './types';
-import { DAILY_NEW, DAILY_REVIEWS, MAX_MOVES, TOLERANCE_CP } from '../params';
+import { DAILY_NEW, DAILY_REVIEWS, MAX_MOVES, TETTO, TOLERANCE_CP } from '../params';
 
 const COLORS = ['w', 'b'] as const;
 const BASE = ['createdAt', 'updatedAt', 'deleted'];
@@ -35,7 +35,7 @@ export function validateProfile(v: unknown, p = 'profile'): Errors {
   if (s) { only(s, at(p, 'sound'), e, ['enabled', 'volume']); fBool(s, at(p, 'sound'), 'enabled', e, true); fNum(s, at(p, 'sound'), 'volume', e, 0, 1, true); }
   fBool(o, p, 'reducedMotion', e, true);
   const plan = fObj(o, p, 'plan', e, true);
-  if (plan) { only(plan, at(p, 'plan'), e, ['dailyNew', 'dailyReviews', 'ripassi', 'lastProposalAt']); fEnum(plan, at(p, 'plan'), 'ripassi', e, ['linea', 'posizione'], true); fIso(plan, at(p, 'plan'), 'lastProposalAt', e, true); inRange(plan, at(p, 'plan'), 'dailyNew', e, DAILY_NEW); inRange(plan, at(p, 'plan'), 'dailyReviews', e, DAILY_REVIEWS); }
+  if (plan) { only(plan, at(p, 'plan'), e, ['dailyNew', 'dailyReviews', 'minutes', 'ripassi', 'lastProposalAt']); if (plan['minutes'] !== undefined && !(TETTO.minuti as readonly unknown[]).includes(plan['minutes'])) add(e, at(at(p, 'plan'), 'minutes'), `deve essere uno di ${TETTO.minuti.join(', ')}`); fEnum(plan, at(p, 'plan'), 'ripassi', e, ['linea', 'posizione'], true); fIso(plan, at(p, 'plan'), 'lastProposalAt', e, true); inRange(plan, at(p, 'plan'), 'dailyNew', e, DAILY_NEW); inRange(plan, at(p, 'plan'), 'dailyReviews', e, DAILY_REVIEWS); }
   const adv = fObj(o, p, 'advanced', e, true);
   if (adv) { only(adv, at(p, 'advanced'), e, ['toleranceCp', 'maxMoves']); inRange(adv, at(p, 'advanced'), 'toleranceCp', e, TOLERANCE_CP); inRange(adv, at(p, 'advanced'), 'maxMoves', e, MAX_MOVES); }
   return e;

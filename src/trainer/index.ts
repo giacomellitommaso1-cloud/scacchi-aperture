@@ -8,12 +8,12 @@ export { calcolaStatistiche } from './statistiche';
 export type { ErroreFrequente, GiornoGrafico, OpzioniStatistiche, Statistiche } from './statistiche';
 export { fenDopo, idScheda, indicizza } from './indice';
 export type { Indice, PosizioneRepertorio } from './indice';
-export { allineaSchede, preparaPiano } from './piano';
+export { allineaSchede, MESSAGGIO_SOLO_RIPASSI, preparaPiano } from './piano';
 export type { Modo, OggiPreparato, OpzioniPiano, TappaPiano } from './piano';
 export { nomiLinee } from './nomi';
 export type { NomeLinea } from './nomi';
-export { calcolaProposta, creaProvaIniziale } from './partenza';
-export type { DomandaProva, ProvaIniziale } from './partenza';
+export { calcolaProposta, creaProvaIniziale, programmaDaMinuti } from './partenza';
+export type { DomandaProva, EsitoProva, ProvaIniziale } from './partenza';
 export { creaSessione } from './sessione';
 export type {
   ErroreSessione, Momento, OpzioniSessione, Passo, Sezione, Progresso, Riepilogo, SessioneAllenamento, SpiegazioneMossa, StatoSessione,

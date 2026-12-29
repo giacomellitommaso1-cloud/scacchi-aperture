@@ -3,7 +3,7 @@
 // Regola n.1: qui non c'è testo; i fatti vengono dalle analisi e da chess.js, le frasi da `templates.ts`, che li ricontrolla.
 import { applicaUci, attacchiDifese, materiale, positionKey, uciToSan } from '../chess';
 import type { Color, Evaluation, Level, PositionRecord } from '../model';
-import { ERROR_MIN_ADVANTAGE_CP, LIVE_ENGINE, MATERIAL_VALUES, MIN_EVAL_DEPTH, MIN_TOLERANCE_CP } from '../params';
+import { ERROR_MIN_ADVANTAGE_CP, LIVE_ENGINE, MATERIAL_VALUES, MIN_EVAL_DEPTH, MIN_TOLERANCE_CP, TACTIC_GAIN } from '../params';
 import { findLine, lineScore, otherColor, povScore, sideToMove, usableEval } from '../repertoire/score';
 import { difesaDi } from './difesa';
 import { effettiDellaMossa } from './effetti';
@@ -62,7 +62,9 @@ export function fattiConfutazione(x: IngressoConfutazione): { fatti: FattiSpiega
   const lato: Color = povScore(bianco, 'w') >= 0 ? 'w' : 'b';
   const scala = wordScaleOf(povScore(bianco, lato));
   if (scala) fatti.valutazione = { type: 'valutazione', pos: q, side: lato, scale: scala };
-  if (typeof pv.mate === 'number' && pv.mate !== 0 && (pv.mate > 0 ? 'w' : 'b') === lui) {
+  // Dal vivo un matto lungo non si conta a mosse (SPEC_ANALISI 4): resta la valutazione «vantaggio decisivo».
+  // Con i dati salvati nulla cambia: quei testi sono già pubblicati.
+  if (typeof pv.mate === 'number' && pv.mate !== 0 && (pv.mate > 0 ? 'w' : 'b') === lui && !(dalVivo && Math.abs(pv.mate) > TACTIC_GAIN.mateMoves)) {
     fatti.matto = { type: 'matto', base: q, side: lui, inN: Math.abs(pv.mate) };
   }
   const linea = prefissoTranquillo(fenQ, pv.moves, LIVE_ENGINE.liveMaxPlies);

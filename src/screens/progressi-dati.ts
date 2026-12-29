@@ -39,7 +39,7 @@ export async function caricaOggi(
 ): Promise<DatiOggi> {
   const vuoto: DatiOggi = {
     stato: 'senza-repertorio', ripassi: 0, nuove: 0, altriRipassi: 0, altreNuove: 0,
-    tempi: { review: TIME_PER_CARD.reviewSeconds, new: TIME_PER_CARD.newSeconds }, fattoOggi: false, prossimo: null, statistiche: null, backup: false, maiSalvato: false,
+    tempi: { review: TIME_PER_CARD.reviewSeconds, new: TIME_PER_CARD.newSeconds, pass: TIME_PER_CARD.passSeconds }, fattoOggi: false, prossimo: null, statistiche: null, backup: false, maiSalvato: false,
   };
   const backup = await backupReminderDue(storage, adesso, fuso, BACKUP_REMINDER_DAYS).catch(() => false);
   const { scelto, alberi } = await mieLinee(storage, dati);

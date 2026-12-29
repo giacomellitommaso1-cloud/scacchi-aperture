@@ -1,19 +1,22 @@
 // «Da dove parti» (SPEC_MEMORIA 5.2) e proposta di programma (6): la logica, senza interfaccia.
 import type { RepertoireTree } from '../core/model/types';
 import { applicaUci, arroccoUciStandard } from '../core/chess';
-import { PARTENZA } from '../core/params';
-import { createFsrsScheduler, GRADE_RATING, lineeDi, proponiProgramma, prossimaDomandaProva } from '../core/srs';
+import { PARTENZA, TETTO } from '../core/params';
+import { createFsrsScheduler, GRADE_RATING, lineeDi, nuoveMassime, proponiProgramma, prossimaDomandaProva } from '../core/srs';
 import type { Linea, Proposta } from '../core/srs';
 import { endOfLocalDay } from '../core/srs/day';
 import type { Storage } from '../storage';
 import { fenDopo, indicizza, percorso } from './indice';
 
 export interface DomandaProva { cardId: string; alberoId: string; fen: string; mosse: string[]; uci: string; fatte: number }
+/** `illegale` = non è una mossa della posizione: non conta come risposta e la domanda resta. */
+export type EsitoProva = 'giusta' | 'sbagliata' | 'illegale';
 export interface ProvaIniziale {
   /** `null` = prova finita. */
   domanda(): DomandaProva | null;
   /** La risposta alla domanda corrente. Giusta e senza aiuto: scheda con voto Good e primo ripasso domani. Gli errori non danno voto. */
-  rispondi(uci: string, o?: { ms?: number }): Promise<boolean>;
+  /** `null` = la risposta è ignorata: prova finita, o la precedente non è ancora salvata. */
+  rispondi(uci: string, o?: { ms?: number }): Promise<EsitoProva | null>;
   /** Mosse già sapute. */
   sapute(): number;
 }
@@ -42,7 +45,7 @@ export function creaProvaIniziale(o: {
     domanda,
     async rispondi(mossa, opz = {}) {
       const d = domanda();
-      if (!d || occupata) return false;
+      if (!d || occupata) return null;
       occupata = true;
       try {
         let uci: string;
@@ -50,7 +53,7 @@ export function creaProvaIniziale(o: {
           uci = arroccoUciStandard(d.fen, mossa);
           applicaUci(d.fen, uci);
         } catch {
-          return false; // mossa illegale: non è una risposta
+          return 'illegale';
         }
         const giusta = uci === arroccoUciStandard(d.fen, d.uci);
         if (giusta) {
@@ -64,7 +67,7 @@ export function creaProvaIniziale(o: {
           sapute++;
         }
         esiti.set(d.cardId, giusta);
-        return giusta;
+        return giusta ? 'giusta' : 'sbagliata';
       } finally {
         occupata = false;
       }
@@ -73,15 +76,21 @@ export function creaProvaIniziale(o: {
   };
 }
 
-/** La proposta di cambiare le mosse nuove al giorno, o `null`. Legge soltanto. */
+/** «Quanto tempo hai di solito?»: i minuti sono il tetto, le mosse nuove il massimo che ne segue. Da salvare in `plan`. */
+export const programmaDaMinuti = (minutes: (typeof TETTO.minuti)[number]): { minutes: number; dailyNew: number } =>
+  ({ minutes, dailyNew: nuoveMassime(minutes) });
+
+/** La proposta di cambiare le mosse nuove al giorno o i minuti, o `null`. Legge soltanto. */
 export async function calcolaProposta(o: {
   storage: Storage; alberi: readonly RepertoireTree[]; now: Date; timeZone: string; dailyNew: number; ultimaProposta?: string;
+  minutes?: number;
 }): Promise<Proposta | null> {
   const indice = indicizza(o.alberi);
   const [cards, reviews] = await Promise.all([o.storage.cards.list(), o.storage.reviews.list()]);
   return proponiProgramma({
     reviews: reviews.filter((r) => indice.has(r.cardId)), cards: cards.filter((c) => indice.get(c.id)?.uci === c.uci),
     dailyNew: o.dailyNew, now: o.now, timeZone: o.timeZone,
+    ...(o.minutes !== undefined ? { minutes: o.minutes } : {}),
     ...(o.ultimaProposta !== undefined ? { ultimaProposta: o.ultimaProposta } : {}),
   });
 }

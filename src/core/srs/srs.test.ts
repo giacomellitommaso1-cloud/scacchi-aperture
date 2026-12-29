@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildPlan, createFsrsScheduler, endOfLocalDay, estimateMinutes, extendPlan, gradeFor, localDay, requeueAfterAgain, startOfLocalDay, timePerCard } from './index';
+import { buildPlan, createFsrsScheduler, nuoveMassime, passaggiDaGiocare, endOfLocalDay, estimateMinutes, extendPlan, gradeFor, localDay, requeueAfterAgain, startOfLocalDay, timePerCard } from './index';
 import { validateCard } from '../model';
 import type { Card } from '../model/types';
 import { SRS } from '../params';
@@ -186,7 +186,7 @@ describe('piano di oggi', () => {
   it('fermarsi prima: il piano non cambia i dati; andare oltre: extendPlan, ripetibile', () => {
     const cards = Array.from({ length: 5 }, (_, i) => card(`c${i}`, '2026-12-18T08:00:00Z'));
     const newCandidates = [{ id: 'n1', reach: 1 }, { id: 'n2', reach: 0.5 }];
-    const t = { review: 60, new: 60 };
+    const t = { review: 60, new: 60, pass: 3 };
     const p = buildPlan({ ...base, cards, newCandidates, dailyReviews: 1, dailyNew: 0 });
     const e1 = extendPlan(p, t, 3); // 3 minuti = 3 ripassi
     expect(e1.reviews).toEqual(['c0', 'c1', 'c2', 'c3']);
@@ -202,14 +202,14 @@ describe('piano di oggi', () => {
 describe('tempi e coda', () => {
   it('stima in minuti per eccesso, con i valori di partenza', () => {
     const t = timePerCard([], []);
-    expect(t).toEqual({ review: 20, new: 60 });
+    expect(t).toEqual({ review: 20, new: 60, pass: 3 });
     expect(estimateMinutes(3, 0, t)).toBe(1);
     expect(estimateMinutes(4, 0, t)).toBe(2);
     expect(estimateMinutes(0, 0, t)).toBe(0);
   });
   it('mediana personale solo con almeno 20 campioni', () => {
     const ms = Array.from({ length: 20 }, (_, i) => (i + 1) * 1000);
-    expect(timePerCard(ms, ms.slice(0, 19))).toEqual({ review: 10.5, new: 60 });
+    expect(timePerCard(ms, ms.slice(0, 19))).toEqual({ review: 10.5, new: 60, pass: 3 });
   });
   it('una scheda sbagliata torna dopo 3 posizioni', () => {
     expect(requeueAfterAgain(['a', 'b', 'c', 'd', 'e'], 'x')).toEqual(['a', 'b', 'c', 'x', 'd', 'e']);
@@ -242,5 +242,73 @@ describe('ritocchi V1-030', () => {
   it('molti fusi diversi non rompono la cache', () => {
     for (let i = 0; i < 40; i++) localDay(now, `Etc/GMT${i % 12 === 0 ? '' : '+' + (i % 12)}`);
     expect(localDay(now, ROME)).toBe('2026-12-18');
+  });
+});
+
+describe('tetto di tempo (SPEC_MEMORIA 10)', () => {
+  const now = d('2026-03-10T12:00:00Z');
+  const t = { review: 20, new: 60, pass: 3 };
+  const c = (id: string, due: string, scheduled_days = 1) => ({ id, due, scheduled_days, deleted: false, suspended: false }) as Card;
+  const nuove = ['n1', 'n2', 'n3', 'n4', 'n5'].map((id) => ({ id }));
+  const piano = (cards: Card[], extra: Partial<Parameters<typeof buildPlan>[0]> = {}) =>
+    buildPlan({ cards, newCandidates: nuove, reach: {}, now, timeZone: UTC, times: t, minutes: 5, dailyNew: 5, ...extra });
+  const molte = (n: number) => Array.from({ length: n }, (_, i) => c(`c${String(i).padStart(2, '0')}`, '2026-03-10T00:00:00Z'));
+
+  it('le nuove sono un massimo: 3, 5, 8, 10 per 5, 10, 20, 30 minuti', () => {
+    expect([5, 10, 20, 30].map((m) => nuoveMassime(m))).toEqual([3, 5, 8, 10]);
+    expect([nuoveMassime(), nuoveMassime(15), nuoveMassime(1)]).toEqual([5, 5, 3]);
+    expect(piano([], { minutes: 30, dailyNew: undefined }).news).toHaveLength(5);
+    expect(piano([], { minutes: 5, dailyNew: undefined }).news).toHaveLength(3);
+  });
+  it('prima i ripassi fino al tetto, il resto resta in coda e nessuna nuova', () => {
+    const p = piano(molte(20));
+    expect([p.reviews.length, p.overflowReviews.length, p.news.length, p.soloRipassi, p.seconds]).toEqual([15, 5, 0, true, 300]);
+    expect(p.overflowNews).toHaveLength(5);
+  });
+  it('le nuove solo se avanza tempo per almeno 2', () => {
+    expect(piano(molte(9)).news).toEqual(['n1', 'n2']); // 180 + 2 × 60 = 300
+    const p = piano(molte(10)); // avanzano 100 secondi: per una sola
+    expect([p.news.length, p.soloRipassi]).toEqual([0, true]);
+    // Se ne resta una sola da fare, basta il tempo di quella.
+    expect(piano(molte(12), { newStartedToday: 4 }).news).toEqual(['n1']);
+    expect(piano([], { newStartedToday: 5 }).soloRipassi).toBe(false);
+  });
+  it('il tempo già speso oggi conta', () => {
+    expect(piano(molte(20), { spentSeconds: 200 }).reviews).toHaveLength(5);
+    expect(piano(molte(20), { spentSeconds: 500 }).reviews).toHaveLength(0);
+  });
+  it('i passaggi contano, una volta sola se il tratto è comune, e non per chi è già tra i ripassi', () => {
+    const due = molte(3);
+    expect(piano(due, { newCandidates: [], path: () => ['x', 'y'] }).seconds).toBe(3 * 20 + 2 * 3);
+    // c00 è il passaggio di c01, ma è a sua volta un ripasso.
+    expect(piano(due, { newCandidates: [], path: (id) => (id === 'c00' ? [] : ['c00']) }).seconds).toBe(60);
+    expect(piano(due, { newCandidates: [], path: (id) => (id === 'c00' ? ['c01'] : []) }).seconds).toBe(60);
+    const lungo = piano(molte(20), { path: (id) => [`${id}-a`, `${id}-b`, `${id}-c`] }); // 29 secondi a ripasso
+    expect(lungo.reviews).toHaveLength(10);
+  });
+  it('le nuove costano quanto dice chi conosce le tappe', () => {
+    expect(piano([], { newSeconds: (n) => n * 100 }).news).toHaveLength(3);
+    expect(piano([], { newSeconds: (n) => n * 160 }).news).toHaveLength(0);
+  });
+  it('precedenza: ritardo rispetto all’intervallo, a parità la linea più frequente', () => {
+    const cards = [c('lunga', '2026-03-01T00:00:00Z', 100), c('corta', '2026-03-09T00:00:00Z', 1), c('rara', '2026-03-10T00:00:00Z', 4), c('solita', '2026-03-10T00:00:00Z', 4)];
+    expect(piano(cards, { reach: { solita: 0.5, rara: 0.1 } }).reviews).toEqual(['corta', 'solita', 'rara', 'lunga']);
+  });
+  it('senza tetto valgono solo i limiti di numero', () => {
+    const p = piano(molte(40), { minutes: undefined });
+    expect([p.reviews.length, p.news.length, p.soloRipassi]).toEqual([40, 5, false]);
+  });
+  it('la mediana personale misura solo la risposta: gli errori si aggiungono in proporzione', () => {
+    const ms = Array.from({ length: 20 }, () => 10_000);
+    expect(timePerCard(ms, [], 0.2).review).toBe((10 + 0.2 * 25) / 0.8);
+    expect(timePerCard(ms, [], 0.9).review).toBe((10 + 0.5 * 25) / 0.5); // quota limitata a metà
+    expect(timePerCard(ms.slice(0, 19), [], 0.2).review).toBe(20); // senza campioni bastanti vale il valore di partenza
+  });
+  it('passaggi ridotti: oltre 6 mosse sicure si giocano le ultime 3 e quelle non sicure', () => {
+    const tratto = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'];
+    expect(passaggiDaGiocare(tratto.slice(0, 6), () => true)).toEqual(tratto.slice(0, 6));
+    expect(passaggiDaGiocare(tratto.slice(0, 7), () => true)).toEqual(['e', 'f', 'g']);
+    expect(passaggiDaGiocare(tratto, (x) => x !== 'b')).toEqual(['b', 'g', 'h', 'i']);
+    expect(passaggiDaGiocare(tratto, (x) => x > 'c')).toEqual(tratto); // sicure solo 6
   });
 });

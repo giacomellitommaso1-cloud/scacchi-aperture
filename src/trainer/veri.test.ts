@@ -28,7 +28,7 @@ const now = () => new Date('2026-03-10T09:00:00Z');
 
 async function avvia(albero: RepertoireTree) {
   const storage = await openStorage({ factory: new IDBFactory(), now });
-  const oggi = await preparaPiano({ storage, alberi: [albero], now: now(), timeZone: 'Europe/Rome', dailyNew: 1000 });
+  const oggi = await preparaPiano({ storage, alberi: [albero], now: now(), timeZone: 'Europe/Rome', dailyNew: 1000, minutes: 1000 });
   const sessione = creaSessione({ storage, alberi: [albero], oggi, modo: 'impara', dati, motore: null, timeZone: 'Europe/Rome', now, seme: 3 });
   return { storage, sessione, indice: indicizza([albero]) };
 }
