@@ -12,3 +12,4 @@ export * from './storia';
 export * from './scelta';
 export * from './sessione';
 export * from './prova';
+export * from './mappa-temi';

@@ -5,7 +5,7 @@ import type { Color, Puzzle, PuzzleAttempt } from '../core/model';
 import type { Storage } from '../storage';
 import { giocaPuzzle, iniziaPuzzle, soluzioneDaMostrare } from './risoluzione';
 import type { Risposta, StatoPuzzle } from './risoluzione';
-import { punteggioAttuale, tentativiConPunteggio } from './storia';
+import { punteggioAttuale, puzzleVistiInSfida, tentativiConPunteggio } from './storia';
 
 export interface Variazione {
   /** Arrotondati, come si mostrano. */
@@ -49,13 +49,15 @@ export interface OpzioniSessione {
 }
 
 /** `null` se la soluzione del puzzle non è legale. Se un salvataggio fallisce la promessa è rifiutata e la sessione non avanza. */
-export async function creaSessione(archivio: Pick<Storage, 'puzzleAttempts' | 'profile'>, puzzle: Puzzle, o: OpzioniSessione): Promise<SessionePuzzle | null> {
+export async function creaSessione(archivio: Pick<Storage, 'puzzleAttempts' | 'profile'> & Partial<Pick<Storage, 'answers'>>, puzzle: Puzzle, o: OpzioniSessione): Promise<SessionePuzzle | null> {
   const iniziale = iniziaPuzzle(puzzle);
   if (!iniziale) return null;
   let stato: StatoPuzzle = iniziale;
   const now = o.now ?? (() => new Date());
   const inizio = now().getTime();
-  const nuovo = !(await archivio.puzzleAttempts.list({ includeDeleted: true })).some((t) => t.puzzleId === puzzle.id);
+  const nuovo = !(await archivio.puzzleAttempts.list({ includeDeleted: true })).some((t) => t.puzzleId === puzzle.id)
+    // Visto in una sfida: niente punteggio, altrimenti premierebbe la memoria.
+    && !puzzleVistiInSfida(await archivio.answers?.list({ kind: 'sfida' }) ?? []).has(puzzle.id);
   let conPunteggio = o.conPunteggio && nuovo;
   let riuscito: boolean | null = null;
   let variazione: Variazione | null = null;

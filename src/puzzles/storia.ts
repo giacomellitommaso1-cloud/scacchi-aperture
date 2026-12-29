@@ -1,7 +1,7 @@
 // Ciò che si ricava dai tentativi salvati: punteggio attuale, storia per il grafico, puzzle sbagliati da rivedere. Funzioni pure.
 import { provvisorio, punteggioIniziale } from '../core/punteggio';
 import type { Punteggio } from '../core/punteggio';
-import type { PuzzleAttempt } from '../core/model';
+import type { ExtraAnswer, PuzzleAttempt } from '../core/model';
 
 export type Fase = 'apertura' | 'mediogioco' | 'finale';
 export const faseDaiTemi = (temi: readonly string[]): Fase => (temi.includes('opening') ? 'apertura' : temi.includes('endgame') ? 'finale' : 'mediogioco');
@@ -45,6 +45,11 @@ export function storiaPunteggio(tentativi: readonly PuzzleAttempt[], partenza?: 
     prima = punteggio;
     return punto;
   });
+}
+
+/** I puzzle a cui si è risposto in una sfida: valgono come già visti (SPEC_V2 4), quindi non danno più punteggio. */
+export function puzzleVistiInSfida(risposte: readonly ExtraAnswer[]): Set<string> {
+  return new Set(risposte.filter((a) => a.kind === 'sfida' && a.item.startsWith('p:')).map((a) => a.item.slice(2)));
 }
 
 /** Puzzle sbagliati e non ancora risolti in seguito: l'ultimo errore di ciascuno, dal più recente. */

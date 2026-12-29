@@ -2,13 +2,13 @@
 import { pushAll, isDay, add, at, fArr, fBool, fEnum, fInt, fIso, fKey, fMatch, fNum, fObj, fSha256, fStr, fUci, fUuid, idx, isKey, isRec, isUci, obj, only, unique } from './check';
 import type { Errors, Rec } from './check';
 import { ANSWER_KINDS, ANSWER_RESULTS, BACKUP_FORMAT, BACKUP_FORMAT_VERSION, BACKUP_STORES, ENGINE_FULL_STATES, GAME_RESULTS, GAME_SOURCES } from './types';
-import { DAILY_NEW, DAILY_REVIEWS, MAX_MOVES, PUZZLE_SELECTION, TETTO, TOLERANCE_CP } from '../params';
+import { DAILY_NEW, DAILY_REVIEWS, GOAL, MAX_MOVES, PUZZLE_SELECTION, TETTO, TOLERANCE_CP } from '../params';
 import { GAME_ANALYSIS } from '../analisi/parametri';
 import { TRANSIZIONE_LIVELLI } from './migra';
 
 const COLORS = ['w', 'b'] as const;
 const BASE = ['createdAt', 'updatedAt', 'deleted'];
-const DAILY_GOALS: readonly unknown[] = [0, 5, 10, 20];
+const DAILY_GOALS: readonly unknown[] = GOAL.choices;
 const isCardId = (s: string) => /^[wb]:/.test(s) && isKey(s.slice(2));
 
 function base(o: Rec, p: string, e: Errors): void {

@@ -149,6 +149,20 @@ export async function preparaPiano(o: OpzioniPiano): Promise<OggiPreparato> {
   };
 }
 
+/**
+ * «Allena queste posizioni»: la stessa sessione dei ripassi (`modo: 'ripassa'`) con la coda fatta solo di quelle date, anche
+ * se non in scadenza. Solo posizioni già studiate; niente nuove. È un allenamento vero: i ripassi si registrano.
+ */
+export function pianoMirato(o: OggiPreparato, cardIds: readonly string[]): OggiPreparato {
+  const note = new Set(o.studiate);
+  const reviews = [...new Set(cardIds)].filter((id) => note.has(id));
+  const seconds = reviews.length * o.tempi.review;
+  return {
+    ...o, piano: { reviews, news: [], overflowReviews: [], overflowNews: [], seconds }, daRiproporre: { ripassi: [], nuove: [] },
+    minuti: Math.ceil(seconds / 60), tappe: [], tappeFuori: [],
+  };
+}
+
 /** Giorno locale di oggi e di un ripasso: stesso giorno? */
 export const stessoGiorno = (a: string, b: Date, timeZone: string): boolean => localDay(Date.parse(a), timeZone) === localDay(b, timeZone);
 

@@ -28,6 +28,11 @@ export function localDay(t: Date | number, timeZone: string): string {
   return `${g('year')}-${g('month')}-${g('day')}`;
 }
 
+/** Il giorno di calendario `n` giorni prima di `giorno` ("AAAA-MM-GG"). Sulle date, mai togliendo ore a un istante. */
+export function giornoPrima(giorno: string, n = 1): string {
+  return new Date(Date.parse(`${giorno}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
+}
+
 /** Primo istante (al millisecondo) il cui giorno locale è >= `day`, cercato in [lo, hi]. */
 function firstInstantFrom(day: string, timeZone: string, lo: number, hi: number): number {
   while (lo < hi) {

@@ -49,6 +49,8 @@ export interface RichiestaPuzzle {
   seme: string;
   /** «Scegli un tema»: solo puzzle con questo tema, senza alternanze (senza punteggio). */
   tema?: string;
+  /** Altri puzzle già visti fuori dai tentativi (`puzzleVistiInSfida`). */
+  giaVisti?: ReadonlySet<string>;
   /** Prova iniziale: difficoltà voluta al posto del punteggio. */
   bersaglio?: number;
 }
@@ -80,7 +82,7 @@ export async function prossimoPuzzle(lettore: Lettura, o: RichiestaPuzzle): Prom
   const mira = centro + (rnd() * 2 - 1) * finestra;
   const distanza = (b: { rating: number }): number => Math.abs(b.rating + 50 - mira);
 
-  const visti = new Set(o.tentativi.map((t) => t.puzzleId));
+  const visti = new Set([...o.tentativi.map((t) => t.puzzleId), ...(o.giaVisti ?? [])]);
   const evita = conPunteggio ? temiDaEvitare(o.tentativi) : new Set<string>();
   const fasi: (Fase | null)[] = conPunteggio ? ordineFasi(o.tentativi) : [null];
 

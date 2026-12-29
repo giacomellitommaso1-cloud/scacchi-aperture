@@ -217,6 +217,24 @@ export const TETTO = { minuti: [5, 10, 20, 30], predefinito: 10, nuovePerMinuti:
 export const PASSAGGI = { oltre: 6, stabilitaSicura: 21, ultime: 3 } as const;
 export const PERSIST_FROM_SESSION = 3;
 
+// ---- Seconda fase: obiettivo, linea del giorno, sfida, mappa degli errori (SPEC_V2 7) ----------
+/** Obiettivo del giorno in risposte (0 = nessuno). Le mosse di passaggio non contano. */
+export const GOAL = { default: 5, choices: [0, 5, 10, 20] } as const;
+/** `minGiro`: si pesca fino al giro dopo quello in corso, e mai meno di questo (SPEC_UNICA). */
+export const LINE_OF_DAY = { minMyMoves: 2, minGiro: 2 } as const;
+/**
+ * Sfida a tempo. `minutes` 0 = senza limite. I puzzle stanno tra `r + puzzleFrom` e `r + puzzleTo`; se sono meno di
+ * `minPuzzles` la finestra scende di `puzzleStep` alla volta. `waitDataMs` = attesa massima dei dati per il giudizio.
+ */
+export const CHALLENGE = {
+  minutes: [1, 3, 5, 0], defaultMinutes: 3, minPositions: 5, maxGapMs: 2000, rightMs: 600, wrongMs: 1500,
+  puzzleFrom: -300, puzzleTo: -50, puzzleMaxMyMoves: 2, minPuzzles: 10, puzzleStep: 200, waitDataMs: 1500,
+} as const;
+/** Mappa degli errori: sotto le soglie non si conclude nulla. */
+export const ERROR_MAP = {
+  minAnswers: 20, minPerOpening: 10, minErrorsPerPosition: 2, minPerTheme: 5, maxPositions: 10, trainPositions: 5, windowDays: 30,
+} as const;
+
 // ---- Corso (V1-055) ----------------------------------------------------------------------------
 /**
  * Con `check: 'principio'` una mossa che migliora il principio è giusta (`expect`) solo se perde al massimo questo rispetto

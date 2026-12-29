@@ -2,7 +2,7 @@
 // si contano giorni di calendario, quindi l'ora legale (giorni di 23 o 25 ore) non sposta nulla.
 import type { Color, RepertoireTree, Review } from '../core/model/types';
 import { STATS } from '../core/params';
-import { endOfLocalDay, localDay } from '../core/srs/day';
+import { endOfLocalDay, giornoPrima, localDay } from '../core/srs/day';
 import { lineaImparata, lineeDi } from '../core/srs/linee';
 import type { Storage } from '../storage';
 import { indicizza } from './indice';
@@ -51,8 +51,6 @@ export interface OpzioniStatistiche {
   timeZone: string;
   colore?: Color;
 }
-
-const giornoPrima = (giorno: string, n: number): string => new Date(Date.parse(`${giorno}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
 
 const errore = (r: Review): boolean => r.rating === 1 && !r.log?.['alternativa'] && !r.log?.['nonGiudicata'];
 

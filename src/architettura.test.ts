@@ -5,7 +5,7 @@ import { importi, senzaCommenti } from './architettura';
 
 const SRC = resolve(__dirname);
 const ROOT = resolve(SRC, '..');
-const TUTTI = ['core', 'data', 'board', 'engine', 'trainer', 'puzzles', 'course', 'partite', 'storage', 'ui', 'screens', 'app', 'pwa'];
+const TUTTI = ['core', 'data', 'board', 'engine', 'trainer', 'puzzles', 'course', 'partite', 'sfida', 'storage', 'ui', 'screens', 'app', 'pwa'];
 
 // Moduli interni importabili da ciascun modulo (tabella di SPEC 2). `core/x` indica una sottocartella.
 const AMMESSI: Record<string, string[]> = {
@@ -18,6 +18,7 @@ const AMMESSI: Record<string, string[]> = {
   puzzles: ['core', 'data', 'storage', 'engine', 'puzzles'],
   course: ['core', 'data', 'storage', 'engine', 'course'],
   partite: ['core', 'data', 'storage', 'engine', 'partite'],
+  sfida: ['core', 'data', 'storage', 'trainer', 'puzzles', 'sfida'],
   screens: TUTTI,
   ui: TUTTI,
   app: TUTTI,
@@ -33,6 +34,7 @@ const PACCHETTI: Record<string, string[]> = {
   trainer: [],
   puzzles: [],
   course: [],
+  sfida: [],
   partite: ['chess.js'], // lettore del PGN e delle mosse (SPEC_ANALISI 1.1)
 };
 // Pacchetti consentiti in qualunque file di test.
