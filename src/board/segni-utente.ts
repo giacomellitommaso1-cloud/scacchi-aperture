@@ -1,13 +1,24 @@
-// Segni dell'utente (V2-025): frecce e caselle evidenziate tracciate col tasto destro o in modalità «disegna».
-// Livello separato da quello dell'app (segni.ts): non si toccano. Si distinguono per forma, non solo per colore:
-// freccia «a binario» (due linee con il centro vuoto, punta vuota) e casella «incorniciata» (quadrato, non cerchio).
+// Segni dell'utente (V2-025, V2-028): frecce e caselle evidenziate tracciate col tasto destro o in modalità «disegna».
+// Livello separato da quello dell'app (segni.ts). Si distinguono anche senza colori: freccia sottile, semitrasparente,
+// senza bordo, che parte fuori dal centro (quelle dell'app sono più spesse, bordate di bianco e quasi opache);
+// casella con velo e bordo quadrato (l'app usa cerchi; l'ultima mossa è un velo senza bordo).
 import { centroCasa } from './segni';
 
 const NS = 'http://www.w3.org/2000/svg';
 
 export type ColoreUtente = 'verde' | 'rosso' | 'blu' | 'giallo';
 
-export const COLORI_UTENTE: Record<ColoreUtente, string> = { verde: '#15781B', rosso: '#882020', blu: '#003088', giallo: '#E68F00' };
+/** Tinte accese: sotto trasparenza devono restare leggibili anche sulle caselle scure. */
+export const COLORI_UTENTE: Record<ColoreUtente, string> = { verde: '#1C8A24', rosso: '#B8231C', blu: '#1C63D5', giallo: '#E68F00' };
+
+// Misure in caselle.
+const ASTA = 0.11;
+const PUNTA_LUNGA = 0.31;
+const PUNTA_LARGA = 0.37;
+/** La freccia parte fuori dal centro (il pezzo si vede) e la punta lo supera di poco. */
+const STACCO = 0.3;
+const OLTRE = 0.08;
+const OPACITA_FRECCIA = 0.65;
 
 /** Freccia (con `a`) o casella evidenziata (senza `a`). */
 export interface SegnoUtente {
@@ -64,18 +75,63 @@ export function casaDaPunto(
   return `${'abcdefgh'[bianco ? col : 7 - col]}${bianco ? 8 - riga : riga + 1}`;
 }
 
-function linea(padre: Element, x1: number, y1: number, x2: number, y2: number, colore: string, spessore: number): void {
-  const l = document.createElementNS(NS, 'line');
-  for (const [k, v] of Object.entries({ x1, y1, x2, y2, stroke: colore, 'stroke-width': spessore, 'stroke-linecap': 'round' }))
-    l.setAttribute(k, String(v));
-  padre.appendChild(l);
+type Punto = [number, number];
+
+/**
+ * Contorno di una freccia come un solo tracciato (così la trasparenza non si somma a gomito e punta).
+ * Il salto del cavallo (2+1) è a L, prima il tratto lungo e poi quello corto; tutto il resto è dritto.
+ */
+export function tracciatoFreccia(da: string, a: string, bianco: boolean): string {
+  const [x1, y1] = centroCasa(da, bianco);
+  const [x2, y2] = centroCasa(a, bianco);
+  const dx = Math.abs(x2 - x1);
+  const dy = Math.abs(y2 - y1);
+  // Gomito: in fondo al tratto lungo.
+  const gomito: Punto | null = dx === 1 && dy === 2 ? [x1, y2] : dx === 2 && dy === 1 ? [x2, y1] : null;
+  const verso = (p: Punto, q: Punto): Punto => {
+    const d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    return [(q[0] - p[0]) / d, (q[1] - p[1]) / d];
+  };
+  const piu = (p: Punto, v: Punto, k: number): Punto => [p[0] + v[0] * k, p[1] + v[1] * k];
+  const perp = (v: Punto): Punto => [-v[1], v[0]];
+  const v = verso([x1, y1], gomito ?? [x2, y2]); // primo tratto
+  const u = verso(gomito ?? [x1, y1], [x2, y2]); // ultimo tratto
+  const m = perp(v);
+  const n = perp(u);
+  const mezza = ASTA / 2;
+  const inizio = piu([x1, y1], v, STACCO);
+  const punta = piu([x2, y2], u, OLTRE);
+  const base = piu(punta, u, -PUNTA_LUNGA);
+  const fmt = (p: Punto) => `${+p[0].toFixed(3)} ${+p[1].toFixed(3)}`;
+  const l = (p: Punto) => `L${fmt(p)}`;
+  /** Angolo del gomito sul lato `s` (+1 o -1): quello esterno è appena arrotondato. */
+  const angolo = (s: 1 | -1, entra: Punto, esce: Punto): string => {
+    const c = piu(piu(gomito!, m, s * mezza), n, s * mezza);
+    const esterno = (c[0] - gomito![0]) * v[0] + (c[1] - gomito![1]) * v[1] > 0;
+    return esterno ? `${l(piu(c, entra, -mezza))}Q${fmt(c)} ${fmt(piu(c, esce, mezza))}` : l(c);
+  };
+  const meno = (p: Punto): Punto => [-p[0], -p[1]];
+  return [
+    `M${fmt(piu(inizio, m, mezza))}`,
+    gomito ? angolo(1, v, u) : '',
+    l(piu(base, n, mezza)),
+    l(piu(base, n, PUNTA_LARGA / 2)),
+    l(punta),
+    l(piu(base, n, -PUNTA_LARGA / 2)),
+    l(piu(base, n, -mezza)),
+    gomito ? angolo(-1, meno(u), meno(v)) : '',
+    l(piu(inizio, m, -mezza)),
+    'Z',
+  ].join('');
 }
 
-function forma(padre: Element, tag: 'rect' | 'polygon', attr: Record<string, string | number>): void {
-  const e = document.createElementNS(NS, tag);
+function forma(padre: Element, attr: Record<string, string | number>): void {
+  const e = document.createElementNS(NS, 'path');
   for (const [k, v] of Object.entries(attr)) e.setAttribute(k, String(v));
   padre.appendChild(e);
 }
+
+const quadrato = (x: number, y: number, lato: number) => `M${x - lato / 2} ${y - lato / 2}h${lato}v${lato}h${-lato}Z`;
 
 /** Ridisegna i segni dell'utente in `svg` (viewBox 0 0 8 8). `inCorso` è il gesto non ancora finito. */
 export function disegnaSegniUtente(svg: SVGSVGElement, segni: readonly SegnoUtente[], bianco: boolean, inCorso?: SegnoUtente | null): void {
@@ -86,29 +142,16 @@ export function disegnaSegniUtente(svg: SVGSVGElement, segni: readonly SegnoUten
     g.setAttribute('data-da', s.da);
     g.setAttribute('data-colore', s.colore);
     if (s === inCorso) g.setAttribute('opacity', '0.6');
-    const [x1, y1] = centroCasa(s.da, bianco);
     if (s.a === undefined) {
       g.setAttribute('class', 'segno-utente-casa');
-      const quadro = { x: x1 - 0.45, y: y1 - 0.45, width: 0.9, height: 0.9, rx: 0.06 };
-      forma(g, 'rect', { ...quadro, fill: colore, 'fill-opacity': 0.22, stroke: '#fff', 'stroke-width': 0.11 });
-      forma(g, 'rect', { ...quadro, fill: 'none', stroke: colore, 'stroke-width': 0.065 });
+      const [x, y] = centroCasa(s.da, bianco);
+      // Velo e bordo non si sovrappongono: il bordo è l'anello tra due quadrati (evenodd).
+      forma(g, { d: quadrato(x, y, 0.82), fill: colore, 'fill-opacity': 0.3 });
+      forma(g, { d: quadrato(x, y, 0.94) + quadrato(x, y, 0.82), fill: colore, 'fill-opacity': 0.75, 'fill-rule': 'evenodd' });
     } else {
       g.setAttribute('class', 'segno-utente-freccia');
       g.setAttribute('data-a', s.a);
-      const [x2, y2] = centroCasa(s.a, bianco);
-      const d = Math.hypot(x2 - x1, y2 - y1);
-      const ux = (x2 - x1) / d;
-      const uy = (y2 - y1) / d;
-      // Base della punta, semiampiezza della punta e distanza dei due binari dall'asse.
-      const xb = x2 - ux * 0.46;
-      const yb = y2 - uy * 0.46;
-      const punta = `${x2},${y2} ${xb - uy * 0.29},${yb + ux * 0.29} ${xb + uy * 0.29},${yb - ux * 0.29}`;
-      // Prima tutti i bordi bianchi, poi il colore.
-      for (const [tinta, extra] of [['#fff', 0.05], [colore, 0]] as const) {
-        for (const lato of [-0.105, 0.105])
-          linea(g, x1 - uy * lato, y1 + ux * lato, xb - uy * lato, yb + ux * lato, tinta, 0.06 + extra);
-        forma(g, 'polygon', { points: punta, fill: 'none', stroke: tinta, 'stroke-width': 0.06 + extra, 'stroke-linejoin': 'round' });
-      }
+      forma(g, { d: tracciatoFreccia(s.da, s.a, bianco), fill: colore, 'fill-opacity': OPACITA_FRECCIA });
     }
     svg.appendChild(g);
   }

@@ -97,13 +97,19 @@ test.describe('segni dell\'utente con il mouse', () => {
   test('cambio di posizione da fuori cancella; girare la scacchiera no', async ({ page }) => {
     await apri(page);
     await destro(page, 'b1', 'c3');
-    /** Il disegno sta tra le due case, dove sono adesso sullo schermo. */
+    /** La L sta sulle case giuste, dove sono adesso sullo schermo: passa da b3 (gomito), non dalla diagonale. */
     const staSulTratto = async () => {
-      const q = (await frecce(page).boundingBox())!;
-      const p1 = await centro(page, 'b1');
-      const p2 = await centro(page, 'c3');
-      expect(Math.abs(q.x + q.width / 2 - (p1.x + p2.x) / 2)).toBeLessThan(20);
-      expect(Math.abs(q.y + q.height / 2 - (p1.y + p2.y) / 2)).toBeLessThan(20);
+      const [b1, b2, b3, c3] = [await centro(page, 'b1'), await centro(page, 'b2'), await centro(page, 'b3'), await centro(page, 'c3')];
+      const tra = (p: typeof b1, q: typeof b1) => ({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 });
+      const dentro = await frecce(page).locator('path').evaluate(
+        (el, punti) => {
+          const path = el as unknown as SVGPathElement;
+          const m = path.getScreenCTM()!.inverse();
+          return punti.map((p) => path.isPointInFill(new DOMPoint(p.x, p.y).matrixTransform(m)));
+        },
+        [b2, b3, tra(b3, c3), tra(b1, c3)],
+      );
+      expect(dentro).toEqual([true, true, true, false]);
     };
     await staSulTratto();
     await page.getByRole('button', { name: 'Gira la scacchiera' }).click();
