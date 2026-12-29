@@ -41,7 +41,7 @@ const mazzo = (s: Storage, extra: Partial<Parameters<typeof preparaMazzo>[0]> = 
 let t = 0;
 const sfida = (s: Storage, carte: OpzioniSfida['carte'], extra: Partial<OpzioniSfida> = {}) => {
   t = 0;
-  return creaSfida({ carte, minuti: 1, run: run(), storage: s, dati: { posizione: async () => null }, orologio: () => t, now: () => ora, ...extra });
+  return creaSfida({ carte, minuti: 1, run: run(), storage: s, dati: { posizione: async () => null, confutazioni: async () => null }, orologio: () => t, now: () => ora, ...extra });
 };
 const attendi = (ms: number, c: ReturnType<typeof sfida>) => { for (let i = 0; i < ms; i += 500) { t += Math.min(500, ms - i); c.scatto(); } };
 const giusta = (c: ReturnType<typeof sfida>): string => {
@@ -193,7 +193,7 @@ describe('sfida', () => {
     const s = await archivio();
     const carte = (await mazzo(s)).carte;
     const c = sfida(s, carte, {
-      dati: { posizione: async () => ({ eval: { src: 's', depth: 20, multipv: 1, pvs: [{ moves: ['h2h4'], cp: 500 }] } }) as never },
+      dati: { posizione: async () => ({ eval: { src: 's', depth: 20, multipv: 2, pvs: [{ moves: ['h2h4'], cp: 500 }, { moves: ['g2g4'], cp: 400 }] } }) as never, confutazioni: async () => null },
     });
     await c.rispondi('a2a3');
     expect(c.stato()).toMatchObject({ fase: 'esito', attesaMs: 1500, esito: { risultato: 'sbagliata' } });

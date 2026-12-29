@@ -691,11 +691,11 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [x] V2-023 Specifica di hub personalizzabile e minigiochi «valuta la posizione» e «indovina l'Elo», poi compiti — responsabile: architect — dipende da: V2-022, risposte dell'utente
 **Compiti della SPEC_HUB (sezione 11: descrizione, agente, file, criteri).** H20-H47 seguono `docs/proposte/giro-3/`, approvato dall'utente il 2026-12-29.
 - [x] H01
-- [~] H02
-- [~] H03
+- [x] H02
+- [x] H03
 - [ ] H04
-- [ ] H05
-- [ ] H06
+- [~] H05
+- [~] H06
 - [ ] H07
 - [ ] H08
 - [ ] H09

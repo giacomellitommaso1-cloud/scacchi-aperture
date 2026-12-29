@@ -6,7 +6,7 @@ import { applicaUci, positionKey } from '../core/chess';
 import type { RepertoireTree, TreeNode } from '../core/model/types';
 import { validateProfile } from '../core/model/user';
 import { INITIAL_FEN } from '../core/repertoire';
-import { componiTappe, createFsrsScheduler, lineeDi } from '../core/srs';
+import { componiTappe, createFsrsScheduler, lineeDi, programmaOggi, riservaPuzzle } from '../core/srs';
 import { openStorage } from '../storage';
 import type { Storage } from '../storage';
 import { calcolaProposta, creaProvaIniziale, creaSessione, indicizza, nomiLinee, preparaPiano, programmaDaMinuti } from './index';
@@ -133,6 +133,12 @@ describe('tempo speso oggi', () => {
     // Quattro ripassi fatti oggi: nei 2 minuti la mossa nuova non sta più.
     expect((await piano()).piano.news).toEqual([]);
   });
+});
+
+it('programma di oggi col tetto di 5 minuti, primo giorno: 3 novità anche tenendo il tempo dei puzzle', async () => {
+  const oggi = await preparaPiano({ storage: await nuovo(), alberi: [DUE], now: now(), timeZone: 'UTC', minutes: 5, riservaSecondi: riservaPuzzle(5) });
+  expect(oggi.piano.news).toHaveLength(3);
+  expect(programmaOggi({ ripassi: 0, novita: oggi.piano.news.length, minuti: 5 }).puzzle).toBe(2);
 });
 
 describe('linee e tappe', () => {

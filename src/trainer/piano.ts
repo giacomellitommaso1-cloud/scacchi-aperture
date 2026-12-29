@@ -58,6 +58,8 @@ export interface OpzioniPiano {
   dailyReviews?: number;
   /** Tetto di tempo al giorno, predefinito 10. */
   minutes?: number;
+  /** Secondi del tetto tenuti per altro (programma di oggi: `riservaPuzzle`). */
+  riservaSecondi?: number;
 }
 
 export async function preparaPiano(o: OpzioniPiano): Promise<OggiPreparato> {
@@ -136,7 +138,7 @@ export async function preparaPiano(o: OpzioniPiano): Promise<OggiPreparato> {
     newStartedToday: [...prima].filter(([id, r]) => iniziataOggi(id) && !r.log?.['partenza']).length,
     minutes: minutes * TETTO.margine,
     dailyNew: o.dailyNew ?? nuoveMassime(minutes),
-    spentSeconds: nuoveOggi * tempi.new + (fatteOggi.length - nuoveOggi) * tempi.review,
+    spentSeconds: (o.riservaSecondi ?? 0) + nuoveOggi * tempi.new + (fatteOggi.length - nuoveOggi) * tempi.review,
     times: tempi,
     path: strada,
     newSeconds: secondiNuove,

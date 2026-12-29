@@ -229,9 +229,7 @@ export const TETTO = { minuti: [5, 10, 20, 30], predefinito: 10, nuovePerMinuti:
 export const PASSAGGI = { oltre: 6, stabilitaSicura: 21, ultime: 3 } as const;
 export const PERSIST_FROM_SESSION = 3;
 
-// ---- Seconda fase: obiettivo, linea del giorno, sfida, mappa degli errori (SPEC_V2 7) ----------
-/** Obiettivo del giorno in risposte: sostituito da `SERIE` (SPEC_HUB 2). Lo usa ancora `core/srs/serie`: sparisce con H02. */
-export const GOAL = { default: 5, choices: [0, 5, 10, 20] } as const;
+// ---- Seconda fase: linea del giorno, sfida, mappa degli errori (SPEC_V2 7) ----------
 /** `minGiro`: si pesca fino al giro dopo quello in corso, e mai meno di questo (SPEC_UNICA). */
 export const LINE_OF_DAY = { minMyMoves: 2, minGiro: 2 } as const;
 /**

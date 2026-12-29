@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { alberoFinto } from './alberi-finti';
-import type { Evaluation, ExtraAnswer } from '../model/types';
+import type { ExtraAnswer } from '../model/types';
 import { giornoPrima } from './day';
-import { giudicaMossa, mossaLegale } from './giudizio';
 import { domandeLinea, lineaDelGiorno, lineaFatta, lineeCandidate, sceltaPerData } from './linea-giorno';
 
 const A = 'e2e4 e7e5 g1f3 b8c6 f1c4';
@@ -67,18 +66,5 @@ describe('linea del giorno', () => {
     expect(lineaFatta({ ...base, answers: [risposta], giorno: '2026-10-02' })).toBe(false);
     expect(lineaFatta({ ...base, answers: [{ ...risposta, item: '2' }], giorno: '2026-10-01' })).toBe(false);
     expect(lineaFatta({ ...base, answers: [{ ...risposta, kind: 'sfida' }], giorno: '2026-10-01' })).toBe(false);
-  });
-});
-
-describe('giudizio della mossa di repertorio', () => {
-  const fen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-  const valutazione: Evaluation = { src: 's', depth: 20, multipv: 3, pvs: [{ moves: ['e2e4'], cp: 40 }, { moves: ['d2d4'], cp: 10 }, { moves: ['c2c4'], cp: 9 }] };
-  const g = (uci: string, e?: Evaluation) => giudicaMossa({ fen, uci, attesa: 'e2e4', colore: 'w', eval: e });
-  it('giusta, equivalente al limite di 30, sbagliata appena oltre, senza analisi', () => {
-    expect(g('e2e4')).toBe('giusta');
-    expect(g('d2d4', valutazione)).toBe('equivalente');
-    expect(g('c2c4', valutazione)).toBe('sbagliata');
-    expect(g('a2a3')).toBe('senza-analisi');
-    expect(mossaLegale(fen, 'e2e5')).toBeNull();
   });
 });

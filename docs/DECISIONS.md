@@ -1378,3 +1378,14 @@ L'utente vuole una modalità di competizione online sulle aperture, senza fine f
 - `eserciziTappa(tappa, seme, evita)`: per non ripetere, le schermate passano le ultime 10 `firma`.
 - La prova sui 10.000 semi per tappa dura circa 2 minuti dentro `npm run test`.
 - Il generatore di numeri è una copia privata di mulberry32: si unirà a `core/caso.ts` quando esisterà.
+
+## 2026-12-29 — trainer-dev: H03, giudizio con i dati — DA RIVEDERE
+- Due aggiunte alla tabella 6.2, provate dalle regole degli scacchi: una mossa che dà matto non è mai `sbagliata`; lo stallo vale 0.
+- Se `conf/` e `pos/` hanno entrambi la posizione dopo la mossa, si conclude solo se concordano.
+- Un matto più lento conta come nel resto del progetto (`lineScore`): può essere `sbagliata` se è tra le linee.
+- Misura sugli alberi del commit (2.303 posizioni, pesata sulle partite): con la soglia 30, del 18,97% di mosse prima `sbagliata`, 6,06 resta tale, 4,87 diventa `equivalente`, 8,04 `senza-analisi`. Con 50 (gare): 2,18, 12,96, 3,83.
+
+## 2026-12-29 — trainer-dev: H02, serie e programma — DA RIVEDERE
+- La riga «Puzzle» conta solo i tentativi con punteggio; per la serie contano tutti.
+- Il tempo dei puzzle si toglie con `preparaPiano({ riservaSecondi })`, lasciando invariato il tetto delle nuove.
+- Ripassi e novità risultano finiti anche se la coda si svuota senza averli fatti (repertorio cambiato a metà giornata).

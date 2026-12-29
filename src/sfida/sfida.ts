@@ -2,7 +2,8 @@
 // o `puzzleAttempts`, quindi né i ripassi né il punteggio dei puzzle cambiano.
 import type { Color, ExtraAnswer } from '../core/model/types';
 import { CHALLENGE } from '../core/params';
-import { giudicaMossa, mossaLegale } from '../core/srs/giudizio';
+import { clampToleranceCp } from '../core/repertoire';
+import { giudicaDaDati, mossaLegale } from '../core/srs/giudizio';
 import type { Giudizio } from '../core/srs/giudizio';
 import type { Dati } from '../data';
 import { giocaPuzzle, iniziaPuzzle } from '../puzzles';
@@ -47,7 +48,7 @@ export interface OpzioniSfida {
   minuti: number;
   run: string;
   storage: { answers: Pick<Storage['answers'], 'add'> };
-  dati: Pick<Dati, 'posizione'>;
+  dati: Pick<Dati, 'posizione' | 'confutazioni'>;
   toleranceCp?: number;
   /** `performance.now()`. */
   orologio?: () => number;
@@ -133,13 +134,16 @@ export function creaSfida(o: OpzioniSfida): Sfida {
   }
 
   async function giudica(carta: Carta & { tipo: 'repertorio' }, uci: string): Promise<Giudizio> {
-    const base = { fen: carta.fen, uci, attesa: carta.uci, colore: carta.color, toleranceCp: o.toleranceCp };
-    if (giudicaMossa(base) === 'giusta') return 'giusta';
     let t: ReturnType<typeof setTimeout> | undefined;
-    const limite = new Promise<null>((ok) => { t = setTimeout(() => ok(null), o.attesaDatiMs ?? CHALLENGE.waitDataMs); });
-    const record = await Promise.race([o.dati.posizione(carta.key).catch(() => null), limite]);
+    const limite = new Promise<Giudizio>((ok) => { t = setTimeout(() => ok('senza-analisi'), o.attesaDatiMs ?? CHALLENGE.waitDataMs); });
+    const risultato = await Promise.race([
+      giudicaDaDati({
+        fen: carta.fen, uci, attesa: carta.uci, colore: carta.color, sogliaCp: clampToleranceCp(o.toleranceCp), dati: o.dati,
+      }),
+      limite,
+    ]);
     clearTimeout(t);
-    return giudicaMossa({ ...base, eval: record?.eval });
+    return risultato;
   }
 
   /** La domanda è chiusa: si ferma il tempo, si giudica e si salva subito. */
