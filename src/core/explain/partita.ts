@@ -94,28 +94,35 @@ function gioca(fen: string, linea: readonly string[]): string[] {
 }
 
 /**
- * Punti «fermi» di una linea: dopo `n` semimosse non restano prese che cambino il conto e la linea non continua con una presa.
+ * Punti «fermi» di tutta la linea: dopo `n` semimosse non restano prese che cambino il conto e la mossa che segue non è una
+ * presa, una promozione o uno scacco (dopo uno scacco il conto può ribaltarsi: forchette, infilate).
  * `delta` è il cambio di materiale per `lato` rispetto a `riferimento`.
  */
-function puntiFermi(fen: string, pv: readonly string[], lato: Color, riferimento: number, massimo: number): { n: number; delta: number }[] {
-  const linea = pv.slice(0, massimo + 1);
-  const fens = gioca(fen, linea);
+function puntiFermi(fen: string, pv: readonly string[], lato: Color, riferimento: number): { n: number; delta: number }[] {
+  const fens = gioca(fen, pv);
   const out: { n: number; delta: number }[] = [];
-  for (let n = 1; n < fens.length && n <= massimo; n++) {
-    if (n < pv.length && /[x=]/.test(uciToSan(fens[n]!, pv[n]!))) continue;
+  for (let n = 1; n < fens.length; n++) {
+    if (n < pv.length && /[x=+#]/.test(uciToSan(fens[n]!, pv[n]!))) continue;
     const s = saldo(fens[n]!, lato);
     if (saldoQuiete(fens[n]!, lato) === s) out.push({ n, delta: s - riferimento });
   }
   return out;
 }
 
-/** Il primo punto fermo che ha quel segno e che dopo non si ridimensiona più. */
-function stabile(punti: { n: number; delta: number }[], segno: 1 | -1): { n: number; delta: number } | undefined {
-  return punti.find((x, i) => x.delta * segno > 0 && punti.slice(i + 1).every((y) => y.delta * segno >= x.delta * segno));
+/** I punti fermi che hanno quel segno e che dopo non si ridimensionano più, dal più vicino. */
+function stabili(punti: { n: number; delta: number }[], segno: 1 | -1): { n: number; delta: number }[] {
+  return punti.filter((x, i) => x.delta * segno > 0 && punti.slice(i + 1).every((y) => y.delta * segno >= x.delta * segno));
 }
 
-/** Il materiale spiega il calo: un pezzo o più conta sempre; meno solo se vale almeno metà del calo. */
-const proporzionato = (punti: number, caloCp: number): boolean => punti >= UN_PEZZO || punti * 100 >= caloCp / 2;
+/**
+ * Il materiale spiega il calo? Un pezzo o più conta sempre. Due punti (qualità, pezzo per un pedone) se valgono almeno un
+ * terzo del calo. Un pedone solo se è vicino nella linea e vale almeno metà del calo.
+ */
+function spiega(punti: number, n: number, caloCp: number, vicino: number): boolean {
+  if (punti >= UN_PEZZO) return true;
+  if (punti >= TACTIC_GAIN.points) return punti * 100 >= caloCp / 3;
+  return punti > 0 && n <= vicino && punti * 100 >= caloCp / 2;
+}
 
 function scambio(prima: string, dopo: string, lato: Color): Scambio {
   const a = conta(prima), b = conta(dopo);
@@ -191,51 +198,46 @@ export function fattiPartita(x: IngressoPartita): { fatti: FattoPartita[]; motiv
   // Né quando c'era già un matto proprio: perdere il matto non si spiega con un pedone.
   if (concesso === undefined && avevo === undefined && matta(dopo, lui) === undefined) {
     const inizio = saldo(P, chi);
-    const migliori = migliore ? puntiFermi(P, pvP, chi, inizio, ORIZZONTE + 1) : [];
-    const mie = puntiFermi(Q, pvQ, chi, inizio, ORIZZONTE);
+    // La stabilità si guarda fino in fondo alla linea del motore; la frase ne mostra al massimo `ORIZZONTE` semimosse.
+    const migliori = migliore ? puntiFermi(P, pvP, chi, inizio) : [];
+    const mie = puntiFermi(Q, pvQ, chi, inizio);
 
-    const persa = stabile(mie, -1);
     const conMigliore = migliori.at(-1);
-    if (persa && conMigliore) {
-      // Quanto in più si perde rispetto alla prima scelta: se la perdita c'era comunque, non è colpa di questa mossa.
-      const inPiu = Math.min(-persa.delta, conMigliore.delta - persa.delta);
-      if (inPiu > 0 && proporzionato(inPiu, caloCp) && (inPiu >= UN_PEZZO || persa.n <= ORIZZONTE_POCO)) {
-        const linea = pvQ.slice(0, persa.n);
-        fatti.push({ tipo: 'perdita-materiale', linea, ...scambio(P, gioca(Q, linea).at(-1)!, chi) });
-        const primaRisposta = pvQ[0]!;
-        const casa = primaRisposta.slice(2, 4);
-        const vittima = caricaPosizione(Q).get(casa as never);
-        const preda = vittima && vittima.color === chi && vittima.type !== 'k' ? (vittima.type as Pezzo) : undefined;
-        const perso = fatti[fatti.length - 1] as Extract<FattoPartita, { tipo: 'perdita-materiale' }>;
-        if (preda && perso.persi[preda]) {
-          const d = difesaDi(Q, casa);
-          if (d) {
-            const senza = d.senzaRicattura.some((y) => y.da === primaRisposta.slice(0, 2));
-            fatti.push({
-              tipo: 'pezzo-preso', casa, pezzo: preda, con: caricaPosizione(Q).get(primaRisposta.slice(0, 2) as never)!.type as Pezzo,
-              difesa: !senza ? 'difeso' : d.difensori.length === 0 ? 'nessuna' : 'non-ripreso',
-            });
-            const gia = senza && d.difensori.length === 0 && x.uci.slice(0, 2) !== casa && x.uci.slice(2, 4) !== casa ? difesaDi(P, casa) : undefined;
-            const prima_ = gia ? caricaPosizione(P).get(casa as never) : undefined;
-            if (gia && prima_?.type === preda && gia.difensori.length === 0 && gia.senzaRicattura.length > 0) {
-              fatti.push({ tipo: 'gia-attaccato', casa, pezzo: preda });
-            }
-          }
+    // Quanto in più si perde rispetto alla prima scelta: se la perdita c'era comunque, non è colpa di questa mossa.
+    const inPerdita = (y: { delta: number }): number => Math.min(-y.delta, conMigliore!.delta - y.delta);
+    const persa = conMigliore ? stabili(mie, -1).find((y) => y.n <= ORIZZONTE && spiega(inPerdita(y), y.n, caloCp, ORIZZONTE_POCO)) : undefined;
+    if (persa) {
+      const linea = pvQ.slice(0, persa.n);
+      const perso: FattoPartita = { tipo: 'perdita-materiale', linea, ...scambio(P, gioca(Q, linea).at(-1)!, chi) };
+      fatti.push(perso);
+      const primaRisposta = pvQ[0]!;
+      const casa = primaRisposta.slice(2, 4);
+      const vittima = caricaPosizione(Q).get(casa as never);
+      const preda = vittima && vittima.color === chi && vittima.type !== 'k' ? (vittima.type as Pezzo) : undefined;
+      const d = preda && perso.persi[preda] ? difesaDi(Q, casa) : undefined;
+      if (preda && d) {
+        const senza = d.senzaRicattura.some((y) => y.da === primaRisposta.slice(0, 2));
+        fatti.push({
+          tipo: 'pezzo-preso', casa, pezzo: preda, con: caricaPosizione(Q).get(primaRisposta.slice(0, 2) as never)!.type as Pezzo,
+          difesa: !senza ? 'difeso' : d.difensori.length === 0 ? 'nessuna' : 'non-ripreso',
+        });
+        const gia = senza && d.difensori.length === 0 && x.uci.slice(0, 2) !== casa && x.uci.slice(2, 4) !== casa ? difesaDi(P, casa) : undefined;
+        const prima_ = gia ? caricaPosizione(P).get(casa as never) : undefined;
+        if (gia && prima_?.type === preda && gia.difensori.length === 0 && gia.senzaRicattura.length > 0) {
+          fatti.push({ tipo: 'gia-attaccato', casa, pezzo: preda });
         }
       }
     }
 
-    const vinta = stabile(migliori, 1);
     const conMia = mie.at(-1) ?? (x.dopo ? undefined : { n: 0, delta: saldo(Q, chi) - inizio });
-    if (vinta && conMia) {
-      const inPiu = Math.min(vinta.delta, vinta.delta - conMia.delta);
-      if (inPiu > 0 && proporzionato(inPiu, caloCp) && (inPiu >= UN_PEZZO || vinta.n <= ORIZZONTE_POCO + 1)) {
-        const r = ripresa(x);
-        const linea = pvP.slice(0, vinta.n);
-        fatti.push(r
-          ? { tipo: 'occasione', cosa: 'ripresa', ...r, linea }
-          : { tipo: 'occasione', cosa: 'materiale', linea, ...scambio(P, gioca(P, linea).at(-1)!, chi) });
-      }
+    const inGuadagno = (y: { delta: number }): number => Math.min(y.delta, y.delta - conMia!.delta);
+    const vinta = conMia ? stabili(migliori, 1).find((y) => y.n <= ORIZZONTE + 1 && spiega(inGuadagno(y), y.n, caloCp, ORIZZONTE_POCO + 1)) : undefined;
+    if (vinta) {
+      const r = ripresa(x);
+      const linea = pvP.slice(0, vinta.n);
+      fatti.push(r
+        ? { tipo: 'occasione', cosa: 'ripresa', ...r, linea }
+        : { tipo: 'occasione', cosa: 'materiale', linea, ...scambio(P, gioca(P, linea).at(-1)!, chi) });
     }
   }
 
@@ -332,10 +334,11 @@ function frasiTue(x: IngressoPartita, fatti: FattoPartita[]): { motivi: Frase[];
       motivi.push({ testo, fatti: f });
     }
     if (!secco) {
-      const conto: Frase = { testo: `Dopo ${linea('Q', perso.linea)} ${contoPerso(perso)}{}.`, fatti: [perso] };
       // Il dettaglio del primo pezzo preso non dice il saldo: il saldo è un motivo anch'esso.
-      motivi.push(conto);
-    } else if (perso.linea.length > 1) contorno.push({ testo: `La linea intera è ${linea('Q', perso.linea)}, e alla fine ${contoPerso(perso)}{}.`, fatti: [perso] });
+      // Se la linea è la sola presa già detta, non la si ripete.
+      const inizio = preso && perso.linea.length === 1 ? 'In tutto' : `Dopo ${linea('Q', perso.linea)}`;
+      motivi.push({ testo: `${inizio} ${contoPerso(perso)}{}.`, fatti: [perso] });
+    } else if (perso.linea.length > 1) contorno.push({ testo: `Alla fine di ${linea('Q', perso.linea)} ${contoPerso(perso)}{}.`, fatti: [perso] });
   }
 
   for (const o of fatti) {

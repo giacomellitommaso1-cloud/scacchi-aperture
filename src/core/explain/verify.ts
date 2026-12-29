@@ -3,7 +3,7 @@ import { Chess, type Square } from 'chess.js';
 import { applicaUci, caricaPosizione, positionKey } from '../chess';
 import { checkMarkup, validateFact } from '../model';
 import type { Errors, Evaluation, Explanation, Fact } from '../model';
-import { EXPLANATION_SENTENCES, LIVE_ENGINE, TACTIC_GAIN, WORD_SCALE_CP } from '../params';
+import { EXPLANATION_SENTENCES, TACTIC_GAIN, WORD_SCALE_CP } from '../params';
 import type { ProCon } from '../repertoire/proposals';
 import { factPositions, verifyFact } from './facts';
 import type { ExplainData } from './facts';
@@ -229,12 +229,16 @@ function fattoPartita(f: FattoPartita, x: IngressoPartita, tutti: readonly Fatto
     case 'perdita-materiale': {
       if (!inizia(f.linea, pvQ)) return 'la linea non è quella del motore';
       if (contoFermo(Q, f.linea, io) === undefined) return 'restano prese alla fine della linea';
+      if (seguito(Q, pvQ, f.linea.length)) return 'dopo la linea c’è una presa o uno scacco';
       const no = scambioGiusto(f, dopoMosse(Q, f.linea), -1);
       if (no) return no;
       // La stessa perdita non deve esserci anche seguendo la prima scelta.
       const inizio = bilancio(new Chess(P), io);
       const conMigliore = contoMigliore(P, pvP, io);
-      return conMigliore !== undefined && conMigliore > inizio - f.punti ? undefined : 'la perdita c’è anche con la prima scelta';
+      if (conMigliore === undefined || conMigliore <= inizio - f.punti) return 'la perdita c’è anche con la prima scelta';
+      // Né deve rientrare più avanti lungo la linea dopo la mossa.
+      const poi = contoMigliore(Q, pvQ, io);
+      return poi !== undefined && poi <= inizio - f.punti ? undefined : 'più avanti la perdita rientra';
     }
     case 'occasione': {
       if (!inizia(f.linea, pvP) || f.linea[0] === x.uci) return 'la linea non è la prima scelta, o è la mossa giocata';
@@ -242,10 +246,13 @@ function fattoPartita(f: FattoPartita, x: IngressoPartita, tutti: readonly Fatto
         if (prima.vince !== io || prima.matto !== f.inN || dopo.vince === io) return 'non c’era un matto da mancare';
         return matto(P, f.linea, pvP, f.inN, 2 * f.inN - 1);
       }
+      if (seguito(P, pvP, f.linea.length)) return 'dopo la linea c’è una presa o uno scacco';
       const conMigliore = contoFermo(P, f.linea, io);
       if (conMigliore === undefined || conMigliore <= bilancio(new Chess(P), io)) return 'la linea non guadagna materiale';
       const mio = contoMigliore(Q, pvQ, io) ?? (x.dopo ? undefined : bilancio(giocata, io));
       if (mio === undefined || mio >= conMigliore) return 'con la mossa giocata si guadagna lo stesso';
+      const poi = contoMigliore(P, pvP, io);
+      if (poi === undefined || poi <= mio) return 'più avanti il guadagno svanisce';
       if (f.cosa === 'materiale') return scambioGiusto(f, dopoMosse(P, f.linea), 1);
       const pre = x.precedente;
       if (!pre) return 'manca la mossa precedente';
@@ -281,13 +288,18 @@ function fattoPartita(f: FattoPartita, x: IngressoPartita, tutti: readonly Fatto
   }
 }
 
-/** Materiale per `c` all'ultimo punto fermo della linea. */
+/** La mossa del motore che segue le prime `n` è una presa, una promozione o uno scacco: il conto non è fermo. */
+function seguito(fen: string, pv: readonly string[], n: number): boolean {
+  if (n >= pv.length) return false;
+  const g = dopoMosse(fen, pv.slice(0, n));
+  const m = mossa(g, pv[n]!);
+  return !!m.captured || !!m.promotion || g.inCheck();
+}
+
+/** Materiale per `c` all'ultimo punto fermo di tutta la linea. */
 function contoMigliore(fen: string, pv: readonly string[], c: Lato): number | undefined {
-  for (let n = Math.min(pv.length, LIVE_ENGINE.liveMaxPlies + 1); n > 0; n--) {
-    if (n < pv.length) {
-      const m = mossa(dopoMosse(fen, pv.slice(0, n)), pv[n]!);
-      if (m.captured || m.promotion) continue;
-    }
+  for (let n = pv.length; n > 0; n--) {
+    if (seguito(fen, pv, n)) continue;
     const v = contoFermo(fen, pv.slice(0, n), c);
     if (v !== undefined) return v;
   }
