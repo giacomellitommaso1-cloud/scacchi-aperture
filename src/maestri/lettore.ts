@@ -2,9 +2,12 @@
 import type { GuessGame, GuessGamesFile, GuessIndexFile } from '../core/model/types';
 import { creaDati, creaLettoreFile, dati, elenco, lettoreFile } from '../data';
 import type { Forma, OpzioniLettura } from '../data';
+import type { VoceMaestri } from './catalogo';
 
 export interface LettoreMaestri {
   indice(): Promise<GuessIndexFile | null>;
+  /** Le voci dell'indice con le semimosse chieste, lette dalle partite; quelle tolte non ci sono. */
+  catalogo(): Promise<VoceMaestri[] | null>;
   partita(id: string): Promise<GuessGame | null>;
 }
 
@@ -22,12 +25,23 @@ export function creaLettoreMaestri(o?: OpzioniLettura): LettoreMaestri {
     return lettore.leggi<T>(percorso, forma);
   }
   const indice = () => leggi<GuessIndexFile>('index', formaIndice);
+  const partite = async (file: string): Promise<GuessGame[]> =>
+    /^g-[0-9]+$/.test(file) ? (await leggi<GuessGamesFile>(file, formaPartite))?.games ?? [] : [];
   return {
     indice,
+    async catalogo() {
+      const voci = (await indice())?.games;
+      if (!voci) return null;
+      const tutte = (await Promise.all([...new Set(voci.map((v) => v.file))].map(partite))).flat();
+      const perId = new Map(tutte.map((g) => [g.id, g]));
+      return voci.flatMap((v) => {
+        const g = perId.get(v.id);
+        return g ? [{ ...v, plies: g.questions.map((q) => q.ply) }] : [];
+      });
+    },
     async partita(id) {
       const voce = (await indice())?.games.find((g) => g.id === id);
-      if (!voce || !/^g-[0-9]+$/.test(voce.file)) return null;
-      return (await leggi<GuessGamesFile>(voce.file, formaPartite))?.games.find((g) => g.id === id) ?? null;
+      return voce ? (await partite(voce.file)).find((g) => g.id === id) ?? null : null;
     },
   };
 }

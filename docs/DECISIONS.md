@@ -1250,3 +1250,22 @@ Scelte dove `SPEC_MEMORIA.md` non dice o dove due regole si toccano.
 - **Due formati insieme.** `rep/1…5` restano (l'app li legge fino a U8) accanto a `rep/index` e `rep/<id>`. Da togliere dopo U8: scrittura in `data:repertori`, lettura in `lib/dati-pubblicati.ts`, voce `repertorio` di `validate/file-tipi.ts` e parte per fascia di V5; in `data/riferimento/alberi-fasce-extra.json.gz` andranno tutti gli alberi per fascia, non solo quelli delle fasce completate.
 - **Pro e contro dell'indice:** solo numeri (solidità, popolarità, posizioni totali) con le soglie `PROS_CONS_MIN_DIFF`; le frasi le compone l'interfaccia (U10).
 - **Spiegazioni:** le fasce completate si leggono dopo i file per fascia, così una mossa già spiegata tiene fascia e testo.
+
+## 2026-12-29 — U8 e U9: verifica e chiusura (DA RIVEDERE)
+- **Ricalcolo dopo una mossa cambiata.** Misurato nel browser (Italiana e Scozzese, mossa alla semimossa 4, Chromium di questo ambiente): all'inizio elenco delle mosse 5-6 s e applicazione 4 s (20-25 s e 21 s con CPU rallentata 4 volte). Cause: le stesse posizioni rigiocate per ogni fascia e lo stesso ricalcolo ripetuto due o tre volte. Ora `core/chess` ricorda i risultati di `applicaUci`, chiavi e numero di mosse legali (memoria limitata), `ricalcola` si fa una volta per albero e scelte, le pause verso il browser sono ogni 40 ms (erano 12). Dopo: elenco 3,0-3,2 s (8,7-8,8 s rallentata), applicazione 0,4-0,6 s (2,1-2,3 s), riapertura 0,7-0,8 s (1,8-1,9 s). L'elenco a freddo resta sopra la stima di SPEC_UNICA 5: il tempo è soprattutto lettura dei file `pos/`. Da provare su un telefono vero.
+- **Interruttore di transizione.** `TRANSIZIONE_LIVELLI` non c'è più: il formato è quello finale (nessun `level` né `proposalId`). Verificato sui backup veri dei cinque livelli con gli alberi pubblicati: tutte le schede restano studiate, attive e con la stessa mossa.
+- **«La so già», dopo un errore** la tappa «Impara» comprende tutto il resto della linea, anche se supera le nuove rimaste oggi.
+- **Da fare con le schermate nuove:** «La so già», «Continua la prova» e «Da dove parti» hanno solo la logica; mancano il passo «aperture» del primo avvio (SPEC_UNICA 3) e l'avviso «Le tue linee ora continuano più a fondo. I progressi sono rimasti.» (4.1).
+- **Per il data-engineer:** l'app non legge più `rep/1…5`.
+
+## 2026-12-29 — U6, U7 e V2-017: chiusura dei dati (DA RIVEDERE)
+- **Testi.** La frequenza è quella della fascia del giro (la più bassa che ha la mossa) e il testo la dice a parole. Per 123 testi automatici la fascia è cambiata, quindi cambiano anche le percentuali.
+- **Testi del coach.** 8 non si pubblicano (vale l'automatico): 7 con 13 frequenze che nella somma delle fasce hanno un altro posto, 1 che dice «tua fascia». L'elenco da riscrivere è in `reports/data/coach-da-riscrivere.json`, rifatto da `data:spiegazioni`.
+- **Confutazioni.** Si preparano anche per le altre fasce pubblicate della stessa posizione; V14 le accetta.
+- **Forme vecchie ancora scritte:** `pop` (cinque numeri) accanto a `popTot`, `difficulty` accanto a `bands` nell'indice dei puzzle. Da togliere quando l'app non li legge più.
+- **Linee doppie (V2-017).** Si tiene la prima; V3 le rifiuta. La versione online (`main`) le ha ancora fino all'unione della pull request.
+
+## 2026-12-29 — «Indovina la mossa»: correzioni dopo la revisione (DA RIVEDERE)
+- **Due ricerche.** Se la mossa della partita è fuori dalle linee di `eval`, per il giudizio vale al massimo quanto l'ultima linea. Se `played` la supera di più di 30 cp (`TOLLERANZA_RICERCHE_CP`, uguale a `equivalentCp`): nessun «sbagliata», nessuna riga, «equivalente» solo se la mossa lo è per entrambe le ricerche. `ricercheContraddittorie` serve a pipeline e V15 per escludere la domanda (da fare). Le righe si tolgono anche quando metterebbero la mossa della partita sopra una linea di `eval`. Sui dati di oggi: 1 domanda contraddittoria su 1870, giudizi cambiati in 2 domande.
+- **Ripetizione.** Il motore vede solo la FEN. Sulle 100 partite nessuna mossa legale nelle 1870 domande porta alla terza ripetizione: non si corregge. Da ricontrollare se si ripubblicano le partite.
+- **Partita «finita».** Conta le semimosse chieste oggi: il catalogo usa `LettoreMaestri.catalogo()`, che legge anche i file delle partite (circa 240 KB). Alternativa da valutare: `plies` nell'indice.

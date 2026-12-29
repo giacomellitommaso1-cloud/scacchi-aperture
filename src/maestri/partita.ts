@@ -92,9 +92,11 @@ export async function creaIndovina(o: OpzioniIndovina): Promise<Indovina | null>
     o.run === undefined ? [] : (await o.storage.answers.list({ kind: 'maestri', ref: g.id })).filter((a) => a.run === run).map((a) => [a.item, a]),
   );
 
-  const esitoDi = (d: Domanda, risultato: EsitoMossa['risultato'], giocata?: string): EsitoMossa => {
+  const esitoDi = (d: Domanda, risultato: EsitoMossa['risultato'], salvata?: string): EsitoMossa => {
     const { dati, ...posizione } = d;
     const partita = g.moves[d.ply]!;
+    // Una risposta salvata può non essere più legale (backup alterato, dati cambiati): allora resta solo il risultato.
+    const giocata = salvata === undefined ? undefined : mossaLegale(d.fen, salvata) ?? undefined;
     const righe = giocata === undefined ? undefined : giudicaIndovina({ fen: d.fen, uci: giocata, partita, domanda: dati }).righe;
     return { ...posizione, risultato, partita, ...(giocata !== undefined ? { giocata } : {}), ...(righe ? { righe } : {}) };
   };

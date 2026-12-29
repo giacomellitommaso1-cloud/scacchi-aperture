@@ -2,9 +2,10 @@
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
-import type { ExtraAnswer, GuessGame, GuessIndexEntry, PvLine } from '../core/model/types';
+import type { ExtraAnswer, GuessGame, PvLine } from '../core/model/types';
 import { openStorage } from '../storage';
 import { partitaAMeta, partiteGiocate, prossimaPartita } from './catalogo';
+import type { VoceMaestri } from './catalogo';
 import { creaLettoreMaestri } from './lettore';
 import { creaIndovina } from './partita';
 
@@ -18,8 +19,8 @@ const partita = (id: string, extra: Partial<GuessGame> = {}): GuessGame => ({
   ],
   ...extra,
 });
-const voce = (id: string, family = 'Italian Game'): GuessIndexEntry => ({
-  id, file: 'g-0', url: 'u', whiteElo: 2600, blackElo: 2550, event: 'T', date: 'd', opening: 'o', winner: 'w', family, questions: 2,
+const voce = (id: string, family = 'Italian Game'): VoceMaestri => ({
+  id, file: 'g-0', url: 'u', whiteElo: 2600, blackElo: 2550, event: 'T', date: 'd', opening: 'o', winner: 'w', family, questions: 2, plies: [4, 6],
 });
 let n = 0;
 const apri = () => openStorage({ factory: new IDBFactory(), name: `m${n++}` });
@@ -55,6 +56,20 @@ describe('partita', () => {
     expect(partitaAMeta(await s.answers.list(), [voce('a')])).toBeNull();
     expect(partiteGiocate(await s.answers.list(), [voce('a')]).get('a')).toEqual({ totale: 2, buone: 2, uguali: 1 });
   });
+  it('ripresa con una risposta salvata non più legale: niente righe, si continua', async () => {
+    // Un archivio finto: la risposta arriva com'è da un backup alterato.
+    const salvata: ExtraAnswer =
+      { id: 'x', deviceId: 'd', ts: new Date(1).toISOString(), kind: 'maestri', run: 'r', ref: 'a', item: '4', answerUci: 'e1e8', result: 'sbagliata', ms: 1 };
+    const storage = { answers: { list: async () => [salvata], add: async () => salvata } };
+    const p = (await creaIndovina({ partita: partita('a'), storage, run: 'r' }))!;
+    expect(p.stato()).toMatchObject({ fase: 'domanda', numero: 2 });
+    await p.mostra();
+    const fine = p.avanti();
+    const sbagliata = fine.fase === 'finita' ? fine.riepilogo.daRivedere[0]! : undefined;
+    expect(sbagliata).toMatchObject({ ply: 4, risultato: 'sbagliata', partita: 'd1h5' });
+    expect(sbagliata).not.toHaveProperty('righe');
+    expect(sbagliata).not.toHaveProperty('giocata');
+  });
   it('salvataggio fallito: avviso, si continua', async () => {
     const storage = { answers: { list: async () => [], add: async (): Promise<ExtraAnswer> => { throw new Error('pieno'); } } };
     const p = (await creaIndovina({ partita: partita('a'), storage }))!;
@@ -81,6 +96,15 @@ describe('catalogo', () => {
     expect(prossimaPartita(voci, risposte)?.id).toBe('a');
     expect(prossimaPartita([voce('c')], risposte)).toBeNull();
   });
+  it('domande cambiate nei dati ripubblicati: finita solo se ci sono le semimosse chieste oggi', () => {
+    const vecchie = [r('r1', 'a', '4', 1), r('r1', 'a', '6', 2)];
+    const nuova = [{ ...voce('a'), plies: [6, 8] }];
+    expect(partiteGiocate(vecchie, nuova).size).toBe(0);
+    expect(partitaAMeta(vecchie, nuova)).toEqual({ id: 'a', run: 'r1' });
+    expect(prossimaPartita(nuova, vecchie)?.id).toBe('a');
+    // Finita: le risposte a domande che non ci sono più non si contano.
+    expect(partiteGiocate([...vecchie, r('r1', 'a', '8', 3)], nuova).get('a')).toEqual({ totale: 2, buone: 2, uguali: 2 });
+  });
 });
 
 describe('lettore', () => {
@@ -96,8 +120,10 @@ describe('lettore', () => {
     expect((await l.indice())?.games).toHaveLength(1);
     expect((await l.partita('a'))?.moves).toHaveLength(7);
     expect(await l.partita('z')).toBeNull();
+    expect(await l.catalogo()).toMatchObject([{ id: 'a', plies: [4, 6] }]);
     const vuoto = creaLettoreMaestri(finto({ 'manifest.json': { formatVersion: 1, dataVersion: '1', files: [] } }));
     expect(await vuoto.indice()).toBeNull();
     expect(await vuoto.partita('a')).toBeNull();
+    expect(await vuoto.catalogo()).toBeNull();
   });
 });

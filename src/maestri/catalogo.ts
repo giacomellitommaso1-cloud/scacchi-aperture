@@ -2,6 +2,9 @@
 // `risposte` in ordine di tempo, come le dà `storage.answers.list`.
 import type { ExtraAnswer, GuessIndexEntry } from '../core/model/types';
 
+/** Voce dell'indice con le semimosse che la partita chiede oggi (`LettoreMaestri.catalogo`). */
+export type VoceMaestri = GuessIndexEntry & { plies: readonly number[] };
+
 export interface Conteggio {
   /** Senza le `senza-analisi`. */
   totale: number;
@@ -30,27 +33,38 @@ function perRun(risposte: readonly ExtraAnswer[]): Map<string, ExtraAnswer[]> {
   return run;
 }
 
+/** Le risposte del giro alle semimosse chieste oggi, e se ci sono tutte. */
+function avanzamento(run: readonly ExtraAnswer[], voce: VoceMaestri): { valide: ExtraAnswer[]; finita: boolean } {
+  const chieste = new Set(voce.plies.map(String));
+  const valide = run.filter((r) => chieste.has(r.item!));
+  return { valide, finita: new Set(valide.map((r) => r.item)).size >= chieste.size };
+}
+
 /** «Già giocata: [g] su [t]»: per partita, l'ultimo giro finito. */
-export function partiteGiocate(risposte: readonly ExtraAnswer[], voci: readonly GuessIndexEntry[]): Map<string, Conteggio> {
-  const domande = new Map(voci.map((v) => [v.id, v.questions]));
+export function partiteGiocate(risposte: readonly ExtraAnswer[], voci: readonly VoceMaestri[]): Map<string, Conteggio> {
+  const perId = new Map(voci.map((v) => [v.id, v]));
   const finite = [...perRun(risposte).values()]
-    .filter((r) => r.length >= (domande.get(r[0]!.ref!) ?? Infinity))
-    .sort((a, b) => Date.parse(a.at(-1)!.ts) - Date.parse(b.at(-1)!.ts));
-  return new Map(finite.map((r) => [r[0]!.ref!, conta(r)]));
+    .flatMap((run) => {
+      const voce = perId.get(run[0]!.ref!);
+      const a = voce && avanzamento(run, voce);
+      return a?.finita ? [{ id: voce!.id, valide: a.valide, ts: Date.parse(run.at(-1)!.ts) }] : [];
+    })
+    .sort((a, b) => a.ts - b.ts);
+  return new Map(finite.map((f) => [f.id, conta(f.valide)]));
 }
 
 /** La partita da riprendere: quella dell'ultima risposta, se non è finita e c'è ancora nei dati. */
-export function partitaAMeta(risposte: readonly ExtraAnswer[], voci: readonly GuessIndexEntry[]): { id: string; run: string } | null {
+export function partitaAMeta(risposte: readonly ExtraAnswer[], voci: readonly VoceMaestri[]): { id: string; run: string } | null {
   const ultima = risposte.filter((r) => r.kind === 'maestri' && r.ref !== undefined).at(-1);
   const voce = ultima && voci.find((v) => v.id === ultima.ref);
-  if (!ultima || !voce || perRun(risposte).get(ultima.run)!.length >= voce.questions) return null;
+  if (!ultima || !voce || avanzamento(perRun(risposte).get(ultima.run)!, voce).finita) return null;
   return { id: voce.id, run: ultima.run };
 }
 
 /** «Inizia una partita»: una mai finita, prima tra le mie aperture; `null` = le ho giocate tutte. */
 export function prossimaPartita(
-  voci: readonly GuessIndexEntry[], risposte: readonly ExtraAnswer[], mieFamiglie: ReadonlySet<string> = new Set(),
-): GuessIndexEntry | null {
+  voci: readonly VoceMaestri[], risposte: readonly ExtraAnswer[], mieFamiglie: ReadonlySet<string> = new Set(),
+): VoceMaestri | null {
   const giocate = partiteGiocate(risposte, voci);
   const nuove = voci.filter((v) => !giocate.has(v.id));
   return nuove.find((v) => mieFamiglie.has(v.family)) ?? nuove[0] ?? null;

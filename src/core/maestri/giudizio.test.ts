@@ -1,7 +1,7 @@
 // Una prova per ogni riga di SPEC_V2 6.6, con Bianco, Nero e matti. Valutazioni inventate solo per la logica.
 import { describe, expect, it } from 'vitest';
 import type { Evaluation, GuessQuestion, PvLine } from '../model/types';
-import { giudicaIndovina } from './giudizio';
+import { giudicaIndovina, ricercheContraddittorie } from './giudizio';
 
 const INIZIO = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const NERO = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
@@ -55,5 +55,67 @@ describe('giudizio di «Indovina la mossa»', () => {
     expect(giudica({ ply: 0, eval: ev(pvs, 12) }, 'd2d4', 'e2e4')).toEqual({ risultato: 'senza-analisi' });
     expect(giudica(domanda(pvs), 'd2d4', 'a2a3').risultato).toBe('senza-analisi');
     expect(giudica(domanda(pvs, ev(linee(['e7e5', 0]), 10)), 'd2d4', 'a2a3').risultato).toBe('senza-analisi');
+  });
+});
+
+describe('le due ricerche (`eval` e `played`)', () => {
+  const pvs = linee(['e2e4', 50], ['d2d4', 45], ['g1f3', 10], ['c2c4', 0]);
+  const con = (cp: number) => domanda(pvs, ev(linee(['e7e5', cp])));
+  const contro = (d: GuessQuestion, partita = 'a2a3', fen = INIZIO) => ricercheContraddittorie({ fen, partita, domanda: d });
+  it('`played` poco sopra l’ultima linea: la partita vale quanto l’ultima, senza righe capovolte', () => {
+    expect(giudica(con(25), 'g1f3', 'a2a3')).toEqual({ risultato: 'equivalente' });
+    expect(giudica(con(25), 'd2d4', 'a2a3')).toEqual({ risultato: 'equivalente', righe: { tua: { cp: 45 }, partita: { cp: 25 } } });
+    expect(contro(con(30))).toBe(false);
+  });
+  it('contraddizione: nessun giudizio negativo e nessuna riga', () => {
+    expect(contro(con(31))).toBe(true);
+    expect(giudica(con(200), 'c2c4', 'a2a3')).toEqual({ risultato: 'senza-analisi' });
+    expect(giudica(con(200), 'h2h3', 'a2a3')).toEqual({ risultato: 'senza-analisi' });
+    expect(giudica(con(200), 'd2d4', 'a2a3')).toEqual({ risultato: 'equivalente' });
+    expect(giudica(con(200), 'a2a3', 'a2a3')).toEqual({ risultato: 'giusta' });
+  });
+  it('contraddizione in partita vinta: resta equivalente chi è da 500 in su come la partita', () => {
+    const d = domanda(linee(['e2e4', 600], ['d2d4', 510], ['g1f3', 480]), ev(linee(['e7e5', 560])));
+    expect(giudica(d, 'd2d4', 'a2a3')).toEqual({ risultato: 'equivalente' });
+    expect(giudica(d, 'g1f3', 'a2a3')).toEqual({ risultato: 'senza-analisi' });
+  });
+  it('vincitore Nero: stesso criterio con i punteggi del Bianco', () => {
+    const nero = (cp: number) => domanda(linee(['e7e5', -50], ['c7c5', -10], ['e7e6', 0]), ev(linee(['d2d4', cp])));
+    expect(contro(nero(-100), 'a7a6', NERO)).toBe(true);
+    expect(contro(nero(40), 'a7a6', NERO)).toBe(false);
+    expect(giudica(nero(-25), 'e7e6', 'a7a6', NERO)).toEqual({ risultato: 'equivalente' });
+    expect(giudica(nero(40), 'c7c5', 'a7a6', NERO)).toEqual({ risultato: 'equivalente', righe: { tua: { cp: -10 }, partita: { cp: 40 } } });
+    expect(giudica(nero(-100), 'c7c5', 'a7a6', NERO)).toEqual({ risultato: 'senza-analisi' });
+  });
+  it('mossa dentro `eval` (anche con tutte le mosse legali) o dati insufficienti: nessuna contraddizione', () => {
+    // Re in a1: tre mosse legali, tutte in `eval`.
+    const fen = '7k/8/8/8/8/8/8/K7 w - - 0 1';
+    const tutte = domanda(linee(['a1a2', 0], ['a1b1', 0], ['a1b2', 0]));
+    expect(contro(tutte, 'a1b2', fen)).toBe(false);
+    expect(giudicaIndovina({ fen, uci: 'a1a2', partita: 'a1b2', domanda: tutte }).risultato).toBe('equivalente');
+    expect(contro(domanda(pvs))).toBe(false);
+    expect(contro(domanda(pvs, ev(linee(['e7e5', 900]), 10)))).toBe(false);
+  });
+});
+
+describe('matto, promozione e arrocco', () => {
+  it('promozione: conta il pezzo scelto; quella che dà matto è equivalente', () => {
+    const fen = '8/P6k/8/8/8/8/8/K7 w - - 0 1';
+    const d = domanda(linee(['a7a8q', 900], ['a1b2', 100], ['a7a8n', 0]));
+    expect(giudicaIndovina({ fen, uci: 'a7a8q', partita: 'a7a8q', domanda: d }).risultato).toBe('giusta');
+    expect(giudicaIndovina({ fen, uci: 'a7a8n', partita: 'a7a8q', domanda: d }).risultato).toBe('sbagliata');
+    const matto = '6k1/P4ppp/8/8/8/8/8/K7 w - - 0 1';
+    expect(giudicaIndovina({ fen: matto, uci: 'a7a8q', partita: 'a1b2', domanda: domanda([]) }).risultato).toBe('equivalente');
+  });
+  it('arrocco del vincitore Nero, in UCI standard', () => {
+    const fen = 'r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 0 1';
+    const d = domanda(linee(['e8g8', -40], ['e8c8', -30], ['a8b8', 80]));
+    expect(giudicaIndovina({ fen, uci: 'e8g8', partita: 'e8g8', domanda: d }).risultato).toBe('giusta');
+    expect(giudicaIndovina({ fen, uci: 'e8c8', partita: 'e8g8', domanda: d }).risultato).toBe('equivalente');
+    expect(giudicaIndovina({ fen, uci: 'a8b8', partita: 'e8g8', domanda: d }).risultato).toBe('sbagliata');
+  });
+  it('matto immediato del Nero', () => {
+    const fen = 'rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2';
+    expect(giudicaIndovina({ fen, uci: 'd8h4', partita: 'b8c6', domanda: domanda([]) }).risultato).toBe('equivalente');
   });
 });
