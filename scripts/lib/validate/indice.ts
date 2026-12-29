@@ -1,7 +1,7 @@
 // Indice dei dati pubblicati per i controlli V4-V8 (una lettura per validazione, tenuta in memoria per contesto).
 // Dà ai controlli le stesse viste che `core/explain` chiede con `ExplainData`: posizioni, alberi, aperture,
 // puzzle, principi, e la storia (mosse dall'inizio) delle chiavi delle aperture. Nessuna regola di scacchi qui.
-import type { Opening, Principle, PositionRecord, Puzzle, RepertoireTree } from '../../../src/core/model';
+import type { AlberoUnito, Opening, Principle, PositionRecord, Puzzle, RepertoireTree } from '../../../src/core/model';
 import { tipoDi, vociDi } from './file-tipi';
 import type { Contesto } from './tipi';
 
@@ -13,6 +13,8 @@ export interface Indice {
   posizioni: Map<string, PositionRecord>;
   aperture: Map<string, Opening>;
   alberi: Map<string, RepertoireTree>;
+  /** Alberi uniti (`rep/<id>`), per id senza fascia. */
+  alberiUniti: Map<string, AlberoUnito>;
   puzzle: Map<string, Puzzle>;
   principi: Map<string, Principle>;
   /** Mosse UCI dalla posizione iniziale che portano a una chiave (dalle aperture pubblicate). */
@@ -30,7 +32,7 @@ export function indiceDi(ctx: Contesto): Indice {
   const gia = memo.get(ctx);
   if (gia) return gia;
   const idx: Indice = {
-    posizioni: new Map(), aperture: new Map(), alberi: new Map(), puzzle: new Map(), principi: new Map(), storia: new Map(),
+    posizioni: new Map(), aperture: new Map(), alberi: new Map(), alberiUniti: new Map(), puzzle: new Map(), principi: new Map(), storia: new Map(),
     elencoAperture: [], apertureLette: false,
   };
   for (const rel of ctx.file) {
@@ -55,6 +57,9 @@ export function indiceDi(ctx: Contesto): Indice {
           break;
         case 'repertorio':
           if (id !== undefined && !idx.alberi.has(id)) idx.alberi.set(id, v as unknown as RepertoireTree);
+          break;
+        case 'repertorio-albero':
+          if (id !== undefined && !idx.alberiUniti.has(id)) idx.alberiUniti.set(id, v as unknown as AlberoUnito);
           break;
         case 'puzzle':
           if (id !== undefined && !idx.puzzle.has(id)) idx.puzzle.set(id, v as unknown as Puzzle);

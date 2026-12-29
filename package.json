@@ -30,6 +30,7 @@
     "data:bundle": "tsx scripts/data-bundle.ts",
     "data:puzzle": "NODE_USE_ENV_PROXY=1 tsx scripts/data-puzzle.ts",
     "data:puzzle-generale": "NODE_USE_ENV_PROXY=1 tsx scripts/data-puzzle-generale.ts",
+    "data:maestri": "NODE_USE_ENV_PROXY=1 nice -n 10 tsx scripts/data-maestri.ts",
     "lighthouse": "node scripts/lighthouse.mjs",
     "postbuild": "node scripts/build-size.mjs"
   },

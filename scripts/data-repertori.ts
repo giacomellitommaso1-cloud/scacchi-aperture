@@ -12,7 +12,7 @@
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
-import type { Level, Opening, SourceRef } from '../src/core/model';
+import type { Level, Opening, RepertoireTree, SourceRef } from '../src/core/model';
 import { registryFrom } from '../src/core/model';
 import { loadLexicon } from '../src/core/explain';
 import { positionKey } from '../src/core/chess';
@@ -21,6 +21,9 @@ import { INITIAL_FEN } from '../src/core/repertoire';
 import { fonteTeamText } from './lib/bundle';
 import { CARTELLA_RIEPILOGHI, leggiFonti, registraFonte, scriviRiepilogo } from './lib/fonti';
 import { sha256 } from './lib/frequenze';
+import { FILE_ALBERI_EXTRA, costruisciAlberiExtra, costruisciFileAlberiExtra } from './lib/fasce-extra';
+import { controllaCaloUniti, costruisciUniti, fileUniti, scriviUniti } from './lib/repertori-uniti';
+import type { AlberoDiFascia } from './lib/repertori-uniti';
 import { LIVELLI_TUTTI, chiaviCandidate, leggiValutazioniNote, nomiPerPosizione } from './lib/grafo';
 import { ClientHttp } from './lib/http';
 import {
@@ -61,6 +64,11 @@ async function main(): Promise<void> {
   const idFonti = new Set<string>(['chess-openings']);
   const fontiDaRegistrare: SourceRef[] = [];
   const scritture: (() => void)[] = []; // si eseguono solo se tutti i livelli passano i controlli
+  // Per l'albero unico: gli alberi completi di ogni fascia (file per fascia e fasce completate) e i lettori delle frequenze.
+  const diFascia: AlberoDiFascia[] = [];
+  const extraPerLivello: { level: Level; trees: RepertoireTree[] }[] = [];
+  const extraNonPronti: { id: string; stato: string }[] = [];
+  const fornitori = new Map<Level, ReturnType<typeof creaFornitoreLivello>>();
   // Un livello già pubblicato che si salta resterebbe quello vecchio senza avviso.
   const salta = (livello: Level, motivo: string): void => {
     if (pubblica) controllaCalo(livello, { trees: [], proposals: [] }, accettaCalo);
@@ -97,6 +105,14 @@ async function main(): Promise<void> {
     // Con --pubblica un file senza alberi non entra in public/: non serve all'app e darebbe l'impressione di un livello pronto.
     const scrivi = !pubblica || file.trees.length > 0;
     if (pubblica) controllaCalo(l, file, accettaCalo);
+    // Fasce completate (SPEC_UNICA 1.3): non entrano in questo file né nelle sue proposte. Prima del supplemento: anche le
+    // loro frequenze si salvano nel repository.
+    const extra = await costruisciAlberiExtra({ level: l, candidate, fenIniziale: INITIAL_FEN, fornitore, gia: al.alberi });
+    const pronti = extra.flatMap((a) => (a.esito.stato === 'completo' && a.esito.tree ? [a.esito.tree] : []));
+    for (const a of extra) if (a.esito.stato !== 'completo') extraNonPronti.push({ id: a.id, stato: a.esito.stato });
+    extraPerLivello.push({ level: l, trees: pronti });
+    for (const tree of [...file.trees, ...pronti]) diFascia.push({ level: l, tree });
+    fornitori.set(l, fornitore);
     const sup = pubblica ? costruisciSupplemento(l, fornitore.usate, fornitore.checkpoint) : undefined;
     scritture.push(() => {
       if (scrivi) scriviSicuro(percorso, buf, { controllo: testo });
@@ -124,6 +140,32 @@ async function main(): Promise<void> {
     for (const m of criterio.motivi.slice(0, 4)) console.log(`  - ${m}`);
   }
   if (Object.keys(livelliOut).length === 0) throw new Error('Nessun livello con le frequenze della posizione iniziale');
+  // Albero unico (SPEC_UNICA 5): solo con tutte e cinque le fasce, o mancherebbero dei pezzi.
+  let uniti: Record<string, unknown> | undefined;
+  if (fornitori.size === LIVELLI_TUTTI.length) {
+    const u = await costruisciUniti({
+      alberi: diFascia, aperture,
+      statistiche: (k, fen, l) => Promise.resolve(fornitori.get(l)!.dati.stats(k, fen)),
+      fontiFrequenze: new Map([...fornitori].map(([l, f]) => [l, f.fonte.source(l)] as const)),
+      fontiValutazioni: (chiavi) => [...new Set(chiavi.flatMap((k) => evals.get(k)?.src ?? []))].sort(),
+    });
+    const file = fileUniti(u, [...fontiRegistro, ...u.fonti]);
+    const cartella = uscita;
+    if (pubblica) controllaCaloUniti(cartella, u.indice, accettaCalo);
+    const extraFile = costruisciFileAlberiExtra(extraPerLivello);
+    scritture.push(() => {
+      scriviUniti(cartella, file);
+      if (pubblica) scriviSicuro(FILE_ALBERI_EXTRA, extraFile.buf, { controllo: extraFile.testo });
+    });
+    fontiDaRegistrare.push(...u.fonti, ...[...fornitori].map(([l, f]) => f.fonte.source(l)));
+    uniti = {
+      alberi: u.indice.trees.map((t) => ({ id: t.id, fasce: t.bands, proposto: u.indice.proposals.some((p) => p.treeId === t.id), elencato: t.listed, solidita: t.metrics.solidityCp, popolarita: t.metrics.popularity, posizioni: t.metrics.positions })),
+      proposte: u.indice.proposals.map((p) => ({ gruppo: p.group, posto: p.order, albero: p.treeId })),
+      fasceExtraNonPronte: extraNonPronti,
+      byte: file.reduce((n, f) => n + f.buf.length, 0), massimo: Math.max(...file.map((f) => f.buf.length)),
+    };
+    console.log(`Alberi uniti: ${u.alberi.length}, proposte ${u.indice.proposals.map((p) => p.treeId).join(', ')}; fasce extra non pronte: ${extraNonPronti.map((x) => `${x.id} (${x.stato})`).join(', ') || 'nessuna'}`);
+  }
   for (const scrittura of scritture) scrittura();
   if (pubblica) for (const f of fontiDaRegistrare) registraFonte(f);
 
@@ -137,6 +179,7 @@ async function main(): Promise<void> {
       livelliElaborati: Object.keys(livelliOut).map(Number), livelliSaltati: saltati, // niente conteggi della cache locale: il file deve uscire uguale anche da un clone
       regole: 'chiavi candidate scelte prima degli alberi (una per identita delle mie mosse, con riserve se il suo albero non e idoneo, poi le KEYS_PER_GROUP piu popolari per colore e prima mossa); alberi con buildTree; nel file solo alberi completi; proposte con selectProposals sulle sole chiavi complete; pro e contro dai modelli di frase',
       livelli: livelliOut,
+      ...(uniti ? { uniti } : {}),
     },
   });
   scriviRiepilogo({ passo: 'repertori', fonti: unito.fonti, dati: unito.dati }, cartellaRiepilogo);

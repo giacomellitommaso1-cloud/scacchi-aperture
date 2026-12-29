@@ -1,6 +1,7 @@
 // Validatori di puzzle, corso e manifest dei dati (SPEC 3.11, 3.12, 3.15).
 import { add, pushAll, at, checkFormatVersion, fArr, fEnum, fFen, fInt, fMatch, fObj, fSha256, fStr, fStrList, fUciList, idx, isRec, obj, only, unique } from './check';
 import type { Errors } from './check';
+import { validateEvaluation } from './data';
 import { checkSrc } from './sources';
 import type { SourceCtx } from './sources';
 import { EXAMPLE_CHECKS, FORMAT_VERSION } from './types';
@@ -170,6 +171,79 @@ export function validateCourseFile(v: unknown, ctx: SourceCtx, p = 'corso'): Err
   if (!a) return e;
   a.forEach((x, i) => pushAll(e, validateLesson(x, ctx, idx(at(p, 'lessons'), i))));
   unique(a.map((x) => (isRec(x) && typeof x['id'] === 'string' ? x['id'] : undefined)), at(p, 'lessons'), e, 'id di lezione');
+  return e;
+}
+
+// ---- «Indovina la mossa» (SPEC_V2 6.7): `public/data/maestri` --------------------------------------
+const CAMPI_PARTITA = ['id', 'url', 'white', 'black', 'whiteElo', 'blackElo', 'event', 'date', 'round', 'opening', 'winner'];
+
+function campiPartita(o: Record<string, unknown>, p: string, e: Errors): void {
+  fMatch(o, p, 'id', e, (s) => /^[A-Za-z0-9]{6,16}$/.test(s), 'identificativo alfanumerico');
+  fMatch(o, p, 'url', e, (s) => /^https:\/\/\S+$/.test(s), 'indirizzo https');
+  fStr(o, p, 'white', e, true);
+  fStr(o, p, 'black', e, true);
+  fInt(o, p, 'whiteElo', e, 0, 4000);
+  fInt(o, p, 'blackElo', e, 0, 4000);
+  fStr(o, p, 'event', e);
+  fStr(o, p, 'date', e);
+  fStr(o, p, 'round', e, true);
+  fStr(o, p, 'opening', e);
+  fEnum(o, p, 'winner', e, ['w', 'b']);
+}
+
+export function validateGuessGame(v: unknown, ctx: SourceCtx, p = 'partita'): Errors {
+  const e: Errors = [];
+  const o = obj(v, p, e);
+  if (!o) return e;
+  only(o, p, e, [...CAMPI_PARTITA, 'src', 'moves', 'finalEval', 'questions']);
+  campiPartita(o, p, e);
+  checkSrc(o, p, 'src', ctx, e, ['lichess-broadcast']);
+  fUciList(o, p, 'moves', e, false, 1);
+  if (o['finalEval'] !== undefined) pushAll(e, validateEvaluation(o['finalEval'], ctx, at(p, 'finalEval')));
+  const a = fArr(o, p, 'questions', e, false, 1);
+  a?.forEach((x, i) => {
+    const q = idx(at(p, 'questions'), i);
+    const r = obj(x, q, e);
+    if (!r) return;
+    only(r, q, e, ['ply', 'eval', 'played']);
+    fInt(r, q, 'ply', e, 0);
+    pushAll(e, validateEvaluation(r['eval'], ctx, at(q, 'eval')));
+    if (r['played'] !== undefined) pushAll(e, validateEvaluation(r['played'], ctx, at(q, 'played')));
+  });
+  return e;
+}
+export function validateGuessGamesFile(v: unknown, ctx: SourceCtx, p = 'maestri'): Errors {
+  const e: Errors = [];
+  const o = obj(v, p, e);
+  if (!o) return e;
+  only(o, p, e, ['formatVersion', 'games']);
+  checkFormatVersion(o, p, e, FORMAT_VERSION);
+  const a = fArr(o, p, 'games', e, false, 1);
+  if (!a) return e;
+  a.forEach((x, i) => pushAll(e, validateGuessGame(x, ctx, idx(at(p, 'games'), i))));
+  unique(a.map((x) => (isRec(x) && typeof x['id'] === 'string' ? x['id'] : undefined)), at(p, 'games'), e, 'id di partita');
+  return e;
+}
+export function validateGuessIndexFile(v: unknown, p = 'maestriIndice'): Errors {
+  const e: Errors = [];
+  const o = obj(v, p, e);
+  if (!o) return e;
+  only(o, p, e, ['formatVersion', 'license', 'games']);
+  checkFormatVersion(o, p, e, FORMAT_VERSION);
+  fEnum(o, p, 'license', e, ['CC-BY-SA-4.0']);
+  const a = fArr(o, p, 'games', e, false, 1);
+  if (!a) return e;
+  a.forEach((x, i) => {
+    const q = idx(at(p, 'games'), i);
+    const r = obj(x, q, e);
+    if (!r) return;
+    only(r, q, e, [...CAMPI_PARTITA, 'file', 'family', 'questions']);
+    campiPartita(r, q, e);
+    fMatch(r, q, 'file', e, (s) => /^g-[0-9]+$/.test(s), 'nome di file (g-<n>)');
+    fStr(r, q, 'family', e);
+    fInt(r, q, 'questions', e, 1);
+  });
+  unique(a.map((x) => (isRec(x) && typeof x['id'] === 'string' ? x['id'] : undefined)), at(p, 'games'), e, 'id di partita');
   return e;
 }
 

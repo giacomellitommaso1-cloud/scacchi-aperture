@@ -2,11 +2,11 @@
   "dati": {
     "conteggi": {
       "C1": 7983,
-      "C2": 6583,
+      "C2": 6797,
       "C3": 11614,
-      "C4": 8757,
-      "soloC4": 6326,
-      "totale": 30449
+      "C4": 8936,
+      "soloC4": 6503,
+      "totale": 30829
     },
     "livelliElaborati": [
       1,
@@ -19,18 +19,18 @@
     "pendenti": {
       "file": "pendenti.json.gz in .cache/grafo-ondate (elenco chiavi)",
       "frequenzeDaScaricare": {
-        "1": 42,
+        "1": 0,
         "2": 0,
         "3": 0,
-        "4": 26,
-        "5": 31
+        "4": 0,
+        "5": 0
       },
-      "valutazioniPerGliAlberi": 2
+      "valutazioniPerGliAlberi": 0
     },
     "perGruppoELivello": {
       "1": {
-        "C2": 1304,
-        "C4": 1011
+        "C2": 1331,
+        "C4": 1028
       },
       "2": {
         "C2": 1724,
@@ -41,12 +41,12 @@
         "C4": 2638
       },
       "4": {
-        "C2": 2988,
-        "C4": 4543
+        "C2": 3114,
+        "C4": 4737
       },
       "5": {
-        "C2": 3887,
-        "C4": 5121
+        "C2": 4020,
+        "C4": 5266
       }
     },
     "perLivello": {
@@ -54,8 +54,8 @@
         "alberi": 38,
         "alberiNonCalcolabili": 0,
         "alberiNonIdonei": 20,
-        "c2Distinte": 1304,
-        "c4Voci": 1334,
+        "c2Distinte": 1331,
+        "c4Voci": 1351,
         "chiaviScelte": [
           {
             "candidateConDati": 170,
@@ -230,13 +230,13 @@
           }
         ],
         "foglie": {
-          "copertura": 52,
-          "dati-insufficienti": 19
+          "copertura": 54,
+          "dati-insufficienti": 17
         },
-        "frequenzeMancanti": 42,
+        "frequenzeMancanti": 0,
         "mieSenzaMossaPerMancanzaDiValutazione": 0,
-        "nodiAlberi": 405,
-        "posizioniDiAppoggioViste": 1504
+        "nodiAlberi": 411,
+        "posizioniDiAppoggioViste": 1528
       },
       "2": {
         "alberi": 37,
@@ -618,8 +618,8 @@
         "alberi": 37,
         "alberiNonCalcolabili": 0,
         "alberiNonIdonei": 20,
-        "c2Distinte": 2988,
-        "c4Voci": 9493,
+        "c2Distinte": 3114,
+        "c4Voci": 9706,
         "chiaviScelte": [
           {
             "candidateConDati": 225,
@@ -794,21 +794,20 @@
           }
         ],
         "foglie": {
-          "analisi-non-disponibile": 1,
-          "copertura": 733,
-          "dati-insufficienti": 43
+          "copertura": 749,
+          "dati-insufficienti": 39
         },
-        "frequenzeMancanti": 26,
-        "mieSenzaMossaPerMancanzaDiValutazione": 1,
-        "nodiAlberi": 3890,
-        "posizioniDiAppoggioViste": 3228
+        "frequenzeMancanti": 0,
+        "mieSenzaMossaPerMancanzaDiValutazione": 0,
+        "nodiAlberi": 3961,
+        "posizioniDiAppoggioViste": 3323
       },
       "5": {
         "alberi": 38,
         "alberiNonCalcolabili": 0,
         "alberiNonIdonei": 19,
-        "c2Distinte": 3887,
-        "c4Voci": 14444,
+        "c2Distinte": 4020,
+        "c4Voci": 14613,
         "chiaviScelte": [
           {
             "candidateConDati": 215,
@@ -983,13 +982,13 @@
           }
         ],
         "foglie": {
-          "copertura": 1074,
-          "dati-insufficienti": 611
+          "copertura": 1088,
+          "dati-insufficienti": 625
         },
-        "frequenzeMancanti": 31,
+        "frequenzeMancanti": 0,
         "mieSenzaMossaPerMancanzaDiValutazione": 0,
-        "nodiAlberi": 9323,
-        "posizioniDiAppoggioViste": 4886
+        "nodiAlberi": 9473,
+        "posizioniDiAppoggioViste": 4954
       }
     },
     "posizioniDeiPiani": 57,
@@ -997,11 +996,11 @@
       "nota": "denominatore su tutte le mie posizioni; le P con partite non note (checkpoint filtrato o nessuna frequenza) restano fuori e sono in posizioniSenzaDato",
       "perLivello": {
         "1": {
-          "partiteAltreMosse": 24764667,
-          "partiteCoperte": 21376211,
-          "posizioniConDati": 150,
-          "posizioniSenzaDato": 1,
-          "quota": 0.8631737709212888
+          "partiteAltreMosse": 24775370,
+          "partiteCoperte": 21386543,
+          "posizioniConDati": 154,
+          "posizioniSenzaDato": 0,
+          "quota": 0.8632179055247208
         },
         "2": {
           "partiteAltreMosse": 75763411,
@@ -1018,28 +1017,28 @@
           "quota": 0.9143063441282138
         },
         "4": {
-          "partiteAltreMosse": 56755790,
-          "partiteCoperte": 53199099,
-          "posizioniConDati": 990,
-          "posizioniSenzaDato": 6,
-          "quota": 0.9373334244840923
+          "partiteAltreMosse": 57220807,
+          "partiteCoperte": 53649793,
+          "posizioniConDati": 1029,
+          "posizioniSenzaDato": 0,
+          "quota": 0.9375923866295699
         },
         "5": {
-          "partiteAltreMosse": 3665052,
-          "partiteCoperte": 3467806,
-          "posizioniConDati": 1854,
-          "posizioniSenzaDato": 14,
-          "quota": 0.9461819368456437
+          "partiteAltreMosse": 3682428,
+          "partiteCoperte": 3484136,
+          "posizioniConDati": 1936,
+          "posizioniSenzaDato": 0,
+          "quota": 0.9461518324322974
         }
       },
       "primaDelTetto": {
         "perLivello": {
           "1": {
-            "partiteAltreMosse": 24764667,
-            "partiteCoperte": 21376211,
-            "posizioniConDati": 150,
-            "posizioniSenzaDato": 1,
-            "quota": 0.8631737709212888
+            "partiteAltreMosse": 24775370,
+            "partiteCoperte": 21386543,
+            "posizioniConDati": 154,
+            "posizioniSenzaDato": 0,
+            "quota": 0.8632179055247208
           },
           "2": {
             "partiteAltreMosse": 75763411,
@@ -1056,56 +1055,56 @@
             "quota": 0.9143063441282138
           },
           "4": {
-            "partiteAltreMosse": 56755790,
-            "partiteCoperte": 53199099,
-            "posizioniConDati": 990,
-            "posizioniSenzaDato": 6,
-            "quota": 0.9373334244840923
+            "partiteAltreMosse": 57220807,
+            "partiteCoperte": 53649793,
+            "posizioniConDati": 1029,
+            "posizioniSenzaDato": 0,
+            "quota": 0.9375923866295699
           },
           "5": {
-            "partiteAltreMosse": 3665052,
-            "partiteCoperte": 3467806,
-            "posizioniConDati": 1854,
-            "posizioniSenzaDato": 14,
-            "quota": 0.9461819368456437
+            "partiteAltreMosse": 3682428,
+            "partiteCoperte": 3484136,
+            "posizioniConDati": 1936,
+            "posizioniSenzaDato": 0,
+            "quota": 0.9461518324322974
           }
         },
         "tutti": {
-          "partiteAltreMosse": 277127357,
-          "partiteCoperte": 252777093,
-          "posizioniConDati": 3775,
-          "posizioniSenzaDato": 21,
-          "quota": 0.9121333084412883
+          "partiteAltreMosse": 277620453,
+          "partiteCoperte": 253254449,
+          "posizioniConDati": 3900,
+          "posizioniSenzaDato": 0,
+          "quota": 0.9122326768914248
         }
       },
       "tutti": {
-        "partiteAltreMosse": 277127357,
-        "partiteCoperte": 252777093,
-        "posizioniConDati": 3775,
-        "posizioniSenzaDato": 21,
-        "quota": 0.9121333084412883
+        "partiteAltreMosse": 277620453,
+        "partiteCoperte": 253254449,
+        "posizioniConDati": 3900,
+        "posizioniSenzaDato": 0,
+        "quota": 0.9122326768914248
       }
     },
     "regole": "C1 = posizioni delle linee di chess-openings; C2 = nodi degli alberi delle chiavi candidate (famiglie e varianti di primo livello, una per identita delle mie mosse, poi 12 per colore/livello/prima mossa per popolarita) con codice di core/repertoire, piu le posizioni P+m valutate per decidere; C3 = figli di C1 con mossa >= 10% e >= 50 partite (SPEC 4.4); C4 = posizioni dopo OGNI mossa della fascia diversa dalla mia con >= 1% e >= 10 partite nelle mie posizioni degli alberi (SPEC 3.10, nessun massimo per posizione). Tetto: prima si tolgono le posizioni solo C3 (peso piu basso), poi quelle solo C3/C4 per peso C4",
     "riduzioni": {
-      "dopo": 30449,
+      "dopo": 30829,
       "passi": [],
-      "prima": 30449
+      "prima": 30829
     },
-    "stato": "livelli 1, 2, 3, 4, 5: 2 valutazioni da ottenere per alberi e schede (dove manca una valutazione l'albero si ferma)",
+    "stato": "livelli 1, 2, 3, 4, 5: 0 valutazioni da ottenere per alberi e schede (dove manca una valutazione l'albero si ferma)",
     "tetto": 150000,
     "uscita": {
       "cartella": ".cache/grafo-ondate (dati di lavoro, non in public/data)",
       "pendenti": {
-        "byte": 958,
-        "sha256": "1def64048d73c3ece32547ec41f001d1bbc437f3c8ba9fc7f5ed97da68025225"
+        "byte": 146,
+        "sha256": "d6aaaf40c5738c31428461ecedde528cc5ef75f13f89dba51ea2c3a5a41b12dd"
       },
       "posizioni": {
-        "byte": 281701,
-        "sha256": "6bbbd61663ae37c06d3fd87c570fc19233fa53206df07c5511586058e8a9be17"
+        "byte": 285844,
+        "sha256": "5633d744297765b1cfdf5071597e128ebd25d6552c3759a15d44fc6b16dda6eb"
       }
     },
-    "valutazioniNote": 226908
+    "valutazioniNote": 227082
   },
   "fonti": [
     "chess-openings",

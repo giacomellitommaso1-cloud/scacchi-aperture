@@ -68,6 +68,26 @@ export function controllaCrediti(valore: unknown, dipendenze: readonly string[] 
   return out;
 }
 
+/**
+ * Fonti pubblicate con licenza CC BY-SA (SPEC_V2 6.8): i crediti devono avere la voce con l'id del tipo di fonte,
+ * il link al testo della licenza (`linkLicenza`) e l'indicazione delle modifiche.
+ */
+export function controllaCreditiCondivisione(valore: unknown, fonti: readonly { kind: string; license: string }[]): { id: string; motivo: string }[] {
+  const tipi = [...new Set(fonti.filter((f) => /^CC[- ]BY[- ]SA/i.test(f.license)).map((f) => f.kind))].sort();
+  const voci = isObj(valore) && Array.isArray(valore['fonti']) ? valore['fonti'].filter(isObj) : [];
+  const out: { id: string; motivo: string }[] = [];
+  for (const t of tipi) {
+    const v = voci.find((x) => x['id'] === t);
+    const id = `fonti/${t}`;
+    if (!v) out.push({ id, motivo: `manca la voce per la fonte pubblicata di tipo ${t} (licenza CC BY-SA)` });
+    else {
+      if (!linkHttps(v['linkLicenza'])) out.push({ id, motivo: 'linkLicenza mancante o non valido' });
+      if (typeof v['uso'] !== 'string' || !v['uso'].includes('Modifiche')) out.push({ id, motivo: 'manca l\'indicazione delle «Modifiche»' });
+    }
+  }
+  return out;
+}
+
 /** Dipendenze non di sviluppo di `package.json`, oppure `undefined` se il file non si legge. */
 function dipendenzeDi(radice: string): string[] | undefined {
   const p = join(radice, 'package.json');
@@ -97,6 +117,7 @@ export const v12Crediti: Controllo = {
     const licenze = existsSync(pl) ? readFileSync(pl, 'utf8') : undefined;
     if (licenze === undefined) avvisi.push('docs/LICENSES.md non trovato: registro delle licenze non verificato');
     for (const s of controllaCrediti(l.valore, dip, licenze)) scarti.push({ file: CREDITI_FILE, id: s.id, tipo: 'crediti', motivo: s.motivo });
+    for (const s of controllaCreditiCondivisione(l.valore, Object.values(ctx.registro))) scarti.push({ file: CREDITI_FILE, id: s.id, tipo: 'crediti', motivo: s.motivo });
     const v = l.valore;
     const n = isObj(v) ? 1 + (Array.isArray(v['fonti']) ? v['fonti'].length : 0) + (Array.isArray(v['librerie']) ? v['librerie'].length : 0) : 0;
     return { id: 'V12', nome: 'Crediti e licenze', controllati: n, scarti, avvisi };

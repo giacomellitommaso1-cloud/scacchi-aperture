@@ -5,12 +5,14 @@
 // QUANDO SI TOLGONO I FILE `rep/1…5` (U8): in quel file vanno salvati tutti gli alberi per fascia, non solo gli extra.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { gunzipSync } from 'node:zlib';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import { applicaUci, positionKey } from '../../src/core/chess';
+import { FORMAT_VERSION } from '../../src/core/model';
 import type { Color, Level, RepertoireTree } from '../../src/core/model';
 import { buildTree, idAlbero } from '../../src/core/repertoire';
 import type { ChiaveCandidata } from './grafo';
 import type { EsitoChiave, FornitoreLivello } from './repertori';
+import { jsonStabile } from './segreti';
 import { RADICE } from './token';
 
 export interface AperturaExtra { nome: string; colore: Color; fasce: readonly Level[] }
@@ -33,6 +35,16 @@ export function leggiAlberiExtra(percorso: string = FILE_ALBERI_EXTRA): { level:
   const f = JSON.parse(gunzipSync(readFileSync(percorso)).toString('utf8')) as AlberiExtraFile;
   if (f.tipo !== 'alberi-fasce-extra') throw new Error(`${percorso}: non è il file degli alberi delle fasce extra`);
   return f.livelli;
+}
+
+/** Il file degli alberi delle fasce extra (stessi dati, stessi byte), per i passi successivi della pipeline. */
+export function costruisciFileAlberiExtra(livelli: readonly { level: Level; trees: RepertoireTree[] }[]): { testo: string; buf: Buffer } {
+  const file: AlberiExtraFile = {
+    formatVersion: FORMAT_VERSION, tipo: 'alberi-fasce-extra',
+    livelli: [...livelli].sort((a, b) => a.level - b.level).map((l) => ({ level: l.level, trees: [...l.trees].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)) })),
+  };
+  const testo = jsonStabile(file);
+  return { testo, buf: gzipSync(Buffer.from(testo), { level: 9 }) };
 }
 
 /**

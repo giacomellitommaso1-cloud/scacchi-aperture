@@ -1245,3 +1245,8 @@ Scelte dove `SPEC_MEMORIA.md` non dice o dove due regole si toccano.
 - **Sfida.** Mossa diversa senza valutazione leggibile = `senza-analisi` (più prudente dell'allenamento, che la conta errore). Puzzle lasciato senza risposta (tempo, uscita) = non salvato, quindi non risulta visto. Senza punteggio si parte da 1000 (o `puzzleStart`). Se il punteggio è fuori dalla raccolta, la finestra si riporta dentro. In «Misto» con meno di 5 posizioni studiate restano solo i puzzle.
 - **Director, obiettivo del giorno:** predefinito 3 risposte con tetto di 5 minuti, 5 negli altri casi; chi lo sceglie a mano tiene il suo.
 - **Testi degli errori in partita (2026-12-29, DA RIVEDERE):** l'approfondita aggiunge soltanto e può essere vuota (l'interruttore si nasconde); la base può arrivare a 3 frasi con «Non è l'unico problema della mossa». Motivo dimostrato in circa il 42% degli errori certi con il motore leggero. Le schermate usano `MossaValutata.prima/dopo` solo con `sicurezza: 'certo'`.
+
+## 2026-12-29 — Fase 2: completamento delle fasce e alberi uniti, U4 e U5 (DA RIVEDERE)
+- **Due formati insieme.** `rep/1…5` restano (l'app li legge fino a U8) accanto a `rep/index` e `rep/<id>`. Da togliere dopo U8: scrittura in `data:repertori`, lettura in `lib/dati-pubblicati.ts`, voce `repertorio` di `validate/file-tipi.ts` e parte per fascia di V5; in `data/riferimento/alberi-fasce-extra.json.gz` andranno tutti gli alberi per fascia, non solo quelli delle fasce completate.
+- **Pro e contro dell'indice:** solo numeri (solidità, popolarità, posizioni totali) con le soglie `PROS_CONS_MIN_DIFF`; le frasi le compone l'interfaccia (U10).
+- **Spiegazioni:** le fasce completate si leggono dopo i file per fascia, così una mossa già spiegata tiene fascia e testo.

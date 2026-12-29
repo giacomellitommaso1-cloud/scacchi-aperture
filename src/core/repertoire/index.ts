@@ -9,3 +9,4 @@ export * from './metrics';
 export * from './proposals';
 export * from './tree';
 export * from './unisci';
+export * from './proposte-unite';

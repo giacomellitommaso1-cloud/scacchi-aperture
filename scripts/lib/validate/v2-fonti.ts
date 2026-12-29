@@ -82,6 +82,11 @@ export const v2Fonti: Controllo = {
       for (const m of ctx.registroErrori) scarti.push(scartoRegistro(`registro di lavoro non valido: ${m}`));
     }
 
+    // Le partite delle trasmissioni si pubblicano solo con la loro licenza (SPEC_V2 6.8).
+    for (const f of Object.values(ctx.registro)) {
+      if (f.kind === 'lichess-broadcast' && f.license !== 'CC-BY-SA-4.0') scarti.push(scartoRegistro(`la fonte "${accorcia(f.id, 30)}" deve avere licenza CC-BY-SA-4.0`));
+    }
+
     for (const rel of ctx.file) {
       const tipo: TipoFile | undefined = tipoDi(rel);
       if (!tipo) continue;

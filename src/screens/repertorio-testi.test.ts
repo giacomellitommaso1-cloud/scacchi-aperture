@@ -7,7 +7,8 @@ import { LINEE_CORTE, MAX_PER_LATO, lineeCorte, testiProposta, testiScheda, test
 import { principaliPrima } from './repertorio-dati';
 
 const leggi = (l: string): RepertoireFile => JSON.parse(gunzipSync(readFileSync(`public/data/rep/${l}`)).toString()) as RepertoireFile;
-const FILE = readdirSync('public/data/rep').map(leggi);
+// Solo i file per fascia: nella cartella ci sono anche gli alberi uniti (altro formato).
+const FILE = readdirSync('public/data/rep').filter((n) => /^[1-5]\.json\.gz$/.test(n)).map(leggi);
 const metriche = (m: Partial<TreeMetrics>): TreeMetrics => ({ solidityCp: 0, popularity: 0.1, theoryLoad: 20, coverage5: 0.1, S: 0.3, T: 0, ...m });
 const c = (m: Partial<TreeMetrics> = {}, corte = false) => ({ metrics: metriche(m), corte });
 

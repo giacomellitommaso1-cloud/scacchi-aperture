@@ -33,6 +33,14 @@
       "uso": "Valutazioni di posizioni calcolate con Stockfish e salvate da Lichess.",
       "licenza": "Licenza non dichiarata dal servizio",
       "link": "https://lichess.org/api#tag/Analysis/operation/apiCloudEval"
+    },
+    {
+      "id": "lichess-broadcast",
+      "nome": "Partite dei Maestri: archivio delle trasmissioni di Lichess",
+      "uso": "Le partite di \"Indovina la mossa\". Modifiche: scelta di alcune partite, commenti e orologi tolti, valutazioni di Stockfish aggiunte. Anche questa raccolta è distribuita con licenza CC BY-SA 4.0, senza garanzie.",
+      "licenza": "CC BY-SA 4.0",
+      "linkLicenza": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "link": "https://database.lichess.org/#broadcasts"
     }
   ],
   "librerie": [

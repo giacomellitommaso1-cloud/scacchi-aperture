@@ -100,7 +100,7 @@ export function normalizzaPv(fen: string, pv: readonly string[]): string[] {
  * Sceglie le linee di una sola profondità: la massima in cui sono presenti tutte le linee attese (1..attese).
  * Le linee di profondità diverse non si mescolano mai. Se nessuna profondità è completa restituisce null.
  */
-export function scegliLinee(infos: readonly InfoMotore[], attese: number): { depth: number; righe: InfoMotore[]; nodes: number } | null {
+export function scegliLinee(infos: readonly InfoMotore[], attese: number, distinte = false): { depth: number; righe: InfoMotore[]; nodes: number } | null {
   const perProfondita = new Map<number, Map<number, InfoMotore>>();
   for (const i of infos) {
     let m = perProfondita.get(i.depth);
@@ -115,7 +115,9 @@ export function scegliLinee(infos: readonly InfoMotore[], attese: number): { dep
       if (!r) break;
       righe.push(r);
     }
-    if (righe.length === attese) return { depth, righe, nodes: Math.max(...righe.map((r) => r.nodes)) };
+    // Ricerca interrotta a metà iterazione: alla stessa profondità possono restare due linee con la stessa prima mossa
+    // (una superata). Con `distinte` un insieme così non vale: si scende alla profondità precedente.
+    if (righe.length === attese && (!distinte || new Set(righe.map((r) => r.pv[0])).size === attese)) return { depth, righe, nodes: Math.max(...righe.map((r) => r.nodes)) };
   }
   return null;
 }
@@ -130,6 +132,8 @@ export interface OpzioniAnalisi {
   /** Profondità minima per `sufficiente` (default `MIN_EVAL_DEPTH`). */
   profonditaMinima?: number;
   timeoutMs?: number;
+  /** Rifiuta le profondità in cui due linee hanno la stessa prima mossa (vedi `scegliLinee`). */
+  lineeDistinte?: boolean;
 }
 
 export interface RisultatoAnalisi {
@@ -226,7 +230,7 @@ export class Processo {
       if (i) tutte.push(i);
     });
     // Tutte le linee devono venire dalla stessa profondità (la massima in cui ci sono tutte quelle attese).
-    const scelte = scegliLinee(tutte, attese);
+    const scelte = scegliLinee(tutte, attese, o.lineeDistinte);
     if (!scelte) throw new ErroreMotore(`Il motore non ha dato ${attese} linee complete alla stessa profondità per "${fen}"`);
     const { righe, depth, nodes } = scelte;
     const segno = bianco ? 1 : -1; // il motore scrive dal lato di chi muove: si riporta al Bianco

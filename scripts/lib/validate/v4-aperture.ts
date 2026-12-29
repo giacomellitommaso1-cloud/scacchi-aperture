@@ -115,10 +115,11 @@ export const v4Aperture: Controllo = {
     // V5 ricostruisce l'albero con la stessa chiave: qui si dice perché un albero con chiave ignota non si può verificare.
     const idx = indiceDi(ctx);
     for (const rel of ctx.file) {
-      if (tipoDi(rel)?.nome !== 'repertorio') continue;
+      const tipo = tipoDi(rel);
+      if (tipo?.nome !== 'repertorio' && tipo?.nome !== 'repertorio-albero') continue;
       const l = ctx.leggiJson(rel);
       if (!l.ok) continue; // già segnalato da V1
-      const alberi = lista(isObj(l.valore) ? l.valore['trees'] : undefined).filter(isObj);
+      const alberi = vociDi(tipo, l.valore).filter(isObj);
       alberi.forEach((albero, i) => {
         controllati++;
         const motivi = controllaChiaveAlbero(albero['key'], idx.elencoAperture, idx.apertureLette);

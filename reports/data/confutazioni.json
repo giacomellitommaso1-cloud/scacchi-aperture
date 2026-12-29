@@ -1,56 +1,56 @@
 {
   "dati": {
-    "byte": 426765,
-    "confutazioni": 6915,
+    "byte": 435108,
+    "confutazioni": 7075,
     "perFonte": {
-      "lichess-cloud-eval": 28,
-      "lichess-eval-archive": 4255,
-      "stockfish-pipeline": 2632
+      "lichess-cloud-eval": 30,
+      "lichess-eval-archive": 4306,
+      "stockfish-pipeline": 2739
     },
     "perLivello": {
       "1": {
         "cinqueMossePiuGiocate": {
-          "conMateriale": 83,
-          "conSpiegazione": 638,
-          "dalVivo": 118,
+          "conMateriale": 86,
+          "conSpiegazione": 686,
+          "dalVivo": 140,
           "errori": 0,
-          "quotaConSpiegazionePronta": 0.8439,
-          "totale": 756
+          "quotaConSpiegazionePronta": 0.8305,
+          "totale": 826
         },
-        "confutazioni": 832,
-        "miePosizioni": 143,
-        "partiteConAltreMosseSopraSoglia": 66824469,
-        "partiteCoperte": 19996857,
-        "perditaPiccolaNonSalvata": 163,
-        "quotaPartiteCoperte": 0.2992,
+        "confutazioni": 891,
+        "miePosizioni": 154,
+        "partiteConAltreMosseSopraSoglia": 67085215,
+        "partiteCoperte": 20175097,
+        "perditaPiccolaNonSalvata": 173,
+        "quotaPartiteCoperte": 0.3007,
         "senzaAnalisi": 0,
         "senzaSpiegazioneNonSalvata": 0
       },
       "2": {
         "cinqueMossePiuGiocate": {
-          "conMateriale": 115,
-          "conSpiegazione": 1122,
-          "dalVivo": 298,
+          "conMateriale": 116,
+          "conSpiegazione": 1152,
+          "dalVivo": 293,
           "errori": 0,
-          "quotaConSpiegazionePronta": 0.7901,
-          "totale": 1420
+          "quotaConSpiegazionePronta": 0.7972,
+          "totale": 1445
         },
-        "confutazioni": 1344,
-        "miePosizioni": 274,
-        "partiteConAltreMosseSopraSoglia": 193031843,
-        "partiteCoperte": 60083038,
-        "perditaPiccolaNonSalvata": 280,
-        "quotaPartiteCoperte": 0.3113,
+        "confutazioni": 1370,
+        "miePosizioni": 278,
+        "partiteConAltreMosseSopraSoglia": 193375020,
+        "partiteCoperte": 60178534,
+        "perditaPiccolaNonSalvata": 285,
+        "quotaPartiteCoperte": 0.3112,
         "senzaAnalisi": 0,
         "senzaSpiegazioneNonSalvata": 0
       },
       "3": {
         "cinqueMossePiuGiocate": {
           "conMateriale": 186,
-          "conSpiegazione": 1846,
-          "dalVivo": 670,
+          "conSpiegazione": 1851,
+          "dalVivo": 665,
           "errori": 0,
-          "quotaConSpiegazionePronta": 0.7337,
+          "quotaConSpiegazionePronta": 0.7357,
           "totale": 2516
         },
         "confutazioni": 2179,
@@ -64,42 +64,42 @@
       },
       "4": {
         "cinqueMossePiuGiocate": {
-          "conMateriale": 274,
-          "conSpiegazione": 3175,
-          "dalVivo": 1586,
+          "conMateriale": 283,
+          "conSpiegazione": 3296,
+          "dalVivo": 1659,
           "errori": 0,
-          "quotaConSpiegazionePronta": 0.6669,
-          "totale": 4761
+          "quotaConSpiegazionePronta": 0.6652,
+          "totale": 4955
         },
-        "confutazioni": 3684,
-        "miePosizioni": 988,
-        "partiteConAltreMosseSopraSoglia": 119019168,
-        "partiteCoperte": 36745950,
-        "perditaPiccolaNonSalvata": 918,
-        "quotaPartiteCoperte": 0.3087,
+        "confutazioni": 3826,
+        "miePosizioni": 1029,
+        "partiteConAltreMosseSopraSoglia": 119838873,
+        "partiteCoperte": 36872776,
+        "perditaPiccolaNonSalvata": 984,
+        "quotaPartiteCoperte": 0.3077,
         "senzaAnalisi": 0,
         "senzaSpiegazioneNonSalvata": 0
       },
       "5": {
         "cinqueMossePiuGiocate": {
-          "conMateriale": 265,
-          "conSpiegazione": 3707,
-          "dalVivo": 3131,
+          "conMateriale": 279,
+          "conSpiegazione": 3859,
+          "dalVivo": 3295,
           "errori": 0,
-          "quotaConSpiegazionePronta": 0.5421,
-          "totale": 6838
+          "quotaConSpiegazionePronta": 0.5394,
+          "totale": 7154
         },
-        "confutazioni": 3624,
-        "miePosizioni": 1839,
-        "partiteConAltreMosseSopraSoglia": 7430517,
-        "partiteCoperte": 1859891,
-        "perditaPiccolaNonSalvata": 1537,
-        "quotaPartiteCoperte": 0.2503,
+        "confutazioni": 3742,
+        "miePosizioni": 1936,
+        "partiteConAltreMosseSopraSoglia": 7482013,
+        "partiteCoperte": 1868095,
+        "perditaPiccolaNonSalvata": 1610,
+        "quotaPartiteCoperte": 0.2497,
         "senzaAnalisi": 0,
         "senzaSpiegazioneNonSalvata": 0
       }
     },
-    "posizioni": 1765,
+    "posizioni": 1816,
     "regole": "in ogni mia posizione degli alberi pubblicati, ogni mossa diversa dalla mia giocata in almeno 1% e 10 partite che perde piu di 10 centesimi; una linea del motore, profondita >= 18",
     "secchi": 256,
     "secchioMassimo": 3412,

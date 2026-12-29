@@ -16,7 +16,7 @@ import { MIN_GAMES_MOVE, MIN_GAMES_POSITION } from '../src/core/params';
 import { INITIAL_FEN, usableEval } from '../src/core/repertoire';
 import { fonteTeamText, leggiFontiNote } from './lib/bundle';
 import { controllaCalo } from './lib/calo';
-import { leggiAperture, leggiPiani, leggiPosizioni, leggiPrincipi, leggiRepertori } from './lib/dati-pubblicati';
+import { leggiAlberiPerFascia, leggiAperture, leggiPiani, leggiPosizioni, leggiPrincipi } from './lib/dati-pubblicati';
 import { leggiSpiegazioniCoach, pubblicaCoach } from './lib/spiegazioni-coach';
 import { registraFonte, scriviRiepilogo } from './lib/fonti';
 import { nomiPerPosizione } from './lib/grafo';
@@ -44,7 +44,7 @@ async function main(): Promise<void> {
   const storia = new Map<string, string[]>();
   for (const o of aperture) if (!storia.has(o.key)) storia.set(o.key, o.uci); // come il validatore: la prima del file
   const valutazioni = leggiFileValutazioni(join(RADICE, 'data', 'checkpoint', 'valutazioni.json.gz'));
-  const repertori = leggiRepertori(PUBBLICI);
+  const repertori = leggiAlberiPerFascia(PUBBLICI);
   if (repertori.length === 0) throw new Error('Nessun albero in public/data/rep: lancia prima data:repertori --pubblica');
   const piani = leggiPiani(PUBBLICI);
 
@@ -58,8 +58,8 @@ async function main(): Promise<void> {
     const s = await fornitori.get(level)!.stats(key, `${key} 0 1`);
     if (s) stats.set(key, { ...(stats.get(key) ?? {}), [level]: s });
   };
-  for (const { level, file } of repertori) {
-    for (const albero of file.trees) {
+  for (const { level, trees } of repertori) {
+    for (const albero of trees) {
       const c = await chiaviDellAlbero(albero, aperture, fornitori.get(level)!.dati);
       for (const k of c.stats) await metti(k, level);
       for (const k of c.valutazioni) chiavi.add(k);
@@ -75,8 +75,8 @@ async function main(): Promise<void> {
   }
   chiavi.add(positionKey(INITIAL_FEN));
   // La posizione dopo ogni mossa spiegata: le frequenze servono per «la risposta più giocata» (solo checkpoint e cache).
-  for (const { level, file } of repertori) {
-    for (const t of file.trees) for (const m of mosseDellAlbero(t)) await metti(positionKey(applicaUci(`${m.pos} 0 1`, m.uci)), level);
+  for (const { level, trees } of repertori) {
+    for (const t of trees) for (const m of mosseDellAlbero(t)) await metti(positionKey(applicaUci(`${m.pos} 0 1`, m.uci)), level);
   }
 
   // Esplora (V1-025): le linee con nome e un passo fuori, con le statistiche di ogni livello. Le posizioni degli alberi
@@ -171,14 +171,15 @@ async function main(): Promise<void> {
   const testi = fonteTeamText();
   const registro = [...leggiFontiNote().sources.filter((s) => s.id !== testi.id), testi];
   const lessico = loadLexicon(JSON.parse(readFileSync(join(RADICE, 'data', 'manual', 'lessico-giudizi.json'), 'utf8')), { sources: registryFrom(registro) });
-  const alberiPerId = new Map(repertori.flatMap((r) => r.file.trees).map((t) => [t.id, t] as const));
+  const alberiPerId = new Map(repertori.flatMap((r) => r.trees).map((t) => [t.id, t] as const));
   const apertureId = new Map(aperture.map((o) => [o.id, o] as const));
   const nomiIt = new Map(aperture.flatMap((a) => (a.nameIt ? [[a.name, a.nameIt] as const] : [])));
   const principi = new Map(leggiPrincipi(join(RADICE, 'data', 'manual', 'principi.json')).map((p) => [p.id, p] as const));
   const data: ExplainData = { principle: (id) => principi.get(id), nameIt: (n) => nomiIt.get(n), position: (k) => records.get(k), tree: (id) => alberiPerId.get(id), opening: (id) => apertureId.get(id), history: (k) => storia.get(k) };
   const daSpiegare = new Map<string, { pos: string; uci: string; level: Level }>();
-  for (const { level, file } of [...repertori].sort((a, b) => Number(b.level === 2) - Number(a.level === 2) || a.level - b.level)) {
-    for (const t of file.trees) for (const m of mosseDellAlbero(t)) if (!daSpiegare.has(`${m.pos}|${m.uci}`)) daSpiegare.set(`${m.pos}|${m.uci}`, { ...m, level });
+  // Prima i file per fascia, poi le fasce completate: una mossa già spiegata tiene la sua fascia e il suo testo.
+  for (const { level, trees } of [...repertori].sort((a, b) => Number(a.extra) - Number(b.extra) || Number(b.level === 2) - Number(a.level === 2) || a.level - b.level)) {
+    for (const t of trees) for (const m of mosseDellAlbero(t)) if (!daSpiegare.has(`${m.pos}|${m.uci}`)) daSpiegare.set(`${m.pos}|${m.uci}`, { ...m, level });
   }
   const conta: Record<string, number> = {};
   const motivi: Record<string, number> = {};

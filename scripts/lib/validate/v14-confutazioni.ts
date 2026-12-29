@@ -59,6 +59,12 @@ export const v14Confutazioni: Controllo = {
         if (n.my) mie.set(n.key, [...(mie.get(n.key) ?? []), { level: t.level, mia: n.my.uci }]);
       }
     }
+    // Alberi uniti: la mossa vale in ogni fascia il cui albero contiene il nodo (anche quelle che stanno solo lì).
+    for (const t of idx.alberiUniti.values()) {
+      for (const n of t.nodes ?? []) {
+        if (n.my) mie.set(n.key, [...(mie.get(n.key) ?? []), ...(n.fasce ?? []).map((level) => ({ level, mia: n.my!.uci }))]);
+      }
+    }
     for (const l of mie.values()) l.sort((a, b) => a.level - b.level || (a.mia < b.mia ? -1 : 1));
 
     let controllati = 0;

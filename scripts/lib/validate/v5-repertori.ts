@@ -14,6 +14,7 @@ import { jsonStabile } from '../segreti';
 import { idVoce, tipoDi } from './file-tipi';
 import { indiceDi } from './indice';
 import type { Indice } from './indice';
+import { controllaUniti } from './v5-uniti';
 import { CHIAVE_INIZIALE, ricostruisciAlbero } from './ricostruzione';
 import type { Contesto, ControlloAsincrono, EsitoControllo, Scarto } from './tipi';
 import { accorcia } from './tipi';
@@ -245,6 +246,7 @@ export const v5Repertori: ControlloAsincrono = {
         if (n < MIN_PROPOSALS_PER_COLOR_LEVEL) scarto(rel, `colore b, prima mossa ${pm}`, `${n} proposte per il Nero dopo la prima mossa del Bianco ${pm}: il minimo è ${MIN_PROPOSALS_PER_COLOR_LEVEL}`);
       }
     }
+    controllati += await controllaUniti(ctx, idx, scarto);
     return { id: 'V5', nome: 'Repertori (ricostruzione)', controllati, scarti, avvisi };
   },
 };

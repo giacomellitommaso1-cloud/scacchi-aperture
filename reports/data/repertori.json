@@ -2549,7 +2549,7 @@
         "file": {
           "byte": 54485,
           "percorso": "public/data/rep/1.json.gz",
-          "sha256": "7b13210f9d364d62d0b8081d1cfe414fb06eb7a29d96ce33ed3b4c347d4baba2"
+          "sha256": "2b51febb6b40eeb5f824aed55a327c3e3076f73dabc3f66662d383078bf69d8d"
         },
         "fonteDerivata": {
           "id": "repertori-l1",
@@ -6059,9 +6059,9 @@
           }
         ],
         "file": {
-          "byte": 119066,
+          "byte": 119065,
           "percorso": "public/data/rep/2.json.gz",
-          "sha256": "1e76a4545f49864fed4882f9add497ae87f6772d8e988237da5f8cbe41334551"
+          "sha256": "cfcc2603e00edcde91db92d0c543425005aa36d0b0d92c338f4d0af0ed472f41"
         },
         "fonteDerivata": {
           "id": "repertori-l2",
@@ -9612,9 +9612,9 @@
           }
         ],
         "file": {
-          "byte": 261386,
+          "byte": 261385,
           "percorso": "public/data/rep/3.json.gz",
-          "sha256": "138506dc462fe05f5bfe1965671b996b6d919525b08c30f88d4b7a0f53a15745"
+          "sha256": "a15874323741651302788dba52c79af02d5ea1e09d076b4bfeae5815d89989ca"
         },
         "fonteDerivata": {
           "id": "repertori-l3",
@@ -13150,9 +13150,9 @@
           }
         ],
         "file": {
-          "byte": 445988,
+          "byte": 445987,
           "percorso": "public/data/rep/4.json.gz",
-          "sha256": "f3e86d0f0e2f59876fcaf92581fefb893c94e7f87b8237c0a4106142e321c132"
+          "sha256": "7e448976b1b039fe27beefae51ee72be921c8df1947e484a765479704cb5d664"
         },
         "fonteDerivata": {
           "id": "repertori-l4",
@@ -16562,9 +16562,9 @@
           }
         ],
         "file": {
-          "byte": 591479,
+          "byte": 591478,
           "percorso": "public/data/rep/5.json.gz",
-          "sha256": "fe05dac88c5b179d383f020c387c64aafe4af37bc1cb006931a8a23391cc8825"
+          "sha256": "db55cff2b1159fbd7db4eb5e9be727c617de955dcb832ab57d30f22c8b995b0a"
         },
         "fonteDerivata": {
           "id": "repertori-l5",
@@ -17173,7 +17173,481 @@
       5
     ],
     "livelliSaltati": [],
-    "regole": "chiavi candidate scelte prima degli alberi (una per identita delle mie mosse, con riserve se il suo albero non e idoneo, poi le KEYS_PER_GROUP piu popolari per colore e prima mossa); alberi con buildTree; nel file solo alberi completi; proposte con selectProposals sulle sole chiavi complete; pro e contro dai modelli di frase"
+    "regole": "chiavi candidate scelte prima degli alberi (una per identita delle mie mosse, con riserve se il suo albero non e idoneo, poi le KEYS_PER_GROUP piu popolari per colore e prima mossa); alberi con buildTree; nel file solo alberi completi; proposte con selectProposals sulle sole chiavi complete; pro e contro dai modelli di frase",
+    "uniti": {
+      "alberi": [
+        {
+          "elencato": true,
+          "fasce": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "id": "b-caro-kann-defense-e2e4",
+          "popolarita": 0.07694788696654609,
+          "posizioni": [
+            15,
+            30,
+            43,
+            87,
+            183
+          ],
+          "proposto": false,
+          "solidita": -12
+        },
+        {
+          "elencato": true,
+          "fasce": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "id": "b-french-defense-e2e4",
+          "popolarita": 0.08104693549127648,
+          "posizioni": [
+            9,
+            20,
+            30,
+            78,
+            145
+          ],
+          "proposto": true,
+          "solidita": -28
+        },
+        {
+          "elencato": true,
+          "fasce": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "id": "b-indian-defense-d2d4",
+          "popolarita": 0.1644578384722113,
+          "posizioni": [
+            4,
+            11,
+            22,
+            41,
+            97
+          ],
+          "proposto": true,
+          "solidita": 4
+        },
+        {
+          "elencato": true,
+          "fasce": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "id": "b-king-s-pawn-game-e2e4",
+          "popolarita": 0.5248216999682755,
+          "posizioni": [
+            17,
+            23,
+            51,
+            113,
+            196
+          ],
+          "proposto": true,
+          "solidita": -1
+        },
+        {
+          "elencato": true,
+          "fasce": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "id": "b-pirc-defense-e2e4",
+          "popolarita": 0.03585158337436929,
+          "posizioni": [
+            11,
+            23,
+            38,
+            75,
+            132
+          ],
+          "proposto": false,
+          "solidita": -15
+        },
+        {
+          "elencato": true,
+          "fasce": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "id": "b-queen-s-pawn-game-d2d4",
+          "popolarita": 0.5082622536361773,
+          "posizioni": [
+            4,
+            12,
+            22,
+            47,
+            103
+          ],
+          "proposto": true,
+          "solidita": -8
+        },
+        {
+          "elencato": true,
+          "fasce": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "id": "b-sicilian-defense-e2e4",
+          "popolarita": 0.1269964079872718,
+          "posizioni": [
+            14,
+            23,
+            42,
+            93,
+            171
+          ],
+          "proposto": true,
+          "solidita": -13
+        },
+        {
+          "elencato": true,
+          "fasce": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "id": "w-bishop-s-opening",
+          "popolarita": 0.07537349636535803,
+          "posizioni": [
+            11,
+            25,
+            69,
+            166,
+            342
+          ],
+          "proposto": false,
+          "solidita": -19
+        },
+        {
+          "elencato": true,
+          "fasce": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "id": "w-italian-game",
+          "popolarita": 0.18124695721500747,
+          "posizioni": [
+            13,
+            28,
+            72,
+            166,
+            341
+          ],
+          "proposto": true,
+          "solidita": -12
+        },
+        {
+          "elencato": true,
+          "fasce": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "id": "w-king-s-indian-defense",
+          "popolarita": 0.05951523169188041,
+          "posizioni": [
+            0,
+            31,
+            62,
+            129,
+            312
+          ],
+          "proposto": false,
+          "solidita": 7
+        },
+        {
+          "elencato": false,
+          "fasce": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "id": "w-king-s-knight-opening",
+          "popolarita": 0.4232223502062629,
+          "posizioni": [
+            11,
+            26,
+            79,
+            182,
+            380
+          ],
+          "proposto": false,
+          "solidita": -6
+        },
+        {
+          "elencato": false,
+          "fasce": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "id": "w-king-s-pawn-game",
+          "popolarita": 0.6603423344793717,
+          "posizioni": [
+            9,
+            24,
+            70,
+            155,
+            294
+          ],
+          "proposto": false,
+          "solidita": 3
+        },
+        {
+          "elencato": true,
+          "fasce": [
+            5
+          ],
+          "id": "w-lion-defense-anti-philidor",
+          "popolarita": 0.03034192139839891,
+          "posizioni": [
+            0,
+            0,
+            0,
+            0,
+            351
+          ],
+          "proposto": false,
+          "solidita": 37
+        },
+        {
+          "elencato": true,
+          "fasce": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "id": "w-queen-s-gambit",
+          "popolarita": 0.06946552917555329,
+          "posizioni": [
+            13,
+            33,
+            67,
+            123,
+            287
+          ],
+          "proposto": true,
+          "solidita": -3
+        },
+        {
+          "elencato": false,
+          "fasce": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "id": "w-queen-s-pawn-game",
+          "popolarita": 0.2289719397977352,
+          "posizioni": [
+            11,
+            26,
+            64,
+            129,
+            242
+          ],
+          "proposto": false,
+          "solidita": -4
+        },
+        {
+          "elencato": true,
+          "fasce": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "id": "w-queen-s-pawn-game-accelerated-london-system",
+          "popolarita": 0.052928096165220956,
+          "posizioni": [
+            11,
+            26,
+            56,
+            114,
+            232
+          ],
+          "proposto": true,
+          "solidita": -19
+        },
+        {
+          "elencato": true,
+          "fasce": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "id": "w-ruy-lopez",
+          "popolarita": 0.07486925398273715,
+          "posizioni": [
+            12,
+            25,
+            81,
+            180,
+            368
+          ],
+          "proposto": false,
+          "solidita": -1
+        },
+        {
+          "elencato": true,
+          "fasce": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "id": "w-scotch-game",
+          "popolarita": 0.07600742508702232,
+          "posizioni": [
+            13,
+            26,
+            75,
+            169,
+            352
+          ],
+          "proposto": false,
+          "solidita": -6
+        },
+        {
+          "elencato": true,
+          "fasce": [
+            1,
+            2
+          ],
+          "id": "w-three-knights-opening",
+          "popolarita": 0.05993639975975928,
+          "posizioni": [
+            12,
+            28,
+            28,
+            28,
+            28
+          ],
+          "proposto": false,
+          "solidita": -7
+        },
+        {
+          "elencato": true,
+          "fasce": [
+            1
+          ],
+          "id": "w-vienna-game",
+          "popolarita": 0.03751616772170482,
+          "posizioni": [
+            12,
+            12,
+            12,
+            12,
+            12
+          ],
+          "proposto": false,
+          "solidita": -11
+        },
+        {
+          "elencato": true,
+          "fasce": [
+            5
+          ],
+          "id": "w-zukertort-opening",
+          "popolarita": 0.025994973120079635,
+          "posizioni": [
+            0,
+            0,
+            0,
+            0,
+            236
+          ],
+          "proposto": false,
+          "solidita": -9
+        }
+      ],
+      "byte": 754532,
+      "fasceExtraNonPronte": [],
+      "massimo": 59459,
+      "proposte": [
+        {
+          "albero": "w-italian-game",
+          "gruppo": "bianco",
+          "posto": 1
+        },
+        {
+          "albero": "w-queen-s-gambit",
+          "gruppo": "bianco",
+          "posto": 2
+        },
+        {
+          "albero": "w-queen-s-pawn-game-accelerated-london-system",
+          "gruppo": "bianco",
+          "posto": 3
+        },
+        {
+          "albero": "b-king-s-pawn-game-e2e4",
+          "gruppo": "e4",
+          "posto": 1
+        },
+        {
+          "albero": "b-sicilian-defense-e2e4",
+          "gruppo": "e4",
+          "posto": 2
+        },
+        {
+          "albero": "b-french-defense-e2e4",
+          "gruppo": "e4",
+          "posto": 3
+        },
+        {
+          "albero": "b-queen-s-pawn-game-d2d4",
+          "gruppo": "d4",
+          "posto": 1
+        },
+        {
+          "albero": "b-indian-defense-d2d4",
+          "gruppo": "d4",
+          "posto": 2
+        }
+      ]
+    }
   },
   "fonti": [
     "chess-openings",

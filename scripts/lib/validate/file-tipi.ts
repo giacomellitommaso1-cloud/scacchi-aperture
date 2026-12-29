@@ -11,7 +11,11 @@ import {
   validatePuzzlesFile,
   validateRefutationBucket,
   validateRepertoireFile,
+  validateRepIndex,
+  validateUnitedTreeFile,
   validateCourseFile,
+  validateGuessGamesFile,
+  validateGuessIndexFile,
   validateExplanation,
   validateLexiconFile,
   validateSourcesFile,
@@ -80,10 +84,24 @@ export const TIPI_FILE: readonly TipoFile[] = [
     voci: 'confutazione',
   },
   {
+    // File per fascia: l'app li legge fino a U8, poi si tolgono (con loro anche questa voce e la parte per fascia di V5).
     nome: 'repertorio',
-    riconosci: (r) => /^public\/data\/rep\/[^/]+\.json\.gz$/.test(r),
+    riconosci: (r) => /^public\/data\/rep\/[1-5]\.json\.gz$/.test(r),
     valida: (v, ctx, p) => validateRepertoireFile(v, ctx, p),
     collezione: 'trees',
+    voci: 'albero',
+  },
+  {
+    nome: 'repertorio-indice',
+    riconosci: (r) => r === 'public/data/rep/index.json.gz',
+    valida: (v, _ctx, p) => validateRepIndex(v, p),
+    collezione: 'trees',
+  },
+  {
+    nome: 'repertorio-albero',
+    riconosci: (r) => /^public\/data\/rep\/[wb]-[a-z0-9-]+\.json\.gz$/.test(r),
+    valida: (v, _ctx, p) => validateUnitedTreeFile(v, p),
+    collezione: 'tree', // un solo albero, non un elenco
     voci: 'albero',
   },
   {
@@ -127,6 +145,18 @@ export const TIPI_FILE: readonly TipoFile[] = [
     voci: 'puzzle',
   },
   {
+    nome: 'maestri-indice',
+    riconosci: (r) => r === 'public/data/maestri/index.json.gz',
+    valida: (v, _ctx, p) => validateGuessIndexFile(v, p),
+    collezione: 'games',
+  },
+  {
+    nome: 'maestri-partite',
+    riconosci: (r) => /^public\/data\/maestri\/g-[0-9]+\.json\.gz$/.test(r),
+    valida: (v, ctx, p) => validateGuessGamesFile(v, ctx, p),
+    collezione: 'games',
+  },
+  {
     nome: 'lessico',
     riconosci: (r) => r === 'data/manual/lessico-giudizi.json',
     valida: (v, ctx, p) => validateLexiconFile(v, ctx, p),
@@ -161,7 +191,7 @@ export function tipoDi(rel: string): TipoFile | undefined {
 export function vociDi(tipo: TipoFile, valore: unknown): unknown[] {
   if (!tipo.collezione || typeof valore !== 'object' || valore === null) return [];
   const e = (valore as Record<string, unknown>)[tipo.collezione];
-  return Array.isArray(e) ? e : [];
+  return Array.isArray(e) ? e : typeof e === 'object' && e !== null ? [e] : [];
 }
 
 /** Identificativo di una voce: id, key o path, altrimenti la posizione nell'elenco. */

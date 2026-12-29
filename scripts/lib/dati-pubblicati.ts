@@ -2,7 +2,8 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
-import type { Level, Opening, OpeningsFile, PlanRecord, PlansFile, PositionBucketFile, PositionRecord, Principle, RepertoireFile } from '../../src/core/model';
+import { leggiAlberiExtra } from './fasce-extra';
+import type { Level, RepertoireTree, Opening, OpeningsFile, PlanRecord, PlansFile, PositionBucketFile, PositionRecord, Principle, RepertoireFile } from '../../src/core/model';
 
 const leggi = <T>(p: string): T => JSON.parse(gunzipSync(readFileSync(p)).toString('utf8')) as T;
 const nomiJson = (cartella: string, re: RegExp): string[] => (existsSync(cartella) ? readdirSync(cartella).filter((n) => re.test(n)).sort() : []);
@@ -13,6 +14,16 @@ export function leggiRepertori(cartella: string): { level: Level; file: Repertoi
     const file = leggi<RepertoireFile>(join(cartella, 'rep', n));
     return { level: file.level, file };
   });
+}
+/**
+ * Gli alberi per fascia di tutta la pipeline (spiegazioni, confutazioni): quelli dei file `rep/1…5` più quelli delle fasce
+ * completate (SPEC_UNICA 1.3), che stanno solo negli alberi uniti e in `data/riferimento/`. Gli extra vanno in coda al loro file.
+ */
+export function leggiAlberiPerFascia(cartella: string, extra = leggiAlberiExtra()): { level: Level; trees: RepertoireTree[]; extra: boolean }[] {
+  return [
+    ...leggiRepertori(cartella).map((r) => ({ level: r.level, trees: r.file.trees, extra: false })),
+    ...extra.map((x) => ({ level: x.level, trees: x.trees, extra: true })),
+  ];
 }
 export function leggiPiani(cartella: string): PlanRecord[] {
   const p = join(cartella, 'piani.json.gz');

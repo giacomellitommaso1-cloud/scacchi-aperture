@@ -70,11 +70,19 @@ function testoDi(buf: Buffer, rel: string): string {
   return buf.toString('utf8');
 }
 
+/** SPEC_UNICA 5: un albero unito (`rep/<id>.json.gz`) al massimo 80 KB. */
+export const BUDGET_ALBERO_BYTES = 80 * 1024;
+
+/** SPEC_V2 7: tutta la cartella `maestri/` e ogni suo file. */
+export const BUDGET_MAESTRI_BYTES = 1024 * 1024;
+export const BUDGET_MAESTRI_FILE_BYTES = 150 * 1024;
+
 /** Limiti di dimensione (SPEC 5) sui file di public/data. */
 export function controllaBudget(ctx: Contesto): Scarto[] {
   const out: Scarto[] = [];
   let totale = 0;
   let conf = 0;
+  let maestri = 0;
   for (const rel of ctx.file) {
     if (!rel.startsWith('public/data/')) continue;
     const b = ctx.byte(rel);
@@ -83,6 +91,13 @@ export function controllaBudget(ctx: Contesto): Scarto[] {
     if (b > BUDGET.fileBytes) out.push({ file: rel, id: rel, tipo: 'budget', motivo: `${b} byte: oltre il limite di ${BUDGET.fileBytes} byte per file` });
     if ((rel.startsWith('public/data/pos/') || rel.startsWith('public/data/conf/')) && b > BUDGET.bucketBytes) {
       out.push({ file: rel, id: rel, tipo: 'budget', motivo: `${b} byte: oltre il limite di ${BUDGET.bucketBytes} byte per secchio` });
+    }
+    if (/^public\/data\/rep\/[wb]-[^/]+\.json\.gz$/.test(rel) && b > BUDGET_ALBERO_BYTES) {
+      out.push({ file: rel, id: rel, tipo: 'budget', motivo: `${b} byte: oltre il limite di ${BUDGET_ALBERO_BYTES} byte per albero` });
+    }
+    if (rel.startsWith('public/data/maestri/')) {
+      maestri += b;
+      if (b > BUDGET_MAESTRI_FILE_BYTES) out.push({ file: rel, id: rel, tipo: 'budget', motivo: `${b} byte: oltre il limite di ${BUDGET_MAESTRI_FILE_BYTES} byte per file di partite` });
     }
     if (rel === 'public/data/openings.json.gz' && b > BUDGET.openingsIndexBytes) {
       out.push({ file: rel, id: rel, tipo: 'budget', motivo: `${b} byte: oltre il limite di ${BUDGET.openingsIndexBytes} byte per l'indice delle aperture` });
@@ -93,6 +108,9 @@ export function controllaBudget(ctx: Contesto): Scarto[] {
   }
   if (conf > BUDGET.confTotalBytes) {
     out.push({ file: 'public/data/conf', id: 'totale', tipo: 'budget', motivo: `${conf} byte: oltre il limite di ${BUDGET.confTotalBytes} per le confutazioni` });
+  }
+  if (maestri > BUDGET_MAESTRI_BYTES) {
+    out.push({ file: 'public/data/maestri', id: 'totale', tipo: 'budget', motivo: `${maestri} byte: oltre il limite di ${BUDGET_MAESTRI_BYTES} per le partite` });
   }
   return out;
 }

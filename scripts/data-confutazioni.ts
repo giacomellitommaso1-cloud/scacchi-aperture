@@ -14,7 +14,7 @@ import { usableEval } from '../src/core/repertoire';
 import { leggiFontiNote } from './lib/bundle';
 import { controllaCalo } from './lib/calo';
 import { dopo, entroTolleranza, mieScelte, mosseDiverse, perConf, perditaDaSalvare, perditaDi, sopraSoglia } from './lib/confutazioni';
-import { leggiRepertori } from './lib/dati-pubblicati';
+import { leggiAlberiPerFascia } from './lib/dati-pubblicati';
 import { registraFonte, scriviRiepilogo } from './lib/fonti';
 import { jsonStabile, scriviSicuro } from './lib/segreti';
 import { calcolaMancanti } from './lib/motore-mancanti';
@@ -35,7 +35,7 @@ async function main(): Promise<void> {
   const calcola = argv.includes('--calcola');
   const max = argv.find((a) => a.startsWith('--max='))?.slice(6);
 
-  const alberi = leggiRepertori(PUBBLICI).flatMap((r) => r.file.trees);
+  const alberi = leggiAlberiPerFascia(PUBBLICI).flatMap((r) => r.trees);
   if (alberi.length === 0) throw new Error('Nessun albero in public/data/rep: lancia prima data:repertori --pubblica');
   const record = new Map<string, PositionRecord>();
   const cartellaPos = join(PUBBLICI, 'pos');

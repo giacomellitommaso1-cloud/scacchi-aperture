@@ -1,14 +1,14 @@
 {
   "dati": {
     "analisiNonDisponibile": 0,
-    "byte": 11003224,
+    "byte": 11157962,
     "coach": {
       "cadute": [],
       "pubblicate": 331
     },
     "conFattoMateriale": 42,
-    "conStatistiche": 12269,
-    "conValutazione": 42289,
+    "conStatistiche": 12508,
+    "conValutazione": 42660,
     "esplora": {
       "livelliConStatistiche": [
         1,
@@ -17,7 +17,7 @@
         4,
         5
       ],
-      "mosseSenzaValore": 2,
+      "mosseSenzaValore": 56,
       "nomiItalianiScoperti": [
         {
           "livelliSenzaStatistiche": [
@@ -525,38 +525,230 @@
           "senzaValutazione": false
         }
       ],
-      "posizioniDopoLeMosseMostrate": 48455,
+      "posizioniDopoLeMosseMostrate": 49230,
       "posizioniLineeConNome": 7983,
       "primeSenzaValore": [
+        {
+          "partite": 764,
+          "pos": "r1bqkb1r/pp3ppp/2n1pn2/3p4/2pP1B2/2P1PN2/PP1NBPPP/R2QK2R b KQkq -"
+        },
+        {
+          "partite": 654,
+          "pos": "r1bqkb1r/pp3pp1/2n1pn1p/2pp4/3P1B2/2PBPN2/PP1N1PPP/R2QK2R b KQkq -"
+        },
+        {
+          "partite": 532,
+          "pos": "r1bqkb1r/pp3ppp/2n1pn2/3p4/2pP1B2/1PP1PN2/P2N1PPP/R2QKB1R b KQkq -"
+        },
+        {
+          "partite": 328,
+          "pos": "r1bqk2r/ppp2ppp/2n1pn2/3p4/3P1P2/2N2N2/PPP2PPP/R2QKB1R w KQkq -"
+        },
+        {
+          "partite": 317,
+          "pos": "r1bqkb1r/p4ppp/1pn1pn2/2pp4/3P1B2/2PBPN2/PP1N1PPP/R2QK2R b KQkq -"
+        },
+        {
+          "partite": 286,
+          "pos": "r1bqkb1r/pp3ppp/2n1pn2/3p4/2pP1B2/2P1PN2/PPQN1PPP/R3KB1R b KQkq -"
+        },
+        {
+          "partite": 267,
+          "pos": "rn1qkb1r/pp2pppp/2p2n2/3p4/3P1Bb1/5N2/PPPNPPPP/R2QKB1R w KQkq -"
+        },
+        {
+          "partite": 265,
+          "pos": "r1bqkb1r/ppp2ppp/2n2n2/4p3/2BPP3/2N2N2/PP3PPP/R1BQK2R b KQkq -"
+        },
+        {
+          "partite": 245,
+          "pos": "r1bqr1k1/pp3ppp/2nbpn2/2pp4/3P4/2PBPNB1/PP1N1PPP/R2Q1RK1 b - -"
+        },
+        {
+          "partite": 239,
+          "pos": "r1bqkb1r/pp3pp1/2n1pn1p/2pp4/3P1B2/2P1PN1P/PP1N1PP1/R2QKB1R b KQkq -"
+        },
+        {
+          "partite": 236,
+          "pos": "r1bqkb1r/ppp2ppp/2n2n2/4P3/2p1P3/2N2N2/PP3PPP/R1BQKB1R b KQkq -"
+        },
+        {
+          "partite": 226,
+          "pos": "rnb1k2r/ppp2ppp/3qpn2/3p4/3P1P2/2N2N2/PPP2PPP/R2QKB1R w KQkq -"
+        },
+        {
+          "partite": 193,
+          "pos": "r1bqkb1r/1p3ppp/p1n1pn2/2pp4/P2P1B2/2P1PN2/1P1N1PPP/R2QKB1R b KQkq -"
+        },
+        {
+          "partite": 131,
+          "pos": "rnbqkbnr/p1p1pppp/8/1p1p4/3P1B2/4P3/PPP2PPP/RN1QKBNR b KQkq -"
+        },
+        {
+          "partite": 127,
+          "pos": "r1bqkbnr/ppp1pppp/8/8/2pN4/2N5/PP2PPPP/R1BQKB1R b KQkq -"
+        },
+        {
+          "partite": 122,
+          "pos": "r1bqkbnr/ppp2ppp/2n5/4p3/2pPP3/2N2N2/PP3PPP/R1BQKB1R b KQkq -"
+        },
+        {
+          "partite": 120,
+          "pos": "r1bqkb1r/pp1npppp/2p2n2/3p4/3P1B2/5N2/PPPNPPPP/R2QKB1R w KQkq -"
+        },
+        {
+          "partite": 119,
+          "pos": "r1bqkb1r/pp3ppp/2n1pn2/3p4/2pP1B2/2P1PN1P/PP1N1PP1/R2QKB1R b KQkq -"
+        },
+        {
+          "partite": 101,
+          "pos": "r2qkbnr/pp2pppp/2n5/2Pp4/5Bb1/4PN2/PPP2PPP/RN1QKB1R b KQkq -"
+        },
+        {
+          "partite": 89,
+          "pos": "r1bqk2r/pppn1ppp/2n5/1BbpP3/3p4/5N2/PPP2PPP/RNBQ1RK1 w kq -"
+        },
+        {
+          "partite": 86,
+          "pos": "r1b1kb1r/pp2pppp/1qn2n2/3p4/3P1B2/5N2/PPPN1PPP/R2QKB1R w KQkq -"
+        },
+        {
+          "partite": 81,
+          "pos": "r1bqk2r/pp3ppp/2nbpn2/3pN3/2pP4/2P1P1B1/PP1N1PPP/R2QKB1R b KQkq -"
+        },
+        {
+          "partite": 81,
+          "pos": "rnb1kb1r/pp3ppp/1q2pn2/2pp4/3P1B2/1P2PN2/P1PN1PPP/R2QKB1R b KQkq -"
+        },
+        {
+          "partite": 69,
+          "pos": "r1bqkb1r/pp3pp1/2n1pn1p/2pp4/3P1B2/2P1PN2/PP1NBPPP/R2QK2R b KQkq -"
+        },
+        {
+          "partite": 61,
+          "pos": "r1bqkb1r/ppp1pppp/2n5/8/2BPP1n1/2N2N2/PP3PPP/R1BQK2R b KQkq -"
+        },
+        {
+          "partite": 61,
+          "pos": "r2qkb1r/ppp1pppp/2n1bn2/4P3/2pP4/2N2N2/PP3PPP/R1BQKB1R b KQkq -"
+        },
+        {
+          "partite": 56,
+          "pos": "r1bqk2r/pp3ppp/2nbpn2/3p4/2pP4/2P1PNB1/PPQN1PPP/R3KB1R b KQkq -"
+        },
+        {
+          "partite": 52,
+          "pos": "r2qkbnr/ppp1pppp/2n1b3/8/2pP4/2N1PN2/PP3PPP/R1BQKB1R b KQkq -"
+        },
+        {
+          "partite": 45,
+          "pos": "r1bqkb1r/ppp1ppp1/2n2n1p/8/2BPP3/2N2N2/PP3PPP/R1BQK2R b KQkq -"
+        },
+        {
+          "partite": 45,
+          "pos": "rn2k1nr/ppp2ppp/3qp3/5b2/2pP4/4PN2/PP3PPP/RN1QKB1R w KQkq -"
+        },
+        {
+          "partite": 44,
+          "pos": "r2qkb1r/ppp1pppp/2n1bn2/8/2pPP3/1PN2N2/P4PPP/R1BQKB1R b KQkq -"
+        },
         {
           "partite": 42,
           "pos": "rnb1k1nr/pppp1ppp/8/2bPp3/4P2q/5N2/PPP2PPP/RNBQKB1R b KQkq -"
         },
         {
+          "partite": 39,
+          "pos": "r2qkb1r/ppp1pppp/2n1bn2/8/2pPP3/2N2N2/PP2BPPP/R1BQK2R b KQkq -"
+        },
+        {
+          "partite": 38,
+          "pos": "r1bqkbnr/ppp1p1pp/2n2p2/8/2pP1B2/2N2N2/PP2PPPP/R2QKB1R b KQkq -"
+        },
+        {
+          "partite": 37,
+          "pos": "r2qkb1r/ppp1pppp/2n1bn2/8/2pPP3/2N1BN2/PP3PPP/R2QKB1R b KQkq -"
+        },
+        {
+          "partite": 36,
+          "pos": "rnb1kb1r/pp3ppp/1q2pn2/2pp4/3P1B2/4PN2/PPPN1PPP/R1Q1KB1R b KQkq -"
+        },
+        {
+          "partite": 36,
+          "pos": "rnbqk2r/pp2ppbp/2p2np1/3p4/3P1B2/2P1P3/PP1N1PPP/R2QKBNR w KQkq -"
+        },
+        {
+          "partite": 35,
+          "pos": "r2qkbnr/pp2pppp/2n5/2Pp4/5Bb1/5N1P/PPP1PPP1/RN1QKB1R b KQkq -"
+        },
+        {
           "partite": 35,
           "pos": "rnbqkbnr/ppppp3/5p1p/6p1/3PP2P/8/PPP2PP1/RNBQKBNR w KQkq -"
+        },
+        {
+          "partite": 32,
+          "pos": "r3kb1r/pp2pppp/2n2n2/2qp1b2/5B2/P3PN2/1PPN1PPP/R2QKB1R w KQkq -"
+        },
+        {
+          "partite": 31,
+          "pos": "r1bq1rk1/1p3ppp/p1nbpn2/2pp4/3P4/2PBPNB1/PPQN1PPP/R3K2R b KQ -"
+        },
+        {
+          "partite": 31,
+          "pos": "rnbqkbnr/ppp1p1pp/5p2/8/2pP1B2/5N2/PP2PPPP/RN1QKB1R b KQkq -"
+        },
+        {
+          "partite": 30,
+          "pos": "r1b2rk1/pp2qppp/2nbpn2/2pp4/3P4/2PBPNB1/PP1N1PPP/R2Q1RK1 b - -"
+        },
+        {
+          "partite": 30,
+          "pos": "r1bqkb1r/pp3p1p/2n1pnp1/2pp4/3P1B2/2PBPN2/PP1N1PPP/R2QK2R b KQkq -"
+        },
+        {
+          "partite": 27,
+          "pos": "r1b2rk1/ppq2ppp/2nBpn2/2pp4/3P4/2PBPN2/PP1N1PPP/R2QK2R b KQ -"
+        },
+        {
+          "partite": 27,
+          "pos": "r1b2rk1/ppq2ppp/2nbpn2/2pp4/3P4/2PBPNB1/PP1N1PPP/2RQK2R b K -"
+        },
+        {
+          "partite": 27,
+          "pos": "r1bq1rk1/pp2nppp/3bpn2/2ppN3/3P4/2PBP1B1/PP1N1PPP/R2QK2R b KQ -"
+        },
+        {
+          "partite": 27,
+          "pos": "r1bqkb1r/p1p1pppp/2n2n2/1p6/P1pPP3/2N2N2/1P3PPP/R1BQKB1R b KQkq -"
+        },
+        {
+          "partite": 27,
+          "pos": "rnbqkbnr/p1p1pppp/8/1p1p4/3P1B2/5N2/PPP1PPPP/RN1QKB1R b KQkq -"
+        },
+        {
+          "partite": 25,
+          "pos": "rnbqk2r/pp2bppp/4pn2/2pp4/2PP1B2/4PN2/PP1N1PPP/R2QKB1R b KQkq -"
         }
       ],
-      "senzaValutazione": 9126,
+      "senzaValutazione": 9599,
       "unPassoFuori": 11614
     },
     "frasiRifiutateDallaVerifica": 10,
-    "mosseDaSpiegare": 4369,
+    "mosseDaSpiegare": 4522,
     "motiviNonDisponibile": {},
     "nonDisponibili": [],
     "nonFatte": [
       "minacce (nessuna analisi «threat»)"
     ],
     "perTipo": {
-      "errore-avversario": 78,
-      "mossa": 4291
+      "errore-avversario": 81,
+      "mossa": 4441
     },
     "pianiConSpiegazione": 22,
-    "posizioni": 42290,
+    "posizioni": 42661,
     "quotaDisponibili": 1,
     "secchi": 256,
-    "secchioMassimo": 62195,
-    "spiegazioni": 4369
+    "secchioMassimo": 62569,
+    "spiegazioni": 4522
   },
   "fonti": [
     "chess-openings",
