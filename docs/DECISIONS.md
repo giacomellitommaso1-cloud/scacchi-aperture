@@ -1312,3 +1312,14 @@ Scelte dove `SPEC_MEMORIA.md` non dice o dove due regole si toccano.
 ## 2026-12-29 — trainer-dev: V2-019, pesi delle risposte nell'allenamento — DA RIVEDERE
 - Tra mosse sorelle conta `freqTutti` (`pesiRisposte`, in `core/repertoire/pesi.ts`); se manca anche a una sola, si usa `freq` per tutte, mai i due tipi insieme.
 - Dopo un ricalcolo `freqTutti` si rifà dalle posizioni (`conFreqTutti`); `VERSIONE_RICALCOLO` è 5, così le linee salvate prima si ricalcolano.
+
+## 2026-12-29 — Scelte dell'utente sulla nuova interfaccia
+Detto dall'utente:
+- Schermata Oggi: parte dalla **proposta 2**, con il menù **in basso** e non in alto.
+- Il «programma di oggi» piace come idea ma va sviluppato meglio, guardando come Duolingo spinge a non saltare un giorno.
+- Allenamento, Puzzle e Analisi sono troppo simili tra loro. Per Allenamento propone maestro in alto e scacchiera in basso, «ma non sono sicurissimo»: da provare in un'immagine, non deciso.
+- **Personalizzazione:** statistiche in più o in meno (Oggi pulita o piena), design, forse anche il maestro. L'app deve fare da hub per uno scacchista.
+- **Minigiochi** come «valuta la posizione» e «indovina l'Elo», anche con classifica globale.
+- Scacchi per tutti, senza perdere chi già gioca.
+
+Non ancora deciso (chiesto all'utente): classifica globale (richiede un server e dati di altre persone: VISION 5 esclude gli account solo dalla prima versione), quanto spingere sulla serie di giorni, se partire da chi non conosce le regole.
