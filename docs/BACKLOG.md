@@ -669,8 +669,8 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [ ] V2-020 Correzioni dalla revisione della pipeline U4-U7 — responsabile: chess-validator (a), data-engineer (b) — dipende da: V2-014 (dati), V2-019
   - (a) Controlli indipendenti: V5 (`v5-uniti.ts:86-102`) pretende le fasce extra e ricontrolla `bands`, `fasce`, `da`, `fine` senza riusare il codice che produce i file; V14 (`:39-44`) controlla la completezza e vede gli alberi uniti anche senza `rep/1…5`; V6 (`fasce.ts:19-27`) pretende la fascia giusta nelle frasi automatiche con percentuale; V4 (`:48,66`) scarta `pop`/`popTot` mancanti.
   - (b) «di solito» solo sopra il 50% anche nella somma (`spiegazioni-coach.ts:57`); avviso con `--livelli` parziale e `popTot` calcolato dopo le frequenze nuove; doppioni tolti prima di scegliere la valutazione (`valutazioni.ts:321`); sospetti 8-10: supplemento delle frequenze, metadati di fonte dalla cache dei figli, perdita e testo della confutazione che non concordano.
-- [ ] V2-021 Ricerca: abitudine quotidiana, minigiochi, classifica globale (`docs/RESEARCH_HUB.md`) — responsabile: researcher — dipende da: —
-- [ ] V2-022 Secondo giro di proposte: Oggi (stile 2, menù in basso, pulita e piena), Allenamento, Puzzle e Analisi ben diversi, minigiochi, personalizzazione — responsabile: ux-designer — dipende da: V2-021
+- [x] V2-021 Ricerca: abitudine quotidiana, minigiochi, classifica globale (`docs/RESEARCH_HUB.md`) — responsabile: researcher — dipende da: —
+- [~] V2-022 Secondo giro di proposte: Oggi (stile 2, menù in basso, pulita e piena), Allenamento, Puzzle e Analisi ben diversi, minigiochi, personalizzazione — responsabile: ux-designer — dipende da: V2-021
 - [ ] V2-023 Specifica di hub personalizzabile e minigiochi «valuta la posizione» e «indovina l'Elo», poi compiti — responsabile: architect — dipende da: V2-022, risposte dell'utente
 - [ ] V2-015 Collaudo completo, controlli finali e pull request — dipende da: tutti i precedenti
 - [ ] V2-016 Nuove idee per l'utente in `docs/IDEE.md` — responsabile: director — dipende da: V2-015
