@@ -164,6 +164,22 @@ describe('V4: popolarità (V2-020 a.4)', () => {
     expect(r.avvisi).toEqual([]);
   });
 
+  it('senza pop e popTot ma con ricalcolo 0 in ogni fascia (0,1 su 10.000): nessuno scarto', () => {
+    // Falso, non mancante: 10 partite su 1.000.000 arrotondano a 0 e la pipeline le omette (popolarita.ts:37).
+    const raro = { formatVersion: 1, bucket: '00', records: [{ key: CHIAVE_INIZIALE, stats: stats(1_000_000) }, { key: E4, stats: stats(10) }] };
+    const r = v4Aperture.esegui(ctxProva({
+      'public/data/openings.json.gz': { formatVersion: 1, popularity: popolarita, openings: [apertura()] },
+      'public/data/pos/00.json.gz': raro,
+    }));
+    expect(r.scarti).toEqual([]);
+  });
+
+  it('senza pop e popTot ma con ricalcolo sopra 0 in una fascia: scarto che nomina le fasce', () => {
+    const r = con([apertura()]);
+    expect(r.scarti).toHaveLength(1);
+    expect(r.scarti[0]!.motivo).toMatch(/popolarità mancante \(pop\): pos\/ dà più di 0 nelle fasce 1, 2, 3, 4, 5/);
+  });
+
   it('senza i dati di pos/ l\'apertura non si ricontrolla: un avviso con il numero', () => {
     const r = v4Aperture.esegui(ctxProva({ 'public/data/openings.json.gz': { formatVersion: 1, popularity: popolarita, openings: [apertura(), apertura({ id: 'OP2' })] } }));
     expect(r.scarti.filter((s) => s.tipo === 'popolarita')).toEqual([]);

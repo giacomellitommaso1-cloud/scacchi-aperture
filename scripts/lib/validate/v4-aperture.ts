@@ -58,6 +58,27 @@ export function controllaPopolarita(v: Obj, su: number, posizioni: ReadonlyMap<s
 }
 
 /**
+ * Quante fasce (`pop`) risultano dal ricalcolo sulle statistiche di `pos/` e di quante fasce si è potuto ricalcolare.
+ * Come `popolarita.ts`: il numero arrotondato su 10.000 è 0 quando la fascia è sotto lo 0,005%, e la pipeline lo omette
+ * (`pop` e `popTot` assenti). Quindi un'apertura senza `pop` è falsa solo se il ricalcolo dà più di 0 in almeno una fascia.
+ */
+export function fasceRicalcolate(v: Obj, su: number, posizioni: ReadonlyMap<string, { stats?: Partial<Record<number, { games: number }>> }>): { ricalcolate: number; conPopolarita: number[] } {
+  const radice = posizioni.get(positionKey(POSIZIONE_INIZIALE));
+  const qui = typeof v['key'] === 'string' ? posizioni.get(v['key']) : undefined;
+  const conPopolarita: number[] = [];
+  let ricalcolate = 0;
+  for (let l = 1; l <= 5; l++) {
+    const tutte = radice?.stats?.[l]?.games;
+    const sue = qui?.stats?.[l]?.games;
+    if (tutte === undefined || sue === undefined || tutte <= 0) continue;
+    ricalcolate++;
+    const attesa = Math.round((sue / tutte) * su);
+    if (attesa > 0) conPopolarita.push(l);
+  }
+  return { ricalcolate, conPopolarita };
+}
+
+/**
  * Popolarità unica (`popTot`, SPEC_UNICA 3): sulle partite sommate delle cinque fasce. Con tutte le statistiche in `pos/` si
  * ricalcola esatta; altrimenti deve stare tra la più bassa e la più alta delle fasce (è la loro media pesata). Motivi (vuoto = ok).
  */
@@ -135,8 +156,12 @@ export const v4Aperture: Controllo = {
           : [...controllaPopolarita(voce, scala, posizioni), ...controllaPopolaritaUnica(voce, scala, posizioni)];
         const chiave = typeof voce['key'] === 'string' ? voce['key'] : undefined;
         const posDati = chiave !== undefined && [1, 2, 3, 4, 5].some((l) => posizioni.get(chiave)?.stats?.[l as 1] !== undefined);
+        // Senza `pop`/`popTot` è falso solo se il ricalcolo da `pos/` dà più di 0 in almeno una fascia (V2-020 a).
         if (radiceCompleta && posDati && scala !== undefined && (voce['pop'] === undefined || voce['popTot'] === undefined)) {
-          popolarita.push(`popolarità mancante (${voce['pop'] === undefined ? 'pop' : 'popTot'}): pos/ ha le statistiche di questa apertura`);
+          const ric = fasceRicalcolate(voce, scala, posizioni);
+          if (ric.conPopolarita.length > 0) {
+            popolarita.push(`popolarità mancante (${voce['pop'] === undefined ? 'pop' : 'popTot'}): pos/ dà più di 0 nelle fasce ${ric.conPopolarita.join(', ')}`);
+          }
         }
         if (!(radiceCompleta && posDati && scala !== undefined)) nonRicontrollate++;
         if (popolarita.length > 0) scarto(rel, id, 'popolarita', popolarita.slice(0, 3).join('; '));
