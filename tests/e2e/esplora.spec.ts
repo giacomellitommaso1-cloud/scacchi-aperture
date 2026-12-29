@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './csp';
 import { senzaScorrimentoDiLato, testoDoppio } from './allenare';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 

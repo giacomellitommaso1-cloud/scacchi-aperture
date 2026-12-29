@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from './csp';
 import { applicaUci, caricaPosizione, positionKey } from '../../src/core/chess';
 import { SOUND_LOSS_CP } from '../../src/core/params';
 import type { PositionRecord, RefutationSet, AlberoUnito } from '../../src/core/model/types';

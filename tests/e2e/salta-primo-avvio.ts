@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Page } from './csp';
 
 /** Segna il primo avvio come già fatto, così le prove delle altre schermate partono da Oggi. */
 export async function saltaPrimoAvvio(page: Page): Promise<void> {

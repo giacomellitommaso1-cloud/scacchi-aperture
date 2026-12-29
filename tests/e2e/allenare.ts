@@ -1,5 +1,5 @@
 // Passi comuni alle prove di Oggi e Statistiche: scegliere un repertorio e giocare in Allenamento.
-import { expect, type Page } from '@playwright/test';
+import { expect, type Page } from './csp';
 import { caricaPosizione, positionKey } from '../../src/core/chess';
 import type { AlberoUnito } from '../../src/core/model/types';
 import { ALBERI } from './alberi';

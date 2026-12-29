@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './csp';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 
 // Correzioni dal collaudo finale (V1-061).
@@ -66,7 +66,9 @@ test.describe('primo avvio: le scelte valgono subito', () => {
     await page.getByRole('button', { name: 'Inizia', exact: true }).click();
     await expect(page.locator('cg-board piece').first()).toBeVisible({ timeout: 20_000 });
     await vai(page, '#/esplora');
-    await expect(page.getByTestId('filtro-partite')).toHaveValue('tutti');
+    // Nell'elenco il filtro «Partite di» non cambierebbe nulla: non c'è.
+    await expect(titolo(page, 'Esplora')).toBeVisible();
+    await expect(page.getByTestId('filtro-partite')).toHaveCount(0);
     await vai(page, '#/impostazioni');
     await expect(page.getByRole('radiogroup', { name: 'Colore da studiare' }).getByRole('radio', { name: 'Nero' })).toBeChecked();
     // Senza una scelta la spiegazione è quella di base.

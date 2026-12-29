@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
@@ -31,6 +32,48 @@ function limiteFile(): Plugin {
   };
 }
 
+// Content-Security-Policy (SPEC_ANALISI 1.5, A2). GitHub Pages non manda intestazioni HTTP: la regola va in un <meta>,
+// aggiunto solo nella build (mai nel server di sviluppo). Gli script inline (oggi lo script del tema in index.html)
+// si ammettono per hash SHA-256 calcolato sull'HTML finale, così ogni modifica allo script aggiorna il valore.
+// Limiti di un <meta>: ignora frame-ancestors, report-uri e sandbox; vale solo per il documento (non copre il service worker).
+const CSP_BASE = [
+  "default-src 'self'",
+  "script-src 'self' 'wasm-unsafe-eval'", // + hash degli script inline (vedi sotto)
+  "style-src 'self' 'unsafe-inline'",
+  'img-src \'self\' data: blob:',
+  'connect-src \'self\' https://api.chess.com https://lichess.org',
+  "worker-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+];
+
+function contentSecurityPolicy(): Plugin {
+  return {
+    name: 'content-security-policy',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_opzioni, bundle) {
+      const html = bundle['index.html'];
+      if (!html || html.type !== 'asset') this.error('index.html non trovato nella build: CSP non inserita');
+      const sorgente = String(html.source);
+      if (!/<head>/.test(sorgente)) this.error('index.html senza <head>: CSP non inserita');
+      // Script inline (senza src): ciascuno ammesso per hash del suo testo esatto.
+      const hash = [...sorgente.matchAll(/<script((?:\s[^>]*)?)>([\s\S]*?)<\/script>/g)]
+        .filter((m) => !/\ssrc\s*=/.test(m[1]!) && m[2]!.length > 0)
+        .map((m) => `'sha256-${createHash('sha256').update(m[2]!, 'utf8').digest('base64')}'`);
+      if (hash.length === 0) this.error('index.html: nessuno script inline trovato (lo script del tema manca?)');
+      const politica = CSP_BASE.map((d) => (d.startsWith("script-src") ? `${d} ${hash.join(' ')}` : d)).join('; ');
+      const meta = `<meta http-equiv="Content-Security-Policy" content="${politica}" />`;
+      // Il meta va in cima al <head> (dopo il charset): le regole valgono solo per ciò che viene letto dopo.
+      const charset = sorgente.match(/<meta charset[^>]*>/i)?.[0];
+      html.source = charset
+        ? sorgente.replace(charset, `${charset}\n    ${meta}`)
+        : sorgente.replace('<head>', `<head>\n    ${meta}`);
+    },
+  };
+}
+
 // Le lezioni in bozza e le pagine di sviluppo non devono poter finire in dist/ (la cartella che si pubblica): con quelle
 // variabili (anche lette da un file .env) la build serve un'altra cartella di uscita.
 function proveFuoriDaDist(): Plugin {
@@ -53,6 +96,7 @@ export default defineConfig({
     preact(),
     limiteFile(),
     proveFuoriDaDist(),
+    contentSecurityPolicy(),
     VitePWA({
       // Il service worker si registra a mano in src/app/pwa.ts, dopo l'evento `load`.
       injectRegister: false,

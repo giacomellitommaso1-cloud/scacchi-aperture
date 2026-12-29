@@ -1,6 +1,6 @@
 // DESIGN 8: con il testo raddoppiato (i caratteri sono in rem) niente scorrimento di lato, niente etichette tagliate e i pulsanti
 // restano raggiungibili, a 360x740 e 740x360.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './csp';
 import { allaDomanda, BASE, muovi, sbagliata, scegliRepertorio, senzaScorrimentoDiLato, testoDoppio } from './allenare';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 

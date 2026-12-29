@@ -1,7 +1,7 @@
 // Corso di fondamenti (V1-057). La build di prova include le bozze (VITE_CORSO_BOZZE=1, vedi playwright.config.ts).
 import { readdirSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './csp';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 
 const BASE = '/scacchi-aperture/';

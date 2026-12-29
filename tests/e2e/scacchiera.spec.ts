@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './csp';
 
 // Pagina di prova: esiste solo nella build fatta con VITE_DEV_PAGES=1 (lo fa playwright.config.ts).
 const PAGINA = '/scacchi-aperture/?dev=scacchiera';

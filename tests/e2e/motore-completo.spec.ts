@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './csp';
 
 // Motore completo (V1-063): download a pezzi dalla build locale, uso offline, annullamento e ripresa.
 // I pezzi sono quelli veri (circa 79 MB in rete locale): i test sono pesanti, quindi pochi e senza ripetizioni.

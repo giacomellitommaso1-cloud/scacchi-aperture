@@ -1,6 +1,6 @@
 // Doppio tocco su comandi che si danno il posto, scorrimento con il dito e la rotella sopra il testo, parole dei pulsanti
 // al 200% e avviso di nuova versione che non copre niente.
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './csp';
 import { all, ascolta, BASE, giocabile, giusta, inPiedi, muovi, scegliRepertorio, testoDoppio, seminaRipassi } from './allenare';
 import { tieniAvanzamento } from './avanzamento';
 import { saltaPrimoAvvio } from './salta-primo-avvio';

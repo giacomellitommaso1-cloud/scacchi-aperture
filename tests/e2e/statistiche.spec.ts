@@ -1,4 +1,4 @@
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from './csp';
 import { all, allaDomanda, ascolta, BASE, giocabile, giusta, imparaFinoAlVoto, inPiedi, muovi, sbagliata, scegliRepertorio, senzaScorrimentoDiLato, testoDoppio } from './allenare';
 import type { AlberoUnito } from '../../src/core/model/types';
 import { tieniAvanzamento } from './avanzamento';

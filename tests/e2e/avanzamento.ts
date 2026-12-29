@@ -1,6 +1,6 @@
 // Dopo una risposta giusta l'app va avanti da sola: «Avanti» e «Perché?» spariscono, e su una macchina lenta un clic di prova
 // può arrivare tardi. Qui il conto alla rovescia si trattiene finché la prova non lo lascia andare.
-import { expect, type Page } from '@playwright/test';
+import { expect, type Page } from './csp';
 
 /** Uguale ad `AVANZA_MS` di Allenamento (nessun altro timer dell'app dura così). */
 const AVANZA_MS = 900;

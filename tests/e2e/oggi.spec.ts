@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Locator, type Page, type TestInfo } from './csp';
 import { all, ascolta, BASE, imparaFinoAlVoto, scegliRepertorio, senzaScorrimentoDiLato, testoDoppio } from './allenare';
 import { tieniAvanzamento } from './avanzamento';
 import { saltaPrimoAvvio } from './salta-primo-avvio';

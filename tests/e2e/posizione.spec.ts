@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { parlaATu } from '../../src/ui/seconda-persona';
 import { gunzipSync } from 'node:zlib';
 import { Chess } from 'chess.js';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './csp';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 
 const BASE = '/scacchi-aperture/';

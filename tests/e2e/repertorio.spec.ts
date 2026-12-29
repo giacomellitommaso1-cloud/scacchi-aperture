@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './csp';
 import { INITIAL_FEN, keyLineOf, scalePoints } from '../../src/core/repertoire';
 import { applicaUci, positionKey } from '../../src/core/chess';
 import type { AlberoUnito } from '../../src/core/model/types';

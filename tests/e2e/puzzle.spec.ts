@@ -1,7 +1,7 @@
 import { gunzipSync } from 'node:zlib';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { Chess } from 'chess.js';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './csp';
 import { LEVELS } from '../../src/core/params';
 import { difficoltaDi } from '../../src/puzzles/filtri';
 import { saltaPrimoAvvio } from './salta-primo-avvio';

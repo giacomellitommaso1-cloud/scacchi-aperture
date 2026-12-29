@@ -1,5 +1,5 @@
 // Galleria dei componenti (V1-035): `?dev=componenti`, presente solo nella build di prova (VITE_DEV_PAGES=1).
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './csp';
 
 const GALLERIA = '/scacchi-aperture/?dev=componenti';
 const INIZIALE = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';

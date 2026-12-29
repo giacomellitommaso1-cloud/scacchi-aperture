@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './csp';
 
 // Primo avvio (V1-037). Senza service worker, così `page.route` vede le richieste dei pezzi del motore
 // e il download si può fermare o far fallire senza scaricare 79 MB.

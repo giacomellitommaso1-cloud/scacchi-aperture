@@ -1,6 +1,6 @@
 // Tocchi ripetuti voluti: la protezione dal doppio tocco (src/ui/tocco-ripetuto.ts) non li deve ingoiare.
 // I tocchi sono col dito, a 100 ms l'uno dall'altro, ben dentro la finestra della protezione.
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './csp';
 import { allaDomanda, BASE, muovi, sbagliata, scegliRepertorio } from './allenare';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 

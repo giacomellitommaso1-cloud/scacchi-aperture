@@ -1,6 +1,6 @@
 // DESIGN 4.12 e 8: con il testo al 200% ogni dialogo e foglio sta nella finestra, il titolo si vede e ogni comando si
 // raggiunge col dito (scorrendo il riquadro) e con la tastiera. A 360x740, 390x844 e 740x360.
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './csp';
 import { readdirSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { applicaUci } from '../../src/core/chess';

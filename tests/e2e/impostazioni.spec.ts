@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './csp';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 

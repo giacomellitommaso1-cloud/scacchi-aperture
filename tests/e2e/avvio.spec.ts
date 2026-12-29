@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './csp';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 
 test.beforeEach(({ page }) => saltaPrimoAvvio(page));
