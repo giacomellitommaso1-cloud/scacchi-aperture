@@ -47,6 +47,13 @@ export interface TreeCacheRecord { repertoireId: string; [k: string]: unknown }
 
 export interface AnswerFilter { since?: string; kind?: ExtraAnswer['kind']; ref?: string }
 
+/** Esercizio da creare: `record` riceve quello cancellato con lo stesso id (per tenerne i progressi). Deve essere sincrona. */
+export interface NuovoErrore {
+  id: string;
+  gameId: string;
+  record(vecchio: Mistake | undefined): Omit<Mistake, 'createdAt' | 'updatedAt' | 'deleted'>;
+}
+
 export interface Storage {
   readonly deviceId: string;
   readonly schemaVersion: number;
@@ -64,6 +71,19 @@ export interface Storage {
   /** Scheda aggiornata e ripasso registrato nella stessa transazione: o entrambi o nessuno. */
   recordReview(card: Omit<Card, 'createdAt' | 'updatedAt' | 'deleted'> & Partial<UserBase>, review: Omit<Review, 'id' | 'deviceId'> & Partial<Pick<Review, 'id'>>): Promise<{ card: Card; review: Review }>;
   backupIO: BackupIO;
+  /**
+   * Crea gli esercizi in UNA transazione: salta quelli di partite che non ci sono più, quelli già presenti e quelli oltre
+   * `maxPerGame` per partita. Restituisce i soli creati.
+   */
+  createMistakes(nuovi: readonly NuovoErrore[], o: { maxPerGame: number }): Promise<Mistake[]>;
+  /**
+   * Esercizio aggiornato e risposta nella stessa transazione: o entrambi o nessuno. `undefined` se l'esercizio o la sua
+   * partita non ci sono più; se `(run, id)` ha già una risposta, l'esercizio com'è. `calcola` deve essere sincrona.
+   */
+  recordAnswer(
+    id: string, run: string,
+    calcola: (m: Mistake) => { mistake: Mistake; answer: Omit<ExtraAnswer, 'id' | 'deviceId' | 'run' | 'item'> },
+  ): Promise<Mistake | undefined>;
   /** Risposte di linea del giorno, sfida, maestri ed errori in partita: si aggiungono soltanto. */
   answers: {
     add(a: Omit<ExtraAnswer, 'id' | 'deviceId'> & Partial<Pick<ExtraAnswer, 'id'>>): Promise<ExtraAnswer>;
@@ -391,6 +411,55 @@ export async function openStorage(o: OpenOptions = {}): Promise<Storage> {
       }),
       count: () => guard(() => db.count('reviews')),
     },
+    createMistakes: (nuovi, o) => guard(async () => {
+      const t = iso(now());
+      const tx = db.transaction(['games', 'mistakes'], 'readwrite');
+      tx.done.catch(() => undefined);
+      const creati: Mistake[] = [];
+      try {
+        const st = tx.objectStore('mistakes');
+        for (const n of nuovi) {
+          const partita = (await tx.objectStore('games').get(n.gameId)) as ImportedGame | undefined;
+          if (!partita || partita.deleted) continue;
+          const tutti = (await st.getAll()) as Mistake[];
+          const vecchio = tutti.find((m) => m.id === n.id);
+          if (vecchio && !vecchio.deleted) continue;
+          if (tutti.filter((m) => !m.deleted && m.gameId === n.gameId).length >= o.maxPerGame) continue;
+          const createdAt = vecchio?.createdAt ?? t;
+          const full: Mistake = { ...n.record(vecchio), createdAt, updatedAt: nonPrima(t, createdAt), deleted: false };
+          check('mistakes', validateMistake(full));
+          await st.put(full);
+          creati.push(full);
+        }
+      } catch (e) { try { tx.abort(); } catch { /* già chiusa */ } await tx.done.catch(() => undefined); throw e; }
+      await tx.done;
+      return creati;
+    }),
+    recordAnswer: (id, run, calcola) => guard(async () => {
+      const t = iso(now());
+      const tx = db.transaction(['games', 'mistakes', 'answers'], 'readwrite');
+      tx.done.catch(() => undefined);
+      let out: Mistake | undefined;
+      try {
+        const old = (await tx.objectStore('mistakes').get(id)) as Mistake | undefined;
+        const partita = old && ((await tx.objectStore('games').get(old.gameId)) as ImportedGame | undefined);
+        if (old && !old.deleted && partita && !partita.deleted) {
+          out = old;
+          const risposte = (await tx.objectStore('answers').getAll()) as ExtraAnswer[];
+          if (!risposte.some((a) => a.run === run && a.item === id)) {
+            const x = calcola(old);
+            out = { ...x.mistake, id, createdAt: old.createdAt, updatedAt: nonPrima(t, old.createdAt) };
+            const answer: ExtraAnswer = { ...x.answer, run, item: id, id: newId(), deviceId };
+            check('mistakes', validateMistake(out));
+            check('answers', validateAnswer(answer));
+            await tx.objectStore('mistakes').put(out);
+            await tx.objectStore('answers').add(answer);
+          }
+        }
+      } catch (e) { try { tx.abort(); } catch { /* già chiusa */ } await tx.done.catch(() => undefined); throw e; }
+      await tx.done;
+      return out;
+    }),
     recordReview: (card, review) => guard(async () => {
       const t = iso(now());
       const rev = finishReview(review, deviceId);

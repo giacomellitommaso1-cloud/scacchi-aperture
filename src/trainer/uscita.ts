@@ -39,6 +39,8 @@ interface Nodo {
   alberoId: string;
   /** La mia mossa (quella cambiata, se c'è), quando tocca a me. */
   mie: string[];
+  /** L'albero di `mie[0]`, la mossa attesa. */
+  mieDa?: string;
   /** Dalla posizione il repertorio va avanti. */
   continua: boolean;
 }
@@ -88,7 +90,10 @@ export function uscitaDalRepertorio(
       const mia = mie[i];
       let p = posizioni.get(n.key);
       if (!p) posizioni.set(n.key, (p = { alberoId: albero.id, mie: [], continua: false }));
-      if (mia !== undefined && !p.mie.includes(mia)) p.mie.push(mia);
+      if (mia !== undefined && !p.mie.includes(mia)) {
+        p.mie.push(mia);
+        p.mieDa ??= albero.id;
+      }
       if (mia !== undefined || conFigli.has(i)) p.continua = true;
     });
   }
@@ -115,5 +120,5 @@ export function uscitaDalRepertorio(
   if (nodo.mie.includes(giocata)) return { ...base, tipo: 'linea-finita' };
   const attesa = nodo.mie[0];
   if (attesa === undefined) return { ...base, tipo: 'linea-finita' };
-  return { ...base, tipo: 'mia', giocata, attesa, cardId: idScheda(partita.myColor, base.key), dopo };
+  return { ...base, alberoId: nodo.mieDa!, tipo: 'mia', giocata, attesa, cardId: idScheda(partita.myColor, base.key), dopo };
 }

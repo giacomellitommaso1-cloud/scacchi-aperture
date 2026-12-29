@@ -4,6 +4,7 @@ import { Chess } from 'chess.js';
 import { describe, expect, it } from 'vitest';
 import type { Evaluation, ImportedGame } from '../core/model';
 import type { EsitoAnalisi, OpzioniAnalisi } from '../engine';
+import { positionKey } from '../core/chess';
 import { openStorage } from '../storage';
 import { creaEsercizi, erroriDaProporre, erroriDiOggi, giudicaRisposta, posizioneEsercizio, registraRisposta } from './errori';
 import type { GameAnalysis } from './tipi';
@@ -14,6 +15,11 @@ const uci = (san: string): string[] => {
     const m = g.move(s);
     return `${m.from}${m.to}${m.promotion ?? ''}`;
   });
+};
+const fenDi = (san: string): string => {
+  const g = new Chess();
+  for (const s of san.split(' ')) g.move(s);
+  return g.fen();
 };
 const ev = (cp: number, mossa: string, depth = 18, src = 'sf-lite'): Evaluation => ({ src, depth, multipv: 1, pvs: [{ moves: [mossa], cp }] });
 
@@ -114,6 +120,24 @@ describe('creazione degli esercizi', () => {
     expect(await s.mistakes.list()).toEqual([]);
   });
 
+  it('due salvataggi insieme: tetto di 3 rispettato e nessun doppione', async () => {
+    const s = await archivio();
+    const [a, b] = [ERRORI.slice(0, 2), ERRORI.slice(2)].map((x) => erroriDaProporre(PARTITA, analisi(x), []));
+    const creati = (await Promise.all([creaEsercizi(s, a!), creaEsercizi(s, b!)])).flat();
+    expect(creati).toHaveLength(3);
+    expect(await s.mistakes.list()).toHaveLength(3);
+
+    const t = await archivio();
+    const doppi = (await Promise.all([creaEsercizi(t, proposti()), creaEsercizi(t, proposti())])).flat();
+    expect(doppi.map((m) => m.id).sort()).toEqual(proposti().map((e) => e.id).sort());
+  });
+
+  it('partita eliminata durante il salvataggio: non resta nessun esercizio', async () => {
+    const s = await archivio();
+    await Promise.all([creaEsercizi(s, proposti()), s.games.delete(PARTITA.id)]);
+    expect(await s.mistakes.list({ includeDeleted: true })).toEqual([]);
+  });
+
   it('cards e reviews restano invariati, anche dopo le risposte', async () => {
     const s = await archivio();
     const scheda = {
@@ -187,6 +211,62 @@ describe('risposta', () => {
   });
 });
 
+describe('risposta: Nero, matti e annullamento', () => {
+  // Dopo 1. e4 e5 2. Nf3: tocca al Nero. Punteggi dal lato del Bianco.
+  const nero = {
+    id: `b:${positionKey(fenDi('e4 e5 Nf3'))}`, playedUci: 'd8h4', before: ev(0, 'b8c6'), after: ev(900, 'f3h4'),
+  };
+  const matto = (mate: number, mossa: string): Evaluation => ({ src: 'sf-lite', depth: 18, multipv: 1, pvs: [{ moves: [mossa], mate }] });
+
+  it('con il Nero il calo si conta dal suo lato', async () => {
+    const x = { esercizio: nero, uci: 'g8f6' };
+    expect(await giudicaRisposta({ ...x, motore: finto(ev(30, 'f3e5')) })).toEqual({ esito: 'alternativa' });
+    expect(await giudicaRisposta({ ...x, motore: finto(ev(-200, 'f3e5')) })).toEqual({ esito: 'alternativa' });
+    expect(await giudicaRisposta({ ...x, motore: finto(ev(60, 'f3e5')) })).toMatchObject({ esito: 'sbagliata', dopo: { depth: 18 } });
+    expect(await giudicaRisposta({ ...x, uci: 'b8c6', motore: null })).toEqual({ esito: 'giusta' });
+    expect(await giudicaRisposta({ ...x, uci: 'd8h4', motore: null })).toMatchObject({ esito: 'sbagliata' });
+  });
+
+  it('matto concesso: errore con entrambi i colori', async () => {
+    expect(await giudicaRisposta({ esercizio: nero, uci: 'g8f6', motore: finto(matto(3, 'f3e5')) })).toMatchObject({ esito: 'sbagliata' });
+    const bianco = proposti()[0]!;
+    expect(await giudicaRisposta({ esercizio: bianco, uci: 'h5f3', motore: finto(matto(-3, 'a7a6')) })).toMatchObject({ esito: 'sbagliata' });
+  });
+
+  it('matto mancato: «Va bene anche questa» solo se il matto resta, anche se il calo è piccolo', async () => {
+    const bianco = { ...proposti()[0]!, before: matto(2, 'h5e2') };
+    const x = { esercizio: bianco, uci: 'h5f3' };
+    expect(await giudicaRisposta({ ...x, motore: finto(matto(4, 'a7a6')) })).toEqual({ esito: 'alternativa' });
+    // Calo sotto 0,1 in entrambi i casi, ma in partita sono «errore grave» (+600) e «imprecisione» (+1500).
+    expect(await giudicaRisposta({ ...x, motore: finto(ev(700, 'a7a6')) })).toMatchObject({ esito: 'sbagliata' });
+    expect(await giudicaRisposta({ ...x, motore: finto(ev(1500, 'a7a6')) })).toMatchObject({ esito: 'sbagliata' });
+    // Il Nero che aveva matto e non l'ha più.
+    const perNero = { ...nero, before: matto(-2, 'b8c6') };
+    expect(await giudicaRisposta({ esercizio: perNero, uci: 'g8f6', motore: finto(ev(-700, 'f3e5')) })).toMatchObject({ esito: 'sbagliata' });
+    expect(await giudicaRisposta({ esercizio: perNero, uci: 'g8f6', motore: finto(matto(-5, 'f3e5')) })).toEqual({ esito: 'alternativa' });
+  });
+
+  it('una mossa che dà scacco matto va bene senza motore', async () => {
+    const fen = fenDi('f3 e5 g4');
+    const esercizio = { id: `b:${positionKey(fen)}`, playedUci: 'b8c6', before: ev(-900, 'd7d5'), after: ev(0, 'd2d4') };
+    expect(await giudicaRisposta({ esercizio, uci: 'd8h4', motore: null })).toEqual({ esito: 'alternativa' });
+  });
+
+  it('annullata a motore già avviato: si ferma il motore, nessun giudizio', async () => {
+    const ferma = new AbortController();
+    let annullati = 0;
+    let finisci!: (e: EsitoAnalisi) => void;
+    const motore = {
+      analizza: () => new Promise<EsitoAnalisi>((ok) => { finisci = ok; }),
+      annulla: () => { annullati++; finisci({ tipo: 'ok', evaluation: ev(0, 'f3e5') }); },
+    };
+    const esito = giudicaRisposta({ esercizio: nero, uci: 'g8f6', motore, ferma: ferma.signal });
+    ferma.abort();
+    expect(await esito).toEqual({ esito: 'annullata' });
+    expect(annullati).toBe(1);
+  });
+});
+
 describe('ripasso degli esercizi', () => {
   async function conUno() {
     const s = await archivio();
@@ -219,6 +299,53 @@ describe('ripasso degli esercizi', () => {
     await s.games.delete(PARTITA.id);
     expect(await registraRisposta(s, { id: m.id, esito: 'giusta', run: RUN, ms: 1 })).toBeUndefined();
     expect(await s.mistakes.list()).toEqual([]);
+  });
+
+  it('se la risposta non si salva, non si salva nemmeno il progresso', async () => {
+    let fisso = false;
+    let n = 0;
+    const s = await openStorage({
+      factory: new IDBFactory(),
+      // Dopo la prima risposta l'id si ripete: la seconda `add` in `answers` fallisce.
+      newId: () => `00000000-0000-4000-8000-${String(fisso ? 999 : ++n).padStart(12, '0')}`,
+    });
+    await s.games.put({
+      ...PARTITA, moves: [...MOSSE], source: 'pgn', createdAt: ORA.toISOString(), updatedAt: ORA.toISOString(), deleted: false,
+    });
+    const [m] = await creaEsercizi(s, proposti(), { now: ORA });
+    fisso = true;
+    const uno = (await registraRisposta(s, { id: m!.id, esito: 'giusta', run: RUN, ms: 1, now: ORA }))!;
+    const x = { id: m!.id, esito: 'giusta' as const, run: RUN2, ms: 1, now: new Date(uno.due) };
+    await expect(registraRisposta(s, x)).rejects.toThrow();
+    expect(await s.mistakes.get(m!.id)).toEqual(uno);
+    expect(await s.answers.count()).toBe(1);
+    fisso = false;
+    expect((await registraRisposta(s, x))!.reps).toBe(2); // il nuovo tentativo vota una volta sola
+  });
+
+  it('risposta non valida: non si scrive nulla', async () => {
+    const { s, m } = await conUno();
+    await expect(registraRisposta(s, { id: m.id, esito: 'giusta', run: 'non-un-uuid', ms: 1, now: ORA })).rejects.toThrow();
+    expect(await s.mistakes.get(m.id)).toEqual(m);
+    expect(await s.answers.count()).toBe(0);
+  });
+
+  it('doppio tocco: una sola risposta e un solo voto', async () => {
+    const { s, m } = await conUno();
+    const x = { id: m.id, run: RUN, ms: 1, now: ORA };
+    const [uno, due] = await Promise.all([
+      registraRisposta(s, { ...x, esito: 'sbagliata' }), registraRisposta(s, { ...x, esito: 'giusta' }),
+    ]);
+    expect(await s.answers.count()).toBe(1);
+    expect(due).toEqual(uno);
+    expect(await s.mistakes.get(m.id)).toEqual(uno);
+  });
+
+  it('partita eliminata mentre si salva la risposta: niente esercizio ricreato, niente riferimento', async () => {
+    const { s, m } = await conUno();
+    await Promise.all([registraRisposta(s, { id: m.id, esito: 'giusta', run: RUN, ms: 1, now: ORA }), s.games.delete(PARTITA.id)]);
+    expect(await s.mistakes.list({ includeDeleted: true })).toEqual([]);
+    expect((await s.answers.list()).filter((a) => a.ref !== undefined)).toEqual([]);
   });
 
   it('coda di oggi: al massimo 5, contando i fatti oggi, sul giorno locale', async () => {

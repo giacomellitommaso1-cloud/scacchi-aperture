@@ -89,6 +89,35 @@ describe('uscita dal repertorio', () => {
     expect(esce('e4 e5 Nf3 Nc6 Bb5 a6', 'w', r)).toMatchObject({ tipo: 'linea-finita', ply: 4 });
   });
 
+  it('arrocco scritto e1h1 nella partita: è la stessa mossa di e1g1', () => {
+    const r = rep(albero('w', ['e4 e5 Nf3 Nc6 Bc4 Bc5 O-O Nf6 d3']));
+    const moves = uci('e4 e5 Nf3 Nc6 Bc4 Bc5 O-O Nf6 d4');
+    expect(moves[6]).toBe('e1g1');
+    moves[6] = 'e1h1';
+    expect(uscitaDalRepertorio({ moves, myColor: 'w' }, r)).toMatchObject({ tipo: 'mia', ply: 8, giocata: 'd2d4', attesa: 'd2d3' });
+    expect(uscitaDalRepertorio({ moves: moves.slice(0, 7), myColor: 'w' }, r)).toMatchObject({ tipo: 'partita-finita', ply: 7 });
+  });
+
+  it('promozione: conta anche il pezzo scelto', () => {
+    const r = rep(albero('w', ['e4 d5 exd5 c6 dxc6 Nf6 cxb7 Nbd7 bxa8=Q']));
+    expect(esce('e4 d5 exd5 c6 dxc6 Nf6 cxb7 Nbd7 bxa8=N', 'w', r)).toMatchObject({
+      tipo: 'mia', ply: 8, giocata: 'b7a8n', attesa: 'b7a8q',
+    });
+    expect(esce('e4 d5 exd5 c6 dxc6 Nf6 cxb7 Nbd7 bxa8=Q', 'w', r)).toMatchObject({ tipo: 'linea-finita', ply: 9 });
+  });
+
+  it('due repertori dello stesso colore con mosse diverse: valgono entrambe, attesa e albero del primo', () => {
+    const r = rep(albero('w', ['e4 e5 Nf3 Nc6'], 'primo'), albero('w', ['e4 e5 Bc4 Nc6'], 'secondo'));
+    expect(esce('e4 e5 Nf3 Nc6', 'w', r)).toMatchObject({ tipo: 'linea-finita' });
+    expect(esce('e4 e5 Bc4 Nc6', 'w', r)).toMatchObject({ tipo: 'linea-finita' });
+    expect(esce('e4 e5 d4', 'w', r)).toMatchObject({ tipo: 'mia', giocata: 'd2d4', attesa: 'g1f3', alberoId: 'primo' });
+  });
+
+  it('l’albero indicato è quello che dà la mossa attesa, non il primo che ha la posizione', () => {
+    const r = rep(albero('w', ['e4 e5'], 'corto'), albero('w', ['e4 e5 Nf3 Nc6'], 'lungo'));
+    expect(esce('e4 e5 Bc4', 'w', r)).toMatchObject({ tipo: 'mia', attesa: 'g1f3', alberoId: 'lungo' });
+  });
+
   it('niente riquadro: repertorio vuoto, altro colore, posizione iniziale diversa, mosse illegali', () => {
     const moves = uci('e4 e5');
     expect(uscitaDalRepertorio({ moves, myColor: 'w' }, [])).toBeNull();

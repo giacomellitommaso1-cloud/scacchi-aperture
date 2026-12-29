@@ -1,7 +1,7 @@
 // «I miei errori» come esercizi (SPEC_ANALISI 5.2): quali proporre, come si salvano, come si giudica una risposta e quando
 // ritornano. Scrive solo in `mistakes` e `answers`: mai in `cards` o `reviews` (una partita non è un ripasso).
 // Regola n.1: un esercizio nasce solo da un «Errore grave» certo e con un motivo concreto; se un dato manca, niente esercizio.
-import { caloDi, GAME_ANALYSIS, rigioca, valoreDa, valutaPartita } from '../core/analisi';
+import { GAME_ANALYSIS, giudica, rigioca, valoreDa, valutaPartita } from '../core/analisi';
 import { applicaUci, caricaPosizione, positionKey } from '../core/chess';
 import { spiegaErrorePartita, type SpiegazionePartita } from '../core/explain/partita';
 import type { Card, Color, Evaluation, ExtraAnswer, Mistake } from '../core/model';
@@ -81,26 +81,18 @@ const campiSrs = (c: Omit<Card, 'uci' | 'createdAt' | 'updatedAt' | 'deleted'>) 
  * restano); il tetto per partita si ricontrolla; partita eliminata nel frattempo = non si crea nulla.
  */
 export async function creaEsercizi(
-  storage: Pick<Storage, 'games' | 'mistakes'>, proposti: readonly ErroreProposto[],
+  storage: Pick<Storage, 'createMistakes'>, proposti: readonly ErroreProposto[],
   o: { now?: Date; scheduler?: Scheduler } = {},
 ): Promise<Mistake[]> {
   const now = o.now ?? new Date();
   const scheduler = o.scheduler ?? createFsrsScheduler();
-  const creati: Mistake[] = [];
-  for (const e of proposti) {
-    const partita = await storage.games.get(e.gameId);
-    if (!partita || partita.deleted) continue;
-    const tutti = await storage.mistakes.list({ includeDeleted: true });
-    const vecchio = tutti.find((m) => m.id === e.id);
-    if (vecchio && !vecchio.deleted) continue;
-    if (tutti.filter((m) => !m.deleted && m.gameId === e.gameId).length >= GAME_ANALYSIS.maxMistakesPerGame) continue;
-    const srs = campiSrs(vecchio ?? scheduler.newCard(e.id, e.playedUci, now));
-    creati.push(await storage.mistakes.put({
+  return storage.createMistakes(proposti.map((e) => ({
+    id: e.id, gameId: e.gameId,
+    record: (vecchio) => ({
       id: e.id, gameId: e.gameId, ply: e.ply, playedUci: e.playedUci, before: e.before, after: e.after,
-      ...srs, suspended: false, deleted: false,
-    }));
-  }
-  return creati;
+      ...campiSrs(vecchio ?? scheduler.newCard(e.id, e.playedUci, now)), suspended: false,
+    }),
+  })), { maxPerGame: GAME_ANALYSIS.maxMistakesPerGame });
 }
 
 /** Ciò che serve per mostrare l'esercizio («Trova una mossa migliore»). `attesa` = prima scelta del motore. */
@@ -111,7 +103,7 @@ export function posizioneEsercizio(m: Pick<Mistake, 'id' | 'before'>): { fen: st
 export type EsitoRisposta =
   /** La prima scelta del motore. */
   | { esito: 'giusta' }
-  /** «Va bene anche questa»: calo sotto 0,1. */
+  /** «Va bene anche questa»: in partita sarebbe «ottima» o «buona» (calo sotto 0,1 e nessun matto perso o concesso). */
   | { esito: 'alternativa' }
   /** `prima` e `dopo` (stesso motore, profondità 18) servono a mostrare la linea e la spiegazione. Stallo: niente `dopo`. */
   | { esito: 'sbagliata'; prima: Evaluation; dopo?: Evaluation }
@@ -169,7 +161,9 @@ export async function giudicaRisposta(o: {
     const a = valoreDa(prima);
     const b = dopo ? valoreDa(dopo) : { cp: 0 };
     if (!a || !b) return { esito: 'non-giudicata' };
-    if (caloDi(a, b, colore) < GAME_ANALYSIS.inaccuracy) return { esito: 'alternativa' };
+    // Lo stesso metro della partita: un matto mancato o concesso è un errore anche se il calo è piccolo.
+    const giudizio = giudica({ prima: a, dopo: b, chi: colore });
+    if (giudizio === 'ottima' || giudizio === 'buona') return { esito: 'alternativa' };
     return { esito: 'sbagliata', prima, ...(dopo ? { dopo } : {}) };
   } catch {
     return { esito: 'non-giudicata' };
@@ -192,36 +186,33 @@ export interface RispostaEsercizio {
 }
 
 /**
- * Salva il voto (solo la prima risposta di una sessione a un esercizio). Restituisce l'esercizio aggiornato, o invariato se
- * la risposta non vale un voto; `undefined` se nel frattempo è stato eliminato: non si ricrea. «Non giudicata» non si passa.
+ * Salva il voto (solo la prima risposta di una sessione a un esercizio), insieme alla risposta: o entrambi o nessuno.
+ * Restituisce l'esercizio aggiornato, o invariato se la risposta non vale un voto; `undefined` se nel frattempo è stato
+ * eliminato (lui o la partita): non si ricrea. «Non giudicata» non si passa.
  */
 export async function registraRisposta(
-  storage: Pick<Storage, 'mistakes' | 'answers'>, r: RispostaEsercizio, scheduler: Scheduler = createFsrsScheduler(),
+  storage: Pick<Storage, 'recordAnswer'>, r: RispostaEsercizio, scheduler: Scheduler = createFsrsScheduler(),
 ): Promise<Mistake | undefined> {
-  const m = await storage.mistakes.get(r.id);
-  if (!m || m.deleted) return undefined;
-  const gia = await storage.answers.list({ kind: 'errori' });
-  if (gia.some((a) => a.run === r.run && a.item === r.id)) return m;
-
   const richiesta = r.now ?? new Date();
-  // Orologio tornato indietro: il ripasso non può precedere il precedente.
-  const now = m.last_review && Date.parse(m.last_review) > richiesta.getTime() ? new Date(m.last_review) : richiesta;
   const giusta = r.esito === 'giusta' || r.esito === 'alternativa';
   const voto = gradeFor({ correct: giusta, firstTry: true, hintUsed: r.hintUsed ?? false });
-  const scheda: Card = {
-    ...campiSrs(m), id: m.id, uci: m.playedUci, suspended: m.suspended,
-    createdAt: m.createdAt, updatedAt: m.updatedAt, deleted: m.deleted,
-  };
-  const { card } = scheduler.review(scheda, voto, now);
-  // Prima l'esercizio, poi il registro: un salvataggio a metà non deve perdere il progresso.
-  const salvato = await storage.mistakes.put({ ...m, ...campiSrs(card) });
-  const risposta: Omit<ExtraAnswer, 'id' | 'deviceId'> = {
-    ts: richiesta.toISOString(), kind: 'errori', run: r.run, ref: m.gameId, item: m.id,
-    result: r.esito === 'alternativa' ? 'equivalente' : r.esito, ms: Math.max(0, Math.round(r.ms)),
-    ...(r.uci !== undefined ? { answerUci: r.uci } : {}),
-  };
-  await storage.answers.add(risposta);
-  return salvato;
+  return storage.recordAnswer(r.id, r.run, (m) => {
+    // Orologio tornato indietro: il ripasso non può precedere il precedente.
+    const now = m.last_review && Date.parse(m.last_review) > richiesta.getTime() ? new Date(m.last_review) : richiesta;
+    const scheda: Card = {
+      ...campiSrs(m), id: m.id, uci: m.playedUci, suspended: m.suspended,
+      createdAt: m.createdAt, updatedAt: m.updatedAt, deleted: m.deleted,
+    };
+    const { card } = scheduler.review(scheda, voto, now);
+    return {
+      mistake: { ...m, ...campiSrs(card) },
+      answer: {
+        ts: richiesta.toISOString(), kind: 'errori', ref: m.gameId,
+        result: r.esito === 'alternativa' ? 'equivalente' : r.esito, ms: Math.max(0, Math.round(r.ms)),
+        ...(r.uci !== undefined ? { answerUci: r.uci } : {}),
+      },
+    };
+  });
 }
 
 /**

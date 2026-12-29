@@ -1276,3 +1276,8 @@ Scelte dove `SPEC_MEMORIA.md` non dice o dove due regole si toccano.
 - **Uscita.** Se l'utente ha cambiato una mossa e l'albero mostrato è ancora quello consigliato, vale la sua mossa e il seguito di quella consigliata non conta. Partita finita mentre si è ancora nelle linee: esito `partita-finita`, da non presentare come uscita.
 - **Errori da allenare.** «Con motivo concreto» = la spiegazione è disponibile (supera la verifica). Il tetto di 3 conta anche gli esercizi già creati dalla stessa partita. Uno stallo dato per errore non diventa esercizio: manca la valutazione «dopo» che lo schema richiede.
 - **Risposte.** Vale il voto solo della prima risposta per sessione. «Non giudicata» non salva nulla (non conta per la serie né per il limite di 5). «Mostrami la mossa» vale come sbagliata. Un esercizio cancellato logicamente e ricreato conserva i progressi.
+
+## 2026-12-29 — Correzioni alla revisione di A7 e A8 (DA RIVEDERE)
+- **Scritture.** `createMistakes` e `recordAnswer` in `storage/db.ts` controllano e scrivono in una sola transazione (schema invariato). Senza la partita non si vota e non si crea.
+- **Giudizio della risposta.** Vale il metro della partita (`giudica`): va bene solo ciò che sarebbe «ottima» o «buona». Diverso dalla specifica 5.2 («calo < 0,1»): un matto mancato o concesso è sbagliato anche con calo piccolo, pure quando in partita sarebbe solo «imprecisione».
+- **Uscita.** `alberoId` di un'uscita mia è l'albero che dà la mossa attesa (con più repertori, il primo che ne ha una).
