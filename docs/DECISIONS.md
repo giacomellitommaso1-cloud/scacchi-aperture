@@ -1335,3 +1335,6 @@ Non ancora deciso (chiesto all'utente): classifica globale (richiede un server e
 - **Testi del coach.** Il controllo di fascia non li riguarda (come prima). Delle 13 frequenze riscritte, 10 sono di una fascia più alta della più bassa con la mossa; hanno però lo stesso posto nella fascia e nella somma (SPEC_UNICA 3). Da decidere: applicare la regola anche ai testi del coach, o lasciarla così.
 - **V5 e costruzione degli alberi.** Il ricalcolo per fascia usa `buildTree` del core, lo stesso del `data:repertori`: non è indipendente da quel passo. Si accetta perché è la logica che usa l'app; una copia separata sarebbe una seconda implementazione. Indipendenti: unione, popolarità, `freqTutti`, proposte, indice.
 - **V14b.** Usa copie locali di `findLine` e `usableEval`. Le soglie (`MIN_EVAL_DEPTH`, `MIN_TOLERANCE_CP`, `WRONG_MOVE_MIN_FREQ`) restano quelle di `params.ts`, condivise di proposito.
+
+## 2026-12-29 — Gare sulle aperture (chiesto dall'utente) — DA RIVEDERE
+L'utente vuole una modalità di competizione online sulle aperture, senza fine fino all'errore o a tempo, e lascia a noi le idee. Scelta del director: in fase 2 tutto ciò che funziona senza server (record, duello con un link, due persone sullo stesso telefono); duello in diretta e classifica in fase 3, coerente con la risposta già data sulla classifica globale.

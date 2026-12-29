@@ -672,6 +672,11 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
   - (b) «di solito» solo sopra il 50% anche nella somma (`spiegazioni-coach.ts:57`); avviso con `--livelli` parziale e `popTot` calcolato dopo le frequenze nuove; doppioni tolti prima di scegliere la valutazione (`valutazioni.ts:321`); sospetti 8-10: supplemento delle frequenze, metadati di fonte dalla cache dei figli, perdita e testo della confutazione che non concordano.
 - [x] V2-021 Ricerca: abitudine quotidiana, minigiochi, classifica globale (`docs/RESEARCH_HUB.md`) — responsabile: researcher — dipende da: —
 - [~] V2-022 Secondo giro di proposte: Oggi (stile 2, menù in basso, pulita e piena), Allenamento, Puzzle e Analisi ben diversi, minigiochi, personalizzazione — responsabile: ux-designer — dipende da: V2-021
+- [ ] V2-026 Gare sulle aperture (idea dell'utente: competere su una o più aperture, all'infinito fino all'errore o a tempo) — prima nella specifica V2-023, poi puzzle-dev — dipende da: V2-023
+  - Fase 2, senza server: «Fino all'errore» (una o più aperture a scelta, risposte pescate con le frequenze vere, sempre più rare; si chiude al primo errore), «A tempo» (estende `src/sfida`), «Duello con un link» (stessa sequenza per entrambi da un seme, il link porta seme e punteggio), «Botta e risposta» in due sullo stesso telefono.
+  - Una mossa è errore solo se lo dicono i dati (perdita sopra soglia, profondità registrata); una buona mossa fuori dal repertorio vale; posizione senza dati = la linea finisce e se ne apre un'altra, mai un errore.
+  - Nessun effetto su `cards` e `reviews`.
+  - Fase 3, con il server della classifica: duello in diretta, avversario trovato dall'app, classifica per apertura.
 - [ ] V2-024 Proposte per PC (e tablet) di Oggi, Allenamento, Puzzle, Analisi e Giochi: composizione propria, tastiera e mouse, non il telefono allargato (chiesto dall'utente) — responsabile: ux-designer — dipende da: V2-022
 - [~] V2-025 Frecce e caselle evidenziate dall'utente (chiesto dall'utente) — responsabile: board-dev — dipende da: —
   - PC: tasto destro trascinato = freccia, tasto destro su una casella = evidenziata; ripetere lo stesso gesto toglie; clic sinistro o mossa cancella tutto; colori diversi con Maiusc/Alt; il menù del browser non si apre sulla scacchiera.
