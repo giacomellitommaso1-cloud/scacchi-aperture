@@ -71,6 +71,7 @@ test.describe('segni dell\'utente con il mouse', () => {
     await apri(page);
     await spiaMenu(page);
     await destro(page, 'e2', 'e4');
+    await page.waitForTimeout(100); // il menù resta fermato per 50 ms dopo il rilascio (arriva tardi su Windows)
     await page.locator('#titolo-pagina').click({ button: 'right' });
     expect(await menu(page)).toEqual([true, false]);
   });
@@ -96,8 +97,19 @@ test.describe('segni dell\'utente con il mouse', () => {
   test('cambio di posizione da fuori cancella; girare la scacchiera no', async ({ page }) => {
     await apri(page);
     await destro(page, 'b1', 'c3');
+    /** Il disegno sta tra le due case, dove sono adesso sullo schermo. */
+    const staSulTratto = async () => {
+      const q = (await frecce(page).boundingBox())!;
+      const p1 = await centro(page, 'b1');
+      const p2 = await centro(page, 'c3');
+      expect(Math.abs(q.x + q.width / 2 - (p1.x + p2.x) / 2)).toBeLessThan(20);
+      expect(Math.abs(q.y + q.height / 2 - (p1.y + p2.y) / 2)).toBeLessThan(20);
+    };
+    await staSulTratto();
     await page.getByRole('button', { name: 'Gira la scacchiera' }).click();
+    await expect(page.getByTestId('scacchiera')).toHaveAttribute('data-orientamento', 'nero');
     await expect(frecce(page)).toHaveAttribute('data-da', 'b1');
+    await staSulTratto();
     await destro(page, 'b1', 'c3'); // stessa casa a scacchiera girata: toglie
     await expect(frecce(page)).toHaveCount(0);
     await destro(page, 'b1', 'c3');
@@ -130,13 +142,19 @@ test.describe('segni dell\'utente con il mouse', () => {
   });
 
   test('rilascio fuori e promozione aperta: nessun segno né menù', async ({ page }) => {
+    const errori: string[] = [];
+    page.on('pageerror', (e) => errori.push(e.message));
     await apri(page, `&fen=${PROMOZIONE}`);
     const p = await centro(page, 'a1');
-    await page.mouse.move(p.x, p.y);
-    await page.mouse.down({ button: 'right' });
-    await page.mouse.move(p.x, p.y + 200);
-    await page.mouse.up({ button: 'right' });
-    await expect(frecce(page)).toHaveCount(0);
+    const box = (await page.locator('.scacchiera-tavola').boundingBox())!;
+    for (const fuori of [{ x: box.x - 30, y: p.y }, { x: p.x, y: box.y + box.height + 30 }]) {
+      await page.mouse.move(p.x, p.y);
+      await page.mouse.down({ button: 'right' });
+      await page.mouse.move(fuori.x, fuori.y, { steps: 5 });
+      await page.mouse.up({ button: 'right' });
+      await expect(frecce(page)).toHaveCount(0);
+      await expect(caselle(page)).toHaveCount(0);
+    }
     await clic(page, 'e7');
     await clic(page, 'e8');
     await expect(page.getByTestId('promozione')).toBeVisible();
@@ -145,6 +163,32 @@ test.describe('segni dell\'utente con il mouse', () => {
     await expect(caselle(page)).toHaveCount(0);
     expect(await menu(page)).toEqual([true]);
     await expect(page.getByTestId('promozione')).toBeVisible();
+    expect(errori).toEqual([]);
+  });
+
+  test('«disegna» acceso a metà trascinamento: via il velo, nessuna mossa e nessuno scuotimento', async ({ page }) => {
+    await apri(page);
+    const p1 = await centro(page, 'e2');
+    const p2 = await centro(page, 'e5'); // arrivo non legale: senza azzeramento la scacchiera si scuote
+    await page.mouse.move(p1.x, p1.y);
+    await page.mouse.down();
+    await page.mouse.move(p2.x, p2.y, { steps: 10 });
+    await page.mouse.move(p2.x + 2, p2.y);
+    const velo = page.locator('.scacchiera-sotto-dito.attivo');
+    await expect(velo).toHaveCount(1);
+    await page.getByRole('button', { name: 'Disegna' }).dispatchEvent('click'); // il mouse è occupato
+    await expect(page.getByTestId('scacchiera')).toHaveAttribute('data-disegna', 'si');
+    await expect(velo).toHaveCount(0);
+    await page.evaluate(() => {
+      const w = window as unknown as { scossa: boolean };
+      w.scossa = false;
+      const t = document.querySelector('.scacchiera-tavola')!;
+      new MutationObserver(() => (w.scossa ||= t.classList.contains('rifiutata'))).observe(t, { attributes: true });
+    });
+    await page.mouse.up();
+    await expect(page.getByTestId('san')).toHaveText('nessuna');
+    await expect(page.locator('cg-board piece.dragging')).toHaveCount(0);
+    expect(await page.evaluate(() => (window as unknown as { scossa: boolean }).scossa)).toBe(false);
   });
 });
 

@@ -443,6 +443,14 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
     ridisegnaUtente();
   }
 
+  /** Toglie selezione e pezzo a metà trascinamento, senza lasciare il velo né lo scuotimento al rilascio. */
+  function interrompiTrascinamento() {
+    cg.cancelMove();
+    aggiornaSelezione();
+    trascinato = false;
+    veloDito.classList.remove('attivo');
+  }
+
   // Mouse (tasto destro). Si usano gli eventi `mouse*`: un secondo tasto premuto non produce un `pointerdown`.
   // In cattura, prima di Chessground.
   const tastoGiu = (e: MouseEvent) => {
@@ -458,10 +466,7 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
     clearTimeout(timerMenu);
     // Destro mentre si trascina un pezzo: si annulla il trascinamento e non si disegna.
     if (cg.state.draggable.current) {
-      cg.cancelMove();
-      aggiornaSelezione();
-      trascinato = false;
-      veloDito.classList.remove('attivo');
+      interrompiTrascinamento();
       return;
     }
     disegno = null;
@@ -508,6 +513,8 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
     if (disegno?.puntatore === e.pointerId) fineDisegno(e);
   };
   const puntatoreAnnullato = (e: PointerEvent) => {
+    // La cattura persa da un elemento interno (quella implicita del tocco) non riguarda il gesto.
+    if (e.type === 'lostpointercapture' && e.target !== tavola) return;
     if (disegno?.puntatore === e.pointerId) annullaDisegno();
   };
   tavola.addEventListener('mousedown', tastoGiu, { capture: true });
@@ -515,6 +522,7 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
   tavola.addEventListener('pointermove', puntatoreMuovi);
   tavola.addEventListener('pointerup', puntatoreSu);
   tavola.addEventListener('pointercancel', puntatoreAnnullato);
+  tavola.addEventListener('lostpointercapture', puntatoreAnnullato);
   document.addEventListener('mousemove', tastoMuovi);
   document.addEventListener('mouseup', tastoSu);
   document.addEventListener('contextmenu', menu);
@@ -827,11 +835,9 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
     esterno.dataset.disegna = p.modoDisegna ? 'si' : 'no';
     if (p.modoDisegna !== vecchie.modoDisegna) {
       annullaDisegno();
-      if (p.modoDisegna) {
-        cg.cancelMove(); // niente pezzo selezionato o a metà trascinamento
-        aggiornaSelezione();
-      }
+      if (p.modoDisegna) interrompiTrascinamento(); // niente pezzo selezionato o a metà trascinamento
     }
+    if (p.segniUtente === false && vecchie.segniUtente !== false) cancellaSegniUtente();
     tavola.setAttribute('aria-label', p.etichetta ?? `Scacchiera, ${p.orientamento ?? 'bianco'} in basso`);
     if (p.orientamento !== vecchie.orientamento) {
       cg.set({ orientation: coloreChessground(p.orientamento ?? 'bianco') });
