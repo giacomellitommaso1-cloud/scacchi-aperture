@@ -706,7 +706,7 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [ ] H14
 - [ ] H15
 - [~] H20
-- [ ] H21
+- [~] H21
 - [ ] H22
 - [ ] H23
 - [ ] H24

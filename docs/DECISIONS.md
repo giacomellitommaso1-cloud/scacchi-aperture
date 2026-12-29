@@ -1389,3 +1389,11 @@ L'utente vuole una modalità di competizione online sulle aperture, senza fine f
 - La riga «Puzzle» conta solo i tentativi con punteggio; per la serie contano tutti.
 - Il tempo dei puzzle si toglie con `preparaPiano({ riservaSecondi })`, lasciando invariato il tetto delle nuove.
 - Ripassi e novità risultano finiti anche se la coda si svuota senza averli fatti (repertorio cambiato a metà giornata).
+
+## 2026-12-29 — ux-designer: H20 (disegno), `docs/DESIGN_V3.md` — DA RIVEDERE
+- `DESIGN_V3.md` è il riferimento per H20-H47; testi in `src/testi/{it,en}.ts`, maestri in `src/ui/maestri/`, icone in `src/ui/icone/hub.ts`.
+- Caratteri: Tinos (titoli) e JetBrains Mono (numeri), OFL, 33 KB; il testo usa il carattere del telefono, non Inter come nelle immagini.
+- Colori di interfaccia di Circolo, Legno e Contrasto scelti qui: nelle immagini c'erano solo le loro scacchiere.
+- I saluti dei maestri stanno in `src/testi` (chiavi `maestro.*`): per queste 18 frasi sostituiscono `data/manual/saluti.json` di H14.
+- Il registro dei riquadri prende anche `linee`, `ricordate`, `gravi` delle immagini, oltre a quelli di SPEC_HUB 3.1.
+- La variante «essenziale» (Oggi e Allenamento) non si costruisce: non è tra i modelli di SPEC_HUB.
