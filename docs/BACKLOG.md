@@ -687,6 +687,51 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
   - PC: tasto destro trascinato = freccia, tasto destro su una casella = evidenziata; ripetere lo stesso gesto toglie; clic sinistro o mossa cancella tutto; colori diversi con Maiusc/Alt; il menù del browser non si apre sulla scacchiera.
   - Telefono: pulsante «Disegna» facoltativo, solo in Analisi ed esplorazione: mentre è acceso il dito traccia e non muove i pezzi (DA RIVEDERE).
   - I segni dell'utente restano distinti dalle frecce del maestro, non si salvano, non danno indizi e non cambiano voto né tempo dell'allenamento.
-- [~] V2-023 Specifica di hub personalizzabile e minigiochi «valuta la posizione» e «indovina l'Elo», poi compiti — responsabile: architect — dipende da: V2-022, risposte dell'utente
+- [x] V2-023 Specifica di hub personalizzabile e minigiochi «valuta la posizione» e «indovina l'Elo», poi compiti — responsabile: architect — dipende da: V2-022, risposte dell'utente
+**Compiti della SPEC_HUB (sezione 11: descrizione, agente, file, criteri).** H20-H47 aspettano l'approvazione delle immagini.
+- [ ] H01
+- [ ] H02
+- [ ] H03
+- [ ] H04
+- [ ] H05
+- [ ] H06
+- [ ] H07
+- [ ] H08
+- [ ] H09
+- [ ] H10
+- [ ] H11
+- [ ] H12
+- [ ] H13
+- [ ] H14
+- [ ] H15
+- [ ] H20
+- [ ] H21
+- [ ] H22
+- [ ] H23
+- [ ] H24
+- [ ] H25
+- [ ] H26
+- [ ] H27
+- [ ] H28
+- [ ] H29
+- [ ] H30
+- [ ] H31
+- [ ] H32
+- [ ] H33
+- [ ] H34
+- [ ] H35
+- [ ] H36
+- [ ] H37
+- [ ] H38
+- [ ] H39
+- [ ] H40
+- [ ] H41
+- [ ] H42
+- [ ] H43
+- [ ] H44
+- [ ] H45
+- [ ] H46
+- [ ] H47
+
 - [ ] V2-015 Collaudo completo, controlli finali e pull request — dipende da: tutti i precedenti
 - [ ] V2-016 Nuove idee per l'utente in `docs/IDEE.md` — responsabile: director — dipende da: V2-015

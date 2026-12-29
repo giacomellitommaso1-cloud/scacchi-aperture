@@ -1349,3 +1349,9 @@ L'utente vuole una modalità di competizione online sulle aperture, senza fine f
 - **Schermate troppo piene di scritte:** «non va proprio bene», devono restare abbastanza minimal anche con più statistiche accese. Le immagini del secondo giro **non sono approvate** su questo punto: serve un terzo giro.
 - **Maestro con una «voce ben caratterizzata».** Da chiarire se è voce da ascoltare, modo di parlare o entrambi (chiesto).
 - **App anche in inglese.** Supera «Tutto in italiano» di CLAUDE.md per volontà dell'utente; l'italiano resta la lingua di partenza. DA RIVEDERE: si predispongono subito le schermate nuove a due lingue, la traduzione dei contenuti viene dopo che i testi italiani sono fermi. I testi automatici si rigenerano in inglese dai dati, quelli scritti a mano si traducono; valgono gli stessi controlli.
+
+## 2026-12-29 — SPEC_HUB (architect) — DA RIVEDERE
+- I compiti che restano nella fase 2 sono **H01-H47** di `docs/SPEC_HUB.md` 11: coprono V2-005, 008, 009 (schermate), 010-014, 026 e le parti di V2-006 e V2-025 che restano. Lo stato si segna nel BACKLOG.
+- Valgono le nove scelte della sezione 12 di SPEC_HUB.
+- Scelto dal director: i puzzle contano per la serie; pubblicazione in due volte (prima il cuore, poi duelli, Elo e il resto).
+- Le osservazioni dell'utente sul secondo giro sono arrivate dopo: per le parti [A] vale il terzo giro, e le schermate nuove nascono già in due lingue (V2-031).
