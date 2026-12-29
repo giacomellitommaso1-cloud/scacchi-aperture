@@ -672,6 +672,10 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [x] V2-021 Ricerca: abitudine quotidiana, minigiochi, classifica globale (`docs/RESEARCH_HUB.md`) — responsabile: researcher — dipende da: —
 - [~] V2-022 Secondo giro di proposte: Oggi (stile 2, menù in basso, pulita e piena), Allenamento, Puzzle e Analisi ben diversi, minigiochi, personalizzazione — responsabile: ux-designer — dipende da: V2-021
 - [ ] V2-024 Proposte per PC (e tablet) di Oggi, Allenamento, Puzzle, Analisi e Giochi: composizione propria, tastiera e mouse, non il telefono allargato (chiesto dall'utente) — responsabile: ux-designer — dipende da: V2-022
+- [ ] V2-025 Frecce e caselle evidenziate dall'utente (chiesto dall'utente) — responsabile: board-dev — dipende da: —
+  - PC: tasto destro trascinato = freccia, tasto destro su una casella = evidenziata; ripetere lo stesso gesto toglie; clic sinistro o mossa cancella tutto; colori diversi con Maiusc/Alt; il menù del browser non si apre sulla scacchiera.
+  - Telefono: pulsante «Disegna» facoltativo, solo in Analisi ed esplorazione: mentre è acceso il dito traccia e non muove i pezzi (DA RIVEDERE).
+  - I segni dell'utente restano distinti dalle frecce del maestro, non si salvano, non danno indizi e non cambiano voto né tempo dell'allenamento.
 - [ ] V2-023 Specifica di hub personalizzabile e minigiochi «valuta la posizione» e «indovina l'Elo», poi compiti — responsabile: architect — dipende da: V2-022, risposte dell'utente
 - [ ] V2-015 Collaudo completo, controlli finali e pull request — dipende da: tutti i precedenti
 - [ ] V2-016 Nuove idee per l'utente in `docs/IDEE.md` — responsabile: director — dipende da: V2-015
