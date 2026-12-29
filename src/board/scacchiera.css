@@ -30,6 +30,11 @@
 
 /* Scacchiera ferma (anteprime, esempi): non riceve il dito, così trascinando sopra la pagina o il foglio scorrono. */
 .scacchiera[data-bloccata='si'] cg-board { pointer-events: none; }
+/* Modalità «disegna»: il dito traccia. Chessground (che ascolta su cg-board) non riceve nulla e la pagina non scorre. */
+.scacchiera[data-disegna='si'] .scacchiera-tavola { touch-action: none; cursor: crosshair; }
+.scacchiera[data-disegna='si'] cg-board { pointer-events: none; }
+/* Sulla scacchiera la pressione lunga non apre menù né selezioni. */
+.scacchiera-tavola { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 /* Misure e posizioni valgono subito (le mosse le anima Chessground, non il CSS). Senza questa riga, con «movimento ridotto»
    la transizione di 0,01 ms le lascia per un fotogramma a quelle di prima: la pagina scorre di lato o in basso. */
 .scacchiera-tavola, .scacchiera-tavola * { transition: none; }

@@ -1338,3 +1338,8 @@ Non ancora deciso (chiesto all'utente): classifica globale (richiede un server e
 
 ## 2026-12-29 — Gare sulle aperture (chiesto dall'utente) — DA RIVEDERE
 L'utente vuole una modalità di competizione online sulle aperture, senza fine fino all'errore o a tempo, e lascia a noi le idee. Scelta del director: in fase 2 tutto ciò che funziona senza server (record, duello con un link, due persone sullo stesso telefono); duello in diretta e classifica in fase 3, coerente con la risposta già data sulla classifica globale.
+
+## 2026-12-29 — board-dev: V2-025 segni dell'utente — DA RIVEDERE
+- Livello proprio nella scacchiera, non il `drawable` di Chessground: quello distingue solo per colore e col dito non disegna. Forme diverse da quelle dell'app: freccia «a binario», casella incorniciata (l'app usa linee piene, tratteggiate o puntinate e cerchi).
+- Disegno col destro acceso in tutte le scacchiere, anche bloccate (`segniUtente`, predefinito sì). Col dito: `modoDisegna`, pulsante da mettere nelle schermate nuove.
+- Spegnere «disegna» non cancella; girare la scacchiera non cancella; un cambio di posizione sì.

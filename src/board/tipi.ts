@@ -71,6 +71,14 @@ export interface ProprietaScacchiera {
   onLineaFinita?: (esito: EsitoLinea, passi: number) => void;
   /** La scelta della promozione si è aperta (`chiudi` la annulla) o chiusa (`null`). */
   onPromozione?: (chiudi: (() => void) | null) => void;
+  /**
+   * L'utente può tracciare frecce ed evidenziare caselle col tasto destro (predefinito: sì, anche a scacchiera
+   * bloccata). I segni restano dentro la scacchiera: nessun richiamo, nessun salvataggio; li cancellano il clic
+   * sinistro, una mossa e ogni cambio di posizione. Non toccano `frecce`, `cerchi` e ultima mossa.
+   */
+  segniUtente?: boolean;
+  /** Modalità «disegna» (predefinito: no): il dito traccia i segni, non muove i pezzi e non scorre la pagina. */
+  modoDisegna?: boolean;
   /** Suoni attivi (predefinito: no). */
   suoni?: boolean;
   /** Volume da 0 a 1 (predefinito 0,5). */

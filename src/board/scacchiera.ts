@@ -26,6 +26,8 @@ import {
 import type { MossaUtente, PezzoPromozione, TastoDirezione, TipoSuono } from './logica';
 import { NOMI_SEGNI, disegnaSegni } from './segni';
 import { creaSuoni } from './suoni';
+import { alternaSegno, casaDaPunto, coloreDaTasti, disegnaSegniUtente, gestoDestro, segnoDaGesto } from './segni-utente';
+import type { ColoreUtente, SegnoUtente } from './segni-utente';
 import type { EsitoLinea } from './tipi';
 import type { ControlloScacchiera, ProprietaScacchiera } from './tipi';
 import './scacchiera.css';
@@ -80,7 +82,14 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
   segni.setAttribute('viewBox', '0 0 8 8');
   segni.setAttribute('aria-hidden', 'true');
   segni.setAttribute('focusable', 'false');
-  sopra.appendChild(segni);
+  // Segni dell'utente (V2-025): un secondo livello, sopra quello dell'app. Le due cose non si toccano.
+  const segniUtente = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  segniUtente.setAttribute('class', 'scacchiera-segni scacchiera-segni-utente');
+  segniUtente.setAttribute('viewBox', '0 0 8 8');
+  segniUtente.setAttribute('aria-hidden', 'true');
+  segniUtente.setAttribute('focusable', 'false');
+  segniUtente.setAttribute('data-testid', 'segni-utente');
+  sopra.append(segni, segniUtente);
   const griglia = elemento('div', 'scacchiera-caselle', sopra);
   griglia.setAttribute('role', 'grid');
   griglia.setAttribute('aria-label', 'Caselle');
@@ -205,6 +214,8 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
   }
 
   function mostra(nuovaFen: string, mossa: [Key, Key] | undefined) {
+    // Mossa eseguita o posizione cambiata da fuori: i segni dell'utente non valgono più.
+    if (nuovaFen !== fenMostrata) cancellaSegniUtente();
     fenMostrata = nuovaFen;
     evidenziata = mossa;
     esterno.dataset.fen = nuovaFen;
@@ -270,11 +281,15 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
 
   function apriPannello(da: Key, a: Key) {
     promozione = { da, a };
+    annullaDisegno();
     focusPrima =
       document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
     const bianco = latoAlTratto(fenMostrata) === 'bianco';
     const velo = elemento('div', 'promozione', esterno);
     velo.setAttribute('data-testid', 'promozione');
+    velo.addEventListener('contextmenu', (e) => {
+      if (conSegni()) e.preventDefault();
+    });
     velo.addEventListener('click', (e) => {
       if (e.target === velo) annulla();
     });
@@ -376,6 +391,134 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
     }
     for (const c of cerchi) elemento('li', '', descrizioni).textContent = `Cerchio ${NOMI_SEGNI[c.tipo]}: ${c.casa}`;
   }
+
+  // ---- Segni dell'utente (tasto destro e modalità «disegna») -----------------------------------
+  // Non escono dal componente: nessun richiamo, nessun salvataggio.
+  const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
+  let mieiSegni: SegnoUtente[] = [];
+  /** Gesto in corso: `puntatore` è il `pointerId` della modalità «disegna», `null` per il tasto destro. */
+  let disegno: { da: string; a: string | null; colore: ColoreUtente; puntatore: number | null } | null = null;
+  let senzaMenu = false;
+  let timerMenu: ReturnType<typeof setTimeout> | undefined;
+  const conSegni = () => (p.segniUtente ?? true) || !!p.modoDisegna;
+  const inBasso = () => (p.orientamento ?? 'bianco') === 'bianco';
+  const casaSotto = (e: MouseEvent) => casaDaPunto(e.clientX, e.clientY, tavola.getBoundingClientRect(), inBasso());
+
+  function ridisegnaUtente() {
+    const inCorso = disegno?.a ? segnoDaGesto(disegno.da, disegno.a, disegno.colore) : null;
+    disegnaSegniUtente(segniUtente, mieiSegni, inBasso(), inCorso);
+  }
+  function annullaDisegno() {
+    if (!disegno) return;
+    disegno = null;
+    ridisegnaUtente();
+  }
+  function cancellaSegniUtente() {
+    if (!disegno && mieiSegni.length === 0) return;
+    disegno = null;
+    mieiSegni = [];
+    ridisegnaUtente();
+  }
+  function iniziaDisegno(e: MouseEvent, puntatore: number | null) {
+    if (promozione) return;
+    const da = casaSotto(e);
+    if (!da) return;
+    disegno = { da, a: da, colore: coloreDaTasti(e, MAC && puntatore === null && e.button === 0), puntatore };
+    ancora();
+    ridisegnaUtente();
+  }
+  function seguiDisegno(e: MouseEvent) {
+    if (!disegno) return;
+    const a = casaSotto(e);
+    if (a === disegno.a) return;
+    disegno.a = a;
+    ridisegnaUtente();
+  }
+  function fineDisegno(e: MouseEvent) {
+    if (!disegno) return;
+    const a = casaSotto(e);
+    // Rilasciato fuori dalla scacchiera: nessun segno.
+    if (a) mieiSegni = alternaSegno(mieiSegni, segnoDaGesto(disegno.da, a, disegno.colore));
+    disegno = null;
+    ridisegnaUtente();
+  }
+
+  // Mouse (tasto destro). Si usano gli eventi `mouse*`: un secondo tasto premuto non produce un `pointerdown`.
+  // In cattura, prima di Chessground.
+  const tastoGiu = (e: MouseEvent) => {
+    const destro = gestoDestro(e, MAC);
+    if (!destro) {
+      annullaDisegno(); // altro tasto durante il disegno: lo annulla
+      return;
+    }
+    if (!conSegni()) return;
+    e.preventDefault(); // niente selezione di testo
+    e.stopPropagation();
+    senzaMenu = true;
+    clearTimeout(timerMenu);
+    // Destro mentre si trascina un pezzo: si annulla il trascinamento e non si disegna.
+    if (cg.state.draggable.current) {
+      cg.cancelMove();
+      aggiornaSelezione();
+      trascinato = false;
+      veloDito.classList.remove('attivo');
+      return;
+    }
+    disegno = null;
+    iniziaDisegno(e, null);
+  };
+  const tastoMuovi = (e: MouseEvent) => {
+    if (!disegno || disegno.puntatore !== null) return;
+    // Il rilascio si è perso (per esempio si è aperto un menù, Firefox con Maiusc): il gesto è annullato.
+    if (e.buttons === 0) annullaDisegno();
+    else seguiDisegno(e);
+  };
+  const tastoSu = (e: MouseEvent) => {
+    if (senzaMenu) {
+      clearTimeout(timerMenu);
+      // Su Windows il menù arriva subito dopo il rilascio, anche se il puntatore è uscito dalla scacchiera.
+      timerMenu = setTimeout(() => (senzaMenu = false), 50);
+    }
+    if (disegno && disegno.puntatore === null && (e.button === 2 || (MAC && e.button === 0))) fineDisegno(e);
+  };
+  const menu = (e: Event) => {
+    if (senzaMenu || (conSegni() && tavola.contains(e.target as Node))) e.preventDefault();
+  };
+  // Dito, penna o mouse: clic o tocco normale cancella i segni; in modalità «disegna» li traccia.
+  const puntatoreGiu = (e: PointerEvent) => {
+    senzaMenu = false;
+    if (gestoDestro(e, MAC)) return;
+    if (!p.modoDisegna) {
+      if (e.button === 0) cancellaSegniUtente();
+      return;
+    }
+    e.preventDefault(); // niente eventi del mouse simulati, niente scorrimento
+    if (!e.isPrimary || e.button !== 0) return;
+    try {
+      tavola.setPointerCapture(e.pointerId);
+    } catch {
+      // Puntatore già sparito: il gesto si chiude con `pointercancel`.
+    }
+    iniziaDisegno(e, e.pointerId);
+  };
+  const puntatoreMuovi = (e: PointerEvent) => {
+    if (disegno?.puntatore === e.pointerId) seguiDisegno(e);
+  };
+  const puntatoreSu = (e: PointerEvent) => {
+    if (disegno?.puntatore === e.pointerId) fineDisegno(e);
+  };
+  const puntatoreAnnullato = (e: PointerEvent) => {
+    if (disegno?.puntatore === e.pointerId) annullaDisegno();
+  };
+  tavola.addEventListener('mousedown', tastoGiu, { capture: true });
+  tavola.addEventListener('pointerdown', puntatoreGiu);
+  tavola.addEventListener('pointermove', puntatoreMuovi);
+  tavola.addEventListener('pointerup', puntatoreSu);
+  tavola.addEventListener('pointercancel', puntatoreAnnullato);
+  document.addEventListener('mousemove', tastoMuovi);
+  document.addEventListener('mouseup', tastoSu);
+  document.addEventListener('contextmenu', menu);
+  window.addEventListener('blur', annullaDisegno);
 
   // ---- Linea di mosse animata ----------------------------------------------------------------
   let linea: { mosse: string[]; i: number; passo: number; timer?: ReturnType<typeof setTimeout> } | null = null;
@@ -636,7 +779,8 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
   // Trascinamento rifiutato (rilascio su una casa non legale): scuotimento breve, nessun messaggio.
   let origine: string | null = null;
   let trascinato = false;
-  const giu = () => {
+  const giu = (e: PointerEvent) => {
+    if (p.modoDisegna || gestoDestro(e, MAC)) return; // disegnare non ferma la linea
     if (linea) fermaLinea('interrotta'); // toccare la scacchiera ferma la linea
     mossaFatta = false;
     trascinato = false;
@@ -680,12 +824,22 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
     esterno.dataset.stile = p.stile ?? 'prato';
     esterno.dataset.bloccata = p.bloccata ? 'si' : 'no';
     esterno.dataset.orientamento = p.orientamento ?? 'bianco';
+    esterno.dataset.disegna = p.modoDisegna ? 'si' : 'no';
+    if (p.modoDisegna !== vecchie.modoDisegna) {
+      annullaDisegno();
+      if (p.modoDisegna) {
+        cg.cancelMove(); // niente pezzo selezionato o a metà trascinamento
+        aggiornaSelezione();
+      }
+    }
     tavola.setAttribute('aria-label', p.etichetta ?? `Scacchiera, ${p.orientamento ?? 'bianco'} in basso`);
     if (p.orientamento !== vecchie.orientamento) {
       cg.set({ orientation: coloreChessground(p.orientamento ?? 'bianco') });
       ancora(); // il cambio di lato ridisegna tutto e svuota il contenitore
       aggiornaCelle();
       aggiornaSegni();
+      disegno = null;
+      ridisegnaUtente();
     }
     if (p.latoMassimo !== vecchie.latoMassimo) misura();
 
@@ -770,6 +924,11 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
       queryMovimento.removeEventListener('change', aggiornaMovimento);
       clearTimeout(timerRifiuto);
       tavola.removeEventListener('pointerdown', giu);
+      clearTimeout(timerMenu);
+      document.removeEventListener('mousemove', tastoMuovi);
+      document.removeEventListener('mouseup', tastoSu);
+      document.removeEventListener('contextmenu', menu);
+      window.removeEventListener('blur', annullaDisegno);
       for (const tipo of INIZIO_GESTO) tavola.removeEventListener(tipo, rinfresca, { capture: true });
       for (const tipo of DURANTE_GESTO) document.removeEventListener(tipo, rinfrescaSeTrascina, { capture: true });
       document.removeEventListener('pointermove', muovi);

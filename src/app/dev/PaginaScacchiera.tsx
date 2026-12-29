@@ -43,6 +43,7 @@ export function PaginaScacchiera() {
   const q = new URLSearchParams(window.location.search);
   const [segni, setSegni] = useState(q.get('segni') === '1');
   const [suoni, setSuoni] = useState(q.get('suoni') === '1');
+  const [disegna, setDisegna] = useState(q.get('disegna') === '1');
   const [linea, setLinea] = useState<{ id: number; mosse: string[] } | undefined>(undefined);
   const [passi, setPassi] = useState(0);
   const [esito, setEsito] = useState<EsitoLinea | 'in corso' | 'nessuna'>('nessuna');
@@ -57,6 +58,7 @@ export function PaginaScacchiera() {
         fen={fen}
         orientamento={lato}
         bloccata={bloccata}
+        modoDisegna={disegna}
         stile={stile}
         ultimaMossa={mossa?.uci}
         mossaDaMostrare={mostra}
@@ -130,6 +132,9 @@ export function PaginaScacchiera() {
           </button>
           <button type="button" class="pulsante" style={SECONDARIO} aria-pressed={segni} onClick={() => setSegni(!segni)}>
             Frecce e cerchi
+          </button>
+          <button type="button" class="pulsante" style={SECONDARIO} aria-pressed={disegna} onClick={() => setDisegna(!disegna)}>
+            Disegna
           </button>
           <button
             type="button"
