@@ -50,7 +50,7 @@ describe('spiegaErrorePartita: i casi con un motivo', () => {
     const s = spiegaErrorePartita(presa);
     expect(s.disponibile).toBe(true);
     expect(tipi(s)).toEqual(expect.arrayContaining(['pezzo-preso', 'perdita-materiale', 'migliore']));
-    expect(leggi(s.base, presa)).toBe('Hai messo il cavallo in e5 senza difesa: con dxe5 l\'avversario lo prende. Per il motore era più forte Nd4.');
+    expect(leggi(s.base, presa)).toBe('Hai messo il cavallo in e5 senza difesa: con dxe5 l\'avversario lo prende. Per il motore era più forte giocare Nd4.');
   });
   it('era già attaccato e senza difesa', () => {
     const s = spiegaErrorePartita(gia);
@@ -82,7 +82,7 @@ describe('spiegaErrorePartita: i casi con un motivo', () => {
     const x = { ...presa, chi: 'avversario' as const };
     expect(leggi(spiegaErrorePartita(x).base, x)).toBe('Qui il tuo avversario ha sbagliato: potevi guadagnare un cavallo con dxe5.');
   });
-  it('base di 1-2 frasi, approfondita fino a 5, fatti verificati', () => {
+  it('base di 1-2 frasi, approfondita che aggiunge fino a 5, fatti verificati', () => {
     for (const x of [presa, gia, mancato, mattoMancato, mattoConcesso]) {
       const s = spiegaErrorePartita(x);
       expect(verificaPartita(s, x)).toEqual({ ok: true, issues: [] });
@@ -168,5 +168,62 @@ describe('spiegaConfutazione: limite dei matti solo dal vivo (i testi salvati no
   it('dal vivo niente «matto in dieci»', () => {
     expect(fattiConfutazione({ ...x, dalVivo: true }).fatti.matto).toBeUndefined();
     expect(fattiConfutazione(x).fatti.matto?.inN).toBe(10);
+  });
+});
+
+describe('rifiniture del validatore (partite vere, profondità 18)', { timeout: 60_000 }, () => {
+  const vera = (fen: string, uci: string, prima: [number, string], dopo: [number, string], chi: IngressoPartita['chi'] = 'tu') =>
+    caso(fen, uci, prima, dopo, { chi });
+  const nxd4 = vera('r1bqkbnr/ppp3pp/2n1p3/4Pp2/2BP4/5N2/PP3PPP/RNBQK2R b KQkq -', 'c6d4',
+    [151, 'f8b4 b1c3 g8e7 e1g1 b4c3 b2c3 h7h6 c1a3 e8g8 c4b3 a7a5 c3c4'], [588, 'd1d4 d8d4 f3d4 f8c5 d4e6 c8e6 c4e6 g8e7 e1g1 e7c6 b1c3 h8f8']);
+  const qxe4 = vera('rnb1kbnr/p3p1pp/2qp1p2/8/1Q2P3/2P2NP1/PP3PBP/RNB2RK1 b kq -', 'c6e4',
+    [382, 'e7e5 f1d1 a7a5 b4b3 g8e7 b1a3 c8g4 h2h3 g4h5 a3b5 e7c8 a2a4'], [2219, 'b4e4 b8a6 e4a8 e8d8 g2h3 e7e6 h3e6 g8e7 e6c8 e7c8 f3d4 a6c7']);
+  const bxc4 = vera('4r3/r1p3k1/bp1p2pp/p2B4/P1P1Pp1P/3P1Nb1/2qNK1Q1/R6R b - -', 'a6c4',
+    [393, 'a6c8 d5c6 e8f8 a1c1 c2b2 c1b1 b2a3 g2g1 a3c5 g1c5 b6c5 b1b5'], [668, 'd5c4 c7c6 c4b3 c2b2 a1a2 b2f6 h1c1 g6g5 g2h3 d6d5 e2f1 a7e7'], 'avversario');
+  const cxb5 = vera('1r2r1k1/3q2b1/p2p1p1p/1pnPp1pP/2P1P1P1/P4N2/5PK1/1RQ1RB2 w - -', 'c4b5',
+    [105, 'f3h2 b5c4 c1c4 b8b7 b1b4 e8b8 c4c3 g7f8 e1e3 b8c8 c3e1 f8e7'], [-545, 'd7g4 g2h2 g4f3 b5a6 f3f2 f1g2 g5g4 b1b8 e8b8 e1e3 f2f4 h2g1'], 'avversario');
+  const nxe6 = vera('r3kbnr/ppqb2pp/4p3/1Bp1Pp2/Q2N4/8/PP3PPP/RNB1K2R w KQkq -', 'd4e6',
+    [567, 'd4f3 g8e7 b5d7 c7d7 a4d7 e8d7 b1c3 h7h6 h2h4 e7c6 c1e3 a8d8'], [301, 'c7e5 c1e3 e5e6 b1c3 a8d8 e1c1 d7b5 d1d8 e8d8 c3b5 d8e7 e3c5'], 'avversario');
+  const bg6 = vera('r2qr1k1/pp3pp1/7p/5b2/3p4/1BP2PQ1/P2B2PP/5R1K b - -', 'f5g6',
+    [-491, 'd4d3 d2h6 d8f6 h6g5 f6c3 h2h4 c3e5 g5f4 e5d4 h1h2 a8c8 h4h5'], [441, 'g3g6 d8e7 c3d4 a7a5 d2h6 e7f6 g6f6 g7f6 a2a4 a8c8']);
+  const testo = (x: IngressoPartita): { base: string; deep: string } => {
+    const s = spiegaErrorePartita(x);
+    expect(verificaPartita(s, x)).toEqual({ ok: true, issues: [] });
+    return { base: leggi(s.base, x), deep: leggi(s.deep, x) };
+  };
+
+  it('il conto che comprende la mossa giocata la dice', () => {
+    expect(testo(nxd4).base).toBe('Con Qxd4 l\'avversario prende il tuo cavallo in d4 con la sua donna. Con la tua Nxd4 prendi un pedone, ma dopo Qxd4 Qxd4 Nxd4 perdi un cavallo. Non è l\'unico problema della mossa.');
+    expect(testo(qxe4).base).toBe('Hai messo la donna in e4 senza difesa: con la sua Qxe4 l\'avversario la prende. Con la tua Qxe4 prendi un pedone, ma così perdi la donna.');
+  });
+  it('lo stesso per l’avversario', () => {
+    expect(testo(bxc4).base).toBe('Qui il tuo avversario ha sbagliato: con la sua Bxc4 ha preso un pedone, ma con la tua Bxc4 potevi guadagnare un alfiere.');
+    expect(testo(cxb5).base).toBe('Qui il tuo avversario ha sbagliato: con cxb5 ha preso un pedone, ma con Qxg4+ Kh2 Qxf3 bxa6 Qxf2+ potevi guadagnare un cavallo e un pedone.');
+    expect(testo(nxe6).base).toBe('Qui il tuo avversario ha sbagliato: con Nxe6 ha preso un pedone, ma con Qxe5+ Be3 Qxe6 potevi guadagnare un cavallo e un pedone.');
+  });
+  it('materiale sotto metà del calo: lo dice; l’approfondita non ripete la base', () => {
+    expect(testo(bg6)).toEqual({
+      base: 'Con Qxg6 l\'avversario prende il tuo alfiere in g6 e tu non puoi riprendere. Non è l\'unico problema della mossa. Per il motore era più forte giocare d3.',
+      deep: 'Ora l\'avversario ha un vantaggio decisivo.',
+    });
+    expect(testo(presa).base).not.toContain('unico problema');
+  });
+  it('la verifica rifiuta conti e frasi non provati', () => {
+    const s = spiegaErrorePartita(nxd4);
+    const senza = s.fatti.map((f) => (f.tipo === 'perdita-materiale' ? (({ giocata: _, ...r }) => r)(f) : f));
+    expect(verificaPartita({ ...s, fatti: senza }, nxd4).ok).toBe(false);
+    const p = spiegaErrorePartita(presa);
+    expect(verificaPartita({ ...p, fatti: [...p.fatti, { tipo: 'altro-problema' }] }, presa).ok).toBe(false);
+    expect(verificaPartita({ ...p, base: 'Non è l\'unico problema della mossa.[[f:1]]' }, presa).ok).toBe(false);
+  });
+  it('linea oltre sei semimosse: la base rimanda alla scacchiera, l’approfondita la riporta intera', () => {
+    // La donna bianca viene presa solo alla settima semimossa.
+    const x = caso('6k1/8/8/8/6b1/8/8/3Q2K1 w - -', 'g1f1', [900, 'd1g4 g8f7'],
+      [-300, 'g8f8 f1g1 f8e8 g1f1 e8f8 f1g1 g4d1']);
+    const t = testo(x);
+    expect(t.base).toContain('la linea che comincia con Kf8 (è intera sulla scacchiera)');
+    expect(t.base).not.toContain('Kg1');
+    expect(t.base).toContain('perdi la donna');
+    expect(t.deep).toContain('La linea intera è Kf8 Kg1 Ke8 Kf1 Kf8 Kg1 Bxd1.');
   });
 });

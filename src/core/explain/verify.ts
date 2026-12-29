@@ -232,6 +232,16 @@ function fattoPartita(f: FattoPartita, x: IngressoPartita, tutti: readonly Fatto
       if (seguito(Q, pvQ, f.linea.length)) return 'dopo la linea c’è una presa o uno scacco';
       const no = scambioGiusto(f, dopoMosse(Q, f.linea), -1);
       if (no) return no;
+      // La mossa giocata che cattura o promuove va detta a parte, con il conto della sola linea.
+      const fatta = mossa(new Chess(P), x.uci);
+      const g = f.giocata;
+      if (g?.preso !== fatta.captured || g?.promosso !== fatta.promotion) return 'ciò che la mossa giocata prende o promuove non è quello';
+      if (g) {
+        const fine = dopoMosse(Q, f.linea);
+        const conto = saldoPezzi(new Chess(Q), fine, io);
+        for (const t of ['p', 'n', 'b', 'r', 'q'] as const) if ((g.poi.persi[t] ?? 0) - (g.poi.presi[t] ?? 0) !== conto[t]) return 'i pezzi del conto dopo la mossa non tornano';
+        if (bilancio(new Chess(Q), io) - bilancio(fine, io) !== g.poi.punti) return 'i punti del conto dopo la mossa non tornano';
+      }
       // La stessa perdita non deve esserci anche seguendo la prima scelta.
       const inizio = bilancio(new Chess(P), io);
       const conMigliore = contoMigliore(P, pvP, io);
@@ -281,6 +291,12 @@ function fattoPartita(f: FattoPartita, x: IngressoPartita, tutti: readonly Fatto
       if (pz?.type !== f.pezzo || pz.color !== io) return 'il pezzo non era lì';
       return g.attackers(f.casa as Square, lui).length > 0 && g.attackers(f.casa as Square, io).length === 0 ? undefined : 'prima non era attaccato e senza difesa';
     }
+    case 'altro-problema': {
+      if (prima.vince || dopo.vince) return 'con un matto di mezzo il materiale non si confronta';
+      const punti = tutti.reduce((a, y) => (y.tipo === 'perdita-materiale' || y.tipo === 'occasione'
+        ? a + Math.abs(bilancio(dopoMosse(y.tipo === 'occasione' ? P : Q, y.linea), io) - bilancio(new Chess(P), io)) : a), 0);
+      return punti > 0 && punti * 100 < (centi(prima, io) - centi(dopo, io)) / 2 ? undefined : 'il materiale spiega almeno metà del calo';
+    }
     case 'migliore':
       return pvP[0] === f.uci && f.uci !== x.uci ? undefined : 'non è la prima scelta';
     case 'vantaggio-decisivo':
@@ -326,6 +342,7 @@ function fraseSostenuta(frase: string, fatti: readonly FattoPartita[]): string[]
   if (/guadagn/.test(testo) && !ha('perdita-materiale', 'occasione')) errori.push('guadagno senza il fatto');
   if (/più forte/.test(testo) && !ha('migliore')) errori.push('«più forte» senza il fatto');
   if (/decisivo/.test(testo) && !ha('vantaggio-decisivo')) errori.push('«decisivo» senza il fatto');
+  if (/unico problema/.test(testo) && !ha('altro-problema')) errori.push('«non è l’unico problema» senza il fatto');
 
   // Case e nomi di pezzo: solo quelli dei fatti citati.
   const case_ = fatti.flatMap((f) => ('casa' in f ? [f.casa] : []));
@@ -333,7 +350,12 @@ function fraseSostenuta(frase: string, fatti: readonly FattoPartita[]): string[]
   const pezzi = new Set<string>(fatti.flatMap((f) => {
     if (f.tipo === 'pezzo-preso') return [f.pezzo, f.con];
     if (f.tipo === 'gia-attaccato' || (f.tipo === 'occasione' && f.cosa === 'ripresa')) return [f.pezzo];
-    if (f.tipo === 'perdita-materiale' || (f.tipo === 'occasione' && f.cosa === 'materiale')) return [...Object.keys(f.persi), ...Object.keys(f.presi), ...(/equivalente/.test(testo) ? ['p'] : [])];
+    const equivalente = /equivalente/.test(testo) ? ['p'] : [];
+    if (f.tipo === 'perdita-materiale' && f.giocata) {
+      const g = f.giocata;
+      return [...Object.keys(g.poi.persi), ...Object.keys(g.poi.presi), ...(g.preso ? [g.preso] : []), ...(g.promosso ? [g.promosso, 'p'] : []), ...equivalente];
+    }
+    if (f.tipo === 'perdita-materiale' || (f.tipo === 'occasione' && f.cosa === 'materiale')) return [...Object.keys(f.persi), ...Object.keys(f.presi), ...equivalente];
     return [];
   }));
   const parole = testo.match(/\p{L}+/gu) ?? [];
@@ -344,7 +366,8 @@ function fraseSostenuta(frase: string, fatti: readonly FattoPartita[]): string[]
     // «due pedoni»: la quantità deve comparire in un saldo.
     const n = QUANTI[parole[i - 1] ?? ''];
     if (n !== undefined && n > 1 && !/equivalente/.test(testo)
-      && !fatti.some((f) => 'persi' in f && (f.persi[t as 'p'] === n || f.presi[t as 'p'] === n))) errori.push(`quantità di «${w}» non provata`);
+      && !fatti.flatMap((f) => (f.tipo === 'perdita-materiale' && f.giocata ? [f.giocata.poi] : 'persi' in f ? [f] : []))
+        .some((s) => s.persi[t as 'p'] === n || s.presi[t as 'p'] === n)) errori.push(`quantità di «${w}» non provata`);
   });
   return errori;
 }
@@ -368,9 +391,14 @@ export function verificaPartita(
     const b = x.dopo ? punteggio(x.dopo) : { cp: 0 };
     if (!a || !b) bad('', 'manca un punteggio');
     else if (vittoria(centi(a, io)) - vittoria(centi(b, io)) < 0.2 && !(b.vince && b.vince !== io) && !(a.vince === io && b.vince !== io)) bad('', 'la mossa non è un errore');
-    for (const [k, max] of [['base', 2], ['deep', 5]] as const) {
+    // La base ha una frase in più solo per dire che il materiale non è tutto; l'approfondita aggiunge e può essere vuota.
+    const extra = s.fatti.some((f) => f.tipo === 'altro-problema') ? 1 : 0;
+    for (const [k, min, max] of [['base', 1, 2 + extra], ['deep', 0, 5]] as const) {
       const frasi = s[k].split(/(?<=\.)\s+/).filter((f) => f !== '');
-      if (frasi.length < 1 || frasi.length > max) bad(k, `${frasi.length} frasi`);
+      if (frasi.length < min || frasi.length > max) bad(k, `${frasi.length} frasi`);
+      if (k === 'base') {
+        for (const m of s[k].matchAll(/\[\[l:[PQ]:([^\]]+)\]\]/g)) if (m[1]!.split(' ').length > 6) bad(k, 'linea di più di sei semimosse nella base');
+      }
       const libero = s[k].replace(/\[\[[^\]]*\]\]/g, ' ');
       const sciolta = findLooseMove(libero);
       if (sciolta) bad(k, `mossa "${sciolta}" fuori dal markup`);

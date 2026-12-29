@@ -662,6 +662,7 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [ ] V2-011 Linea del giorno — dipende da: V2-005, V2-006, V2-007
 - [ ] V2-012 Sfida a tempo — dipende da: V2-005, V2-007
 - [ ] V2-013 Mappa degli errori — dipende da: V2-005, V2-007
-- [ ] V2-014 Indovina la mossa: dati e schermata — dipende da: V2-005, V2-007
+- [~] V2-014 Indovina la mossa: dati (calcolo in corso, `npm run data:maestri`) e schermata; `Crediti.tsx` deve mostrare licenza ed elenco delle partite prima di pubblicarle — dipende da: V2-005, V2-007
+- [ ] V2-017 In `public/data/pos` 674 valutazioni su 42.558 (archivio e cloud di Lichess) hanno due linee con la stessa prima mossa: togliere il doppione e aggiungere il controllo a V3 — responsabile: data-engineer
 - [ ] V2-015 Collaudo completo, controlli finali e pull request — dipende da: tutti i precedenti
 - [ ] V2-016 Nuove idee per l'utente in `docs/IDEE.md` — responsabile: director — dipende da: V2-015

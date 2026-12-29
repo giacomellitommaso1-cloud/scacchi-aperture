@@ -98,6 +98,22 @@ describe('due passate', () => {
   });
 });
 
+describe('da dove nascono i testi del maestro', () => {
+  it('ogni errore certo confronta le due analisi approfondite (8 s, profondità 18), non quelle veloci', async () => {
+    const f = finto(VALORI);
+    const r = await analizzaPartita(partita, { motore: f.m, archivio: archivio().a });
+    const errori = valutaPartita({ ...partita, positions: r.analisi.positions }).mosse
+      .filter((m) => m.giudizio === 'errore' || m.giudizio === 'errore-grave');
+    expect(errori.length).toBeGreaterThan(0);
+    for (const m of errori) {
+      expect(m.sicurezza).toBe('certo');
+      // Le approfondite del motore finto hanno profondità 18, le veloci 14.
+      expect([m.prima!.depth, m.dopo!.depth]).toEqual([18, 18]);
+    }
+    for (const c of f.chiamate.filter((c) => c.o.movetimeMs !== 500)) expect(c.o).toMatchObject({ movetimeMs: 8000, maxDepth: 18 });
+  });
+});
+
 describe('pausa, ripresa, motore', () => {
   it('annullata: salva, e la ripresa fa solo ciò che manca', async () => {
     const f = finto(VALORI);

@@ -25,8 +25,11 @@ export interface Scambio {
 export type FattoPartita =
   /** Dopo la mossa l'altro lato ha il matto (prima non l'aveva). `linea` parte da Q. */
   | { tipo: 'matto-concesso'; inN: number; linea: string[] }
-  /** Chi ha mosso resta sotto di materiale lungo la linea da Q. */
-  | ({ tipo: 'perdita-materiale'; linea: string[] } & Scambio)
+  /**
+   * Chi ha mosso resta sotto di materiale lungo la linea da Q. `persi`, `presi` e `punti` contano dalla posizione prima della
+   * mossa. Se la mossa giocata ha catturato o promosso, `giocata` separa il suo guadagno dal conto della sola linea (`poi`).
+   */
+  | ({ tipo: 'perdita-materiale'; linea: string[]; giocata?: { preso?: Pezzo; promosso?: Pezzo; poi: Scambio } } & Scambio)
   /** Prima della mossa c'era il matto, dopo non più. `linea` parte da P. */
   | { tipo: 'occasione'; cosa: 'matto'; inN: number; linea: string[] }
   /** La prima linea in P guadagna materiale che la mossa giocata non guadagna. `linea` parte da P. */
@@ -37,6 +40,8 @@ export type FattoPartita =
   | { tipo: 'pezzo-preso'; casa: string; pezzo: Pezzo; con: Pezzo | 'k'; difesa: 'nessuna' | 'non-ripreso' | 'difeso' }
   /** Dettaglio: quel pezzo era già attaccato e senza difensori prima della mossa. */
   | { tipo: 'gia-attaccato'; casa: string; pezzo: Pezzo }
+  /** Contorno (mai un motivo): il materiale spiega meno della metà del calo di valutazione. */
+  | { tipo: 'altro-problema' }
   /** Contorno (mai un motivo): la prima scelta del motore in P. */
   | { tipo: 'migliore'; uci: string }
   /** Contorno (mai un motivo): dopo la mossa l'altro lato ha un vantaggio decisivo che prima non aveva. */
@@ -208,7 +213,14 @@ export function fattiPartita(x: IngressoPartita): { fatti: FattoPartita[]; motiv
     const persa = conMigliore ? stabili(mie, -1).find((y) => y.n <= ORIZZONTE && spiega(inPerdita(y), y.n, caloCp, ORIZZONTE_POCO)) : undefined;
     if (persa) {
       const linea = pvQ.slice(0, persa.n);
-      const perso: FattoPartita = { tipo: 'perdita-materiale', linea, ...scambio(P, gioca(Q, linea).at(-1)!, chi) };
+      const fine_ = gioca(Q, linea).at(-1)!;
+      const perso: Di<'perdita-materiale'> = { tipo: 'perdita-materiale', linea, ...scambio(P, fine_, chi) };
+      const preso = caricaPosizione(P).get(x.uci.slice(2, 4) as never)?.type
+        ?? (uciToSan(P, x.uci).includes('x') ? 'p' : undefined); // presa al varco
+      const promosso = x.uci[4];
+      if (preso || promosso) {
+        perso.giocata = { ...(preso ? { preso: preso as Pezzo } : {}), ...(promosso ? { promosso: promosso as Pezzo } : {}), poi: scambio(Q, fine_, chi) };
+      }
       fatti.push(perso);
       const primaRisposta = pvQ[0]!;
       const casa = primaRisposta.slice(2, 4);
@@ -242,6 +254,13 @@ export function fattiPartita(x: IngressoPartita): { fatti: FattoPartita[]; motiv
   }
 
   if (motivoConcreto(fatti).length === 0) return { fatti: [], motivo: 'nessun fatto spiega l’errore' };
+  // Punti di materiale che separano la prima scelta da ciò che succede: quelli persi più quelli non guadagnati.
+  const materiali = fatti.filter((f): f is Di<'perdita-materiale'> | Di<'occasione'> => f.tipo === 'perdita-materiale' || f.tipo === 'occasione');
+  if (concesso === undefined && avevo === undefined && materiali.length > 0) {
+    const punti = materiali.reduce((a, f) => a + Math.abs(
+      saldo(gioca(f.tipo === 'occasione' ? P : Q, f.linea).at(-1)!, chi) - saldo(P, chi)), 0);
+    if (punti * 100 < caloCp / 2) fatti.push({ tipo: 'altro-problema' });
+  }
   if (migliore) fatti.push({ tipo: 'migliore', uci: migliore });
   if (cpDi(dopo, chi) <= -WORD_SCALE_CP.clear && cpDi(prima, chi) > -WORD_SCALE_CP.clear) fatti.push({ tipo: 'vantaggio-decisivo' });
   return { fatti };
@@ -280,7 +299,7 @@ const uno = <T extends FattoPartita['tipo']>(fatti: readonly FattoPartita[], t: 
 function contoPerso(s: Scambio): string {
   const persi = elenco(s.persi), presi = elenco(s.presi);
   if (persi && Object.keys(s.presi).length === 0) return `perdi ${persi}`;
-  if (persi && presi) return `perdi ${persi} e prendi solo ${presi}`;
+  if (persi && presi) return `perdi ${persi} e in cambio prendi ${presi}`;
   return `perdi materiale, l'equivalente di ${NUMERO[s.punti] ?? s.punti} ${s.punti === 1 ? 'pedone' : 'pedoni'}`;
 }
 function contoVinto(s: Scambio): string {
@@ -291,8 +310,44 @@ function contoVinto(s: Scambio): string {
   return `materiale, l'equivalente di ${NUMERO[s.punti] ?? s.punti} ${s.punti === 1 ? 'pedone' : 'pedoni'}`;
 }
 
-function frasiTue(x: IngressoPartita, fatti: FattoPartita[]): { motivi: Frase[]; contorno: Frase[] } {
+/** Semimosse al massimo citate in una frase di base; la linea più lunga sta intera nell'approfondita. */
+const MAX_SEMIMOSSE_BASE = 6;
+
+/** `intere`: le linee troppo lunghe per la base, riportate per esteso nell'approfondita. */
+interface Frasi { motivi: Frase[]; intere: Frase[]; contorno: Frase[] }
+
+/** La linea da citare in una frase: intera se è corta, altrimenti solo la prima mossa con il rimando alla scacchiera. */
+function citata(base: 'P' | 'Q', f: FattoPartita & { linea: string[] }, intere: Frase[]): { corta: boolean; testo: string } {
+  if (f.linea.length <= MAX_SEMIMOSSE_BASE) return { corta: true, testo: linea(base, f.linea) };
+  intere.push({ testo: `La linea intera è ${linea(base, f.linea)}{}.`, fatti: [f] });
+  return { corta: false, testo: `la linea che comincia con ${linea(base, f.linea.slice(0, 1))} (è intera sulla scacchiera)` };
+}
+
+/** Le mosse in notazione lungo una linea. */
+function notazione(fen: string, mosse: readonly string[]): string[] {
+  const fens = gioca(fen, mosse);
+  return mosse.map((m, i) => uciToSan(fens[i]!, m));
+}
+
+/**
+ * La mossa giocata, quando fa parte del conto. `doppia`: la stessa mossa scritta compare anche nella linea per l'altro lato
+ * (le semimosse pari di una linea da Q), e allora va detto di chi è.
+ */
+function mossaGiocata(x: IngressoPartita, f: Di<'perdita-materiale'>): { doppia: boolean; subito: boolean } {
+  const P = fenDi(x.p);
+  const mia = uciToSan(P, x.uci);
+  const sue = notazione(applicaUci(P, x.uci), f.linea);
+  return { doppia: sue.some((m, i) => i % 2 === 0 && m === mia), subito: sue[0] === mia };
+}
+
+/** «prendi un pedone», «promuovi il pedone»: ciò che la mossa giocata ha ottenuto. */
+function ottenuto(g: { preso?: Pezzo; promosso?: Pezzo }, prendi: string, promuovi: string): string {
+  return [g.preso ? `${prendi} ${NOMI[g.preso].uno}` : '', g.promosso ? `${promuovi} il pedone` : ''].filter(Boolean).join(' e ');
+}
+
+function frasiTue(x: IngressoPartita, fatti: FattoPartita[]): Frasi {
   const motivi: Frase[] = [];
+  const intere: Frase[] = [];
   const contorno: Frase[] = [];
   const concesso = uno(fatti, 'matto-concesso');
   if (concesso) {
@@ -309,12 +364,14 @@ function frasiTue(x: IngressoPartita, fatti: FattoPartita[]): { motivi: Frase[];
     const preso = uno(fatti, 'pezzo-preso');
     const gia = uno(fatti, 'gia-attaccato');
     let secco = false;
+    const g = perso.giocata;
+    const { doppia, subito } = g ? mossaGiocata(x, perso) : { doppia: false, subito: false };
     if (preso) {
-      const risposta = linea('Q', perso.linea.slice(0, 1));
+      const risposta = `${subito ? 'la sua ' : ''}${linea('Q', perso.linea.slice(0, 1))}`;
       const nome = `${NOMI[preso.pezzo].il} in ${preso.casa}`;
       const lo = preso.pezzo === 'q' || preso.pezzo === 'r' ? 'la' : 'lo';
       // Se si perde solo quel pezzo, il conto è già detto.
-      secco = (preso.difesa !== 'difeso' || perso.linea.length === 1) && Object.keys(perso.presi).length === 0
+      secco = !g && (preso.difesa !== 'difeso' || perso.linea.length === 1) && Object.keys(perso.presi).length === 0
         && PEZZI.every((t) => (perso.persi[t] ?? 0) === (t === preso.pezzo ? 1 : 0));
       const f: FattoPartita[] = secco ? [preso, perso] : [preso];
       let testo: string;
@@ -333,11 +390,27 @@ function frasiTue(x: IngressoPartita, fatti: FattoPartita[]): { motivi: Frase[];
       }
       motivi.push({ testo, fatti: f });
     }
-    if (!secco) {
+    if (g) {
+      // Il conto comprende la mossa giocata: si dice che cosa ha preso, e poi il conto della sola linea citata.
+      const mia = `${doppia ? 'la tua ' : ''}${linea('P', [x.uci])}`;
+      const inizio = `Con ${mia} ${ottenuto(g, 'prendi', 'promuovi')}, ma`;
+      let testo: string;
+      if (preso && perso.linea.length === 1) testo = `${inizio} così ${contoPerso(g.poi)}{}.`;
+      else {
+        const c = citata('Q', perso, intere);
+        testo = c.corta ? `${inizio} dopo ${c.testo} ${contoPerso(g.poi)}{}.` : `${inizio} poi, con ${c.testo}, ${contoPerso(g.poi)}{}.`;
+      }
+      motivi.push({ testo, fatti: [perso] });
+    } else if (!secco) {
       // Il dettaglio del primo pezzo preso non dice il saldo: il saldo è un motivo anch'esso.
       // Se la linea è la sola presa già detta, non la si ripete.
-      const inizio = preso && perso.linea.length === 1 ? 'In tutto' : `Dopo ${linea('Q', perso.linea)}`;
-      motivi.push({ testo: `${inizio} ${contoPerso(perso)}{}.`, fatti: [perso] });
+      let testo: string;
+      if (preso && perso.linea.length === 1) testo = `In tutto ${contoPerso(perso)}{}.`;
+      else {
+        const c = citata('Q', perso, intere);
+        testo = c.corta ? `Dopo ${c.testo} ${contoPerso(perso)}{}.` : `Con ${c.testo} ${contoPerso(perso)}{}.`;
+      }
+      motivi.push({ testo, fatti: [perso] });
     } else if (perso.linea.length > 1) contorno.push({ testo: `Alla fine di ${linea('Q', perso.linea)} ${contoPerso(perso)}{}.`, fatti: [perso] });
   }
 
@@ -350,33 +423,45 @@ function frasiTue(x: IngressoPartita, fatti: FattoPartita[]): { motivi: Frase[];
     } else if (o.cosa === 'ripresa') {
       motivi.push({ testo: `Dovevi riprendere ${NOMI[o.pezzo].il} in ${o.casa} con ${linea('P', o.linea.slice(0, 1))}{}.`, fatti: [o] });
     } else {
-      motivi.push({ testo: `Con ${linea('P', o.linea)} potevi guadagnare ${contoVinto(o)}{}.`, fatti: [o] });
+      motivi.push({ testo: `Con ${citata('P', o, intere).testo} potevi guadagnare ${contoVinto(o)}{}.`, fatti: [o] });
     }
   }
 
   const migliore = uno(fatti, 'migliore');
   // Se una frase sull'occasione mostra già quella mossa, non si ripete.
-  if (migliore && !fatti.some((f) => f.tipo === 'occasione')) contorno.unshift({ testo: `Per il motore era più forte ${linea('P', [migliore.uci])}{}.`, fatti: [migliore] });
+  if (migliore && !fatti.some((f) => f.tipo === 'occasione')) contorno.unshift({ testo: `Per il motore era più forte giocare ${linea('P', [migliore.uci])}{}.`, fatti: [migliore] });
   const decisivo = uno(fatti, 'vantaggio-decisivo');
   if (decisivo) contorno.push({ testo: "Ora l'avversario ha un vantaggio decisivo{}.", fatti: [decisivo] });
-  return { motivi, contorno };
+  return { motivi, intere, contorno };
 }
 
 /** Errore dell'avversario: solo «potevi…», se il fatto c'è. */
-function frasiSue(fatti: FattoPartita[]): { motivi: Frase[]; contorno: Frase[] } {
+function frasiSue(x: IngressoPartita, fatti: FattoPartita[]): Frasi {
   const via = 'Qui il tuo avversario ha sbagliato: potevi';
   const concesso = uno(fatti, 'matto-concesso');
   if (concesso) {
     return {
       motivi: [{ testo: `${via} dare matto ${concesso.inN === 1 ? 'subito' : inMosse(concesso.inN)} con ${linea('Q', concesso.linea.slice(0, 1))}{}.`, fatti: [concesso] }],
+      intere: [],
       contorno: concesso.linea.length > 1 ? [{ testo: `Il matto va così: ${linea('Q', concesso.linea)}{}.`, fatti: [concesso] }] : [],
     };
   }
   const perso = uno(fatti, 'perdita-materiale');
-  if (!perso) return { motivi: [], contorno: [] };
-  // Visto da chi legge, ciò che l'avversario perde è il guadagno.
-  const guadagno = contoVinto({ persi: perso.presi, presi: perso.persi, punti: perso.punti });
-  return { motivi: [{ testo: `${via} guadagnare ${guadagno} con ${linea('Q', perso.linea)}{}.`, fatti: [perso] }], contorno: [] };
+  if (!perso) return { motivi: [], intere: [], contorno: [] };
+  const intere: Frase[] = [];
+  const g = perso.giocata;
+  // Visto da chi legge, ciò che l'avversario perde è il guadagno: quello della sola linea citata.
+  const conto = g?.poi ?? perso;
+  const guadagno = contoVinto({ persi: conto.presi, presi: conto.persi, punti: conto.punti });
+  const c = citata('Q', perso, intere);
+  let testo = `${via} guadagnare ${guadagno} con ${c.testo}{}.`;
+  if (g) {
+    const { doppia } = mossaGiocata(x, perso);
+    const sua = `${doppia ? 'la sua ' : ''}${linea('P', [x.uci])}`;
+    const tua = `${doppia && c.corta ? 'la tua ' : ''}${c.testo}`;
+    testo = `Qui il tuo avversario ha sbagliato: con ${sua} ${ottenuto(g, 'ha preso', 'ha promosso')}, ma con ${tua} potevi guadagnare ${guadagno}{}.`;
+  }
+  return { motivi: [{ testo, fatti: [perso] }], intere, contorno: [] };
 }
 
 const MAX_BASE = 2;
@@ -394,25 +479,30 @@ function nonDisponibile(x: IngressoPartita, motivo: string): SpiegazionePartita 
       testo = `La risposta più forte per il motore era ${linea('P', mosse)}. ${testo}`;
     } catch { /* linea illegale: non si mostra */ }
   }
-  return { disponibile: false, base: testo, deep: testo, fatti, motivo };
+  return { disponibile: false, base: testo, deep: '', fatti, motivo };
 }
 
 export function spiegaErrorePartita(x: IngressoPartita): SpiegazionePartita {
   try {
     const { fatti, motivo } = fattiPartita(x);
     if (motivoConcreto(fatti).length === 0) return nonDisponibile(x, motivo ?? 'nessun fatto spiega l’errore');
-    const { motivi, contorno } = x.chi === 'tu' ? frasiTue(x, fatti) : frasiSue(fatti);
+    const { motivi, intere, contorno } = x.chi === 'tu' ? frasiTue(x, fatti) : frasiSue(x, fatti);
     if (motivi.length === 0) return nonDisponibile(x, 'nessun fatto utile per chi legge');
     const base = motivi.slice(0, MAX_BASE);
-    if (base.length < MAX_BASE && contorno[0]?.fatti[0]?.tipo === 'migliore') base.push(contorno[0]);
-    const deep = [...base, ...[...motivi, ...contorno].filter((f) => !base.includes(f))].slice(0, MAX_DEEP);
+    const migliore = base.length < MAX_BASE && contorno[0]?.fatti[0]?.tipo === 'migliore' ? contorno[0] : undefined;
+    const altro_ = x.chi === 'tu' ? uno(fatti, 'altro-problema') : undefined;
+    if (altro_) base.push({ testo: 'Non è l\'unico problema della mossa{}.', fatti: [altro_] });
+    if (migliore) base.push(migliore);
+    // L'approfondita aggiunge soltanto: non ripete le frasi della base (può essere vuota).
+    const deep = [...motivi, ...intere, ...contorno].filter((f) => !base.includes(f)).slice(0, MAX_DEEP);
     const citati: FattoPartita[] = [];
     const rif = (f: FattoPartita): string => {
       if (!citati.includes(f)) citati.push(f);
       return `[[f:${citati.indexOf(f) + 1}]]`;
     };
     const scrivi = (fs: Frase[]): string => fs.map((f) => f.testo.replace('{}', f.fatti.map(rif).join(''))).join(' ');
-    const out = { disponibile: true as const, deep: scrivi(deep), base: scrivi(base), fatti: citati };
+    // La base si scrive per prima: i suoi riferimenti hanno i primi numeri.
+    const out = { disponibile: true as const, base: scrivi(base), deep: scrivi(deep), fatti: citati };
     const v = verificaPartita(out, x);
     return v.ok ? out : nonDisponibile(x, `verifica non superata: ${v.issues.map((i) => `${i.path}: ${i.reason}`).slice(0, 3).join(' | ')}`);
   } catch (err) {
