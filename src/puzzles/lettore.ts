@@ -17,13 +17,14 @@ export interface LettorePuzzle {
   indice(): Promise<IndicePuzzle>;
   /** `openings.json.gz` (una cartella sopra quella dei puzzle). */
   aperture(): Promise<ApertureFile>;
-  /** `f-<id>` o `t-<tema>`: nome del file senza estensione. */
+  /** `f-<id>`, `t-<tema>` o `g-<rating>`: nome del file senza estensione. */
   file(nome: string): Promise<FilePuzzle>;
 }
 
 const vociConFile = (x: unknown): boolean =>
   elenco(x, 'file') && (x as { difficulty?: unknown }[]).every((v) => typeof v.difficulty === 'object' && v.difficulty !== null);
-const formaIndice: Forma = (x) => vociConFile(x['families']) && vociConFile(x['themes']);
+const fasceValide = (g: unknown): boolean => g === undefined || (typeof g === 'object' && g !== null && elenco((g as { bands?: unknown }).bands, 'file'));
+const formaIndice: Forma = (x) => vociConFile(x['families']) && vociConFile(x['themes']) && fasceValide(x['general']);
 const formaPuzzle: Forma = (x) => elenco(x['puzzles'], 'id');
 
 export function creaLettore(o: OpzioniLettore = {}): LettorePuzzle {
@@ -37,7 +38,7 @@ export function creaLettore(o: OpzioniLettore = {}): LettorePuzzle {
     indice: () => leggi<IndicePuzzle>('index', formaIndice),
     aperture: () => lettore.leggi<ApertureFile>(aperture, formaAperture),
     file: (nome) => {
-      if (!/^[ft]-[A-Za-z0-9_]+$/.test(nome)) return Promise.reject(new Error(`nome di file non valido: ${nome}`));
+      if (!/^([ft]-[A-Za-z0-9_]+|g-[0-9]+)$/.test(nome)) return Promise.reject(new Error(`nome di file non valido: ${nome}`));
       return leggi<FilePuzzle>(nome, formaPuzzle);
     },
   };

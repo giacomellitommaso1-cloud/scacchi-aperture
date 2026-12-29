@@ -21,6 +21,15 @@ export interface IndicePuzzle {
   src: string;
   families: (VocePuzzle & { family: string; id: string })[];
   themes: (VocePuzzle & { theme: string })[];
+  /** Raccolta generale, un file `g-<rating>` per fascia di 100 punti (SPEC_PUZZLE_V2 1). */
+  general?: IndiceGenerale;
+}
+
+export interface IndiceGenerale {
+  src: string;
+  count: number;
+  bands: { rating: number; file: string; count: number }[];
+  themes: Record<string, number>;
 }
 
 export interface FilePuzzle {

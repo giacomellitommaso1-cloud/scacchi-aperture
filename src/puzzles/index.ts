@@ -8,3 +8,7 @@ export * from './repertorio';
 export * from './lessico';
 export * from './caricamento';
 export * from './esercizi';
+export * from './storia';
+export * from './scelta';
+export * from './sessione';
+export * from './prova';

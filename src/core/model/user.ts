@@ -109,7 +109,8 @@ export function validatePuzzleAttempt(v: unknown, p = 'puzzleAttempt'): Errors {
   const e: Errors = [];
   const o = obj(v, p, e);
   if (!o) return e;
-  only(o, p, e, ['id', ...BASE, 'puzzleId', 'ts', 'solved', 'firstTry', 'ms', 'themes', 'score']);
+  only(o, p, e, ['id', ...BASE, 'puzzleId', 'ts', 'solved', 'firstTry', 'ms', 'themes', 'puzzleRating', 'score']);
+  fInt(o, p, 'puzzleRating', e, 0, 4000, true);
   fArr(o, p, 'themes', e, true)?.forEach((x, i) => { if (typeof x !== 'string' || x === '') add(e, idx(at(p, 'themes'), i), 'deve essere un testo non vuoto'); });
   const sc = fObj(o, p, 'score', e, true);
   if (sc) { const sp = at(p, 'score'); only(sc, sp, e, ['r', 'rd', 'vol']); fNum(sc, sp, 'r', e); fNum(sc, sp, 'rd', e, 0); fNum(sc, sp, 'vol', e, 0); }

@@ -482,6 +482,8 @@ export interface PuzzleAttempt extends UserBase {
   ms: number;
   /** I temi del puzzle al momento del tentativo. */
   themes?: string[];
+  /** Rating del puzzle: serve a ritrovarlo nella raccolta per fasce («Rivedi i puzzle sbagliati»). */
+  puzzleRating?: number;
   /** Punteggio personale dopo la risposta (Glicko-2); assente = tentativo senza punteggio. */
   score?: { r: number; rd: number; vol: number };
 }
