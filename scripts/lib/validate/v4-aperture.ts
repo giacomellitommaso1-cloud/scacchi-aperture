@@ -111,6 +111,12 @@ export const v4Aperture: Controllo = {
     };
     const glossario = leggiGlossario(ctx);
     const italiano = new Map((glossario?.voci ?? []).map((v) => [v.en, v.it] as const));
+    // Popolarità (V2-020 a.4): se `pos/` ha le statistiche della posizione iniziale per le cinque fasce e quelle dell'apertura,
+    // `pop` e `popTot` devono esserci. Dove non si può ricontrollare (manca la scala, o `pos/` non ha l'apertura) si conta e si avvisa.
+    const posizioni = indiceDi(ctx).posizioni;
+    const radice = posizioni.get(positionKey(POSIZIONE_INIZIALE))?.stats;
+    const radiceCompleta = [1, 2, 3, 4, 5].every((l) => (radice?.[l as 1]?.games ?? 0) > 0);
+    let nonRicontrollate = 0;
 
     for (const rel of ctx.file) {
       if (tipoDi(rel)?.nome !== 'aperture') continue;
@@ -125,8 +131,14 @@ export const v4Aperture: Controllo = {
         if (legalita.length > 0) scarto(rel, id, 'legalita', legalita.slice(0, 3).join('; '));
         const nomi = controllaNomi(voce, italiano);
         if (nomi.length > 0) scarto(rel, id, 'nome', nomi.slice(0, 3).join('; '));
-        const popolarita = scala === undefined ? (voce['pop'] === undefined && voce['popTot'] === undefined ? [] : ['popolarità senza scala e fonti nel file'])
-          : [...controllaPopolarita(voce, scala, indiceDi(ctx).posizioni), ...controllaPopolaritaUnica(voce, scala, indiceDi(ctx).posizioni)];
+        const popolarita: string[] = scala === undefined ? (voce['pop'] === undefined && voce['popTot'] === undefined ? [] : ['popolarità senza scala e fonti nel file'])
+          : [...controllaPopolarita(voce, scala, posizioni), ...controllaPopolaritaUnica(voce, scala, posizioni)];
+        const chiave = typeof voce['key'] === 'string' ? voce['key'] : undefined;
+        const posDati = chiave !== undefined && [1, 2, 3, 4, 5].some((l) => posizioni.get(chiave)?.stats?.[l as 1] !== undefined);
+        if (radiceCompleta && posDati && scala !== undefined && (voce['pop'] === undefined || voce['popTot'] === undefined)) {
+          popolarita.push(`popolarità mancante (${voce['pop'] === undefined ? 'pop' : 'popTot'}): pos/ ha le statistiche di questa apertura`);
+        }
+        if (!(radiceCompleta && posDati && scala !== undefined)) nonRicontrollate++;
         if (popolarita.length > 0) scarto(rel, id, 'popolarita', popolarita.slice(0, 3).join('; '));
       });
     }
@@ -146,6 +158,7 @@ export const v4Aperture: Controllo = {
         if (motivi.length > 0) scarto(rel, idVoce(albero, i), 'chiave-apertura', motivi.join('; '));
       });
     }
+    if (nonRicontrollate > 0) avvisi.push(`popolarità non ricontrollata per ${nonRicontrollate} aperture (pos/ senza le statistiche della posizione iniziale per tutte le fasce, o senza quella dell'apertura)`);
     return { id: 'V4', nome: 'Aperture', controllati, scarti, avvisi };
   },
 };

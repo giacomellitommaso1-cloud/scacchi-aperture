@@ -3,6 +3,9 @@
 // almeno nell'1% e in 10 partite (in una fascia dell'albero o in un'altra pubblicata); l'analisi ha profondità sufficiente e una linea; la perdita supera la tolleranza minima.
 // Poi la spiegazione si rigenera con lo stesso codice dell'allenamento e si ricontrolla (V6): fatti veri, effetti con le regole
 // riscritte a parte, parole sul distacco coerenti con la perdita ricalcolata qui.
+// Coerenza (V2-020 a.2): la perdita dichiarata (quella di `data:confutazioni` e del testo) e quella della linea mostrata stanno dallo
+// stesso lato della soglia e di SOUND_LOSS_CP. La completezza (le mosse attese che mancano) è in V14b (`v14-completezza.ts`).
+
 import { Chess } from 'chess.js';
 import { spiegaConfutazione, verifyExplanation, loadLexicon, fattiConfutazione } from '../../../src/core/explain';
 import type { Evaluation, Level, RefutationSet, RepertoireTree } from '../../../src/core/model';
@@ -38,7 +41,8 @@ export const v14Confutazioni: Controllo = {
     const file = ctx.file.filter((f) => RE_CONF.test(f));
     if (file.length === 0) {
       // Con alberi pubblicati le confutazioni devono esserci (`data:confutazioni`): senza, ogni errore dipende dal motore del telefono.
-      if ([...indiceDi(ctx).alberi.values()].length === 0) return { id: 'V14', nome: 'Confutazioni', controllati: 0, scarti, avvisi: ['nessun albero pubblicato e nessun file in public/data/conf/'] };
+      // Gli alberi sono quelli per fascia (`rep/1…5`) e quelli uniti (`rep/<id>`): basta che ce ne sia uno.
+      if (indiceDi(ctx).alberi.size + indiceDi(ctx).alberiUniti.size === 0) return { id: 'V14', nome: 'Confutazioni', controllati: 0, scarti, avvisi: ['nessun albero pubblicato e nessun file in public/data/conf/'] };
       scarti.push({ file: 'public/data/conf/', id: 'conf', tipo: 'repertorio', motivo: 'cartella mancante o vuota con alberi pubblicati' });
       return { id: 'V14', nome: 'Confutazioni', controllati: 0, scarti, avvisi: [] };
     }
@@ -73,7 +77,10 @@ export const v14Confutazioni: Controllo = {
       l.push(...altre.flatMap((level) => mosse.filter((mia) => !l.some((s) => s.level === level && s.mia === mia)).map((mia) => ({ level, mia }))));
     }
 
+    const avvisi: string[] = [];
     let controllati = 0;
+    let numeriDiversi = 0;
+    const diffCp: number[] = [];
     for (const rel of file) {
       const l = ctx.leggiJson(rel);
       if (!l.ok) continue; // già segnalato da V1
@@ -104,6 +111,14 @@ export const v14Confutazioni: Controllo = {
             const poi = punti(set.key, record?.eval?.pvs.find((x) => x.moves[0] === w) ?? pv);
             const perdita = prima === undefined || poi === undefined ? undefined : prima - poi;
             if (perdita === undefined || !(perdita > MIN_TOLERANCE_CP)) { scarta(w, 'valutazione', `la mossa non perde più di ${MIN_TOLERANCE_CP} (ricalcolo: ${perdita ?? 'non calcolabile'})`); continue; }
+            // Coerenza: la perdita dichiarata e quella della linea mostrata (la prima linea della voce) stanno dallo stesso lato.
+            const mostrata = prima === undefined || poi === undefined ? undefined : prima - punti(set.key, pv)!;
+            if (mostrata === undefined) { scarta(w, 'valutazione', 'perdita della linea mostrata non calcolabile'); continue; }
+            if (mostrata !== perdita) { numeriDiversi++; diffCp.push(Math.abs(mostrata - perdita)); }
+            const discordi: string[] = [];
+            if ((perdita > MIN_TOLERANCE_CP) !== (mostrata > MIN_TOLERANCE_CP)) discordi.push(`sopra o sotto la soglia di ${MIN_TOLERANCE_CP} cp`);
+            if ((perdita > SOUND_LOSS_CP) !== (mostrata > SOUND_LOSS_CP)) discordi.push(`errore o no con la soglia di ${SOUND_LOSS_CP} cp`);
+            if (discordi.length > 0) { scarta(w, 'valutazione', `la perdita dichiarata (${perdita} cp) e quella della linea mostrata (${mostrata} cp) non concordano: ${discordi.join('; ')}`); continue; }
 
             const ingresso = { p: set.key, uci: w, level: scelta.level, giusta: scelta.mia, valutazioneQ: valutazione, ...(record ? { recordP: record } : {}) };
             const r = spiegaConfutazione(ingresso, lessico);
@@ -124,6 +139,10 @@ export const v14Confutazioni: Controllo = {
         }
       }
     }
-    return { id: 'V14', nome: 'Confutazioni', controllati, scarti, avvisi: [] };
+    if (numeriDiversi > 0) {
+      diffCp.sort((a, b) => a - b);
+      avvisi.push(`coerenza: ${numeriDiversi} voci con perdita dichiarata e linea mostrata diverse di qualche centipedone (mediana ${diffCp[Math.floor(diffCp.length / 2)]} cp, massimo ${diffCp.at(-1)} cp)`);
+    }
+    return { id: 'V14', nome: 'Confutazioni', controllati, scarti, avvisi };
   },
 };

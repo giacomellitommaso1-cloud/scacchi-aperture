@@ -10,6 +10,9 @@ import { idVoce, tipoDi, vociDi } from './file-tipi';
 import { indiceDi } from './indice';
 import type { Contesto, Controllo, EsitoControllo, Scarto } from './tipi';
 import { controllaEffetti } from './effetti-indipendente';
+import { controllaFasceTesti, piuBassaDi } from './fasce-testi';
+import type { AlberoPerFascia } from './fasce-testi';
+import { FILE_FASCE_EXTRA } from './v5-uniti';
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -122,6 +125,18 @@ export const v6Spiegazioni: Controllo = {
     };
 
     const origine = coloriDOrigine(sorgenti);
+    // Fasce (V2-020 a.3): la più bassa degli alberi per fascia che hanno la mossa, dai file `rep/1…5` e dalle fasce extra.
+    const perFascia: AlberoPerFascia[] = [...idx.alberi.values()].map((t) => ({ level: t.level, nodes: t.nodes as AlberoPerFascia['nodes'] }));
+    if (ctx.esiste(FILE_FASCE_EXTRA)) {
+      const e = ctx.leggiJson(FILE_FASCE_EXTRA);
+      if (e.ok && isObj(e.valore)) {
+        for (const lv of lista(e.valore['livelli']).filter(isObj)) {
+          for (const t of lista(lv['trees']).filter(isObj)) perFascia.push({ level: Number(lv['level']), nodes: lista(t['nodes']).filter(isObj) as unknown as AlberoPerFascia['nodes'] });
+        }
+      }
+    }
+    const piuBassa = piuBassaDi(perFascia);
+    let nonFasceVerificate = 0;
     if (lessico !== undefined) {
       for (const s of sorgenti) {
         if (!isObj(s.x)) {
@@ -140,9 +155,17 @@ export const v6Spiegazioni: Controllo = {
         // Nei testi pubblicati (non nelle bozze di data/manual, che si pubblicano solo se passano i controlli).
         const utente = tipoDi(s.file)?.nome === 'spiegazioni-coach' ? null : FASCIA_UTENTE.exec(`${String(x.base)} ${String(x.deep)}`);
         if (utente) motivi.push(`«${utente[0]}»: l'app non ha livelli, la fascia si dice a parole`);
+        // Testi automatici: ogni frase con percentuale dice la fascia, e quella giusta (la più bassa degli alberi con la mossa).
+        if (tipoDi(s.file)?.nome !== 'spiegazioni-coach') {
+          const fasce = controllaFasceTesti(`${String(x.base)} ${String(x.deep)}`, Array.isArray(x.facts) ? x.facts : [], piuBassa);
+          motivi.push(...fasce.motivi);
+          nonFasceVerificate += fasce.nonVerificate;
+        }
         if (motivi.length > 0) scarto(s.file, s.id, 'spiegazione', `${motivi.slice(0, 3).join('; ')}${motivi.length > 3 ? `; e altri ${motivi.length - 3}` : ''}`);
       }
     }
-    return { id: 'V6', nome: 'Spiegazioni', controllati: sorgenti.length, scarti, avvisi: [] };
+    const avvisi: string[] = [];
+    if (nonFasceVerificate > 0) avvisi.push(`fasce: ${nonFasceVerificate} frequenze senza un albero che abbia la mossa: la fascia più bassa non si verifica`);
+    return { id: 'V6', nome: 'Spiegazioni', controllati: sorgenti.length, scarti, avvisi };
   },
 };

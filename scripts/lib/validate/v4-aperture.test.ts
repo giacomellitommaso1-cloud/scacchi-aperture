@@ -142,3 +142,31 @@ describe('popolarità unica (popTot)', () => {
     expect(controllaPopolaritaUnica({ key: 'x', pop: [5, 9, 9, 9, 9] }, 10_000, pos)).toHaveLength(1);
   });
 });
+
+describe('V4: popolarità (V2-020 a.4)', () => {
+  // `pos/` con la posizione iniziale e quella dell'apertura, per tutte e cinque le fasce: 400 partite su 1000 in ogni fascia.
+  const stats = (games: number) => Object.fromEntries([1, 2, 3, 4, 5].map((l) => [l, { src: 'S2', games, white: 0, draws: 0, black: 0, otherGames: 0, moves: [] }]));
+  const pos = { formatVersion: 1, bucket: '00', records: [{ key: CHIAVE_INIZIALE, stats: stats(1000) }, { key: E4, stats: stats(400) }] };
+  const popolarita = { per: 10000 };
+  const con = (aperture: Record<string, unknown>[]) => v4Aperture.esegui(ctxProva({
+    'public/data/openings.json.gz': { formatVersion: 1, popularity: popolarita, openings: aperture },
+    'public/data/pos/00.json.gz': pos,
+  }));
+
+  it('pos/ ha i dati e l\'apertura non ha pop: scarto (il vecchio controllo lo lasciava passare)', () => {
+    const r = con([apertura()]);
+    expect(r.scarti.some((s) => s.tipo === 'popolarita' && /popolarità mancante/.test(s.motivo))).toBe(true);
+  });
+
+  it('con pop e popTot giusti (4000 su 10000 in ogni fascia) nessuno scarto', () => {
+    const r = con([apertura({ pop: [4000, 4000, 4000, 4000, 4000], popTot: 4000 })]);
+    expect(r.scarti).toEqual([]);
+    expect(r.avvisi).toEqual([]);
+  });
+
+  it('senza i dati di pos/ l\'apertura non si ricontrolla: un avviso con il numero', () => {
+    const r = v4Aperture.esegui(ctxProva({ 'public/data/openings.json.gz': { formatVersion: 1, popularity: popolarita, openings: [apertura(), apertura({ id: 'OP2' })] } }));
+    expect(r.scarti.filter((s) => s.tipo === 'popolarita')).toEqual([]);
+    expect(r.avvisi.join(' ')).toMatch(/popolarità non ricontrollata per 2 aperture/);
+  });
+});

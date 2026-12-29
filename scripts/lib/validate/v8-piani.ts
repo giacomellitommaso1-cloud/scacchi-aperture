@@ -7,7 +7,8 @@
 //  - la spiegazione e l'`id` si RIGENERANO con `costruisciScheda` + `escludiIdDoppi` (le stesse funzioni di data:piani) da conteggi,
 //    valutazioni pubblicate, nomi del file dei conteggi e lessico: `explanation.pos` è `key`, la linea `[[l:P:…]]` è `mainLine`;
 //  - la fonte è `lichess-masters`; la data del registro delle fonti è quella del file dei conteggi;
-//  - le valutazioni della posizione della chiave e della fine della linea coincidono con quelle dei dati pubblicati.
+//  - le valutazioni della posizione della chiave e della fine della linea coincidono con quelle dei dati pubblicati;
+//  - la linea più giocata e le mosse citate si ricontrollano con codice proprio (`piani-indipendente.ts`, V2-020 a.5).
 // Se il file dei conteggi manca: in modalità severa ogni scheda è uno scarto; con `--locale` è un avviso (esito non definitivo).
 import { loadLexicon } from '../../../src/core/explain';
 import type { Lexicon } from '../../../src/core/explain';
@@ -18,6 +19,7 @@ import { controllaFileMasters, costruisciScheda, escludiIdDoppi, fornitoreDaFile
 import type { FileMastersPiani } from '../piani';
 import { jsonStabile } from '../segreti';
 import { chiaveValida, fenDaChiave } from './legalita';
+import { controllaPianoIndipendente } from './piani-indipendente';
 import { tipoDi } from './file-tipi';
 import { indiceDi } from './indice';
 import { LESSICO_FILE } from './v6-spiegazioni';
@@ -153,6 +155,8 @@ export async function controllaPiano(
   const chiave = pl['key'];
   if (typeof chiave !== 'string' || !chiaveValida(chiave)) return ['chiave della posizione mancante o non normalizzata'];
   const motivi = controllaFonte(pl, rif, registro);
+  // Linea più giocata e mosse citate, con codice proprio (V2-020 a.5): prima del ricalcolo, che non ne dipende.
+  motivi.push(...controllaPianoIndipendente(pl, rif));
   let esito: EsitoFattiPiano;
   try {
     esito = await calcolaFattiPiano(fenDaChiave(chiave), fornitore);
