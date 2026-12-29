@@ -2,6 +2,8 @@
 
 Sono disegni: i pulsanti non funzionano ancora. Tocca un'immagine per ingrandirla.
 
+**Come si vede su computer e tablet:** [cartella pc](pc/README.md).
+
 **Che cosa è vero e che cosa no.** Posizioni, mosse e valutazioni sono controllate. Punteggi, contatori, tempi, date e gli Elo sono **numeri di esempio**.
 
 ## 1. Oggi, con il menù in basso
@@ -59,7 +61,8 @@ Il riquadro del maestro è alto sempre uguale: **la scacchiera non si muove**.
 ## 4. Puzzle e Analisi, ora diversi
 
 - **Puzzle** è un diagramma da giornale: titolo grande, cornice doppia, righe da riempire. Nessun maestro.
-- **Analisi** è un foglio da studio: grafico, scacchiera piccola con barra, mosse in colonna.
+- **Analisi** è un foglio da studio: scacchiera a tutta larghezza con barra, mosse che scorrono in orizzontale con la loro valutazione, grafico.
+- In Puzzle «Mostra la soluzione» è il comando meno evidente, per invitare a pensare.
 
 Anche in bianco e nero e in piccolo:
 
@@ -88,6 +91,14 @@ I riquadri si spostano con le frecce, senza trascinare. Il maestro cambia faccia
 | ![Elo](elo-1.png) | ![Risposta](elo-2.png) | ![Sfida](sfida-risultato.png) |
 
 **Classifica globale:** arriva nella fase 3, come deciso. Per ora ci sono i record personali e la sfida del giorno da condividere.
+
+### Gare sulle aperture
+
+| Elenco | Fino all'errore | Finita |
+|---|---|---|
+| ![Palestra](palestra.png) | ![Gara](gara-1.png) | ![Finita](gara-fine.png) |
+
+Duello in diretta e classifica arrivano nella fase 3. Record e inviti sono numeri di esempio.
 
 ## 7. Per chi non sa muovere i pezzi
 
