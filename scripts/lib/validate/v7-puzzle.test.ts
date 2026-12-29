@@ -25,6 +25,7 @@ const P1 = puzzle();
 const P2 = puzzle({ id: 'abc13', rating: 1500, families: [], openingTags: [] });
 
 const conteggi = (ratings: number[]): Record<string, unknown> => conteggiRicalcolati(ratings) as unknown as Record<string, unknown>;
+const perCento = (ratings: number[]): Record<string, number> => ratings.reduce<Record<string, number>>((o, r) => ({ ...o, [String(r - (r % 100))]: (o[String(r - (r % 100))] ?? 0) + 1 }), {});
 
 /** Dati validi: un'apertura, una famiglia (un puzzle) e un tema (due puzzle), con indice coerente. */
 function datiValidi(): Record<string, unknown> {
@@ -33,8 +34,8 @@ function datiValidi(): Record<string, unknown> {
     'public/data/puzzles/index.json.gz': {
       formatVersion: 1,
       src: 'lichess-puzzles',
-      families: [{ family: 'Caro-Kann Defense', id: 'caro_kann_defense', file: 'f-caro_kann_defense', count: 1, difficulty: conteggi([1000]) }],
-      themes: [{ theme: 'fork', file: 't-fork', count: 2, difficulty: conteggi([1000, 1500]) }],
+      families: [{ family: 'Caro-Kann Defense', id: 'caro_kann_defense', file: 'f-caro_kann_defense', count: 1, difficulty: conteggi([1000]), bands: perCento([1000]) }],
+      themes: [{ theme: 'fork', file: 't-fork', count: 2, difficulty: conteggi([1000, 1500]), bands: perCento([1000, 1500]) }],
     },
     'public/data/puzzles/f-caro_kann_defense.json.gz': { formatVersion: 1, puzzles: [P1] },
     'public/data/puzzles/t-fork.json.gz': { formatVersion: 1, puzzles: [P1, P2] },
@@ -154,7 +155,7 @@ describe('V7: famiglie e appartenenza', () => {
   it('tema dell\'indice che non è un tema del corso: scarto', () => {
     const d = clona();
     expect(COURSE_THEMES).toContain('fork');
-    d['public/data/puzzles/index.json.gz'].themes.push({ theme: 'opening', file: 't-opening', count: 1, difficulty: conteggi([1000]) });
+    d['public/data/puzzles/index.json.gz'].themes.push({ theme: 'opening', file: 't-opening', count: 1, difficulty: conteggi([1000]), bands: perCento([1000]) });
     d['public/data/puzzles/t-opening.json.gz'] = { formatVersion: 1, puzzles: [{ ...P1, themes: ['opening'] }] };
     const r = esegui(d);
     expect(r.scarti.some((s) => /non è un tema del corso/.test(s.motivo))).toBe(true);
@@ -185,7 +186,7 @@ describe('V7: indice, conteggi e difficoltà', () => {
 
   it('file dell\'indice assente: scarto', () => {
     const d = clona();
-    d['public/data/puzzles/index.json.gz'].themes.push({ theme: 'pin', file: 't-pin', count: 1, difficulty: conteggi([1000]) });
+    d['public/data/puzzles/index.json.gz'].themes.push({ theme: 'pin', file: 't-pin', count: 1, difficulty: conteggi([1000]), bands: perCento([1000]) });
     const r = esegui(d);
     expect(r.scarti.some((s) => /file indicato dall'indice assente/.test(s.motivo))).toBe(true);
   });
@@ -321,8 +322,8 @@ const sorgente = (): SourceRef => ({
 const ctxSchema: SourceCtx = { sources: registryFrom([sorgente()]) };
 const indiceValido = (): Record<string, any> => ({
   formatVersion: 1, src: 'S5',
-  families: [{ family: 'Caro-Kann Defense', id: 'caro_kann_defense', file: 'f-caro_kann_defense', count: 1, difficulty: conteggi([1000]) }],
-  themes: [{ theme: 'fork', file: 't-fork', count: 2, difficulty: conteggi([1000, 1500]) }],
+  families: [{ family: 'Caro-Kann Defense', id: 'caro_kann_defense', file: 'f-caro_kann_defense', count: 1, difficulty: conteggi([1000]), bands: perCento([1000]) }],
+  themes: [{ theme: 'fork', file: 't-fork', count: 2, difficulty: conteggi([1000, 1500]), bands: perCento([1000, 1500]) }],
 });
 const motiviIndice = (v: unknown): string => validatePuzzleIndex(v, ctxSchema).map((e) => `${e.path}: ${e.reason}`).join(' | ');
 

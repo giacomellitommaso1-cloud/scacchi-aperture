@@ -13,7 +13,8 @@ import { MIN_EVAL_DEPTH } from '../src/core/params';
 import { usableEval } from '../src/core/repertoire';
 import { leggiFontiNote } from './lib/bundle';
 import { controllaCalo } from './lib/calo';
-import { dopo, entroTolleranza, mieScelte, mosseDiverse, perConf, perditaDaSalvare, perditaDi, sopraSoglia } from './lib/confutazioni';
+import { altreFasce, dopo, entroTolleranza, mieScelte, mosseDiverse, perConf, perditaDaSalvare, perditaDi, sopraSoglia } from './lib/confutazioni';
+import type { MiaScelta } from './lib/confutazioni';
 import { leggiAlberiPerFascia } from './lib/dati-pubblicati';
 import { registraFonte, scriviRiepilogo } from './lib/fonti';
 import { jsonStabile, scriviSicuro } from './lib/segreti';
@@ -44,6 +45,7 @@ async function main(): Promise<void> {
     for (const r of f.records) record.set(r.key, r);
   }
   const scelte = mieScelte(alberi);
+  const extra = altreFasce(scelte, record);
 
   const principale = leggiFileValutazioni(PRINCIPALE);
   const proprie = existsSync(PROPRIE) ? leggiFileValutazioni(PROPRIE) : valutazioniVuote();
@@ -51,7 +53,7 @@ async function main(): Promise<void> {
 
   // ---- 1. Le posizioni che servono: dopo ogni mossa sopra soglia in una mia posizione. ----
   const servono = new Map<string, number>(); // chiave Q -> peso (quota della mossa)
-  for (const s of scelte) {
+  for (const s of [...scelte, ...extra]) {
     for (const w of mosseDiverse(record.get(s.p), s)) {
       if (!sopraSoglia(w)) continue;
       const q = dopo(s.p, w.uci);
@@ -101,6 +103,16 @@ async function main(): Promise<void> {
   const contate = new Set<string>();
   const nonRiuscite: { pos: string; uci: string; motivo: string }[] = [];
 
+  // Stessa regola di `validate` (V14): entra solo ciò la cui spiegazione si genera.
+  const salva = (s: MiaScelta, uci: string, e: Evaluation): boolean => {
+    const rec = record.get(s.p);
+    if (!spiegaConfutazione({ p: s.p, uci, level: s.level, giusta: s.mia, valutazioneQ: perConf(e), ...(rec ? { recordP: rec } : {}) }, lessico).ok) return false;
+    usate.add(e.src);
+    const m = insiemi.get(s.p) ?? insiemi.set(s.p, new Map()).get(s.p)!;
+    m.set(uci, perConf(e));
+    return true;
+  };
+
   for (const s of scelte) {
     const rec = record.get(s.p);
     const c = conto(s.level);
@@ -115,15 +127,28 @@ async function main(): Promise<void> {
       c.partiteAltre += w.partite;
       if (!e) { c.senzaAnalisi++; continue; }
       if (!perditaDaSalvare(perditaDi(s.p, w.uci, rec?.eval, e))) { c.piccole++; continue; }
-      // Stessa regola di `validate` (V14): entra solo ciò la cui spiegazione si genera.
-      const prova = spiegaConfutazione({ p: s.p, uci: w.uci, level: s.level, giusta: s.mia, valutazioneQ: perConf(e), ...(rec ? { recordP: rec } : {}) }, lessico);
-      if (!prova.ok) { c.senzaSpiegazione++; continue; }
+      if (!salva(s, w.uci, e)) { c.senzaSpiegazione++; continue; }
       c.salvate++;
       c.partiteCoperte += w.partite;
-      usate.add(e.src);
-      const m = insiemi.get(s.p) ?? insiemi.set(s.p, new Map()).get(s.p)!;
-      m.set(w.uci, perConf(e));
     }
+  }
+
+  // Le altre fasce già pubblicate: si aggiunge solo ciò che manca. Non entrano nei conti per fascia degli alberi.
+  const primaDelleAltre = [...insiemi.values()].reduce((n, m) => n + m.size, 0);
+  for (const s of extra) {
+    const rec = record.get(s.p);
+    for (const w of mosseDiverse(rec, s)) {
+      if (!sopraSoglia(w) || insiemi.get(s.p)?.has(w.uci)) continue;
+      const e = nota(dopo(s.p, w.uci));
+      if (e && perditaDaSalvare(perditaDi(s.p, w.uci, rec?.eval, e))) salva(s, w.uci, e);
+    }
+  }
+  const daAltreFasce = [...insiemi.values()].reduce((n, m) => n + m.size, 0) - primaDelleAltre;
+
+  for (const s of scelte) {
+    const rec = record.get(s.p);
+    const c = conto(s.level);
+    const diverse = mosseDiverse(rec, s);
     // Le 5 mosse sbagliate più giocate (fuori dalla tolleranza): c'è una spiegazione senza il motore del telefono?
     for (const w of diverse.filter((x) => !entroTolleranza(rec, s.colore, x.uci)).slice(0, 5)) {
       const q = dopo(s.p, w.uci);
@@ -174,9 +199,9 @@ async function main(): Promise<void> {
   scriviRiepilogo({
     passo: 'confutazioni', fonti: [...usate, 'chess-openings'].sort(ordina),
     dati: {
-      regole: 'in ogni mia posizione degli alberi pubblicati, ogni mossa diversa dalla mia giocata in almeno 1% e 10 partite che perde piu di 10 centesimi; una linea del motore, profondita >= 18',
+      regole: 'in ogni mia posizione degli alberi pubblicati, ogni mossa diversa dalla mia giocata in almeno 1% e 10 partite che perde piu di 10 centesimi; una linea del motore, profondita >= 18; anche nelle altre fasce pubblicate della stessa posizione',
       posizioni: insiemi.size, confutazioni: [...insiemi.values()].reduce((n, m) => n + m.size, 0), perFonte: fonti,
-      secchi: nuovi.size, byte, secchioMassimo: maxByte, perLivello: Object.fromEntries(livelli), spiegazioniNonRiuscite: nonRiuscite,
+      daAltreFasce, secchi: nuovi.size, byte, secchioMassimo: maxByte, perLivello: Object.fromEntries(livelli), spiegazioniNonRiuscite: nonRiuscite,
     },
   });
   console.log(`conf/: ${insiemi.size} posizioni in ${nuovi.size} secchi (${byte} byte, massimo ${maxByte}); ${JSON.stringify(Object.fromEntries(livelli))}`);

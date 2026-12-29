@@ -416,3 +416,16 @@ describe('budget di dimensione (SPEC 5)', () => {
     expect(s.every((x) => x.tipo === 'budget')).toBe(true);
   });
 });
+
+describe('V3: linee doppie nelle valutazioni (V2-017)', () => {
+  const v = (mosse: string[]): Record<string, unknown> => ({ pvs: mosse.map((m) => ({ moves: [m], cp: 10 })) });
+  const scarti = async (mosse: string[]): Promise<string> => {
+    scriviAlbero({ extra: { 'pos/00.json.gz': gz({ records: [{ key: KEY_INIZIALE, eval: v(mosse) }] }) } });
+    return (await eseguiValidazione(caricaContesto({ radice, env: {} }), [v3Posizioni])).scarti.map((s) => s.motivo).join(' | ');
+  };
+
+  it('due linee con la stessa prima mossa: scartate; linee distinte: no', async () => {
+    expect(await scarti(['e2e4', 'd2d4', 'e2e4'])).toContain('due linee con la stessa prima mossa');
+    expect(await scarti(['e2e4', 'd2d4'])).not.toContain('due linee');
+  });
+});

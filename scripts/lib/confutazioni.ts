@@ -22,6 +22,23 @@ export function mieScelte(alberi: readonly RepertoireTree[]): MiaScelta[] {
   return [...m].sort(([a], [b]) => ordina(a, b)).map(([, v]) => v);
 }
 
+/**
+ * SPEC_UNICA 1.3: le stesse mie posizioni nelle altre fasce già pubblicate in `pos/`, anche se il loro albero non le ha.
+ * Ordine stabile (posizione, fascia, mossa); le fasce che l'albero ha già non si ripetono.
+ */
+export function altreFasce(scelte: readonly MiaScelta[], record: ReadonlyMap<string, PositionRecord>): MiaScelta[] {
+  const gia = new Set(scelte.map((s) => `${s.p}|${s.level}|${s.mia}`));
+  const out = new Map<string, MiaScelta>();
+  for (const s of scelte) {
+    for (const l of Object.keys(record.get(s.p)?.stats ?? {})) {
+      const level = Number(l) as Level;
+      const id = `${s.p}|${level}|${s.mia}`;
+      if (!gia.has(id)) out.set(id, { ...s, level });
+    }
+  }
+  return [...out].sort(([a], [b]) => ordina(a, b)).map(([, v]) => v);
+}
+
 export interface Sbagliata { uci: string; partite: number; totale: number }
 
 /** Le mosse diverse dalla mia che la fascia gioca in P, dalla più giocata; con la soglia: almeno 1% e 10 partite (SPEC 3.10.1). */

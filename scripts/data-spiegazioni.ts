@@ -7,8 +7,8 @@
 import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { applicaUci, positionKey } from '../src/core/chess';
-import { loadLexicon } from '../src/core/explain';
+import { applicaUci, positionKey, uciToSan } from '../src/core/chess';
+import { FASCIA_UTENTE, loadLexicon } from '../src/core/explain';
 import type { ExplainData } from '../src/core/explain';
 import { FORMAT_VERSION, bucketOf, registryFrom, validatePositionBucket } from '../src/core/model';
 import type { Level, LevelStats, PositionRecord } from '../src/core/model';
@@ -17,7 +17,7 @@ import { INITIAL_FEN, usableEval } from '../src/core/repertoire';
 import { fonteTeamText, leggiFontiNote } from './lib/bundle';
 import { controllaCalo } from './lib/calo';
 import { leggiAlberiPerFascia, leggiAperture, leggiPiani, leggiPosizioni, leggiPrincipi } from './lib/dati-pubblicati';
-import { leggiSpiegazioniCoach, pubblicaCoach } from './lib/spiegazioni-coach';
+import { fattiFuoriPosto, leggiSpiegazioniCoach, pubblicaCoach } from './lib/spiegazioni-coach';
 import { registraFonte, scriviRiepilogo } from './lib/fonti';
 import { nomiPerPosizione } from './lib/grafo';
 import { calcolaMancanti } from './lib/motore-mancanti';
@@ -204,6 +204,22 @@ async function main(): Promise<void> {
 
   const coach = pubblicaCoach(leggiSpiegazioniCoach(join(RADICE, 'data', 'manual', 'spiegazioni')), records, data, lessico, { sources: registryFrom(registro) });
   for (const c of coach.cadute) console.log(`Testo del coach caduto, resta l'automatico: ${c.file}#${c.n} (${c.mossa}): ${c.motivo}`);
+
+  // L'elenco per chi riscrive: ogni testo del coach caduto perché la frequenza di una fascia non vale nella somma, o perché
+  // nomina il livello. Si rifà a ogni esecuzione dai dati (reports/data/coach-da-riscrivere.json).
+  const voci = leggiSpiegazioniCoach(join(RADICE, 'data', 'manual', 'spiegazioni'));
+  const daRiscrivere = coach.cadute.flatMap((c) => {
+    const x = voci.find((v) => v.file === c.file && v.n === c.n)!.x;
+    const fatti = fattiFuoriPosto(x, data);
+    const nominaLivello = FASCIA_UTENTE.test(`${x.base} ${x.deep}`);
+    if (fatti.length === 0 && !nominaLivello) return [];
+    return [{ file: `data/manual/spiegazioni/${c.file}`, n: c.n, pos: x.pos, mossa: c.mossa, san: uciToSan(`${x.pos} 0 1`, c.mossa), nominaLivello, fatti: fatti.map((f) => ({ ...f, san: uciToSan(`${f.pos} 0 1`, f.uci) })), base: x.base, deep: x.deep }];
+  });
+  scriviRiepilogo({
+    passo: 'coach-da-riscrivere',
+    fonti: [...new Set([...fornitori.values()].map((f) => f.fonte.source(f.level).id))],
+    dati: { testi: daRiscrivere.length, fattiDiFrequenza: daRiscrivere.reduce((n, v) => n + v.fatti.length, 0), elenco: daRiscrivere },
+  });
 
   const conSpiegazioni = (m: Iterable<PositionRecord>): number => [...m].reduce((n, r) => n + Object.keys(r.explanations ?? {}).length, 0);
   controllaCalo('spiegazioni', conSpiegazioni(leggiPosizioni(PUBBLICI).values()), conSpiegazioni(records.values()), accettaCalo);

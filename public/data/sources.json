@@ -2,6 +2,198 @@
   "formatVersion": 1,
   "sources": [
     {
+      "id": "broadcast-2025-12",
+      "kind": "lichess-broadcast",
+      "license": "CC-BY-SA-4.0",
+      "params": {
+        "gamesCandidate": 54,
+        "gamesKept": 9,
+        "gamesRead": 35892,
+        "months": [
+          "2025-12"
+        ]
+      },
+      "retrievedAt": "2026-12-29T08:06:46.249Z",
+      "url": "https://database.lichess.org/broadcast/lichess_db_broadcast_2025-12.pgn.zst",
+      "version": "etag 695792a3-1563785; Fri, 02 Jan 2026 09:40:51 GMT"
+    },
+    {
+      "id": "broadcast-2026-01",
+      "kind": "lichess-broadcast",
+      "license": "CC-BY-SA-4.0",
+      "params": {
+        "gamesCandidate": 35,
+        "gamesKept": 8,
+        "gamesRead": 25362,
+        "months": [
+          "2026-01"
+        ]
+      },
+      "retrievedAt": "2026-12-29T08:06:52.705Z",
+      "url": "https://database.lichess.org/broadcast/lichess_db_broadcast_2026-01.pgn.zst",
+      "version": "etag 697f1c56-efd503; Sun, 01 Feb 2026 09:26:46 GMT"
+    },
+    {
+      "id": "broadcast-2026-02",
+      "kind": "lichess-broadcast",
+      "license": "CC-BY-SA-4.0",
+      "params": {
+        "gamesCandidate": 48,
+        "gamesKept": 8,
+        "gamesRead": 19752,
+        "months": [
+          "2026-02"
+        ]
+      },
+      "retrievedAt": "2026-12-29T08:06:59.826Z",
+      "url": "https://database.lichess.org/broadcast/lichess_db_broadcast_2026-02.pgn.zst",
+      "version": "etag 69aabb5c-ba634d; Fri, 06 Mar 2026 11:32:44 GMT"
+    },
+    {
+      "id": "broadcast-2026-03",
+      "kind": "lichess-broadcast",
+      "license": "CC-BY-SA-4.0",
+      "params": {
+        "gamesCandidate": 46,
+        "gamesKept": 7,
+        "gamesRead": 27662,
+        "months": [
+          "2026-03"
+        ]
+      },
+      "retrievedAt": "2026-12-29T08:07:11.488Z",
+      "url": "https://database.lichess.org/broadcast/lichess_db_broadcast_2026-03.pgn.zst",
+      "version": "etag 69cccb8a-faf41b; Wed, 01 Apr 2026 07:38:50 GMT"
+    },
+    {
+      "id": "broadcast-2026-04",
+      "kind": "lichess-broadcast",
+      "license": "CC-BY-SA-4.0",
+      "params": {
+        "gamesCandidate": 52,
+        "gamesKept": 10,
+        "gamesRead": 32165,
+        "months": [
+          "2026-04"
+        ]
+      },
+      "retrievedAt": "2026-12-29T08:07:24.016Z",
+      "url": "https://database.lichess.org/broadcast/lichess_db_broadcast_2026-04.pgn.zst",
+      "version": "etag 69f46f9c-1193d73; Fri, 01 May 2026 09:17:16 GMT"
+    },
+    {
+      "id": "broadcast-2026-05",
+      "kind": "lichess-broadcast",
+      "license": "CC-BY-SA-4.0",
+      "params": {
+        "gamesCandidate": 39,
+        "gamesKept": 8,
+        "gamesRead": 37447,
+        "months": [
+          "2026-05"
+        ]
+      },
+      "retrievedAt": "2026-12-29T08:07:35.835Z",
+      "url": "https://database.lichess.org/broadcast/lichess_db_broadcast_2026-05.pgn.zst",
+      "version": "etag 6a1fdad6-15d9d1f; Wed, 03 Jun 2026 07:42:14 GMT"
+    },
+    {
+      "id": "broadcast-2026-06",
+      "kind": "lichess-broadcast",
+      "license": "CC-BY-SA-4.0",
+      "params": {
+        "gamesCandidate": 65,
+        "gamesKept": 10,
+        "gamesRead": 36996,
+        "months": [
+          "2026-06"
+        ]
+      },
+      "retrievedAt": "2026-12-29T08:07:55.619Z",
+      "url": "https://database.lichess.org/broadcast/lichess_db_broadcast_2026-06.pgn.zst",
+      "version": "etag 6a44d3c4-15bdcce; Wed, 01 Jul 2026 08:45:56 GMT"
+    },
+    {
+      "id": "broadcast-2026-07",
+      "kind": "lichess-broadcast",
+      "license": "CC-BY-SA-4.0",
+      "params": {
+        "gamesCandidate": 29,
+        "gamesKept": 4,
+        "gamesRead": 40038,
+        "months": [
+          "2026-07"
+        ]
+      },
+      "retrievedAt": "2026-12-29T08:08:02.755Z",
+      "url": "https://database.lichess.org/broadcast/lichess_db_broadcast_2026-07.pgn.zst",
+      "version": "etag 6a818064-1766168; Sun, 16 Aug 2026 09:18:28 GMT"
+    },
+    {
+      "id": "broadcast-2026-08",
+      "kind": "lichess-broadcast",
+      "license": "CC-BY-SA-4.0",
+      "params": {
+        "gamesCandidate": 45,
+        "gamesKept": 12,
+        "gamesRead": 48940,
+        "months": [
+          "2026-08"
+        ]
+      },
+      "retrievedAt": "2026-12-29T08:08:09.797Z",
+      "url": "https://database.lichess.org/broadcast/lichess_db_broadcast_2026-08.pgn.zst",
+      "version": "etag 6aa2a886-1d92db8; Thu, 10 Sep 2026 12:54:30 GMT"
+    },
+    {
+      "id": "broadcast-2026-09",
+      "kind": "lichess-broadcast",
+      "license": "CC-BY-SA-4.0",
+      "params": {
+        "gamesCandidate": 62,
+        "gamesKept": 3,
+        "gamesRead": 28638,
+        "months": [
+          "2026-09"
+        ]
+      },
+      "retrievedAt": "2026-12-29T08:08:17.908Z",
+      "url": "https://database.lichess.org/broadcast/lichess_db_broadcast_2026-09.pgn.zst",
+      "version": "etag 6ac00455-118fb21; Fri, 02 Oct 2026 19:21:57 GMT"
+    },
+    {
+      "id": "broadcast-2026-10",
+      "kind": "lichess-broadcast",
+      "license": "CC-BY-SA-4.0",
+      "params": {
+        "gamesCandidate": 54,
+        "gamesKept": 10,
+        "gamesRead": 35430,
+        "months": [
+          "2026-10"
+        ]
+      },
+      "retrievedAt": "2026-12-29T08:08:25.063Z",
+      "url": "https://database.lichess.org/broadcast/lichess_db_broadcast_2026-10.pgn.zst",
+      "version": "etag 6af4cd3a-1594fcf; Wed, 11 Nov 2026 20:16:58 GMT"
+    },
+    {
+      "id": "broadcast-2026-11",
+      "kind": "lichess-broadcast",
+      "license": "CC-BY-SA-4.0",
+      "params": {
+        "gamesCandidate": 60,
+        "gamesKept": 11,
+        "gamesRead": 36537,
+        "months": [
+          "2026-11"
+        ]
+      },
+      "retrievedAt": "2026-12-29T08:06:42.872Z",
+      "url": "https://database.lichess.org/broadcast/lichess_db_broadcast_2026-11.pgn.zst",
+      "version": "etag 6b0f3100-15ff806; Tue, 01 Dec 2026 20:41:36 GMT"
+    },
+    {
       "id": "chess-openings",
       "kind": "chess-openings",
       "license": "CC0-1.0",
@@ -313,7 +505,8 @@
         "nota": "alberi e alberiCompleti contano anche gli alberi non pubblicati (nel file entrano solo i completi)",
         "valutazioni": [
           "lichess-cloud-eval",
-          "lichess-eval-archive"
+          "lichess-eval-archive",
+          "stockfish-pipeline"
         ]
       },
       "retrievedAt": "2026-12-18T02:24:01.409Z",
@@ -341,7 +534,8 @@
         "nota": "alberi e alberiCompleti contano anche gli alberi non pubblicati (nel file entrano solo i completi)",
         "valutazioni": [
           "lichess-cloud-eval",
-          "lichess-eval-archive"
+          "lichess-eval-archive",
+          "stockfish-pipeline"
         ]
       },
       "retrievedAt": "2026-12-18T02:24:52.458Z",
@@ -847,7 +1041,8 @@
         ],
         "valutazioni": [
           "lichess-cloud-eval",
-          "lichess-eval-archive"
+          "lichess-eval-archive",
+          "stockfish-pipeline"
         ]
       },
       "retrievedAt": "2026-12-18T02:24:52.458Z",
@@ -962,6 +1157,26 @@
       "retrievedAt": "2026-12-18T02:24:52.458Z",
       "url": "scripts/data-repertori.ts",
       "version": "data:repertori albero unito formato 1"
+    },
+    {
+      "id": "stockfish-maestri",
+      "kind": "stockfish-pipeline",
+      "license": "GPL-3.0-or-later (motore); le valutazioni sono calcolate dal team",
+      "params": {
+        "engine": "stockfish 19.0.2 full single",
+        "hash": 64,
+        "maxDoublings": 1,
+        "minDepth": 18,
+        "multipv": 5,
+        "multipvWide": 10,
+        "nodes": 4000000,
+        "partite": 100,
+        "playedNodes": 2000000,
+        "threads": 1
+      },
+      "retrievedAt": "2026-12-29T08:09:52.758Z",
+      "url": "https://www.npmjs.com/package/stockfish",
+      "version": "19.0.2 (variante full single-thread)"
     },
     {
       "id": "stockfish-pipeline",

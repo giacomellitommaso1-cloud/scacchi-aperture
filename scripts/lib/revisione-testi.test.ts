@@ -112,7 +112,7 @@ describe('lingua', () => {
 });
 
 const metrica = (treeId: string, metric: 'popularity' | 'theoryLoad' | 'S', value: number): Extract<Fact, { type: 'metrica' }> => ({ type: 'metrica', treeId, metric, value });
-const albero = (treeId: string): RepertoireTree => ({ id: treeId, color: 'w', firstMove: 'e2e4' }) as RepertoireTree;
+const albero = (treeId: string): RepertoireTree => ({ id: treeId, color: 'w', firstMove: 'e2e4', level: 2 }) as RepertoireTree;
 const conMetriche = (testo: string, facts: Fact[]): boolean =>
   analyzeText(testo, { pos: INIZIO, facts, factOk: facts.map(() => true), lexicon: LEX, data: { position: () => undefined, tree: albero } as ExplainData }).ok;
 

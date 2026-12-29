@@ -1,0 +1,183 @@
+{
+  "dati": {
+    "candidate": 313,
+    "completa": true,
+    "domande": 1870,
+    "escluse": {
+      "mattoSenzaLinea": 0,
+      "mossaDebole": 103,
+      "profondita": 13
+    },
+    "famiglie": [
+      "Bishop's Opening",
+      "Caro-Kann Defense",
+      "French Defense",
+      "Indian Defense",
+      "Italian Game",
+      "King's Indian Defense",
+      "King's Knight Opening",
+      "King's Pawn Game",
+      "Lion Defense",
+      "Pirc Defense",
+      "Queen's Gambit",
+      "Queen's Pawn Game",
+      "Ruy Lopez",
+      "Scotch Game",
+      "Sicilian Defense",
+      "Three Knights Opening",
+      "Vienna Game",
+      "Zukertort Opening"
+    ],
+    "mesi": {
+      "2025-12": {
+        "cadenza": 145,
+        "elo": 1360,
+        "gm": 966,
+        "illeggibili": 0,
+        "mosse": 54,
+        "standard": 35826,
+        "tutte": 35892,
+        "vincitore": 25738
+      },
+      "2026-01": {
+        "cadenza": 110,
+        "elo": 419,
+        "gm": 220,
+        "illeggibili": 0,
+        "mosse": 35,
+        "standard": 25362,
+        "tutte": 25362,
+        "vincitore": 18419
+      },
+      "2026-02": {
+        "cadenza": 133,
+        "elo": 483,
+        "gm": 229,
+        "illeggibili": 0,
+        "mosse": 48,
+        "standard": 19616,
+        "tutte": 19752,
+        "vincitore": 14099
+      },
+      "2026-03": {
+        "cadenza": 144,
+        "elo": 1089,
+        "gm": 890,
+        "illeggibili": 0,
+        "mosse": 46,
+        "standard": 27401,
+        "tutte": 27662,
+        "vincitore": 20044
+      },
+      "2026-04": {
+        "cadenza": 157,
+        "elo": 320,
+        "gm": 254,
+        "illeggibili": 0,
+        "mosse": 52,
+        "standard": 31435,
+        "tutte": 32165,
+        "vincitore": 21081
+      },
+      "2026-05": {
+        "cadenza": 111,
+        "elo": 416,
+        "gm": 375,
+        "illeggibili": 0,
+        "mosse": 39,
+        "standard": 36843,
+        "tutte": 37447,
+        "vincitore": 26401
+      },
+      "2026-06": {
+        "cadenza": 191,
+        "elo": 725,
+        "gm": 570,
+        "illeggibili": 0,
+        "mosse": 65,
+        "standard": 36996,
+        "tutte": 36996,
+        "vincitore": 27425
+      },
+      "2026-07": {
+        "cadenza": 68,
+        "elo": 491,
+        "gm": 302,
+        "illeggibili": 0,
+        "mosse": 29,
+        "standard": 39467,
+        "tutte": 40038,
+        "vincitore": 28743
+      },
+      "2026-08": {
+        "cadenza": 147,
+        "elo": 510,
+        "gm": 466,
+        "illeggibili": 0,
+        "mosse": 45,
+        "standard": 48611,
+        "tutte": 48940,
+        "vincitore": 35362
+      },
+      "2026-09": {
+        "cadenza": 186,
+        "elo": 528,
+        "gm": 292,
+        "illeggibili": 0,
+        "mosse": 62,
+        "standard": 28407,
+        "tutte": 28638,
+        "vincitore": 20854
+      },
+      "2026-10": {
+        "cadenza": 154,
+        "elo": 570,
+        "gm": 227,
+        "illeggibili": 0,
+        "mosse": 54,
+        "standard": 35430,
+        "tutte": 35430,
+        "vincitore": 26012
+      },
+      "2026-11": {
+        "cadenza": 166,
+        "elo": 713,
+        "gm": 562,
+        "illeggibili": 0,
+        "mosse": 60,
+        "standard": 33015,
+        "tutte": 36537,
+        "vincitore": 24891
+      }
+    },
+    "motore": {
+      "engine": "stockfish 19.0.2 full single",
+      "hash": 64,
+      "maxDoublings": 1,
+      "minDepth": 18,
+      "multipv": 5,
+      "multipvWide": 10,
+      "nodes": 4000000,
+      "playedNodes": 2000000,
+      "threads": 1
+    },
+    "partite": 100
+  },
+  "fonti": [
+    "broadcast-2025-12",
+    "broadcast-2026-01",
+    "broadcast-2026-02",
+    "broadcast-2026-03",
+    "broadcast-2026-04",
+    "broadcast-2026-05",
+    "broadcast-2026-06",
+    "broadcast-2026-07",
+    "broadcast-2026-08",
+    "broadcast-2026-09",
+    "broadcast-2026-10",
+    "broadcast-2026-11",
+    "stockfish-maestri"
+  ],
+  "formatVersion": 1,
+  "passo": "maestri"
+}

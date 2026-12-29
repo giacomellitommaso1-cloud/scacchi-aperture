@@ -1,20 +1,21 @@
 {
   "dati": {
-    "byte": 435108,
-    "confutazioni": 7075,
+    "byte": 507015,
+    "confutazioni": 8961,
+    "daAltreFasce": 1886,
     "perFonte": {
       "lichess-cloud-eval": 30,
-      "lichess-eval-archive": 4306,
-      "stockfish-pipeline": 2739
+      "lichess-eval-archive": 6036,
+      "stockfish-pipeline": 2895
     },
     "perLivello": {
       "1": {
         "cinqueMossePiuGiocate": {
-          "conMateriale": 86,
-          "conSpiegazione": 686,
-          "dalVivo": 140,
+          "conMateriale": 87,
+          "conSpiegazione": 697,
+          "dalVivo": 129,
           "errori": 0,
-          "quotaConSpiegazionePronta": 0.8305,
+          "quotaConSpiegazionePronta": 0.8438,
           "totale": 826
         },
         "confutazioni": 891,
@@ -28,11 +29,11 @@
       },
       "2": {
         "cinqueMossePiuGiocate": {
-          "conMateriale": 116,
-          "conSpiegazione": 1152,
-          "dalVivo": 293,
+          "conMateriale": 134,
+          "conSpiegazione": 1202,
+          "dalVivo": 243,
           "errori": 0,
-          "quotaConSpiegazionePronta": 0.7972,
+          "quotaConSpiegazionePronta": 0.8318,
           "totale": 1445
         },
         "confutazioni": 1370,
@@ -46,11 +47,11 @@
       },
       "3": {
         "cinqueMossePiuGiocate": {
-          "conMateriale": 186,
-          "conSpiegazione": 1851,
-          "dalVivo": 665,
+          "conMateriale": 205,
+          "conSpiegazione": 1956,
+          "dalVivo": 560,
           "errori": 0,
-          "quotaConSpiegazionePronta": 0.7357,
+          "quotaConSpiegazionePronta": 0.7774,
           "totale": 2516
         },
         "confutazioni": 2179,
@@ -64,11 +65,11 @@
       },
       "4": {
         "cinqueMossePiuGiocate": {
-          "conMateriale": 283,
-          "conSpiegazione": 3296,
-          "dalVivo": 1659,
+          "conMateriale": 321,
+          "conSpiegazione": 3512,
+          "dalVivo": 1443,
           "errori": 0,
-          "quotaConSpiegazionePronta": 0.6652,
+          "quotaConSpiegazionePronta": 0.7088,
           "totale": 4955
         },
         "confutazioni": 3826,
@@ -82,11 +83,11 @@
       },
       "5": {
         "cinqueMossePiuGiocate": {
-          "conMateriale": 279,
-          "conSpiegazione": 3859,
-          "dalVivo": 3295,
+          "conMateriale": 315,
+          "conSpiegazione": 4238,
+          "dalVivo": 2916,
           "errori": 0,
-          "quotaConSpiegazionePronta": 0.5394,
+          "quotaConSpiegazionePronta": 0.5924,
           "totale": 7154
         },
         "confutazioni": 3742,
@@ -99,10 +100,10 @@
         "senzaSpiegazioneNonSalvata": 0
       }
     },
-    "posizioni": 1816,
-    "regole": "in ogni mia posizione degli alberi pubblicati, ogni mossa diversa dalla mia giocata in almeno 1% e 10 partite che perde piu di 10 centesimi; una linea del motore, profondita >= 18",
+    "posizioni": 1863,
+    "regole": "in ogni mia posizione degli alberi pubblicati, ogni mossa diversa dalla mia giocata in almeno 1% e 10 partite che perde piu di 10 centesimi; una linea del motore, profondita >= 18; anche nelle altre fasce pubblicate della stessa posizione",
     "secchi": 256,
-    "secchioMassimo": 3412,
+    "secchioMassimo": 3872,
     "spiegazioniNonRiuscite": []
   },
   "fonti": [

@@ -1,7 +1,7 @@
 {
   "dati": {
     "analisiNonDisponibile": 0,
-    "byte": 11178860,
+    "byte": 11179910,
     "coach": {
       "cadute": [
         {
@@ -65,7 +65,7 @@
     },
     "conFattoMateriale": 42,
     "conStatistiche": 12508,
-    "conValutazione": 42660,
+    "conValutazione": 42681,
     "esplora": {
       "livelliConStatistiche": [
         1,
@@ -786,7 +786,7 @@
           "pos": "rnbqk2r/pp2bppp/4pn2/2pp4/2PP1B2/4PN2/PP1N1PPP/R2QKB1R b KQkq -"
         }
       ],
-      "senzaValutazione": 9599,
+      "senzaValutazione": 9578,
       "unPassoFuori": 11614
     },
     "frasiRifiutateDallaVerifica": 10,
@@ -801,7 +801,7 @@
       "mossa": 4441
     },
     "pianiConSpiegazione": 22,
-    "posizioni": 42661,
+    "posizioni": 42682,
     "quotaDisponibili": 1,
     "secchi": 256,
     "secchioMassimo": 62714,

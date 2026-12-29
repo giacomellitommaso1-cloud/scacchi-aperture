@@ -76,22 +76,47 @@ export function leggiSpiegazioniCoach(cartella: string): VoceCoach[] {
 
 export interface EsitoCoach { pubblicate: number; cadute: { file: string; n: number; pos: string; mossa: string; motivo: string }[] }
 
+export interface FattoFuoriPosto {
+  /** Il numero del fatto nel testo (`[[f:N]]`). */
+  fatto: number; pos: string; uci: string; fascia: number; percentualeScritta: number;
+  postoNellaFascia: number | null; postoNellaSomma: number | null; percentualeNellaSomma: number | null; partiteNellaSomma: number;
+  /** La percentuale della mossa in ogni fascia che ha la posizione. */
+  percentualePerFascia: Record<string, number>;
+}
+
 /**
  * L'app non ha livelli (SPEC_UNICA 3): una frequenza scritta per una fascia si pubblica solo se la mossa ha lo stesso posto
- * (quante mosse sono giocate di più) nella somma delle fasce presenti in quella posizione.
+ * (quante mosse sono giocate di più) nella somma delle fasce presenti in quella posizione. Qui i fatti che non lo hanno.
  */
-export function controllaPosto(x: Explanation, data: ExplainData): string[] {
-  const posto = (mosse: readonly { uci: string; games: number }[], uci: string): number | undefined => {
+export function fattiFuoriPosto(x: Explanation, data: ExplainData): FattoFuoriPosto[] {
+  const posto = (mosse: readonly { uci: string; games: number }[], uci: string): number | null => {
     const m = mosse.find((y) => y.uci === uci);
-    return m ? 1 + mosse.filter((y) => y.games > m.games).length : undefined;
+    return m ? 1 + mosse.filter((y) => y.games > m.games).length : null;
   };
-  return x.facts.flatMap((f) => {
+  const percento = (s: { games: number; moves: readonly { uci: string; games: number }[] } | null | undefined, uci: string): number | null => {
+    const m = s?.moves.find((y) => y.uci === uci);
+    return s && m && s.games > 0 ? Math.round((m.games / s.games) * 1000) / 10 : null;
+  };
+  return x.facts.flatMap((f, i) => {
     if (f.type !== 'frequenza') return [];
     const rec = data.position(f.pos);
+    const tutte = statisticheDi(rec, 'tutti');
     const sua = posto(statisticheDi(rec, f.level)?.moves ?? [], f.uci);
-    const tutte = posto(statisticheDi(rec, 'tutti')?.moves ?? [], f.uci);
-    return sua !== undefined && sua === tutte ? [] : [`posto di ${f.uci}: ${sua ?? 'n/d'} nella fascia ${f.level}, ${tutte ?? 'n/d'} nella somma delle fasce`];
+    const somma = posto(tutte?.moves ?? [], f.uci);
+    if (sua !== null && sua === somma) return [];
+    return [{
+      fatto: i + 1, pos: f.pos, uci: f.uci, fascia: f.level, percentualeScritta: Math.round(f.percent * 10) / 10, postoNellaFascia: sua, postoNellaSomma: somma,
+      percentualeNellaSomma: percento(tutte, f.uci), partiteNellaSomma: tutte?.games ?? 0,
+      percentualePerFascia: Object.fromEntries(([1, 2, 3, 4, 5] as const).flatMap((l) => {
+        const p = percento(statisticheDi(rec, l), f.uci);
+        return p === null ? [] : [[String(l), p]];
+      })),
+    }];
   });
+}
+
+export function controllaPosto(x: Explanation, data: ExplainData): string[] {
+  return fattiFuoriPosto(x, data).map((f) => `posto di ${f.uci}: ${f.postoNellaFascia ?? 'n/d'} nella fascia ${f.fascia}, ${f.postoNellaSomma ?? 'n/d'} nella somma delle fasce`);
 }
 
 /** Perché il testo non si può pubblicare; lista vuota se si può. */

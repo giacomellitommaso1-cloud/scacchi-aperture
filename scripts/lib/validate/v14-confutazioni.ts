@@ -1,6 +1,6 @@
 // V14: confutazioni precalcolate (`conf/`, SPEC 3.10.1 e 6; la SPEC lo chiama V12, numero già usato dai crediti). V1-076.
 // Per ogni voce: la posizione è una mia posizione di un albero pubblicato; la mossa è legale, diversa dalla mia e giocata
-// almeno nell'1% e in 10 partite; l'analisi ha profondità sufficiente e una linea; la perdita supera la tolleranza minima.
+// almeno nell'1% e in 10 partite (in una fascia dell'albero o in un'altra pubblicata); l'analisi ha profondità sufficiente e una linea; la perdita supera la tolleranza minima.
 // Poi la spiegazione si rigenera con lo stesso codice dell'allenamento e si ricontrolla (V6): fatti veri, effetti con le regole
 // riscritte a parte, parole sul distacco coerenti con la perdita ricalcolata qui.
 import { Chess } from 'chess.js';
@@ -65,7 +65,13 @@ export const v14Confutazioni: Controllo = {
         if (n.my) mie.set(n.key, [...(mie.get(n.key) ?? []), ...(n.fasce ?? []).map((level) => ({ level, mia: n.my!.uci }))]);
       }
     }
-    for (const l of mie.values()) l.sort((a, b) => a.level - b.level || (a.mia < b.mia ? -1 : 1));
+    for (const [key, l] of mie) {
+      l.sort((a, b) => a.level - b.level || (a.mia < b.mia ? -1 : 1));
+      // SPEC_UNICA 5: valgono anche le altre fasce pubblicate in `pos/` per la stessa posizione; vengono dopo quelle dell'albero.
+      const altre = Object.keys(idx.posizioni.get(key)?.stats ?? {}).map((x) => Number(x) as Level).sort((a, b) => a - b);
+      const mosse = [...new Set(l.map((s) => s.mia))];
+      l.push(...altre.flatMap((level) => mosse.filter((mia) => !l.some((s) => s.level === level && s.mia === mia)).map((mia) => ({ level, mia }))));
+    }
 
     let controllati = 0;
     for (const rel of file) {
@@ -87,7 +93,7 @@ export const v14Confutazioni: Controllo = {
               const m = st?.moves.find((x) => x.uci === w);
               return s.mia !== w && !!st && !!m && m.games >= WRONG_MOVE_MIN_FREQ.games && m.games * 100 >= WRONG_MOVE_MIN_FREQ.percent * st.games;
             });
-            if (!scelta) { scarta(w, 'repertorio', 'mossa uguale alla mia, o giocata meno di 1% e 10 partite in ogni livello che ha la posizione'); continue; }
+            if (!scelta) { scarta(w, 'repertorio', 'mossa uguale alla mia, o giocata meno di 1% e 10 partite in ogni fascia pubblicata della posizione'); continue; }
             const pv = valutazione.pvs[0];
             if (!(valutazione.depth >= MIN_EVAL_DEPTH) || valutazione.pvs.length !== 1 || !pv || pv.moves.length === 0 || pv.moves.length > MAX_PV_PLIES) {
               scarta(w, 'valutazione', 'profondità insufficiente o forma non ammessa (una linea di al più 12 mosse)');
