@@ -1,7 +1,7 @@
 // Ricalcolo indipendente dell'albero unito (V5): regole su dati finti, e sincronia con le fasce extra del codice che le produce.
 import { describe, expect, it } from 'vitest';
 import { positionKey } from '../../../src/core/chess';
-import type { PositionRecord, RepertoireTree, TreeNode } from '../../../src/core/model';
+import type { Level, PositionRecord, RepertoireTree, TreeNode } from '../../../src/core/model';
 import { FASCE_EXTRA } from '../fasce-extra';
 import {
   FASCE_ATTESE, fasceAttese, frequenzaTuttiIndip, indiceAtteso, popolaritaIndip, unioneAttesa,
@@ -105,7 +105,7 @@ describe('popolarità e indice', () => {
   });
 
   it('una linea generica del bianco (passa dalla posizione di un\'altra apertura) non è offerta', () => {
-    const base = { id: 'w-a', src: 's', color: 'w' as const, key: 'A', bands: [1, 2, 3, 4], metrics: { solidityCp: 0, popularity: 0.5, positions: [1, 2, 3, 4, 5] }, mie: [] };
+    const base = { id: 'w-a', src: 's', color: 'w' as const, key: 'A', bands: [1, 2, 3, 4] as Level[], metrics: { solidityCp: 0, popularity: 0.5, positions: [1, 2, 3, 4, 5] }, mie: [] };
     const a = { ...base, id: 'w-a', keyLine: ['e2e4'] };
     const b = { ...base, id: 'w-b', key: 'B', keyLine: ['e2e4', 'e7e5'], metrics: { ...base.metrics, popularity: 0.2 } };
     const ix = indiceAtteso([a, b]);

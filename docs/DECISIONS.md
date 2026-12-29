@@ -1329,3 +1329,9 @@ Non ancora deciso (chiesto all'utente): classifica globale (richiede un server e
 2. **Serie di giorni: spinta media**, con giorni di pausa che non la azzerano.
 3. **Anche chi non sa muovere i pezzi:** breve percorso iniziale, che gli altri saltano.
 4. **Maestro a scelta fra Ada, Bruno e Tasso**, Bruno all'inizio. Cambiano volto e tono dei saluti, non le spiegazioni.
+
+## 2026-12-29 — chess-validator: controlli V2-020 (a) completati — DA RIVEDERE
+- **V6, fasce delle frequenze.** Il controllo segue la regola di `data:spiegazioni`: le frequenze di una spiegazione automatica vengono dalla fascia della mossa spiegata (la più bassa degli alberi in cui quella mossa è mia o dell'avversario; le sole escluse non contano). La versione precedente confrontava ogni mossa citata e contava anche le escluse: 1.126 scarti su 4.191 testi, falsi. Con la regola nuova restano 43 scarti reali sul `HEAD`.
+- **Testi del coach.** Il controllo di fascia non li riguarda (come prima). Delle 13 frequenze riscritte, 10 sono di una fascia più alta della più bassa con la mossa; hanno però lo stesso posto nella fascia e nella somma (SPEC_UNICA 3). Da decidere: applicare la regola anche ai testi del coach, o lasciarla così.
+- **V5 e costruzione degli alberi.** Il ricalcolo per fascia usa `buildTree` del core, lo stesso del `data:repertori`: non è indipendente da quel passo. Si accetta perché è la logica che usa l'app; una copia separata sarebbe una seconda implementazione. Indipendenti: unione, popolarità, `freqTutti`, proposte, indice.
+- **V14b.** Usa copie locali di `findLine` e `usableEval`. Le soglie (`MIN_EVAL_DEPTH`, `MIN_TOLERANCE_CP`, `WRONG_MOVE_MIN_FREQ`) restano quelle di `params.ts`, condivise di proposito.

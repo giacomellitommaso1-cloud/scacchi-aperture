@@ -7,7 +7,6 @@
 import { applicaUci, positionKey } from '../../../src/core/chess';
 import type { Evaluation, Level, RefutationSet } from '../../../src/core/model';
 import { MIN_EVAL_DEPTH, MIN_TOLERANCE_CP, WRONG_MOVE_MIN_FREQ } from '../../../src/core/params';
-import { findLine, usableEval } from '../../../src/core/repertoire';
 import { indiceDi } from './indice';
 import type { Contesto, Controllo, EsitoControllo, Scarto } from './tipi';
 
@@ -20,6 +19,17 @@ function puntiDi(pos: string, pv: { cp?: number; mate?: number } | undefined): n
   if (pv && typeof pv.mate === 'number' && pv.mate !== 0) return segno * Math.sign(pv.mate) * (100_000 - 100 * Math.abs(pv.mate));
   return undefined;
 }
+
+/** Il punteggio di una linea c'è: centipedoni finiti, o matto con segno (come `lineScore`, riscritto qui). */
+const puntoValido = (pv: { cp?: number; mate?: number } | undefined): boolean =>
+  !!pv && ((typeof pv.cp === 'number' && Number.isFinite(pv.cp)) || (typeof pv.mate === 'number' && Number.isInteger(pv.mate) && pv.mate !== 0));
+
+/** Analisi utilizzabile: profondità minima e una prima linea con punteggio (come `usableEval`, riscritto qui). */
+const utilizzabile = (e: Evaluation | undefined): e is Evaluation =>
+  !!e && typeof e.depth === 'number' && e.depth >= MIN_EVAL_DEPTH && Array.isArray(e.pvs) && e.pvs.length > 0 && puntoValido(e.pvs[0]);
+
+/** La linea che inizia con `uci` nell'analisi, se ha un punteggio (come `findLine`, riscritto qui). */
+const lineaDi = (e: Evaluation, uci: string) => e.pvs.find((pv) => pv.moves[0] === uci && puntoValido(pv));
 
 /** Chiave della posizione dopo la mossa `w` da `p`. */
 const dopoMossa = (p: string, w: string): string => positionKey(applicaUci(`${p} 0 1`, w));
@@ -67,7 +77,7 @@ export const v14Completezza: Controllo = {
     for (const [key, lst] of mie) {
       const record = idx.posizioni.get(key);
       const eP = record?.eval;
-      if (!usableEval(eP, MIN_EVAL_DEPTH)) continue;
+      if (!utilizzabile(eP)) continue;
       const prima = puntiDi(key, eP.pvs[0]);
       // Mosse giocate sopra la soglia in una fascia in cui la posizione è mia (diverse dalla mia mossa di quella fascia).
       const candidate = new Set<string>();
@@ -80,9 +90,9 @@ export const v14Completezza: Controllo = {
       }
       for (const w of [...candidate].sort()) {
         const eQ = idx.posizioni.get(dopoMossa(key, w))?.eval;
-        if (!usableEval(eQ, MIN_EVAL_DEPTH)) { nonVerificabili++; continue; }
+        if (!utilizzabile(eQ)) { nonVerificabili++; continue; }
         // La stessa perdita di V14 (linea di P per la mossa, altrimenti quella di dopo la mossa).
-        const linea = findLine(eP, w) ?? eQ.pvs[0];
+        const linea = lineaDi(eP, w) ?? eQ.pvs[0];
         const punti = puntiDi(key, linea);
         if (prima === undefined || punti === undefined) continue;
         const perdita = prima - punti;

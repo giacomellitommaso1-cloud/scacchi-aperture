@@ -1,8 +1,8 @@
 // V2-020 a.3 (SPEC_UNICA 3): nei testi automatici una frase con percentuale deve dire la fascia, e quella giusta.
 // Regole scritte qui, non in `core/explain/fasce.ts` (quello è il codice che produce i testi):
 //  - ogni frase con «%» contiene «giocatori» seguito da una fascia scritta a parole (SPEC_UNICA 3);
-//  - una frequenza (fatto `frequenza`) viene dalla fascia più bassa degli alberi per fascia che hanno la mossa in quella posizione
-//    (mossa mia, mossa dell'avversario o mossa esclusa): è la fascia che il testo deve dire.
+//  - ogni frequenza di una spiegazione automatica viene dalla fascia della mossa spiegata: la più bassa degli alberi per fascia
+//    in cui quella mossa è mia o dell'avversario (`giroDi`). Le frasi con percentuale dicono la fascia (sopra).
 import type { Fact, Level } from '../../../src/core/model';
 import { accorcia } from './tipi';
 
@@ -34,17 +34,17 @@ export interface AlberoPerFascia {
 }
 
 /**
- * La fascia più bassa degli alberi per fascia che hanno la mossa in una posizione. `undefined` se nessun albero la contiene
- * (allora la regola non si può verificare: lo dice chi chiama).
+ * Il giro della mossa spiegata: la fascia più bassa degli alberi per fascia in cui la mossa è mia o risposta dell'avversario
+ * (come `mosseDellAlbero` in data:spiegazioni, SPEC_UNICA 3). Le mosse solo escluse non contano. `undefined` se nessun albero
+ * la ha: allora la regola non si può verificare, e lo dice chi chiama.
  */
-export function piuBassaDi(alberi: Iterable<AlberoPerFascia>): (pos: string, uci: string) => Level | undefined {
+export function giroDi(alberi: Iterable<AlberoPerFascia>): (pos: string, uci: string) => Level | undefined {
   const mappa = new Map<string, number>();
   const metti = (k: string, l: number): void => { mappa.set(k, Math.min(mappa.get(k) ?? 9, l)); };
   for (const t of alberi) {
     for (const n of t.nodes) {
       if (n.my) metti(`${n.key}\u0000${n.my.uci}`, t.level);
       for (const m of n.opp ?? []) metti(`${n.key}\u0000${m.uci}`, t.level);
-      for (const m of n.excluded ?? []) metti(`${n.key}\u0000${m.uci}`, t.level);
     }
   }
   return (pos, uci) => {
@@ -54,10 +54,11 @@ export function piuBassaDi(alberi: Iterable<AlberoPerFascia>): (pos: string, uci
 }
 
 /**
- * Motivi di un testo automatico (vuoto = ok). `piuBassa` dà la fascia attesa per una frequenza; senza, la seconda regola non si verifica.
+ * Motivi di un testo automatico (vuoto = ok). `giro` è la fascia della mossa spiegata (`giroDi`): ogni frequenza della
+ * spiegazione deve venire da quella fascia. Senza `giro` (la mossa spiegata non è negli alberi) le frequenze non si verificano.
  */
 export function controllaFasceTesti(
-  testo: string, fatti: readonly Fact[], piuBassa: (pos: string, uci: string) => Level | undefined,
+  testo: string, fatti: readonly Fact[], giro: Level | undefined,
 ): { motivi: string[]; nonVerificate: number } {
   const motivi: string[] = [];
   for (const frase of frasiDi(testo)) {
@@ -68,9 +69,8 @@ export function controllaFasceTesti(
   let nonVerificate = 0;
   for (const f of fatti) {
     if (f.type !== 'frequenza') continue;
-    const attesa = piuBassa(f.pos, f.uci);
-    if (attesa === undefined) { nonVerificate++; continue; }
-    if (attesa !== f.level) motivi.push(`frequenza di ${f.uci} dalla fascia ${f.level}: la più bassa degli alberi che hanno la mossa è ${attesa}`);
+    if (giro === undefined) { nonVerificate++; continue; }
+    if (f.level !== giro) motivi.push(`frequenza di ${f.uci} dalla fascia ${f.level}: la mossa spiegata è della fascia ${giro} (la più bassa degli alberi che la hanno)`);
   }
   return { motivi, nonVerificate };
 }

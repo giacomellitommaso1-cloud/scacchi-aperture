@@ -10,7 +10,7 @@ import { idVoce, tipoDi, vociDi } from './file-tipi';
 import { indiceDi } from './indice';
 import type { Contesto, Controllo, EsitoControllo, Scarto } from './tipi';
 import { controllaEffetti } from './effetti-indipendente';
-import { controllaFasceTesti, piuBassaDi } from './fasce-testi';
+import { controllaFasceTesti, giroDi } from './fasce-testi';
 import type { AlberoPerFascia } from './fasce-testi';
 import { FILE_FASCE_EXTRA } from './v5-uniti';
 
@@ -135,7 +135,7 @@ export const v6Spiegazioni: Controllo = {
         }
       }
     }
-    const piuBassa = piuBassaDi(perFascia);
+    const giro = giroDi(perFascia);
     let nonFasceVerificate = 0;
     if (lessico !== undefined) {
       for (const s of sorgenti) {
@@ -155,9 +155,10 @@ export const v6Spiegazioni: Controllo = {
         // Nei testi pubblicati (non nelle bozze di data/manual, che si pubblicano solo se passano i controlli).
         const utente = tipoDi(s.file)?.nome === 'spiegazioni-coach' ? null : FASCIA_UTENTE.exec(`${String(x.base)} ${String(x.deep)}`);
         if (utente) motivi.push(`«${utente[0]}»: l'app non ha livelli, la fascia si dice a parole`);
-        // Testi automatici: ogni frase con percentuale dice la fascia, e quella giusta (la più bassa degli alberi con la mossa).
+        // Testi automatici: ogni frase con percentuale dice la fascia, e le frequenze vengono dalla fascia della mossa spiegata (il giro).
         if (tipoDi(s.file)?.nome !== 'spiegazioni-coach') {
-          const fasce = controllaFasceTesti(`${String(x.base)} ${String(x.deep)}`, Array.isArray(x.facts) ? x.facts : [], piuBassa);
+          const mossaSpiegata = typeof x.pos === 'string' && typeof x.move === 'string' ? giro(x.pos, x.move) : undefined;
+          const fasce = controllaFasceTesti(`${String(x.base)} ${String(x.deep)}`, Array.isArray(x.facts) ? x.facts : [], mossaSpiegata);
           motivi.push(...fasce.motivi);
           nonFasceVerificate += fasce.nonVerificate;
         }
@@ -165,7 +166,7 @@ export const v6Spiegazioni: Controllo = {
       }
     }
     const avvisi: string[] = [];
-    if (nonFasceVerificate > 0) avvisi.push(`fasce: ${nonFasceVerificate} frequenze senza un albero che abbia la mossa: la fascia più bassa non si verifica`);
+    if (nonFasceVerificate > 0) avvisi.push(`fasce: ${nonFasceVerificate} frequenze di mosse che non sono negli alberi: la fascia non si verifica`);
     return { id: 'V6', nome: 'Spiegazioni', controllati: sorgenti.length, scarti, avvisi };
   },
 };

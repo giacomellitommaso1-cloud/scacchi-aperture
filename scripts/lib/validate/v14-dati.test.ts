@@ -60,7 +60,9 @@ describe('V14: coerenza tra perdita dichiarata e linea mostrata', () => {
   it('una voce con la linea di P e la linea mostrata che non perde più nulla: scarto (oggi passava)', async () => {
     const v = voceConLineaDiP();
     expect(v).toBeDefined();
-    const chiave = (ctx.leggiJson(v!.rel).valore as { sets: RefutationSet[] }).sets[v!.i]!.key;
+    const lettura = ctx.leggiJson(v!.rel);
+    if (!lettura.ok) throw new Error(lettura.motivo);
+    const chiave = (lettura.valore as { sets: RefutationSet[] }).sets[v!.i]!.key;
     const eP = idx.posizioni.get(chiave)!.eval!;
     const c = conUnInsieme(v!.rel, v!.i, (s) => {
       // La linea mostrata di w prende il punteggio della posizione P: perdita zero, ma la perdita dichiarata resta quella di P.

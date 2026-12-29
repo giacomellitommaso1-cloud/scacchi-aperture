@@ -43,8 +43,25 @@ describe('piani veri', () => {
     const ctx = caricaContesto({ radice: RADICE });
     const rif = leggiRiferimento(ctx);
     if (!rif.ok) throw new Error(rif.motivo);
-    const piani = (ctx.leggiJson('public/data/piani.json.gz').valore as { plans: Record<string, unknown>[] }).plans;
+    const lettura = ctx.leggiJson('public/data/piani.json.gz');
+    if (!lettura.ok) throw new Error(lettura.motivo);
+    const piani = (lettura.valore as { plans: Record<string, unknown>[] }).plans;
     expect(piani.length).toBeGreaterThan(0);
     for (const pl of piani) expect(controllaPianoIndipendente(pl, rif.file)).toEqual([]);
+  }, 120_000);
+
+  it('un piano vero con una mossa in più nella linea pubblicata: scartato (linea più giocata diversa)', async () => {
+    const { RADICE } = await import('../token');
+    const { caricaContesto } = await import('./contesto');
+    const { leggiRiferimento } = await import('./v8-piani');
+    const ctx = caricaContesto({ radice: RADICE });
+    const rif = leggiRiferimento(ctx);
+    if (!rif.ok) throw new Error(rif.motivo);
+    const lettura = ctx.leggiJson('public/data/piani.json.gz');
+    if (!lettura.ok) throw new Error(lettura.motivo);
+    const piani = (lettura.valore as { plans: Record<string, unknown>[] }).plans;
+    const pl = piani.find((p) => Array.isArray(p['mainLine']) && (p['mainLine'] as unknown[]).length > 0)!;
+    const rotto = { ...pl, mainLine: [...(pl['mainLine'] as string[]), 'a7a6'] };
+    expect(controllaPianoIndipendente(rotto, rif.file).join(' ')).toMatch(/linea più giocata/);
   }, 120_000);
 });

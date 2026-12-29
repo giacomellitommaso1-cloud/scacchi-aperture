@@ -109,6 +109,32 @@ describe('V6: colore del «tu» nei testi del coach', () => {
   });
 });
 
+describe('V6: fasce nei testi automatici (V2-020 a.3)', () => {
+  // Albero del livello 1 con e2e4 nella posizione iniziale: la frequenza di e2e4 deve venire dalla fascia 1, la più bassa con la mossa.
+  const alberoUno = { formatVersion: 1, level: 1, trees: [{ id: 'w1-prova', color: 'w', level: 1, key: 'Prova', params: {}, nodes: [{ key: INIT, ply: 0, reach: 1, my: { uci: 'e2e4', rule: 'identita' } }], metrics: {} }], proposals: [] };
+  const statistiche = { src: 'S2', games: 100, white: 0, draws: 0, black: 0, otherGames: 0, moves: [{ uci: 'e2e4', games: 30, white: 0, draws: 0, black: 0 }] };
+  /** Una spiegazione automatica con un fatto di frequenza al livello `level` (30% su 100 partite) e il testo `base`. */
+  const conFrequenza = (level: number, base: string) => v6Spiegazioni.esegui(ctxProva({
+    'public/data/rep/1.json.gz': alberoUno,
+    'public/data/pos/00.json.gz': { records: [{ key: INIT, stats: { 1: statistiche, 2: statistiche }, explanations: { e2e4: spiegazione({ base, deep: `${base} La linea resta aperta.`, facts: [{ type: 'frequenza', pos: INIT, level, uci: 'e2e4', percent: 30 }] }) } }] },
+    'data/manual/lessico-giudizi.json': LEGGERA,
+  }));
+
+  it('le frequenze vengono dalla fascia della mossa spiegata (il giro): nessuno scarto', () => {
+    expect(conFrequenza(1, 'Si gioca [[f:1]].').scarti).toEqual([]);
+  });
+
+  it('frequenza dalla fascia 2 quando la mossa spiegata sta nella fascia 1: scarto con le due fasce', () => {
+    const r = conFrequenza(2, 'Si gioca [[f:1]].');
+    expect(r.scarti.map((s) => s.motivo).join(' ')).toMatch(/frequenza di e2e4 dalla fascia 2: la mossa spiegata è della fascia 1/);
+  });
+
+  it('frase con percentuale che non dice la fascia: scarto', () => {
+    const r = conFrequenza(1, 'Il 30% la sceglie [[f:1]].');
+    expect(r.scarti.map((s) => s.motivo).join(' ')).toMatch(/frase con percentuale senza la fascia/);
+  });
+});
+
 // Garanzia che la linea di test sia davvero legale (altrimenti il test di "valida" direbbe il falso).
 it('la linea di prova è legale dalla posizione iniziale', () => {
   expect(positionKey(applicaUci(`${INIT} 0 1`, 'e2e4'))).not.toBe(INIT);
