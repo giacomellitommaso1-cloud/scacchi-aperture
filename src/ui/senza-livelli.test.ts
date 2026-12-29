@@ -27,7 +27,7 @@ const VIETATO = /(?<!stesso )\b(livell[oi]|fasc[ia]a|fasce)\b|\bgiro \d/i;
 
 describe('nessun testo con «livello» o «fascia»', () => {
   // `core/model` ha i messaggi tecnici del controllo dei dati, `core/params` le etichette usate solo dagli script.
-  it.each(['src/app', 'src/screens', 'src/ui', 'src/trainer', 'src/puzzles', 'src/course', 'src/storage', 'src/board'])('%s', (cartella) => {
+  it.each(['src/app', 'src/screens', 'src/ui', 'src/trainer', 'src/puzzles', 'src/course', 'src/storage', 'src/board', 'src/data', 'src/engine', 'src/sfida', 'src/maestri', 'src/partite'])('%s', (cartella) => {
     const file = sorgenti(cartella);
     expect(file.flatMap((f) => testi(f).filter((t) => VIETATO.test(t)).map((t) => `${f}: ${t.trim()}`))).toEqual([]);
   });

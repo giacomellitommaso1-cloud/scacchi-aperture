@@ -297,7 +297,6 @@ export function Posizione({ apertura, indice }: { apertura: Opening; indice: Voc
                 <FiltroPartite />
               </div>
               {filtro === 'tutti' && stats && partiteContate(stats.fasce) && <p class="pos-nota">{partiteContate(stats.fasce)}</p>}
-              <p class="pos-nota">Il punteggio può essere diverso da quello di altri siti.</p>
               {righe.length > 0 ? (
                 <ul class="pos-mosse" key={per}>
                   {(tutte ? righe : righe.slice(0, MOSSE_IN_COLONNA)).map((r) => (
@@ -331,6 +330,7 @@ export function Posizione({ apertura, indice }: { apertura: Opening; indice: Voc
                   Mostra altre {righe.length - MOSSE_IN_COLONNA} mosse
                 </Pulsante>
               )}
+              <p class="pos-nota">Il punteggio può essere diverso da quello di altri siti.</p>
             </section>
             {(spiegazione || qui?.eval) && (
               <PannelloSpiegazioni

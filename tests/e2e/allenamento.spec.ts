@@ -9,6 +9,7 @@ import { sideToMove } from '../../src/core/repertoire/score';
 import { avanzamentoTrattenuto, lasciaAvanzare, tieniAvanzamento } from './avanzamento';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 import { ALBERI } from './alberi';
+import { risposte, seminaRipassi } from './allenare';
 
 const BASE = '/scacchi-aperture/';
 // I dati si rigenerano: le mosse giuste si ricavano dagli stessi file che l'app legge, senza nomi o numeri fissi.
@@ -115,6 +116,12 @@ async function inizia(page: Page, id: string, extra = '') {
   await page.getByTestId('all-inizia').click();
   await expect(all(page)).toBeVisible();
 }
+/** Sessione di soli ripassi su posizioni già studiate: lì ogni risposta vale un voto. */
+async function ripassa(page: Page, albero: AlberoUnito, id: string, extra = '') {
+  await seminaRipassi(page, albero);
+  await page.goto(`${BASE}#/allenamento?repertorio=${id}&modo=ripassa&seme=1${extra}`);
+  await expect(all(page)).toBeVisible();
+}
 async function allaDomanda(page: Page) {
   await expect(all(page)).toBeVisible();
   await expect(all(page)).toHaveAttribute('data-fase', /presentazione|domanda/);
@@ -162,6 +169,15 @@ test('giro completo: presentazione, risposta giusta, errore con confutazione, ri
   await expect(messaggio(page)).toContainText('Tocca a te');
   await senzaScorrimento(page, info.project.name.startsWith('telefono'));
   await foto(page, info, 'domanda');
+  // La prova di una mossa appena vista non dà voto.
+  await muovi(page, await giusta(page, albero));
+  await expect(messaggio(page)).toContainText('Giusto!');
+  expect(await leggi<Salvato>(page, 'reviews')).toEqual([]);
+
+  // Il resto del giro su posizioni già studiate, dove ogni risposta vale.
+  await page.goto(`${BASE}#/oggi`);
+  await ripassa(page, albero, id);
+  await allaDomanda(page);
 
   // Giusta: conferma, spiegazione a richiesta, poi si va avanti da soli.
   const prima = await all(page).getAttribute('data-scheda');
@@ -233,7 +249,7 @@ test('giro completo: presentazione, risposta giusta, errore con confutazione, ri
   await muovi(page, nodoDi(albero, fen).my!.uci);
   await expect(messaggio(page)).toContainText('È la mossa del repertorio');
   // La riprova non si salva: per questa posizione resta la sola risposta sbagliata.
-  expect((await leggi<Salvato>(page, 'reviews')).filter((r) => r.cardId === scheda).map((r) => r.correct)).toEqual([false]);
+  expect((await risposte(page)).filter((r) => r.cardId === scheda).map((r) => r.correct)).toEqual([false]);
   await inPiedi(page);
   await page.getByTestId('all-avanti').click();
 
@@ -256,7 +272,7 @@ test('giro completo: presentazione, risposta giusta, errore con confutazione, ri
 test('ricarica a metà: le risposte date restano e la sessione riprende', async ({ page }) => {
   const errori = ascolta(page);
   const { albero, id } = await scegliRepertorio(page);
-  await inizia(page, id);
+  await ripassa(page, albero, id);
   await allaDomanda(page);
   const fatta = (await all(page).getAttribute('data-scheda'))!;
   await muovi(page, await giusta(page, albero));
@@ -265,8 +281,12 @@ test('ricarica a metà: le risposte date restano e la sessione riprende', async 
   // Il modo è nell'indirizzo: niente riquadro iniziale, si riprende.
   await expect(all(page)).toBeVisible();
   await expect(page.getByTestId('all-ripresa')).toContainText('oggi hai già fatto 1 posizione');
+  // Si riparte dalla mossa 1: quella già ripassata è un passaggio, che non si registra; poi la posizione seguente.
+  await expect(all(page)).toHaveAttribute('data-scheda', fatta);
+  await allaDomanda(page);
+  await muovi(page, await giusta(page, albero));
   await expect(all(page)).not.toHaveAttribute('data-scheda', fatta);
-  expect((await leggi<Salvato>(page, 'reviews')).map((r) => r.cardId)).toEqual([fatta]);
+  expect((await risposte(page)).map((r) => r.cardId)).toEqual([fatta]);
 
   // Sbagliata e ricaricata: torna in questa sessione.
   await allaDomanda(page);
@@ -283,17 +303,21 @@ test('ricarica a metà: le risposte date restano e la sessione riprende', async 
     if (!viste.has(male)) await page.getByTestId('all-salta').click();
   }
   expect([...viste]).toContain(male);
-  expect(await leggi<Salvato>(page, 'reviews')).toHaveLength(2);
+  expect(await risposte(page)).toHaveLength(2);
   expect(errori).toEqual([]);
 });
 
 test('indizio, «Mostra la mossa», tastiera', async ({ page }, info) => {
   const errori = ascolta(page);
   const { albero, id } = await scegliRepertorio(page);
+  // «Ora provo» da tastiera, su una posizione nuova.
   await inizia(page, id);
   await inPiedi(page);
-  await page.keyboard.press('Enter'); // «Ora provo»
+  await page.keyboard.press('Enter');
   await expect(all(page)).toHaveAttribute('data-fase', 'domanda');
+  // Indizi e voto «con aiuto» su un ripasso.
+  await page.goto(`${BASE}#/oggi`);
+  await ripassa(page, albero, id);
   await giocabile(page);
   const g = await giusta(page, albero);
   await page.keyboard.press('s');
@@ -309,7 +333,7 @@ test('indizio, «Mostra la mossa», tastiera', async ({ page }, info) => {
   await page.getByTestId('campo-mosse').locator('input').fill(g);
   await page.keyboard.press('Enter');
   await expect(messaggio(page)).toContainText('Giusto!');
-  expect((await leggi<Salvato>(page, 'reviews'))[0]).toMatchObject({ correct: true, hintUsed: true });
+  expect((await risposte(page))[0]).toMatchObject({ correct: true, hintUsed: true });
   await page.keyboard.press('Escape');
   const orientamento = await scacchiera(page).getAttribute('data-orientamento');
   await allaDomanda(page);
@@ -352,7 +376,7 @@ test('errore col Nero con «Riduci animazioni»: freccia sulla risposta e posizi
 test('doppio tocco e tocchi durante le animazioni non contano due volte', async ({ page }) => {
   const errori = ascolta(page);
   const { albero, id } = await scegliRepertorio(page);
-  await inizia(page, id);
+  await ripassa(page, albero, id);
   await allaDomanda(page);
   const g = await giusta(page, albero);
   await muovi(page, g);
@@ -362,7 +386,7 @@ test('doppio tocco e tocchi durante le animazioni non contano due volte', async 
   await expect(all(page)).toBeVisible();
   await page.mouse.click((await centro(page, 'e2')).x, (await centro(page, 'e2')).y); // mentre l'avversario muove
   await allaDomanda(page);
-  expect(await leggi<Salvato>(page, 'reviews')).toHaveLength(1);
+  expect(await risposte(page)).toHaveLength(1);
   await expect(page.getByTestId('all-progresso')).toHaveText(/^1\//);
   expect(errori).toEqual([]);
 });
@@ -383,7 +407,7 @@ const bloccaSalvataggio = (page: Page) => page.evaluate(() => new Promise<void>(
 test('l’esito compare entro 100 ms dal gesto che gioca la mossa, anche se il salvataggio è fermo', async ({ page }) => {
   const errori = ascolta(page);
   const { albero, id } = await scegliRepertorio(page);
-  await inizia(page, id);
+  await ripassa(page, albero, id);
   for (const tipo of ['giusta', 'sbagliata', 'trascinata'] as const) {
     await allaDomanda(page);
     const uci = tipo === 'sbagliata' ? await sbagliata(page, albero) : await giusta(page, albero);
@@ -676,7 +700,7 @@ test('app in secondo piano: non va avanti da sola finché non si torna', async (
 test('salvataggio fallito: si ripete la mossa e uscendo si chiede conferma', async ({ page }) => {
   const errori = ascolta(page);
   const { albero, id } = await scegliRepertorio(page);
-  await inizia(page, id);
+  await ripassa(page, albero, id);
   await allaDomanda(page);
   const g = await giusta(page, albero);
   const fen = await posizione(page);
@@ -712,7 +736,7 @@ test('salvataggio fallito: si ripete la mossa e uscendo si chiede conferma', asy
 test('avversario fuori repertorio: principi, suggerimento, nessun voto', async ({ page }, info) => {
   const errori = ascolta(page);
   const { albero, id } = await scegliRepertorio(page);
-  await inizia(page, id, '&fuori=sempre');
+  await ripassa(page, albero, id, '&fuori=sempre');
   let uscito = false;
   for (let i = 0; i < 8 && !uscito; i++) {
     await allaDomanda(page);
@@ -723,7 +747,7 @@ test('avversario fuori repertorio: principi, suggerimento, nessun voto', async (
     uscito = (await fase(page)) === 'fuori';
   }
   expect(uscito).toBe(true);
-  const risposte = (await leggi<Salvato>(page, 'reviews')).length;
+  const salvate = (await risposte(page)).length;
   await expect(messaggio(page)).toContainText('L\'avversario è uscito dal repertorio');
   await giocabile(page);
   await expect(page.getByTestId('all-fuori')).toContainText('Principi da seguire');
@@ -744,7 +768,7 @@ test('avversario fuori repertorio: principi, suggerimento, nessun voto', async (
   await inPiedi(page);
   await page.getByTestId('all-avanti').click();
   await expect(all(page)).not.toHaveAttribute('data-fase', 'fuori');
-  expect(await leggi<Salvato>(page, 'reviews')).toHaveLength(risposte);
+  expect(await risposte(page)).toHaveLength(salvate);
   expect(errori).toEqual([]);
 });
 
@@ -763,9 +787,16 @@ test('sessione completa fino in fondo: poi niente da ripassare', async ({ page }
       continue;
     }
     await allaDomanda(page);
+    const scheda = await all(page).getAttribute('data-scheda');
     await muovi(page, await giusta(page, albero));
-    await expect(all(page)).toHaveAttribute('data-fase', 'giusta');
-    await page.getByTestId('all-avanti').click();
+    // Un passaggio giusto va subito alla posizione dopo; le altre risposte si fermano su «Giusto!».
+    const altra = page.locator(`[data-testid="all"]:not([data-scheda="${scheda}"])`);
+    const conferma = page.locator('[data-testid="all"][data-fase="giusta"]');
+    await expect(conferma.or(altra).or(page.getByTestId('all-fine'))).toBeVisible();
+    if (await conferma.count()) {
+      await inPiedi(page);
+      await page.getByTestId('all-avanti').click();
+    }
   }
   await expect(page.getByTestId('all-fine')).toContainText('Sessione finita');
   await expect(page.getByTestId('all-ancora')).toBeVisible();

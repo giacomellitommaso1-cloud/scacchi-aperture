@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
-import { allaDomanda, all, ascolta, BASE, giusta, muovi, scegliRepertorio, senzaScorrimentoDiLato, testoDoppio } from './allenare';
+import { all, ascolta, BASE, imparaFinoAlVoto, scegliRepertorio, senzaScorrimentoDiLato, testoDoppio } from './allenare';
+import { tieniAvanzamento } from './avanzamento';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 
 test.use({ serviceWorkers: 'block' });
@@ -13,13 +14,12 @@ const apri = (page: Page) => page.goto(`${BASE}#/oggi`);
 /** Nuove posizioni proposte, lette dalla riga di sintesi. */
 const nuove = async (page: Page) => Number(/(\d+) posizioni nuove/.exec((await page.getByTestId('oggi-sintesi').textContent())!)![1]);
 
-/** Una risposta giusta in Allenamento. */
+/** Il primo voto in Allenamento: la prima mossa nuova, imparata. */
 async function unaRisposta(page: Page) {
+  await tieniAvanzamento(page);
   const { albero, id } = await scegliRepertorio(page);
   await page.goto(`${BASE}#/allenamento?repertorio=${id}&modo=piano&seme=1`);
-  await allaDomanda(page);
-  await muovi(page, await giusta(page, albero));
-  await expect(all(page)).toHaveAttribute('data-fase', 'giusta');
+  await imparaFinoAlVoto(page, albero);
 }
 
 test('primo avvio: senza repertorio una sola proposta, sceglierlo', async ({ page }, info) => {
@@ -61,11 +61,11 @@ test('piano di oggi: scelta delle parti, «Cambia piano», avvio', async ({ page
   await piano(page).getByRole('button', { name: 'Cambia piano' }).click();
   await page.getByRole('button', { name: 'Diminuisci: Posizioni nuove al giorno' }).click();
   await page.getByRole('button', { name: 'Fatto' }).click();
-  await expect.poll(() => nuove(page)).toBe(Math.min(n, 9));
+  await expect.poll(() => nuove(page)).toBe(n - 1);
   // Chiudendo il foglio la cronologia torna indietro in modo asincrono: una ricarica nello stesso istante verrebbe annullata.
   await page.waitForTimeout(300);
   await page.reload();
-  await expect.poll(() => nuove(page)).toBe(Math.min(n, 9));
+  await expect.poll(() => nuove(page)).toBe(n - 1);
   await piano(page).getByRole('link', { name: 'Inizia le nuove' }).click();
   await expect(page).toHaveURL(/#\/allenamento\?modo=impara/);
   await expect(all(page)).toBeVisible();
@@ -104,10 +104,11 @@ test('cambio di giorno con l’app aperta: il piano si rifà', async ({ page }) 
   await unaRisposta(page);
   await apri(page);
   await expect(piano(page)).toBeVisible();
-  await expect.poll(() => nuove(page)).toBe(9);
+  // Cinque nuove al giorno (10 minuti): una è già stata imparata.
+  await expect.poll(() => nuove(page)).toBe(4);
   await page.clock.setSystemTime(new Date('2026-03-11T00:05:00'));
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-  await expect.poll(() => nuove(page)).toBe(10);
+  await expect.poll(() => nuove(page)).toBe(5);
   expect(errori).toEqual([]);
 });
 

@@ -1,7 +1,8 @@
 // Doppio tocco su comandi che si danno il posto, scorrimento con il dito e la rotella sopra il testo, parole dei pulsanti
 // al 200% e avviso di nuova versione che non copre niente.
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { all, ascolta, BASE, giocabile, giusta, inPiedi, muovi, scegliRepertorio, testoDoppio } from './allenare';
+import { all, ascolta, BASE, giocabile, giusta, inPiedi, muovi, scegliRepertorio, testoDoppio, seminaRipassi } from './allenare';
+import { tieniAvanzamento } from './avanzamento';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 
 test.use({ serviceWorkers: 'block' });
@@ -237,6 +238,7 @@ const fuoriDalSegmentato = (page: Page) => page.evaluate(() => [...document.quer
 test('segmentati con caratteri più larghi: in fila oppure in colonna, mai spezzati', async ({ page }, info) => {
   test.skip(info.project.name !== 'telefono-piccolo', 'una sola volta');
   await saltaPrimoAvvio(page);
+  await tieniAvanzamento(page); // il «Perché?» si tocca con calma
   const { albero, id } = await scegliRepertorio(page);
   const prova = async (dove: string) => {
     await expect(page.locator('.segmentato').first()).toBeVisible();
@@ -247,11 +249,8 @@ test('segmentati con caratteri più larghi: in fila oppure in colonna, mai spezz
     }
   };
   // Allenamento per primo: il pannello della spiegazione, e una risposta perché le Statistiche abbiano il loro segmentato.
-  await page.goto(`${BASE}#/allenamento?repertorio=${id}&seme=1`);
-  await page.getByTestId('all-inizia').click();
-  await expect(all(page)).toHaveAttribute('data-fase', 'presentazione');
-  await inPiedi(page);
-  await page.getByTestId('all-provo').click();
+  await seminaRipassi(page, albero);
+  await page.goto(`${BASE}#/allenamento?repertorio=${id}&modo=ripassa&seme=1`);
   await giocabile(page);
   await muovi(page, await giusta(page, albero));
   await expect(all(page)).toHaveAttribute('data-fase', 'giusta');

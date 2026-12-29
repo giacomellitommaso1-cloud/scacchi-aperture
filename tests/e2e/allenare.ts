@@ -87,3 +87,71 @@ export async function allaDomanda(page: Page) {
   await giocabile(page);
 }
 
+
+// ---- Metodo nuovo (SPEC_MEMORIA): il voto nasce solo al richiamo finale o in un ripasso ----------
+
+/** Le mie prime `n` posizioni lungo la linea principale dell'albero. */
+export function posizioniPrincipali(albero: AlberoUnito, n: number): { cardId: string; uci: string }[] {
+  const out: { cardId: string; uci: string }[] = [];
+  for (let i = 0; out.length < n;) {
+    const nodo = albero.nodes[i]!;
+    if (nodo.my) out.push({ cardId: `${albero.color}:${nodo.key}`, uci: nodo.my.uci });
+    const figli = albero.nodes.map((x, k) => ({ x, k })).filter(({ x }) => x.parent === i && (!nodo.my || x.via === nodo.my.uci));
+    if (!figli.length) break;
+    i = (figli.find(({ x }) => x.main) ?? figli[0]!).k;
+  }
+  return out;
+}
+
+/** Schede già studiate tre giorni fa e in scadenza da ieri: la sessione `modo=ripassa` le chiede con il voto. */
+export async function seminaRipassi(page: Page, albero: AlberoUnito, n = 8): Promise<void> {
+  await page.evaluate((posizioni) => new Promise<void>((ok, ko) => {
+    const r = indexedDB.open('scacchi-aperture');
+    r.onerror = () => ko(r.error);
+    r.onsuccess = () => {
+      const tx = r.result.transaction(['cards', 'reviews'], 'readwrite');
+      const giorni = (g: number) => new Date(Date.now() - g * 86_400_000).toISOString();
+      posizioni.forEach(({ cardId, uci }, i) => {
+        tx.objectStore('cards').put({
+          id: cardId, uci, createdAt: giorni(3), updatedAt: giorni(3), deleted: false, due: giorni(1), stability: 2.3, difficulty: 2.1,
+          elapsed_days: 0, scheduled_days: 2, reps: 1, lapses: 0, state: 2, suspended: false, last_review: giorni(3),
+        });
+        tx.objectStore('reviews').put({
+          id: `00000000-0000-4000-8300-${String(i + 1).padStart(12, '0')}`, deviceId: '00000000-0000-4000-8300-000000000000',
+          cardId, ts: giorni(3), rating: 3, answerUci: uci, correct: true, hintUsed: false, ms: 1000,
+        });
+      });
+      tx.oncomplete = () => { r.result.close(); ok(); };
+      tx.onerror = () => ko(tx.error);
+    };
+  }), posizioniPrincipali(albero, n));
+}
+
+export interface Risposta { cardId: string; correct: boolean; hintUsed: boolean; ts: string }
+/** Le risposte salvate dall'app nel test (quelle seminate, di giorni prima, no). */
+export async function risposte(page: Page): Promise<Risposta[]> {
+  const tutte = await leggi<Risposta>(page, 'reviews');
+  const da = await page.evaluate(() => Date.now() - 86_400_000);
+  return tutte.filter((r) => Date.parse(r.ts) > da).sort((a, b) => a.ts.localeCompare(b.ts));
+}
+
+/**
+ * «Impara» dall'inizio (presentazione, prova, richiamo) fino al primo voto del richiamo finale; resta su «Giusto!».
+ * Serve `tieniAvanzamento`: si va avanti con il pulsante.
+ */
+export async function imparaFinoAlVoto(page: Page, albero: AlberoUnito): Promise<void> {
+  for (let i = 0; i < 60; i++) {
+    await allaDomanda(page);
+    const scheda = await all(page).getAttribute('data-scheda');
+    await muovi(page, await giusta(page, albero));
+    // Un passaggio giusto va subito alla posizione dopo; le altre risposte si fermano su «Giusto!».
+    const altra = page.locator(`[data-testid="all"]:not([data-scheda="${scheda}"])`);
+    await expect(page.locator('[data-testid="all"][data-fase="giusta"]').or(altra)).toBeVisible({ timeout: 10_000 });
+    if ((await risposte(page)).length > 0) return;
+    if ((await fase(page)) === 'giusta') {
+      await inPiedi(page);
+      await page.getByTestId('all-avanti').click();
+    }
+  }
+  throw new Error('nessun voto');
+}

@@ -157,6 +157,18 @@ describe('ricalcolo di tutti gli alberi pubblicati', () => {
     }
   }, 120_000);
 
+  it('lo stesso cambio si calcola una volta: elenco delle mosse, controllo e albero riusano il risultato', async () => {
+    const { albero, nodo, opzione } = caso;
+    const copia = { ...albero };
+    const buona = { key: albero.nodes[nodo]!.key, uci: opzione.uci };
+    const uno = await ricalcola(copia, [buona], limiti, dati);
+    // Una scelta uguale alla consigliata, accanto, non cambia nulla.
+    const uguale = albero.nodes.find((n) => n.key !== buona.key && consigliata(albero, n.key) !== undefined)!;
+    expect(await ricalcola(copia, [{ key: uguale.key, uci: consigliata(albero, uguale.key)! }, buona], limiti, dati)).toBe(uno);
+    expect(await ricalcola(copia, [buona], limiti, dati)).toBe(uno);
+    expect(await ricalcola(copia, [buona], { ...limiti, tolleranzaCp: 50 }, dati)).not.toBe(uno);
+  });
+
   it('con una tolleranza più larga una scelta cambia solo il suo ramo', async () => {
     const { albero, nodo, opzione } = caso;
     const scelte = conScelta([], albero.nodes[nodo]!.key, opzione.uci);

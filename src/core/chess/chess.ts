@@ -22,6 +22,27 @@ export function caricaPosizione(fen: string): Chess {
 }
 
 /**
+ * Memoria delle funzioni pure su FEN: il ricalcolo delle linee nell'app rigioca le stesse posizioni per ogni fascia e per ogni
+ * mossa provata, e quasi tutto il suo tempo era qui. Gli errori non si ricordano. Piena, si svuota.
+ */
+const MEMORIA_MAX = 20_000;
+function ricordata<T>(memoria: Map<string, T>, chiave: string, calcola: () => T): T {
+  let v = memoria.get(chiave);
+  if (v === undefined) {
+    v = calcola();
+    if (memoria.size >= MEMORIA_MAX) memoria.clear();
+    memoria.set(chiave, v);
+  }
+  return v;
+}
+const chiavi = new Map<string, string>();
+const dopoMossa = new Map<string, string>();
+const quanteLegali = new Map<string, number>();
+
+/** Quante mosse legali ha la posizione. */
+export const contaMosseLegali = (fen: string): number => ricordata(quanteLegali, fen, () => caricaPosizione(fen).moves().length);
+
+/**
  * Chiave di posizione: primi 4 campi della FEN; casa en passant solo se la presa è legale.
  * FEN non valide: errore (i diritti di arrocco non vengono verificati).
  * chess.js 1.4 in `fen()` scrive la casa en passant solo se esiste una presa legale
@@ -29,7 +50,7 @@ export function caricaPosizione(fen: string): Chess {
  */
 export function positionKey(fen: string): string {
   // Tutti e quattro i campi vengono da chess.js, dopo la validazione.
-  return caricaPosizione(fen).fen().split(" ").slice(0, 4).join(" ");
+  return ricordata(chiavi, fen, () => caricaPosizione(fen).fen().split(" ").slice(0, 4).join(" "));
 }
 
 function parteUci(uci: string): {
@@ -111,9 +132,11 @@ export function sanToUci(fen: string, san: string): string {
 
 /** FEN dopo aver giocato una mossa UCI (anche Chess960 per l'arrocco). */
 export function applicaUci(fen: string, uci: string): string {
-  const g = caricaPosizione(fen);
-  trovaSu(g, fen, uci);
-  return g.fen();
+  return ricordata(dopoMossa, `${fen}|${uci}`, () => {
+    const g = caricaPosizione(fen);
+    trovaSu(g, fen, uci);
+    return g.fen();
+  });
 }
 
 export interface SanParti {

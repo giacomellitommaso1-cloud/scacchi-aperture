@@ -1,5 +1,6 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
-import { all, allaDomanda, ascolta, BASE, giusta, inPiedi, muovi, sbagliata, scegliRepertorio, senzaScorrimentoDiLato, testoDoppio } from './allenare';
+import { all, allaDomanda, ascolta, BASE, giocabile, giusta, imparaFinoAlVoto, inPiedi, muovi, sbagliata, scegliRepertorio, senzaScorrimentoDiLato, testoDoppio } from './allenare';
+import type { AlberoUnito } from '../../src/core/model/types';
 import { tieniAvanzamento } from './avanzamento';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 
@@ -12,19 +13,18 @@ const foto = async (page: Page, info: TestInfo, n: string) => {
 const apri = (page: Page) => page.goto(`${BASE}#/statistiche`);
 
 /** Una risposta giusta e una sbagliata; restituisce la scheda sbagliata. */
-async function dueRisposte(page: Page): Promise<string> {
+async function dueRisposte(page: Page): Promise<{ male: string; albero: AlberoUnito }> {
   await tieniAvanzamento(page);
   const { albero, id } = await scegliRepertorio(page);
   await page.goto(`${BASE}#/allenamento?repertorio=${id}&modo=piano&seme=1`);
-  await allaDomanda(page);
-  await muovi(page, await giusta(page, albero));
-  await expect(all(page)).toHaveAttribute('data-fase', 'giusta');
+  await imparaFinoAlVoto(page, albero);
+  await inPiedi(page);
   await page.getByTestId('all-avanti').click();
   await allaDomanda(page);
   const male = (await all(page).getAttribute('data-scheda'))!;
   await muovi(page, await sbagliata(page, albero));
   await expect(all(page)).toHaveAttribute('data-fase', 'errore');
-  return male;
+  return { male, albero };
 }
 
 test('senza dati: lo dice, senza numeri né grafici', async ({ page }, info) => {
@@ -43,7 +43,7 @@ test('senza dati: lo dice, senza numeri né grafici', async ({ page }, info) => 
 
 test('numeri, grafico con tabella, errori frequenti, «Allena questa» e filtro', async ({ page }, info) => {
   const errori = ascolta(page);
-  const male = await dueRisposte(page);
+  const { male, albero } = await dueRisposte(page);
   await apri(page);
   await expect(page.getByTestId('stat-linee')).toHaveText(/^\d+ di \d+$/);
   await expect(page.getByTestId('stat-nuove')).toHaveText(/^\d+$/);
@@ -66,8 +66,15 @@ test('numeri, grafico con tabella, errori frequenti, «Allena questa» e filtro'
 
   await page.getByRole('link', { name: /^Allena questa/ }).click();
   await expect(all(page)).toHaveAttribute('data-fase', 'domanda');
-  await expect(all(page)).toHaveAttribute('data-scheda', male);
   await expect(page.getByTestId('all-progresso')).toHaveText('0/1');
+  // La posizione si raggiunge giocando dalla mossa 1: le mosse note prima sono passaggi.
+  for (let i = 0; i < 6 && (await all(page).getAttribute('data-scheda')) !== male; i++) {
+    const prima = await all(page).getAttribute('data-scheda');
+    await giocabile(page);
+    await muovi(page, await giusta(page, albero));
+    await expect(all(page)).not.toHaveAttribute('data-scheda', prima!);
+  }
+  await expect(all(page)).toHaveAttribute('data-scheda', male);
   await inPiedi(page);
   await page.getByRole('button', { name: 'Esci' }).click();
   await expect(page).toHaveURL(/#\/statistiche/);

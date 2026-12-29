@@ -20,7 +20,8 @@ export interface Limiti {
 /** Il ricalcolo gira sul thread principale: ogni pochi millisecondi lascia spazio a tocchi e disegno. */
 let ultimoRespiro = 0;
 async function respira(): Promise<void> {
-  if (performance.now() - ultimoRespiro < 12) return;
+  // Fette sotto i 50 ms: ogni pausa del browser costa almeno 4 ms, a fette più corte pesava per un quarto del ricalcolo.
+  if (performance.now() - ultimoRespiro < 40) return;
   await new Promise((fatto) => setTimeout(fatto));
   ultimoRespiro = performance.now();
 }
@@ -119,7 +120,30 @@ export interface Ricalcolo {
  * sopra: la tolleranza più larga serve ad accettare le sue scelte, non a cambiare altre mosse.
  * `null` se le mosse di partenza dell'apertura non si trovano o le fasce ricalcolate non si possono riunire.
  */
-export async function ricalcola(
+export function ricalcola(
+  albero: AlberoUnito, scelte: Scelte, limiti: Limiti, dati: Dati, f?: Fornitori,
+): Promise<Ricalcolo | null> {
+  // Lo stesso ricalcolo serve all'elenco delle mosse offerte, al controllo delle scelte più avanti e all'albero che si vede:
+  // si fa una volta. Contano solo le scelte diverse dall'albero pubblicato, in qualunque ordine.
+  let perDati = ricalcoli.get(dati);
+  if (!perDati) ricalcoli.set(dati, (perDati = new WeakMap()));
+  let memo = perDati.get(albero);
+  if (!memo) perDati.set(albero, (memo = new Map()));
+  const chiave = JSON.stringify([
+    diverse(albero, scelte).map((s) => `${s.key}|${s.uci}`).sort(), limiti.tolleranzaCp, limiti.maxMosse,
+  ]);
+  let r = memo.get(chiave);
+  if (!r) {
+    r = calcola(albero, scelte, limiti, dati, f);
+    memo.set(chiave, r);
+    void r.catch(() => memo.delete(chiave));
+  }
+  return r;
+}
+
+const ricalcoli = new WeakMap<Dati, WeakMap<AlberoUnito, Map<string, Promise<Ricalcolo | null>>>>();
+
+async function calcola(
   albero: AlberoUnito, scelte: Scelte, limiti: Limiti, dati: Dati, f?: Fornitori,
 ): Promise<Ricalcolo | null> {
   const aperture = await dati.aperture();

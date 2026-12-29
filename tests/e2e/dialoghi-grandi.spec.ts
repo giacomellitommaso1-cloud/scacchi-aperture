@@ -8,7 +8,7 @@ import { INITIAL_FEN } from '../../src/core/repertoire';
 import type { Dati } from '../../src/data';
 import { alternativeAlla } from '../../src/screens/albero-dati';
 import type { Opening, AlberoUnito } from '../../src/core/model/types';
-import { all, ascolta, BASE, giocabile, giusta, inPiedi, muovi, scegliRepertorio, testoDoppio } from './allenare';
+import { all, ascolta, BASE, giocabile, giusta, inPiedi, muovi, scegliRepertorio, testoDoppio, seminaRipassi } from './allenare';
 import { ALBERI } from './alberi';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 
@@ -237,12 +237,8 @@ test('allenamento: «La mossa di prima»', async ({ page }) => {
   test.setTimeout(90_000);
   await page.clock.install();
   const { albero } = await inizia(page);
-  // La mossa di prima si offre tra due ripassi: si imparano alcune posizioni e si torna dopo 40 giorni.
-  for (let i = 0; i < 4; i++) {
-    await allaDomanda(page);
-    await rispondi(page, albero);
-  }
-  await page.clock.setSystemTime(Date.now() + 40 * 86_400_000);
+  // La mossa di prima si offre tra due ripassi: posizioni già studiate e in scadenza.
+  await seminaRipassi(page, albero);
   const indirizzo = page.url().replace(/&seme=1.*/, '&seme=1&modo=ripassa');
   await page.goto(`${BASE}#/oggi`);
   await page.goto(indirizzo);
@@ -257,6 +253,12 @@ test('allenamento: «La mossa di prima»', async ({ page }) => {
 test('allenamento: «Uscire dall’allenamento?»', async ({ page }) => {
   soloTelefono();
   const { albero } = await inizia(page);
+  // Il voto si salva in un ripasso, non quando si prova una mossa nuova.
+  await seminaRipassi(page, albero);
+  const indirizzo = page.url().replace(/&seme=1.*/, '&seme=1&modo=ripassa');
+  await page.goto(`${BASE}#/oggi`);
+  await page.goto(indirizzo);
+  await allaDomanda(page);
   await page.evaluate(() => {
     const t = IDBDatabase.prototype.transaction;
     IDBDatabase.prototype.transaction = function (this: IDBDatabase, ...a: Parameters<typeof t>) {

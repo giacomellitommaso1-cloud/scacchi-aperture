@@ -30,6 +30,8 @@
 .puz-colonna-pannello { min-width: 0; }
 /* Telefono: la scacchiera a tutta larghezza, a filo (DESIGN, layout generale). */
 @media (max-width: 599px) {
+  /* Sul telefono scorre la pagina: pochi pixel di scorrimento interno trattenevano il dito (testo ingrandito). */
+  .puz-colonna-pannello .pannello-colonna { max-height: none; }
   .puz-colonna-scacchiera .scacchiera-radice { margin-inline: calc(var(--spazio-4) * -1); width: calc(100% + 2 * var(--spazio-4)) !important; }
 }
 /* Tablet e PC: scacchiera a sinistra, spiegazione a destra. */

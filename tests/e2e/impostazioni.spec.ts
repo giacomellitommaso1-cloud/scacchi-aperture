@@ -93,7 +93,7 @@ test.describe('impostazioni', () => {
     await expect(page.getByText('Salvato', { exact: true })).toBeVisible();
     await expect.poll(() => profilo(page)).toMatchObject({
       notation: 'lettere', theme: 'scuro', boardStyle: 'classico', explanation: 'approfondita', color: 'b', reducedMotion: true,
-      sound: { enabled: true }, plan: { dailyNew: 11, dailyReviews: 90 },
+      sound: { enabled: true }, plan: { dailyNew: 6, dailyReviews: 90 },
     });
 
     await page.reload();
@@ -106,7 +106,7 @@ test.describe('impostazioni', () => {
     await expect(radio(page, 'Colore da studiare', 'Nero')).toHaveAttribute('aria-checked', 'true');
     await expect(page.getByRole('switch', { name: 'Riduci animazioni' })).toHaveAttribute('aria-checked', 'true');
     await expect(page.locator('html')).toHaveAttribute('data-movimento', 'ridotto');
-    await expect(page.getByRole('group', { name: 'Posizioni nuove al giorno' }).locator('output')).toHaveText('11');
+    await expect(page.getByRole('group', { name: 'Posizioni nuove al giorno' }).locator('output')).toHaveText('6');
     await expect(page.getByRole('group', { name: 'Ripassi al giorno' }).locator('output')).toHaveText('90');
     expect(errori).toEqual([]);
   });

@@ -5,7 +5,7 @@
 // Scelta asincrona: nel browser le frequenze e le valutazioni stanno in file che si caricano su richiesta; ogni metodo del
 // fornitore può quindi restituire un valore o una Promise. A parità di dati il risultato è identico (nessun caso, nessun orologio).
 // Regola n.1: un dato che manca ferma l'albero in quel punto (foglia `analisi-non-disponibile`) e finisce tra i pendenti; mai uno zero.
-import { applicaUci, caricaPosizione, positionKey, uciToSan } from '../chess';
+import { applicaUci, contaMosseLegali, positionKey, uciToSan } from '../chess';
 import type { Color, Evaluation, Level, LevelStats, Opening, RepertoireTree, TreeNode } from '../model/types';
 import { EXPLORER_MOVES_REQUESTED, MIN_EVAL_DEPTH, MIN_PVS_MY_POSITION, WRONG_MOVE_MIN_FREQ } from '../params';
 import { computeMetrics, toTreeMetrics } from './metrics';
@@ -215,7 +215,7 @@ export async function buildTree(o: BuildTreeOptions, dati: TreeDataProvider): Pr
     const p = ints[i]!;
     if (sideToMove(n.key) === o.color) {
       // ---- tocca a me
-      const legali = caricaPosizione(p.fen).moves().length;
+      const legali = contaMosseLegali(p.fen);
       if (legali === 0) { n.leaf = 'copertura'; continue; }
       const e = await dati.valutazione(n.key);
       if (!usableEval(e, MIN_EVAL_DEPTH) || e.pvs.length < Math.min(MIN_PVS_MY_POSITION, legali)) {
