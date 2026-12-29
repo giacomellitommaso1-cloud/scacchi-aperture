@@ -673,6 +673,10 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [x] V2-021 Ricerca: abitudine quotidiana, minigiochi, classifica globale (`docs/RESEARCH_HUB.md`) — responsabile: researcher — dipende da: —
 - [x] V2-022 Secondo giro di proposte: Oggi (stile 2, menù in basso, pulita e piena), Allenamento, Puzzle e Analisi ben diversi, minigiochi, personalizzazione — responsabile: ux-designer — dipende da: V2-021
 - [ ] V2-027 Testi del maestro con la mossa ripetuta («Se il Bianco gioca c3, la tua mossa è c3 Dxe5»): contare, capire se nasce dal testo o da come l'app scrive le mosse, correggere — responsabile: coach-writer, chess-validator — dipende da: V2-020
+- [ ] V2-028 Frecce dell'utente piene, semitrasparenti, sottili, a L per il cavallo — responsabile: board-dev — dipende da: V2-025
+- [ ] V2-029 Terzo giro di immagini, minimal: molte meno parole, numeri e icone al posto delle frasi, dettagli solo al tocco, tetto di parole per schermata — responsabile: ux-designer — dipende da: V2-024
+- [ ] V2-030 Voce del maestro (carattere e, se confermato, audio) — dipende da: risposta dell'utente, V2-029
+- [ ] V2-031 App in inglese: (a) testi dell'interfaccia separati dal codice, dalle schermate nuove in poi; (b) testi automatici in inglese dai dati; (c) traduzione di testi del maestro e corso, con gli stessi controlli — responsabile: architect, poi frontend-dev, data-engineer, coach-writer
 - [ ] V2-026 Gare sulle aperture (idea dell'utente: competere su una o più aperture, all'infinito fino all'errore o a tempo) — prima nella specifica V2-023, poi puzzle-dev — dipende da: V2-023
   - Fase 2, senza server: «Fino all'errore» (una o più aperture a scelta, risposte pescate con le frequenze vere, sempre più rare; si chiude al primo errore), «A tempo» (estende `src/sfida`), «Duello con un link» (stessa sequenza per entrambi da un seme, il link porta seme e punteggio), «Botta e risposta» in due sullo stesso telefono.
   - Una mossa è errore solo se lo dicono i dati (perdita sopra soglia, profondità registrata); una buona mossa fuori dal repertorio vale; posizione senza dati = la linea finisce e se ne apre un'altra, mai un errore.

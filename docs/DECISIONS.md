@@ -1343,3 +1343,9 @@ L'utente vuole una modalità di competizione online sulle aperture, senza fine f
 - Livello proprio nella scacchiera, non il `drawable` di Chessground: quello distingue solo per colore e col dito non disegna. Forme diverse da quelle dell'app: freccia «a binario», casella incorniciata (l'app usa linee piene, tratteggiate o puntinate e cerchi).
 - Disegno col destro acceso in tutte le scacchiere, anche bloccate (`segniUtente`, predefinito sì). Col dito: `modoDisegna`, pulsante da mettere nelle schermate nuove.
 - Spegnere «disegna» non cancella; girare la scacchiera non cancella; un cambio di posizione sì.
+
+## 2026-12-29 — Secondo giro: osservazioni dell'utente
+- **Frecce tracciate dall'utente:** piene, semitrasparenti, sottili; a L quando il movimento è quello del cavallo. Supera la scelta «a binario con punta vuota».
+- **Schermate troppo piene di scritte:** «non va proprio bene», devono restare abbastanza minimal anche con più statistiche accese. Le immagini del secondo giro **non sono approvate** su questo punto: serve un terzo giro.
+- **Maestro con una «voce ben caratterizzata».** Da chiarire se è voce da ascoltare, modo di parlare o entrambi (chiesto).
+- **App anche in inglese.** Supera «Tutto in italiano» di CLAUDE.md per volontà dell'utente; l'italiano resta la lingua di partenza. DA RIVEDERE: si predispongono subito le schermate nuove a due lingue, la traduzione dei contenuti viene dopo che i testi italiani sono fermi. I testi automatici si rigenerano in inglese dai dati, quelli scritti a mano si traducono; valgono gli stessi controlli.
