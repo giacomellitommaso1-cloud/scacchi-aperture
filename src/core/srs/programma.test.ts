@@ -17,32 +17,30 @@ const proponi = (reviews: Review[], extra: Partial<IngressoProposta> = {}) =>
 describe('proposta di programma', () => {
   it('servono almeno 20 primi ripassi', () => {
     expect(proponi(storia(19, 0))).toBeNull();
-    expect(proponi(storia(20, 11))).toEqual({ tipo: 'nuove', minuti: 10, minutiAttuali: 10, nuove: 3, attuali: 5, ricordate: 11, su: 20, giorni: 14 });
+    expect(proponi(storia(20, 11))).toEqual({ nuove: 3, attuali: 5, ricordate: 11, su: 20, giorni: 14 });
   });
   it('sotto il 70% due in meno (minimo 2); sopra il 90% due in più, senza superare il tetto; in mezzo nulla', () => {
     expect(proponi(storia(20, 14))).toBeNull(); // 70% esatto
     expect(proponi(storia(20, 18))).toBeNull(); // 90% esatto
-    expect(proponi(storia(20, 19))).toMatchObject({ tipo: 'minuti', nuove: 8, minuti: 20, minutiAttuali: 10 });
+    expect(proponi(storia(20, 19))).toBeNull(); // già al massimo dei 10 minuti
     expect(proponi(storia(20, 0), { dailyNew: 3 })).toMatchObject({ nuove: 2 });
     expect(proponi(storia(20, 0), { dailyNew: 2 })).toBeNull();
     expect(proponi(storia(20, 0), { dailyNew: 1 })).toBeNull(); // mai in su quando si ricorda poco
     expect(proponi(storia(20, 0), { dailyNew: 0 })).toBeNull();
-    expect(proponi(storia(20, 20), { dailyNew: 20 })).toBeNull(); // nessun tetto ne propone di più
   });
-  it('più nuove dentro il tetto, poi più minuti; mai oltre 30 minuti', () => {
-    const su = (minutes: number, dailyNew: number) => proponi(storia(20, 20), { minutes, dailyNew });
-    expect(su(20, 7)).toMatchObject({ tipo: 'nuove', nuove: 8, minuti: 20 }); // non oltre il massimo del tetto
-    expect(su(5, 3)).toMatchObject({ tipo: 'minuti', nuove: 5, minuti: 10 });
-    expect(su(20, 8)).toMatchObject({ tipo: 'minuti', nuove: 10, minuti: 30 });
-    expect(su(30, 9)).toMatchObject({ tipo: 'nuove', nuove: 10 });
-    expect(su(30, 10)).toBeNull();
-    // Poco ricordo: si tolgono nuove, i minuti restano.
-    expect(proponi(storia(20, 0), { minutes: 20, dailyNew: 8 })).toMatchObject({ tipo: 'nuove', nuove: 6, minuti: 20 });
+  it('mai oltre il massimo del tetto, qualunque sia il numero impostato a mano', () => {
+    const su = (minutes: number, dailyNew: number, giuste = 20) => proponi(storia(20, giuste), { minutes, dailyNew });
+    expect(su(20, 7)).toMatchObject({ attuali: 7, nuove: 8 });
+    expect(su(30, 9)).toMatchObject({ attuali: 9, nuove: 10 });
+    for (const [minutes, dailyNew] of [[5, 3], [20, 8], [30, 10], [10, 20]] as const) expect(su(minutes, dailyNew)).toBeNull();
+    // Poco ricordo: si parte da ciò che il tetto permette davvero.
+    expect(su(10, 30, 0)).toMatchObject({ attuali: 5, nuove: 3 });
+    expect(su(20, 8, 0)).toMatchObject({ nuove: 6 });
   });
   it('niente «in più» con ripassi rimasti indietro', () => {
     const card = (due: string) => ({ due, deleted: false, suspended: false }) as Card;
-    expect(proponi(storia(20, 20), { cards: [card('2026-03-19T12:00:00Z')] })).toBeNull();
-    expect(proponi(storia(20, 20), { cards: [card('2026-03-20T08:00:00Z')] })).not.toBeNull();
+    expect(proponi(storia(20, 20), { dailyNew: 3, cards: [card('2026-03-19T12:00:00Z')] })).toBeNull();
+    expect(proponi(storia(20, 20), { dailyNew: 3, cards: [card('2026-03-20T08:00:00Z')] })).not.toBeNull();
   });
   it('solo gli ultimi 14 giorni locali, contando dalla mezzanotte del fuso', () => {
     // 6 marzo 23:30Z = 7 marzo a Roma: 13 giorni fa a Roma, 14 in UTC.

@@ -201,15 +201,34 @@ describe('piano di oggi', () => {
 
 describe('tempi e coda', () => {
   it('stima in minuti per eccesso, con i valori di partenza', () => {
-    const t = timePerCard([], []);
+    const t = timePerCard([]);
     expect(t).toEqual({ review: 20, new: 60, pass: 3 });
     expect(estimateMinutes(3, 0, t)).toBe(1);
     expect(estimateMinutes(4, 0, t)).toBe(2);
     expect(estimateMinutes(0, 0, t)).toBe(0);
   });
-  it('mediana personale solo con almeno 20 campioni', () => {
+  const risposta = (cardId: string, ms: number, sbagliata = false, giorno = '2026-12-18') => ({ cardId, giorno, ms, sbagliata });
+  const venti = Array.from({ length: 20 }, (_, i) => risposta(`c${i}`, 10_000));
+  it('costo personale di un ripasso solo con almeno 20 schede-giorno', () => {
+    expect(timePerCard(venti.slice(0, 19)).review).toBe(20);
+    expect(timePerCard(venti)).toEqual({ review: 10, new: 60, pass: 3 });
+    // La stessa scheda in un altro giorno è un'altra scheda-giorno.
+    expect(timePerCard([...venti.slice(0, 19), risposta('c0', 10_000, false, '2026-12-19')]).review).toBe(10);
+  });
+  it('ripetizioni ed errori dello stesso giorno pesano sulla loro scheda', () => {
+    // Una delle 20 sbagliata (10 s + 25 di spiegazione) e rifatta (10 s): 35 s in più divisi per 20.
+    expect(timePerCard([risposta('c0', 10_000, true), ...venti]).review).toBe((21 * 10 + 25) / 20);
+  });
+  it('una dimenticanza in un passaggio pesa sulle schede in scadenza, senza contarne una in più', () => {
+    expect(timePerCard([...venti, { ...risposta('altra', 5_000, true), passaggio: true }, risposta('altra', 5_000)]).review).toBe((20 * 10 + 5 + 25 + 5) / 20);
+  });
+  it('una risposta lasciata in sospeso conta al più un minuto', () => {
+    expect(timePerCard([...venti.slice(1), risposta('c0', 3_600_000)]).review).toBe((19 * 10 + 60) / 20);
+  });
+  it('tempo di una nuova: mediana solo con almeno 20 campioni', () => {
     const ms = Array.from({ length: 20 }, (_, i) => (i + 1) * 1000);
-    expect(timePerCard(ms, ms.slice(0, 19))).toEqual({ review: 10.5, new: 60, pass: 3 });
+    expect(timePerCard([], ms).new).toBe(10.5);
+    expect(timePerCard([], ms.slice(0, 19)).new).toBe(60);
   });
   it('una scheda sbagliata torna dopo 3 posizioni', () => {
     expect(requeueAfterAgain(['a', 'b', 'c', 'd', 'e'], 'x')).toEqual(['a', 'b', 'c', 'x', 'd', 'e']);
@@ -297,12 +316,6 @@ describe('tetto di tempo (SPEC_MEMORIA 10)', () => {
   it('senza tetto valgono solo i limiti di numero', () => {
     const p = piano(molte(40), { minutes: undefined });
     expect([p.reviews.length, p.news.length, p.soloRipassi]).toEqual([40, 5, false]);
-  });
-  it('la mediana personale misura solo la risposta: gli errori si aggiungono in proporzione', () => {
-    const ms = Array.from({ length: 20 }, () => 10_000);
-    expect(timePerCard(ms, [], 0.2).review).toBe((10 + 0.2 * 25) / 0.8);
-    expect(timePerCard(ms, [], 0.9).review).toBe((10 + 0.5 * 25) / 0.5); // quota limitata a metà
-    expect(timePerCard(ms.slice(0, 19), [], 0.2).review).toBe(20); // senza campioni bastanti vale il valore di partenza
   });
   it('passaggi ridotti: oltre 6 mosse sicure si giocano le ultime 3 e quelle non sicure', () => {
     const tratto = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'];

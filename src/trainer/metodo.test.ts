@@ -571,12 +571,12 @@ describe('proposta di programma', () => {
         await storage.recordReview({ ...card, due: '2026-05-01T00:00:00Z' }, { cardId: p.cardId, ts, rating: correct ? 3 : 1, answerUci: p.uci, correct, hintUsed: false, ms: 1000, log });
       }
     };
-    const proposta = () => calcolaProposta({ storage, alberi: [largo], now: new Date('2026-03-12T09:00:00Z'), timeZone: 'UTC', dailyNew: 5 });
+    const proposta = () => calcolaProposta({ storage, alberi: [largo], now: new Date('2026-03-12T09:00:00Z'), timeZone: 'UTC', dailyNew: 3 });
     await registra('2026-03-10T09:00:00Z', true);
     await registra('2026-03-10T09:30:00Z', false); // nuova prova dello stesso giorno: non è ancora un primo ripasso
     expect(await proposta()).toBeNull();
     await registra('2026-03-11T09:00:00Z', true);
-    expect(await proposta()).toMatchObject({ ricordate: 21, su: 21, tipo: 'minuti', nuove: 8, minuti: 20 });
+    expect(await proposta()).toMatchObject({ ricordate: 21, su: 21, attuali: 3, nuove: 5 });
   });
 });
 

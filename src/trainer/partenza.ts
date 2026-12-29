@@ -80,7 +80,7 @@ export function creaProvaIniziale(o: {
 export const programmaDaMinuti = (minutes: (typeof TETTO.minuti)[number]): { minutes: number; dailyNew: number } =>
   ({ minutes, dailyNew: nuoveMassime(minutes) });
 
-/** La proposta di cambiare le mosse nuove al giorno o i minuti, o `null`. Legge soltanto. */
+/** La proposta di cambiare le mosse nuove al giorno (dentro il tetto di tempo), o `null`. Legge soltanto. */
 export async function calcolaProposta(o: {
   storage: Storage; alberi: readonly RepertoireTree[]; now: Date; timeZone: string; dailyNew: number; ultimaProposta?: string;
   minutes?: number;

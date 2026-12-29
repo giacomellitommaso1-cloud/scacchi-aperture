@@ -150,13 +150,14 @@ async function simula(
 
 describe('30 giorni di un utente simulato sul livello 2', () => {
   it.each([
-    ['linea', 1, 10], ['posizione', 1, 10], ['linea', 2.5, 10], ['linea', 1, 5], ['linea', 1, 20],
-  ] as const)('ripassi «%s», oblio %s, tetto %s minuti', { timeout: 60_000 }, async (ripassi, abilita, tetto) => {
+    // Ultimo valore: la parte minima del repertorio studiata in 30 giorni. Con poco tempo o molto oblio si va più piano: il tetto vale.
+    ['linea', 1, 10, 0.9], ['posizione', 1, 10, 0.9], ['linea', 2.5, 10, 0.65], ['linea', 1, 5, 0.5], ['linea', 1, 20, 0.9],
+  ] as const)('ripassi «%s», oblio %s, tetto %s minuti', { timeout: 60_000 }, async (ripassi, abilita, tetto, coperte) => {
     const r = await simula(ripassi, abilita, tetto, scelti, 30);
     if (LUNGA) process.stdout.write(`livello2 ${ripassi} oblio=${abilita} tetto=${tetto} ${JSON.stringify({ ...r, misure: undefined })}\n`);
     expect(r.minutiMax).toBeLessThanOrEqual(tetto * 1.75);
     expect(r.entro3).toBeGreaterThanOrEqual(80);
-    expect(r.posizioni / r.totale).toBeGreaterThanOrEqual(tetto === 5 ? 0.6 : 0.9); // con 5 minuti si va più piano
+    expect(r.posizioni / r.totale).toBeGreaterThanOrEqual(coperte);
   });
 });
 
@@ -187,15 +188,14 @@ describe('albero unico: Italiana, 1...e5 e 1...d5', () => {
   it.runIf(LUNGA).each([[5, 1], [10, 1], [20, 1], [5, 2.5], [10, 2.5], [20, 2.5]] as const)('griglia lunga: tetto %s, oblio %s', { timeout: 600_000 }, async (tetto, abilita) => {
     const r = await simula('linea', abilita, tetto, UNICI, 180, unGiroDopoLAltro);
     for (const [g, m] of r.misure) process.stdout.write(`GRIGLIA tetto=${tetto} oblio=${abilita} giorni=${g} ${JSON.stringify(m)}\n`);
-    // Obiettivo di SPEC_MEMORIA 10 (tetto 10): raggiunto con l'oblio normale. Con l'oblio forte i minuti NON ci stanno (media
-    // fino a 14, massimo fino a 21): qui si controlla solo che non peggiori.
+    // Obiettivi di SPEC_MEMORIA 10 (tetto 10), con l'oblio normale e forte. Negli altri tetti la tabella è solo informativa.
     if (tetto !== 10) return;
     for (const [g, m] of r.misure) {
-      expect(m.minutiMedi).toBeLessThanOrEqual(abilita === 1 ? 11 : 15);
-      expect(m.minutiMax).toBeLessThanOrEqual(abilita === 1 ? 16 : 22);
+      expect(m.minutiMedi).toBeLessThanOrEqual(11);
+      expect(m.minutiMax).toBeLessThanOrEqual(16);
       expect(m.entro3).toBeGreaterThanOrEqual(80);
-      // Nel primo mese la coda sale per forza: si parte da zero schede.
-      if (g >= 90) expect(m.codaDopo).toBeLessThanOrEqual(m.codaPrima + (abilita === 1 ? 3 : 5));
+      // Nel primo mese la coda sale per forza: si parte da zero schede. Poi è piatta, a meno di una o due schede di oscillazione.
+      if (g >= 90) expect(m.codaDopo).toBeLessThanOrEqual(m.codaPrima + (abilita === 1 ? 0 : 1.5));
     }
   });
 });

@@ -58,7 +58,7 @@ export function passaggiDaGiocare(tratto: readonly string[], sicura: (id: string
 export function buildPlan(i: PlanInput): Plan {
   const maxRev = Math.max(0, i.dailyReviews ?? DAILY_REVIEWS.default);
   const maxNew = Math.max(0, i.dailyNew ?? (i.minutes === undefined ? DAILY_NEW.default : nuoveMassime(i.minutes)));
-  const t = i.times ?? timePerCard([], []);
+  const t = i.times ?? timePerCard([]);
   const cap = i.minutes === undefined ? Infinity : i.minutes * 60 - Math.max(0, i.spentSeconds ?? 0);
   const end = endOfLocalDay(i.now, i.timeZone).getTime();
   const r = (id: string) => i.reach[id] ?? 0;
@@ -106,22 +106,42 @@ export function buildPlan(i: PlanInput): Plan {
 }
 
 export interface TimePerCard { review: number; new: number; pass: number }
-/** Secondi per scheda: mediana personale (ultimi 30 giorni, a cura di chi chiama) se ci sono almeno 20 campioni, altrimenti il valore di partenza. */
-export function timePerCard(reviewMs: readonly number[], newMs: readonly number[], errorRate = 0): TimePerCard {
-  const med = (a: readonly number[], d: number) => {
-    if (a.length < TIME_PER_CARD.minSamples) return d;
-    const s = [...a].sort((x, y) => x - y), m = s.length >> 1;
-    return (s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2) / 1000;
-  };
-  // I passaggi giusti non si registrano: il loro tempo resta un valore fisso (quelli sbagliati sono tra gli errori).
-  let review = med(reviewMs, TIME_PER_CARD.reviewSeconds);
-  // La mediana misura solo la risposta. Con una quota q di risposte sbagliate, per ogni scheda in programma servono in media
-  // 1/(1-q) risposte, e ogni errore costa anche la spiegazione. Quota limitata a metà: oltre, la stima non avrebbe senso.
-  if (reviewMs.length >= TIME_PER_CARD.minSamples) {
-    const q = Math.min(0.5, Math.max(0, errorRate));
-    review = (review + q * TIME_PER_CARD.errorSeconds) / (1 - q);
+
+/** Una risposta a una scheda già nata: quanto è durata e se era sbagliata. `giorno` = giorno locale. */
+export interface RispostaPassata {
+  cardId: string; giorno: string; ms: number; sbagliata: boolean;
+  /** Dimenticanza di un passaggio: il suo costo si divide tra le schede in scadenza, non ne conta una in più. */
+  passaggio?: boolean;
+}
+
+/**
+ * Secondi che una scheda in scadenza costa davvero in un giorno (SPEC_MEMORIA 10): tutte le risposte di quei giorni (la prima,
+ * le ripetizioni dopo un errore, le dimenticanze nei passaggi) più la spiegazione di ogni errore, divise per le schede-giorno
+ * chieste come ripasso (non per averle dimenticate strada facendo). È una media, non una mediana: il piano somma i costi, e le poche schede sbagliate più volte pesano.
+ * Una risposta lasciata in sospeso vale al più `maxSeconds`. Con meno di 20 schede-giorno, `undefined`.
+ */
+export function costoRipasso(risposte: readonly RispostaPassata[]): number | undefined {
+  /** Per scheda-giorno, se la prima risposta è stata una dimenticanza di passaggio (`risposte` è in ordine di data). */
+  const prime = new Map<string, boolean>();
+  let secondi = 0;
+  for (const r of risposte) {
+    const k = `${r.cardId} ${r.giorno}`;
+    if (!prime.has(k)) prime.set(k, r.passaggio === true);
+    secondi += Math.min(TIME_PER_CARD.maxSeconds, Math.max(0, r.ms) / 1000) + (r.sbagliata ? TIME_PER_CARD.errorSeconds : 0);
   }
-  return { review, new: med(newMs, TIME_PER_CARD.newSeconds), pass: TIME_PER_CARD.passSeconds };
+  const chieste = [...prime.values()].filter((passaggio) => !passaggio).length;
+  return chieste < TIME_PER_CARD.minSamples ? undefined : secondi / chieste;
+}
+
+/**
+ * Secondi per voce del piano. `risposte` = quelle degli ultimi 30 giorni (a cura di chi chiama); senza abbastanza dati vale il
+ * valore di partenza. Le nuove non si misurano dalle risposte (mediana solo se chi chiama ha dei tempi).
+ */
+export function timePerCard(risposte: readonly RispostaPassata[], newMs: readonly number[] = []): TimePerCard {
+  const s = [...newMs].sort((x, y) => x - y), m = s.length >> 1;
+  const nuova = s.length < TIME_PER_CARD.minSamples ? TIME_PER_CARD.newSeconds : (s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2) / 1000;
+  // I passaggi giusti non si registrano: il loro tempo resta un valore fisso (quelli sbagliati sono tra le risposte).
+  return { review: costoRipasso(risposte) ?? TIME_PER_CARD.reviewSeconds, new: nuova, pass: TIME_PER_CARD.passSeconds };
 }
 /** Minuti stimati, arrotondati per eccesso. */
 export function estimateMinutes(nReviews: number, nNew: number, t: TimePerCard): number {

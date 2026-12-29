@@ -186,9 +186,10 @@ export const DAILY_REVIEWS: Adjustable = { default: 100, min: 0, max: 300, step:
 export const EXTRA_MINUTES = 5;
 /**
  * `passSeconds` = un passaggio (mia mossa nota rigiocata per arrivare a una posizione); `errorSeconds` = ciò che un errore
- * aggiunge (guardare la confutazione), da sommare alla mediana personale che misura solo la risposta [IPOTESI, SPEC_MEMORIA 10].
+ * aggiunge (guardare la confutazione), che la risposta non misura [IPOTESI, SPEC_MEMORIA 10]. `maxSeconds` = tetto a una
+ * risposta lasciata in sospeso.
  */
-export const TIME_PER_CARD = { reviewSeconds: 20, newSeconds: 60, passSeconds: 3, errorSeconds: 25, minSamples: 20, windowDays: 30 } as const;
+export const TIME_PER_CARD = { reviewSeconds: 20, newSeconds: 60, passSeconds: 3, errorSeconds: 25, maxSeconds: 60, minSamples: 20, windowDays: 30 } as const;
 export const SRS = { desiredRetention: 0.9, maximumIntervalDays: 365, enableFuzz: false, againRequeueAfter: 3 } as const;
 export const BACKUP_REMINDER_DAYS = 7;
 

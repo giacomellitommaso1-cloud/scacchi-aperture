@@ -1191,3 +1191,32 @@ Scelte dove `SPEC_MEMORIA.md` non dice o dove due regole si toccano.
 - **Analisi completa mai rifatta** né sovrascritta, anche se ora c'è un motore più forte (sostituisce «se cambia il motore si riparte dalla passata 1» di SPEC_ANALISI 2.1). Una incompleta si riprende senza buttare nulla.
 - **Elenco leggero:** solo intestazioni e conteggio; le mosse si rigiocano quando si sceglie la partita. In un PGN con più partite una mossa illegale si scopre alla scelta; l'`id` PGN usa le mosse come scritte (senza segni), non in UCI.
 
+
+## 2026-12-29 — Tetto di minuti al giorno (SPEC_MEMORIA 10): chiusura (DA RIVEDERE)
+- **Stima di un ripasso** = media personale dei secondi per scheda in scadenza e per giorno (ultimi 30 giorni, almeno 20 schede-giorno): risposte, ripetizioni dopo un errore, dimenticanze nei passaggi e 25 s per ogni errore; una risposta vale al più 60 s. Sostituisce «mediana più quota di errori», che con molto oblio sottostimava (media 12,6 minuti e massimo 18 su tetto 10).
+- **Tre varianti provate:** (1) mediana e quota di errori; (2) media per scheda-giorno, contando anche le schede dimenticate nei passaggi: nel caso forte 12,6 medi e 18 massimi; (3) scelta: le dimenticanze nei passaggi si dividono tra le schede in scadenza. Margine del piano 0,9.
+- **Prezzo della scelta:** si va più piano. Italiana, 1...e5, 1...d5 a 180 giorni con tetto 10: 167 posizioni su 640 (48 con oblio forte). Nel test di 30 giorni sul livello 2 le soglie minime di posizioni studiate scendono da 90% a 65% (oblio forte, tetto 10) e da 60% a 50% (tetto 5); le soglie sui minuti del caso forte si stringono a 11 e 16.
+- **Proposta di programma:** cambia solo le mosse nuove, mai oltre il massimo del tetto scelto; non propone più di aumentare i minuti (tolti `tipo` e `minuti` da `Proposta`).
+- **Limiti noti:** con tetto 20 il singolo giorno peggiore arriva a 25 minuti; con tetto 5, e con 20 a lungo andare, la coda può crescere (il tetto viene prima). Con oblio forte la coda del mese a tetto 10 sale di circa 1 scheda. Tempi per passo e oblio della simulazione sono ipotesi.
+
+| Tetto | Oblio | Giorni | Minuti medi / massimi | Coda media ultimo mese (prima/seconda metà) | Entro 3 giorni | Posizioni (di 640) |
+|---|---|---|---|---|---|---|
+| 5 | normale | 30 | 4,2 / 7,4 | 4,3 / 5,3 | 100% | 35 |
+| 5 | normale | 90 | 4,1 / 7,5 | 5,7 / 6,8 | 100% | 41 |
+| 5 | normale | 180 | 4,1 / 7,5 | 11,3 / 17,5 | 98% | 43 |
+| 5 | forte | 30 | 4,8 / 7,1 | 4,2 / 6,3 | 100% | 26 |
+| 5 | forte | 90 | 4,6 / 8 | 13,9 / 13,7 | 99% | 26 |
+| 5 | forte | 180 | 4,1 / 8 | 19,5 / 19,7 | 88% | 26 |
+| 10 | normale | 30 | 8,4 / 12,9 | 8,7 / 12,8 | 100% | 98 |
+| 10 | normale | 90 | 8,2 / 12,9 | 14,3 / 13,7 | 100% | 150 |
+| 10 | normale | 180 | 8,3 / 12,9 | 17,4 / 16,5 | 100% | 167 |
+| 10 | forte | 30 | 9,6 / 15,8 | 7,6 / 9,7 | 100% | 48 |
+| 10 | forte | 90 | 8,9 / 15,8 | 21,5 / 22,1 | 98% | 48 |
+| 10 | forte | 180 | 8,4 / 15,8 | 18,7 / 20 | 98% | 48 |
+| 20 | normale | 30 | 17,5 / 21,9 | 14,7 / 24,6 | 100% | 195 |
+| 20 | normale | 90 | 17,8 / 23,4 | 29,8 / 27,9 | 100% | 250 |
+| 20 | normale | 180 | 17,6 / 23,4 | 29,4 / 51,8 | 99% | 287 |
+| 20 | forte | 30 | 18 / 24,2 | 13,1 / 21,3 | 100% | 100 |
+| 20 | forte | 90 | 18,1 / 25,1 | 53 / 55,5 | 98% | 100 |
+| 20 | forte | 180 | 17,5 / 25,1 | 60,6 / 56,4 | 98% | 100 |
+- **Director, sul tetto di tempo:** accettato il compromesso (si impara più piano pur di rispettare i minuti). La soglia più bassa del test di 30 giorni è accettata perché la variante che copriva di più sforava il tempo. Da ritarare sui ripassi veri dell'utente: uno studente che dimentica molto si ferma a 48 posizioni in sei mesi, e questo numero dipende da ipotesi.

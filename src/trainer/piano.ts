@@ -6,7 +6,7 @@ import { localDay, startOfLocalDay } from '../core/srs/day';
 import { componiTappe, lineeDi, tagliaTappe } from '../core/srs/linee';
 import type { Tappa } from '../core/srs/linee';
 import { buildPlan, nuoveMassime, passaggiDaGiocare, timePerCard } from '../core/srs/plan';
-import type { Plan, TimePerCard } from '../core/srs/plan';
+import type { Plan, RispostaPassata, TimePerCard } from '../core/srs/plan';
 import type { Storage } from '../storage';
 import { idScheda, indicizza } from './indice';
 
@@ -70,16 +70,16 @@ export async function preparaPiano(o: OpzioniPiano): Promise<OggiPreparato> {
   const da30 = o.now.getTime() - TIME_PER_CARD.windowDays * 86_400_000;
   const prima = new Map<string, Review>();
   const ultima = new Map<string, Review>();
-  const msRipasso: number[] = [];
-  let sbagliati = 0;
+  const risposte: RispostaPassata[] = [];
   for (const r of ripassi) { // già in ordine di data
     const nuova = !prima.has(r.cardId);
     if (nuova) prima.set(r.cardId, r);
     ultima.set(r.cardId, r);
     // Il tempo di una posizione nuova (presentazione, prove, richiami) non si misura dalle risposte: vale quello di partenza.
+    // Fuori anche le ripetizioni del giorno in cui la scheda è nata: stanno già nel tempo della nuova.
     if (!nuova && Date.parse(r.ts) >= da30) {
-      msRipasso.push(r.ms);
-      if (r.rating === 1) sbagliati++;
+      const giorno = localDay(Date.parse(r.ts), o.timeZone);
+      if (giorno !== localDay(Date.parse(prima.get(r.cardId)!.ts), o.timeZone)) risposte.push({ cardId: r.cardId, giorno, ms: r.ms, sbagliata: r.rating === 1, ...(r.log?.['passaggio'] ? { passaggio: true } : {}) });
     }
   }
   const iniziataOggi = (id: string): boolean => Date.parse(prima.get(id)!.ts) >= inizio;
@@ -91,7 +91,7 @@ export async function preparaPiano(o: OpzioniPiano): Promise<OggiPreparato> {
   const giaDentro = new Set([...daRiproporre.ripassi, ...daRiproporre.nuove]);
   const linee = lineeDi(o.alberi, (id) => indice.get(id)?.uci);
   const tappe = componiTappe(linee, conScheda, (id) => (ultima.has(id) ? Date.parse(ultima.get(id)!.ts) : 0));
-  const tempi = timePerCard(msRipasso, [], sbagliati / Math.max(1, msRipasso.length));
+  const tempi = timePerCard(risposte);
   const sicure = new Set(valide.filter((c) => c.stability >= PASSAGGI.stabilitaSicura).map((c) => c.id));
   /** Le mie mosse note prima di `nodo`, in ordine. */
   const tratto = (albero: RepertoireTree, nodo: number): string[] => {
