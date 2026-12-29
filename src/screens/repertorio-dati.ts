@@ -52,7 +52,7 @@ export async function leggiScelti(storage: Storage, dati: Dati): Promise<Scelto[
 }
 
 /** Da aumentare se cambia il modo di ricalcolare: le linee salvate prima non valgono più. */
-const VERSIONE_RICALCOLO = 4;
+const VERSIONE_RICALCOLO = 5;
 
 /**
  * Il ricalcolo costa (centinaia di millisecondi su un telefono): il risultato riuscito resta sul dispositivo (`treeCache`,

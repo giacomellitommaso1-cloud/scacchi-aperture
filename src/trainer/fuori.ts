@@ -10,7 +10,7 @@ import {
 import { ANALISI_NON_DISPONIBILE, wordScaleOf } from '../core/explain';
 import type { Color, Evaluation, Level, Principle, PositionRecord, WordScaleLabel } from '../core/model/types';
 import { LIVE_ENGINE, MIN_EVAL_DEPTH, OUT_OF_BOOK_MAX_MY_MOVES } from '../core/params';
-import { lineScore, povScore, usableEval } from '../core/repertoire';
+import { lineScore, pesiRisposte, povScore, usableEval } from '../core/repertoire';
 import type { Dati } from '../data';
 import type { Motore } from '../engine';
 import { entro, fenDopo, scegliPesato } from './indice';
@@ -65,10 +65,12 @@ export function principiDellaPosizione(mosse: readonly string[], colore: Color):
 export function scegliUscita(albero: AlberoLinee, fen: string, rnd: () => number, sempre = false): string | null {
   const key = positionKey(fen);
   // Le frequenze di un campione troppo piccolo non dicono quanto spesso si giochi una mossa: non si usano.
-  const fuori = albero.nodes.find((n) => n.key === key)?.excluded?.filter((m) => m.freq > 0 && m.reason !== 'campione-piccolo') ?? [];
+  const escluse = albero.nodes.find((n) => n.key === key)?.excluded?.filter((m) => m.reason !== 'campione-piccolo') ?? [];
+  const peso = pesiRisposte(escluse);
+  const fuori = escluse.filter((m) => peso(m.uci)! > 0);
   if (fuori.length === 0) return null;
-  if (!sempre && rnd() >= fuori.reduce((a, m) => a + m.freq, 0)) return null;
-  return scegliPesato(fuori, (m) => m.freq, rnd).uci;
+  if (!sempre && rnd() >= fuori.reduce((a, m) => a + peso(m.uci)!, 0)) return null;
+  return scegliPesato(fuori, (m) => peso(m.uci)!, rnd).uci;
 }
 
 export type Suggerimento =

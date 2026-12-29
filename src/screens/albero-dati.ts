@@ -3,7 +3,7 @@
 // il ramo non si offre e non si applica; qui non c'è nessun testo né giudizio scacchistico.
 import { positionKey, uciToSan, applicaUci } from '../core/chess';
 import type { AlberoUnito, Card, Color, Level, NodoUnito, Opening, RepertoireTree, Review, TreeNode } from '../core/model/types';
-import { buildTree, candidatesWithinTolerance, INITIAL_FEN, keyLineOf, partiteMossa, unisciAlberi } from '../core/repertoire';
+import { buildTree, candidatesWithinTolerance, conFreqTutti, INITIAL_FEN, keyLineOf, partiteMossa, unisciAlberi } from '../core/repertoire';
 import type { BuildTreeResult, TreeDataProvider } from '../core/repertoire';
 import { statisticheDi } from '../core/statistiche-fasce';
 import type { Dati } from '../data';
@@ -292,7 +292,11 @@ async function calcola(
     };
   }
   try {
-    const { nodes, bands } = unisciAlberi(alberi);
+    const uniti = unisciAlberi(alberi);
+    const { bands } = uniti;
+    // Le fasce ricalcolate non hanno `freqTutti`: si rifà dalle posizioni, già in memoria per la costruzione.
+    const nodes = await Promise.all(uniti.nodes.map(async (n) => (
+      n.opp || n.excluded ? conFreqTutti(n, await dati.posizione(n.key).catch(() => null)) : n)));
     // Nella posizione cambiata una fascia senza dati non «finisce»: non ne nasce una linea corta.
     const conFigli = new Set(nodes.map((n) => n.parent));
     for (const [i, n] of nodes.entries()) {

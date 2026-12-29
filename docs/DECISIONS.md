@@ -1308,3 +1308,7 @@ Scelte dove `SPEC_MEMORIA.md` non dice o dove due regole si toccano.
 - **Maestri:** la domanda in cui le due ricerche si contraddicono non si pubblica (1869 domande). La pipeline valuta la mossa della partita con lo stesso tetto del giudizio (una posizione rifatta con 10 linee). L'indice ha `plies`: il catalogo non legge più i file delle partite.
 - **V2-019:** `freqTutti` negli alberi unici = `statisticheDi(record,'tutti')` sulle statistiche pubblicate in `pos/`, cioè sulle sole fasce presenti nella posizione. Lo scrive `data:pesi`, dopo tutti i passi che scrivono `pos/`. `freq` resta finché l'app non passa al nuovo campo.
 - **V2-018:** solo misura (`scripts/misura-cessioni.ts`, `reports/data/cessioni.json`); gli alberi non cambiano.
+
+## 2026-12-29 — trainer-dev: V2-019, pesi delle risposte nell'allenamento — DA RIVEDERE
+- Tra mosse sorelle conta `freqTutti` (`pesiRisposte`, in `core/repertoire/pesi.ts`); se manca anche a una sola, si usa `freq` per tutte, mai i due tipi insieme.
+- Dopo un ricalcolo `freqTutti` si rifà dalle posizioni (`conFreqTutti`); `VERSIONE_RICALCOLO` è 5, così le linee salvate prima si ricalcolano.

@@ -1,5 +1,5 @@
 // Indice delle posizioni del repertorio (una per scheda) e scelta della linea da giocare. Funzioni pure.
-import { INITIAL_FEN } from '../core/repertoire';
+import { INITIAL_FEN, pesiRisposte } from '../core/repertoire';
 import { applicaUci } from '../core/chess';
 import type { Color, Level } from '../core/model/types';
 import type { AlberoLinee } from '../core/srs/linee';
@@ -118,8 +118,8 @@ export function scendi(
   for (;;) {
     const f = figli.get(cur);
     if (!f) return null;
-    const opp = albero.nodes[cur]!.opp;
-    cur = scegliPesato(f, (i) => opp?.find((m) => m.uci === albero.nodes[i]!.via)?.freq ?? 1, rnd);
+    const peso = pesiRisposte(albero.nodes[cur]!.opp);
+    cur = scegliPesato(f, (i) => peso(albero.nodes[i]!.via!) ?? 1, rnd);
     const cardId = bersagli.get(cur);
     if (cardId !== undefined) return { albero, nodo: cur, cardId };
   }

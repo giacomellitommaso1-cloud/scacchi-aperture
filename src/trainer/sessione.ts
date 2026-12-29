@@ -8,7 +8,7 @@ import { ANALISI_NON_DISPONIBILE } from '../core/explain';
 import type { Lexicon } from '../core/explain';
 import type { Color, Explanation } from '../core/model/types';
 import { METODO, SRS } from '../core/params';
-import { candidatesWithinTolerance, clampToleranceCp, INITIAL_FEN, usableEval } from '../core/repertoire';
+import { candidatesWithinTolerance, clampToleranceCp, INITIAL_FEN, pesiRisposte, usableEval } from '../core/repertoire';
 import { createFsrsScheduler, extendPlan, GRADE_RATING, gradeFor, lineaImparata, lineeDi, passaggiDaGiocare } from '../core/srs';
 import type { Grade, Linea, Plan, PosizioneLinea, Scheduler } from '../core/srs';
 import { endOfLocalDay, localDay } from '../core/srs/day';
@@ -450,7 +450,8 @@ export function creaSessione(o: OpzioniSessione): SessioneAllenamento {
         cur = sottoCur.find((i) => albero.nodes[i]!.via === n.my!.uci);
       } else {
         const rami = sottoCur.filter((i) => utili.has(i));
-        cur = rami.length ? scegliPesato(rami, (i) => n.opp?.find((m) => m.uci === albero.nodes[i]!.via)?.freq ?? 1, rnd) : undefined;
+        const peso = pesiRisposte(n.opp);
+        cur = rami.length ? scegliPesato(rami, (i) => peso(albero.nodes[i]!.via!) ?? 1, rnd) : undefined;
       }
     }
     if (posizioni.length === 0) return null;
