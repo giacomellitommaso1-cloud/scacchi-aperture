@@ -673,7 +673,7 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [x] V2-021 Ricerca: abitudine quotidiana, minigiochi, classifica globale (`docs/RESEARCH_HUB.md`) — responsabile: researcher — dipende da: —
 - [x] V2-022 Secondo giro di proposte: Oggi (stile 2, menù in basso, pulita e piena), Allenamento, Puzzle e Analisi ben diversi, minigiochi, personalizzazione — responsabile: ux-designer — dipende da: V2-021
 - [~] V2-027 (testi corretti; manca la riga in `primoColore` di `scripts/lib/spiegazioni-coach.ts`: `return base === 'P' ? lato : base === 'Q' ? altro(lato) : (base.split(' ')[1] as Colore);`, il controllo che blocca la ripetizione e `data:spiegazioni`) Testi del maestro con la mossa ripetuta («Se il Bianco gioca c3, la tua mossa è c3 Dxe5»): contare, capire se nasce dal testo o da come l'app scrive le mosse, correggere — responsabile: coach-writer, chess-validator — dipende da: V2-020
-- [~] V2-028 (fatto per l'utente; resta: anche le frecce del maestro a L per il cavallo, `src/board/segni.ts`, insieme a H20; poi collaudo) Frecce dell'utente piene, semitrasparenti, sottili, a L per il cavallo — responsabile: board-dev — dipende da: V2-025
+- [~] V2-028 (fatto per l'utente; resta: spessore da 0,11 a 0,14 di casella (chiesto dall'utente); anche le frecce del maestro a L per il cavallo, `src/board/segni.ts`, insieme a H20; poi collaudo) Frecce dell'utente piene, semitrasparenti, sottili, a L per il cavallo — responsabile: board-dev — dipende da: V2-025
 - [x] V2-029 Terzo giro di immagini, minimal: molte meno parole, numeri e icone al posto delle frasi, dettagli solo al tocco, tetto di parole per schermata — responsabile: ux-designer — dipende da: V2-024
 - [ ] V2-032 Campo `frase` (al massimo 12 parole) per ogni spiegazione: generatore per i testi automatici, coach-writer per quelli a mano, controllo in `validate` (lunghezza, mosse legali, niente che non sia nel testo base). Oggi la prima frase del testo base ha in mediana 16 parole — responsabile: data-engineer, coach-writer, chess-validator — dipende da: V2-020, V2-027
 - [ ] V2-030 Voce del maestro (carattere e, se confermato, audio) — dipende da: risposta dell'utente, V2-029
@@ -689,7 +689,7 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
   - Telefono: pulsante «Disegna» facoltativo, solo in Analisi ed esplorazione: mentre è acceso il dito traccia e non muove i pezzi (DA RIVEDERE).
   - I segni dell'utente restano distinti dalle frecce del maestro, non si salvano, non danno indizi e non cambiano voto né tempo dell'allenamento.
 - [x] V2-023 Specifica di hub personalizzabile e minigiochi «valuta la posizione» e «indovina l'Elo», poi compiti — responsabile: architect — dipende da: V2-022, risposte dell'utente
-**Compiti della SPEC_HUB (sezione 11: descrizione, agente, file, criteri).** H20-H47 aspettano l'approvazione delle immagini.
+**Compiti della SPEC_HUB (sezione 11: descrizione, agente, file, criteri).** H20-H47 seguono `docs/proposte/giro-3/`, approvato dall'utente il 2026-12-29.
 - [x] H01
 - [~] H02
 - [~] H03

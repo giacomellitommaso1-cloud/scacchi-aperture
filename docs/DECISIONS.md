@@ -1340,7 +1340,9 @@ Non ancora deciso (chiesto all'utente): classifica globale (richiede un server e
 L'utente vuole una modalità di competizione online sulle aperture, senza fine fino all'errore o a tempo, e lascia a noi le idee. Scelta del director: in fase 2 tutto ciò che funziona senza server (record, duello con un link, due persone sullo stesso telefono); duello in diretta e classifica in fase 3, coerente con la risposta già data sulla classifica globale.
 
 ## 2026-12-29 — board-dev: V2-025 segni dell'utente — DA RIVEDERE
-- Livello proprio nella scacchiera, non il `drawable` di Chessground: quello distingue solo per colore e col dito non disegna. Forme diverse da quelle dell'app: freccia «a binario», casella incorniciata (l'app usa linee piene, tratteggiate o puntinate e cerchi).
+- Livello proprio nella scacchiera, non il `drawable` di Chessground: quello distingue solo per colore e col dito non disegna.
+- **V2-028 (dopo la prova dell'utente, supera il «binario»):** freccia piena, semitrasparente (0,65), sottile (0,11 casella), senza bordo, un solo tracciato; parte a 0,3 caselle dal centro. A L per ogni salto 2+1, tratto lungo prima. Le frecce dell'app restano più spesse, bordate e quasi opache. Casella: velo più bordo quadrato pieno semitrasparente (l'app usa cerchi; l'ultima mossa non ha bordo). Tinte un po' più accese per le caselle scure.
+- Le frecce del maestro restano dritte anche per il cavallo: non richiesto, da chiedere.
 - Disegno col destro acceso in tutte le scacchiere, anche bloccate (`segniUtente`, predefinito sì). Col dito: `modoDisegna`, pulsante da mettere nelle schermate nuove.
 - Spegnere «disegna» non cancella; girare la scacchiera non cancella; un cambio di posizione sì.
 
@@ -1361,3 +1363,10 @@ L'utente vuole una modalità di competizione online sulle aperture, senza fine f
 - `day` e `completedDay` li scrive solo `storage`; un record della versione 1 riscritto resta senza giorno.
 - Database di sviluppo dello schema 2 senza `runs`: niente schema 3. L'app funziona, `runs` è vuoto, le gare non si salvano finché il database non si cancella; `plan.dailyGoal` rimasto si toglie in lettura. Un backup con `dailyGoal` si rifiuta.
 - `GOAL` resta in `core/params` e in `serie.ts` finché H02 non riscrive la serie.
+
+## 2026-12-29 — L'utente approva il terzo giro di schermate
+«Il terzo giro va bene, continua pure, le frecce un po' meno fini, ma di poco».
+- Le immagini di `docs/proposte/giro-3/` sono il riferimento per H20-H47, con i loro tetti di parole.
+- Frecce dell'utente: spessore da 0,11 a circa 0,14 di casella.
+- DA RIVEDERE (proposto all'utente, che non si è espresso): lettere piccole L M M G V S D sopra le caselle della settimana. Le battute dei maestri erano nella stessa pagina e si usano così; «Bravissimo» diventa «Benissimo» per non dipendere dal genere.
+- Non ancora chiarito: voce del maestro da ascoltare. Per ora solo modo di parlare.
