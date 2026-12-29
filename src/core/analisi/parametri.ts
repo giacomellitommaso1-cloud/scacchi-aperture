@@ -11,6 +11,8 @@ export const GAME_ANALYSIS = {
   blunder: 0.3,
   keepAnalyses: 100,
   maxMistakesPerGame: 3,
+  /** Esercizi dagli errori in un giorno (SPEC_ANALISI 5.2). */
+  maxMistakesPerDay: 5,
   minPlies: 10,
   /** Si salva ogni tante posizioni analizzate (2.1) e a ogni pausa. */
   saveEvery: 5,

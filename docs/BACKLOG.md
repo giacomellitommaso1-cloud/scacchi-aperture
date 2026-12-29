@@ -655,7 +655,7 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
   - Stile scelto dall'utente; componenti comuni; maestro con 4 espressioni; tutte le schermate, comprese quelle del nuovo metodo (SPEC_MEMORIA 5 e 7).
 
 - [~] V2-006 App unica: compiti U1-U11 di SPEC_UNICA sezione 5 (con i loro criteri «Finito quando») — dipende da: V2-002
-- [ ] V2-007 Schema 2 dei dati utente e backup formato 2 — responsabile: trainer-dev — dipende da: V2-002, V2-004
+- [x] V2-007 Schema 2 dei dati utente e backup formato 2 — responsabile: trainer-dev — dipende da: V2-002, V2-004
 - [ ] V2-008 Puzzle con punteggio — responsabile: puzzle-dev — dipende da: V2-003, V2-005, V2-007
 - [~] V2-009 Analisi delle partite: compiti A0-A11 di SPEC_ANALISI sezione 7 — dipende da: V2-004, V2-005, V2-007
 - [ ] V2-010 Serie e obiettivo del giorno (SPEC_V2) — dipende da: V2-005, V2-007
@@ -664,5 +664,6 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [ ] V2-013 Mappa degli errori — dipende da: V2-005, V2-007
 - [~] V2-014 Indovina la mossa: dati (calcolo in corso, `npm run data:maestri`) e schermata; `Crediti.tsx` deve mostrare licenza ed elenco delle partite prima di pubblicarle — dipende da: V2-005, V2-007
 - [ ] V2-017 In `public/data/pos` 674 valutazioni su 42.558 (archivio e cloud di Lichess) hanno due linee con la stessa prima mossa: togliere il doppione e aggiungere il controllo a V3 — responsabile: data-engineer
+- [ ] V2-018 Mosse consigliate dalla regola `identita` che cedono materiale: 1.e4 e5 2.Qh5 consiglia 2...Nf6 (0) invece di 2...Nc6 (-26, migliore). Contare i casi in cui la mossa consigliata lascia prendere un pedone o più e il motore ne ha una migliore; proporre la regola — responsabile: data-engineer, poi chess-validator — dipende da: U6-U7
 - [ ] V2-015 Collaudo completo, controlli finali e pull request — dipende da: tutti i precedenti
 - [ ] V2-016 Nuove idee per l'utente in `docs/IDEE.md` — responsabile: director — dipende da: V2-015

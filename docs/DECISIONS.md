@@ -1271,3 +1271,8 @@ Scelte dove `SPEC_MEMORIA.md` non dice o dove due regole si toccano.
 - **Partita «finita».** Conta le semimosse chieste oggi: il catalogo usa `LettoreMaestri.catalogo()`, che legge anche i file delle partite (circa 240 KB). Alternativa da valutare: `plies` nell'indice.
 - **Prove e2e** aggiornate al metodo nuovo (V2-001): il voto nasce nel richiamo finale o in un ripasso (le prove seminano ripassi in scadenza), si riparte dalla mossa 1 con i passaggi, 5 nuove al giorno con 10 minuti.
 - **Due ritocchi trovati dalle e2e:** in Posizione la nota sul punteggio sta sotto le mosse (a 360x740 le spingeva fuori dallo schermo); nei Puzzle sul telefono il pannello non ha più un'altezza massima (con testo doppio pochi pixel di scorrimento interno trattenevano il dito).
+
+## 2026-12-29 — A7 e A8: uscita dal repertorio ed esercizi dagli errori, solo logica (DA RIVEDERE)
+- **Uscita.** Se l'utente ha cambiato una mossa e l'albero mostrato è ancora quello consigliato, vale la sua mossa e il seguito di quella consigliata non conta. Partita finita mentre si è ancora nelle linee: esito `partita-finita`, da non presentare come uscita.
+- **Errori da allenare.** «Con motivo concreto» = la spiegazione è disponibile (supera la verifica). Il tetto di 3 conta anche gli esercizi già creati dalla stessa partita. Uno stallo dato per errore non diventa esercizio: manca la valutazione «dopo» che lo schema richiede.
+- **Risposte.** Vale il voto solo della prima risposta per sessione. «Non giudicata» non salva nulla (non conta per la serie né per il limite di 5). «Mostrami la mossa» vale come sbagliata. Un esercizio cancellato logicamente e ricreato conserva i progressi.
