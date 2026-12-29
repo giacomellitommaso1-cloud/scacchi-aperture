@@ -5,7 +5,7 @@ import { famiglieDelRepertorio, idFamiglia } from './repertorio';
 const E4 = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -';
 const dopoE4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -';
 const rec = (choices: { key: string; uci: string }[], deleted = false): RepertoireRecord => ({
-  id: '11111111-1111-4111-8111-111111111111', color: 'w', level: 2, choices, dataVersion: 'x', createdAt: '2026-12-18T00:00:00Z', updatedAt: '2026-12-18T00:00:00Z', deleted,
+  id: '11111111-1111-4111-8111-111111111111', color: 'w', choices, dataVersion: 'x', createdAt: '2026-12-18T00:00:00Z', updatedAt: '2026-12-18T00:00:00Z', deleted,
 });
 
 describe('«Le mie aperture»', () => {

@@ -24,7 +24,7 @@ export function Oggi() {
   const pronte = impostazioniPronte.value;
   const { esito, riprova } = useDati<DatiOggi | null>(
     async () => (pronte ? caricaOggi(await apriStorage(), dati(), impostazioni.value) : null),
-    [pronte, i.nuoveAlGiorno, i.ripassiAlGiorno, i.livello],
+    [pronte, i.nuoveAlGiorno, i.ripassiAlGiorno, i.minuti],
   );
   const [dopo, setDopo] = useState(leggiDopo);
   const [foglio, setFoglio] = useState(false);

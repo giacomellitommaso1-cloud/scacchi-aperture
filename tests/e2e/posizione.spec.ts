@@ -46,7 +46,13 @@ const nome = (a: Apertura) => a.nameIt ?? a.name;
 const indirizzo = (a: Apertura) => `${BASE}#/esplora/${a.id}/posizione`;
 
 test.use({ serviceWorkers: 'block' });
-test.beforeEach(({ page }) => saltaPrimoAvvio(page));
+// I conteggi attesi qui sotto sono quelli di un solo gruppo di rating: il filtro «Partite di» parte da lì (se non è già scelto).
+test.beforeEach(async ({ page }) => {
+  await saltaPrimoAvvio(page);
+  await page.addInitScript(() => {
+    if (localStorage.getItem('scacchi-aperture:partite-di') === null) localStorage.setItem('scacchi-aperture:partite-di', '2');
+  });
+});
 
 function ascolta(page: Page): string[] {
   const errori: string[] = [];
@@ -111,6 +117,21 @@ test('mosse della fascia, valutazione, tocco su una mossa, indietro, avanti, gir
   await page.getByTestId('pos-gira').click();
   await expect(page.getByTestId('pos-gira')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.scacchiera .cg-wrap')).toHaveClass(/orientation-black/);
+  await senzaScorrimento(page);
+  expect(errori).toEqual([]);
+});
+
+test('«Partite di»: con «Tutti» le mosse di ogni rating insieme; la scelta si ricorda', async ({ page }) => {
+  const errori = ascolta(page);
+  await apriPosizione(page, PIENA);
+  await expect(page.getByTestId('filtro-partite')).toHaveValue('2');
+  await page.getByTestId('filtro-partite').selectOption('tutti');
+  const tutte = new Set(Object.values(qui(PIENA)!.stats!).flatMap((x) => x.moves.map((m) => m.uci))).size;
+  if (page.viewportSize()!.width >= 600 && tutte > 6) await page.getByTestId('pos-altre').click();
+  await expect(mosse(page)).toHaveCount(tutte);
+  await expect(page.getByText('Il punteggio può essere diverso da quello di altri siti.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByTestId('filtro-partite')).toHaveValue('tutti');
   await senzaScorrimento(page);
   expect(errori).toEqual([]);
 });
@@ -217,17 +238,6 @@ test('posizione senza dati: «Analisi non disponibile», niente riempitivi, si p
   await page.getByTestId('pos-indietro').click();
   await expect(linea(page)).toHaveCount(VUOTA.uci.length - 1);
   expect(errori).toEqual([]);
-});
-
-test('un livello senza dati sulle mosse: lo dice e non mostra quelle di un altro livello', async ({ page }) => {
-  test.skip(!!qui(PIENA)?.stats?.['1'], 'i dati del livello 1 ci sono');
-  await page.goto(`${BASE}#/impostazioni`);
-  await page.getByRole('radio', { name: /^Livello 1/ }).click();
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Cambia livello' }).click();
-  await expect(page.getByRole('radio', { name: /^Livello 1/ })).toBeChecked();
-  await page.evaluate((h) => { window.location.hash = h; }, `#/esplora/${PIENA.id}/posizione`);
-  await expect(page.getByText(/non ci sono dati sulle mosse giocate al tuo livello/)).toBeVisible();
-  await expect(mosse(page)).toHaveCount(0);
 });
 
 test('errore di rete: la scacchiera resta, «Riprova» ricarica', async ({ page }) => {

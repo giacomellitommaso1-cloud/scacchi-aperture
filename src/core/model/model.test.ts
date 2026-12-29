@@ -400,10 +400,10 @@ describe('Manifest dei dati', () => {
 
 describe('Dati dell\'utente', () => {
   const base = { createdAt: T0, updatedAt: T0, deleted: false };
-  const profile = (): M.Profile => ({ id: 'profile', ...base, level: 2, notation: 'simboli', plan: { dailyNew: 10, dailyReviews: 100 }, advanced: { toleranceCp: 30, maxMoves: 20 } });
+  const profile = (): M.Profile => ({ id: 'profile', ...base, notation: 'simboli', plan: { dailyNew: 10, dailyReviews: 100 }, advanced: { toleranceCp: 30, maxMoves: 20 } });
   const card = (): M.Card => ({ id: `w:${KEY}`, ...base, uci: 'e2e4', due: T0, stability: 1, difficulty: 5, elapsed_days: 0, scheduled_days: 1, reps: 1, lapses: 0, state: 2, last_review: T0, suspended: false });
   const review = (): M.Review => ({ id: UUID, cardId: `w:${KEY}`, ts: T0, rating: 3, answerUci: 'e2e4', correct: true, hintUsed: false, ms: 4000, deviceId: UUID2 });
-  const repRec = (): M.RepertoireRecord => ({ id: UUID, ...base, color: 'w', level: 2, choices: [{ key: KEY, uci: 'e2e4' }], dataVersion: '1' });
+  const repRec = (): M.RepertoireRecord => ({ id: UUID, ...base, color: 'w', choices: [{ key: KEY, uci: 'e2e4' }], dataVersion: '1' });
   const attempt = (): M.PuzzleAttempt => ({ id: UUID, ...base, puzzleId: 'ab12C', ts: T0, solved: true, firstTry: true, ms: 9000 });
   const prog = (): M.CourseProgress => ({ ...base, lessonId: 'basi-1', state: 'completata', completedAt: T0 });
 
@@ -448,7 +448,7 @@ describe('Backup', () => {
     format: 'scacchi-aperture-backup', formatVersion: 2, exportedAt: T0, app: { version: '1.0.0', dataVersion: '1' }, deviceId: UUID,
     stores: {
       profile: [{ id: 'profile', ...base }],
-      repertoires: [{ id: UUID, ...base, color: 'w', level: 2, choices: [], dataVersion: '1' }],
+      repertoires: [{ id: UUID, ...base, color: 'w', choices: [], dataVersion: '1' }],
       cards: [{ id: `w:${KEY}`, ...base, uci: 'e2e4', due: T0, stability: 1, difficulty: 5, elapsed_days: 0, scheduled_days: 1, reps: 0, lapses: 0, state: 0, suspended: false }],
       reviews: [{ id: UUID, cardId: `w:${KEY}`, ts: T0, rating: 3, answerUci: 'e2e4', correct: true, hintUsed: false, ms: 1000, deviceId: UUID }],
       puzzleAttempts: [], courseProgress: [], answers: [], games: [], mistakes: [],

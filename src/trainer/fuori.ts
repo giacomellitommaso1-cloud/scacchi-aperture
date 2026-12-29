@@ -8,12 +8,13 @@ import {
   sicurezzaRe, stessoPezzo, sviluppo, torriCollegate,
 } from '../core/chess';
 import { ANALISI_NON_DISPONIBILE, wordScaleOf } from '../core/explain';
-import type { Color, Evaluation, Level, Principle, PositionRecord, RepertoireTree, WordScaleLabel } from '../core/model/types';
+import type { Color, Evaluation, Level, Principle, PositionRecord, WordScaleLabel } from '../core/model/types';
 import { LIVE_ENGINE, MIN_EVAL_DEPTH, OUT_OF_BOOK_MAX_MY_MOVES } from '../core/params';
 import { lineScore, povScore, usableEval } from '../core/repertoire';
 import type { Dati } from '../data';
 import type { Motore } from '../engine';
 import { entro, fenDopo, scegliPesato } from './indice';
+import type { AlberoLinee } from '../core/srs/linee';
 
 const ATTESA_DATI_MS = 1500;
 
@@ -61,7 +62,7 @@ export function principiDellaPosizione(mosse: readonly string[], colore: Color):
 }
 
 /** Mossa (UCI) con cui l'avversario esce dal repertorio dalla posizione `fen`, pesata sulle frequenze; `null` = nessuna uscita. */
-export function scegliUscita(albero: RepertoireTree, fen: string, rnd: () => number, sempre = false): string | null {
+export function scegliUscita(albero: AlberoLinee, fen: string, rnd: () => number, sempre = false): string | null {
   const key = positionKey(fen);
   // Le frequenze di un campione troppo piccolo non dicono quanto spesso si giochi una mossa: non si usano.
   const fuori = albero.nodes.find((n) => n.key === key)?.excluded?.filter((m) => m.freq > 0 && m.reason !== 'campione-piccolo') ?? [];

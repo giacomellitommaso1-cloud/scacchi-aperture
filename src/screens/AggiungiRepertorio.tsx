@@ -1,16 +1,15 @@
-// «Aggiungi al repertorio» in Posizione e nella Scheda (V1-041): compare solo dove un albero del livello esiste davvero
+// «Aggiungi al repertorio» in Posizione e nella Scheda (V1-041): compare solo dove un albero esiste davvero
 // (in «Posizione»: solo se la posizione mostrata è in quell'albero).
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { impostazioni } from '../app/impostazioni';
 import { apriStorage } from '../app/motore-completo';
-import type { Opening, RepertoireFile, RepertoireTree } from '../core/model/types';
+import type { AlberoUnito, Opening } from '../core/model/types';
 import { dati } from '../data';
 import { Pulsante } from '../ui/Componenti';
 import { Dialogo } from '../ui/Sovrapposti';
 import { mostraToast } from '../ui/toast';
-import { alberiPerPosizione, alberoPerApertura, haMosseCambiate, leggiScelti, nomeAlbero, scegli, sostituiti, type PosizioneVista, type Scelto } from './repertorio-dati';
+import { alberiPerPosizione, alberoPerApertura, haMosseCambiate, leggiScelti, nomeAlbero, scegli, sostituiti, tuttiGliAlberi, type PosizioneVista, type Scelto } from './repertorio-dati';
 
-interface Stato { file: RepertoireFile; aperture: readonly Opening[]; scelti: Scelto[]; dataVersion: string }
+interface Stato { alberi: AlberoUnito[]; aperture: readonly Opening[]; scelti: Scelto[]; dataVersion: string }
 
 interface Props {
   /** Le aperture a cui guardare, in ordine; vale la prima che ha un albero. */
@@ -20,9 +19,8 @@ interface Props {
 }
 
 export function AggiungiRepertorio({ candidate, posizione }: Props) {
-  const livello = impostazioni.value.livello;
   const [stato, setStato] = useState<Stato | null>(null);
-  const [chiedi, setChiedi] = useState<RepertoireTree | null>(null);
+  const [chiedi, setChiedi] = useState<AlberoUnito | null>(null);
   const [lavoro, setLavoro] = useState<string | null>(null);
   const fuoco = useRef<string | null>(null);
   // Il pulsante premuto diventa un collegamento: il fuoco lo segue.
@@ -36,32 +34,35 @@ export function AggiungiRepertorio({ candidate, posizione }: Props) {
     let vivo = true;
     (async () => {
       const d = dati();
-      const file = await d.repertorio(livello);
-      if (!file) return;
-      const [aperture, manifest, storage] = await Promise.all([d.aperture(), d.manifest(), apriStorage()]);
+      const indice = await d.indiceRepertori();
+      if (!indice) return;
+      const [alberiLetti, aperture, manifest, storage] = await Promise.all([tuttiGliAlberi(d, indice), d.aperture(), d.manifest(), apriStorage()]);
       const scelti = await leggiScelti(storage, d);
-      if (vivo) setStato({ file, aperture, scelti, dataVersion: manifest.dataVersion });
+      // Le aperture generiche si offrono solo a chi le ha già (SPEC_UNICA 2).
+      const nascoste = new Set(indice.trees.filter((t) => !t.listed).map((t) => t.id));
+      const offerti = alberiLetti.filter((a) => !nascoste.has(a.id) || scelti.some((s) => s.albero?.id === a.id));
+      if (vivo) setStato({ alberi: offerti, aperture, scelti, dataVersion: manifest.dataVersion });
     })().catch(() => { /* senza dati o archivio il pulsante non compare: la schermata Repertorio dice il perché */ });
     return () => { vivo = false; };
-  }, [livello]);
+  }, []);
 
-  if (!stato || stato.file.level !== livello) return null;
-  let alberi: RepertoireTree[] = [];
-  if (posizione) alberi = alberiPerPosizione(stato.file.trees, posizione, candidate);
+  if (!stato) return null;
+  let alberi: AlberoUnito[] = [];
+  if (posizione) alberi = alberiPerPosizione(stato.alberi, posizione, candidate);
   else {
     for (const a of candidate) {
-      const albero = alberoPerApertura(stato.file.trees, a);
+      const albero = alberoPerApertura(stato.alberi, a);
       if (albero) { alberi = [albero]; break; }
     }
   }
-  const nome = (a: RepertoireTree) => nomeAlbero(a, stato.aperture).nome;
-  const lato = (a: RepertoireTree) => (a.color === 'w' ? 'Bianco' : 'Nero');
-  const aggiungi = async (albero: RepertoireTree) => {
+  const nome = (a: AlberoUnito) => nomeAlbero(a, stato.aperture).nome;
+  const lato = (a: AlberoUnito) => (a.color === 'w' ? 'Bianco' : 'Nero');
+  const aggiungi = async (albero: AlberoUnito) => {
     setChiedi(null);
     setLavoro(albero.id);
     try {
       const scelti = await scegli(await apriStorage(), dati(), {
-        albero, proposalId: stato.file.proposals.find((p) => p.treeId === albero.id)?.id, dataVersion: stato.dataVersion, aperture: stato.aperture,
+        albero, dataVersion: stato.dataVersion, aperture: stato.aperture,
       });
       fuoco.current = albero.id;
       setStato({ ...stato, scelti });

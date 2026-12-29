@@ -74,9 +74,10 @@ test('elenco a pagine da 30, «Mostra altre» con il fuoco sulla prima voce nuov
   expect(errori).toEqual([]);
 });
 
-test('senza ricerca in cima ci sono le aperture più giocate alla fascia dell’utente', async ({ page }) => {
-  // Senza profilo vale il livello predefinito (2). La riga di un nome porta alla sua linea più corta.
-  const piuGiocata = APERTURE.reduce((m, a) => ((a.pop?.[1] ?? 0) > (m.pop?.[1] ?? 0) ? a : m));
+test('senza ricerca in cima ci sono le aperture più giocate', async ({ page }) => {
+  // Partite di tutti i rating insieme. La riga di un nome porta alla sua linea più corta.
+  const giocate = (a: (typeof APERTURE)[number]) => [a.pop ?? 0].flat().reduce((x, y) => x + y, 0);
+  const piuGiocata = APERTURE.reduce((m, a) => (giocate(a) > giocate(m) ? a : m));
   const corta = APERTURE.filter((a) => chiave(a) === chiave(piuGiocata)).sort((a, b) => a.uci.length - b.uci.length)[0]!;
   await vaiAElenco(page);
   await expect(voci(page).first()).toHaveAttribute('data-id', corta.id);

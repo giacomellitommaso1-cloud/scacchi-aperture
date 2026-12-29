@@ -32,22 +32,22 @@ function ratingDi(id: string): number {
 test.beforeEach(({ page }) => saltaPrimoAvvio(page));
 
 const SCHEMA = '2026-12-20T10:00:00.000Z';
-/** Scrive nel database dell'app (dopo che l'app l'ha creato) e ricarica: livello del profilo e, se serve, un repertorio vero. */
-async function preparaDati(page: Page, livello: number, repertorio = false) {
+/** Scrive nel database dell'app (dopo che l'app l'ha creato) e ricarica: punteggio di partenza dei puzzle e, se serve, un repertorio vero. */
+async function preparaDati(page: Page, livello: 1 | 2 | 3 | 4 | 5, repertorio = false) {
   await page.goto(`${BASE}#/puzzle`);
   await expect(page.getByRole('heading', { level: 1, name: 'Puzzle' })).toBeVisible();
   await page.evaluate(
-    ([lv, rep, ts]) => new Promise<void>((ok, ko) => {
+    ([punteggio, rep, ts]) => new Promise<void>((ok, ko) => {
       const r = indexedDB.open('scacchi-aperture');
       r.onerror = () => ko(r.error);
       r.onsuccess = () => {
         const db = r.result;
         const t = db.transaction(['profile', 'repertoires'], 'readwrite');
-        t.objectStore('profile').put({ id: 'profile', createdAt: ts, updatedAt: ts, deleted: false, level: lv });
+        t.objectStore('profile').put({ id: 'profile', createdAt: ts, updatedAt: ts, deleted: false, puzzleStart: punteggio });
         if (rep) {
           // Scelte come in `RepertoireRecord`: dopo 1.e4 il Nero gioca c5 (Difesa Siciliana).
           t.objectStore('repertoires').put({
-            id: '3f1c2b7e-5a4d-4e8b-9c1a-2d3e4f5a6b7c', createdAt: ts, updatedAt: ts, deleted: false, color: 'b', level: lv, proposalId: 'prova-e2e',
+            id: '3f1c2b7e-5a4d-4e8b-9c1a-2d3e4f5a6b7c', createdAt: ts, updatedAt: ts, deleted: false, color: 'b', treeId: 'b-sicilian-defense-e2e4',
             choices: [{ key: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -', uci: 'c7c5' }], dataVersion: 'prova',
           });
         }
@@ -55,7 +55,7 @@ async function preparaDati(page: Page, livello: number, repertorio = false) {
         t.onerror = () => ko(t.error);
       };
     }),
-    [livello, repertorio, SCHEMA] as const,
+    [LEVELS[livello].puzzleCenter, repertorio, SCHEMA] as const,
   );
   await page.reload();
   await expect(page.getByTestId('puz-inizia')).toBeVisible();
@@ -166,7 +166,7 @@ test.describe('puzzle', () => {
   });
 
   for (const [livello, diff, chiave] of [[3, 'Facile', 'easy'], [3, 'Difficile', 'hard'], [4, 'Medio', 'medium'], [4, 'Difficile', 'hard'], [5, 'Medio', 'medium'], [5, 'Difficile', 'hard']] as const) {
-    test(`«Qualsiasi apertura», livello ${livello}, ${diff}: mostra puzzle veri di quella fascia`, async ({ page }) => {
+    test(`«Qualsiasi apertura», punteggio attorno a ${LEVELS[livello].puzzleCenter}, ${diff}: mostra puzzle veri di quella difficoltà`, async ({ page }) => {
       const errori = ascolta(page);
       await preparaDati(page, livello);
       await page.getByRole('radiogroup', { name: 'Difficoltà' }).getByRole('radio', { name: diff }).click();

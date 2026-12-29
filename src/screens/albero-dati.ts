@@ -2,9 +2,10 @@
 // L'albero si costruisce solo con `buildTree` di core/repertoire (SPEC 3.6.5) sui dati pubblicati. Regola n.1: se un dato manca
 // il ramo non si offre e non si applica; qui non c'è nessun testo né giudizio scacchistico.
 import { positionKey, uciToSan, applicaUci } from '../core/chess';
-import type { Card, Color, Opening, RepertoireTree, Review, TreeNode } from '../core/model/types';
-import { buildTree, candidatesWithinTolerance, INITIAL_FEN, keyLineOf, partiteMossa } from '../core/repertoire';
+import type { AlberoUnito, Card, Color, Level, NodoUnito, Opening, RepertoireTree, Review, TreeNode } from '../core/model/types';
+import { buildTree, candidatesWithinTolerance, INITIAL_FEN, keyLineOf, partiteMossa, unisciAlberi } from '../core/repertoire';
 import type { BuildTreeResult, TreeDataProvider } from '../core/repertoire';
+import { statisticheDi } from '../core/statistiche-fasce';
 import type { Dati } from '../data';
 
 export type Scelte = readonly { key: string; uci: string }[];
@@ -24,21 +25,24 @@ async function respira(): Promise<void> {
   ultimoRespiro = performance.now();
 }
 
-async function fornitore(albero: RepertoireTree, dati: Dati): Promise<TreeDataProvider> {
+/** I dati di `buildTree`, uno per fascia. */
+export type Fornitori = (fascia: Level) => TreeDataProvider;
+
+async function fornitori(albero: AlberoUnito, dati: Dati): Promise<Fornitori> {
   const aperture = await dati.aperture();
   const nomi = new Map<string, string[]>();
   for (const o of aperture) nomi.set(o.key, [...(nomi.get(o.key) ?? []), o.name]);
   // I secchi delle posizioni già note si chiedono insieme: la costruzione poi li trova in memoria.
   await Promise.all(albero.nodes.map((n) => dati.posizione(n.key)));
-  return {
-    stats: async (key) => { await respira(); return (await dati.posizione(key))?.stats?.[albero.level] ?? null; },
+  return (fascia) => ({
+    stats: async (key) => { await respira(); return (await dati.posizione(key))?.stats?.[fascia] ?? null; },
     valutazione: async (key) => { await respira(); return (await dati.posizione(key))?.eval; },
     nomi: (key) => nomi.get(key) ?? [],
-  };
+  });
 }
 
 /** Le mie posizioni sulle mosse di partenza dell'apertura (`keyLineOf`): lì la mossa non si cambia. */
-export function chiaviApertura(albero: RepertoireTree, aperture: readonly Opening[]): Set<string> {
+export function chiaviApertura(albero: Pick<AlberoUnito, 'key' | 'color' | 'firstMove'>, aperture: readonly Opening[]): Set<string> {
   const linea = albero.key === undefined ? undefined : keyLineOf(aperture, albero.key, albero.color, albero.firstMove);
   const chiavi = new Set<string>();
   let f = INITIAL_FEN;
@@ -50,74 +54,177 @@ export function chiaviApertura(albero: RepertoireTree, aperture: readonly Openin
 }
 
 /** La mia mossa di un nodo, se si può cambiare: dopo un errore dell'avversario la mossa è fissa (SPEC 3.6.3, regola 1). */
-const libera = (n: TreeNode): boolean => !!n.my && n.my.rule !== 'punizione';
+const libera = (n: TreeNode | NodoUnito): boolean => !!n.my && n.my.rule !== 'punizione';
 
-/**
- * L'albero ricostruito dai dati. Le mie mosse dell'albero pubblicato entrano come scelte fisse, con quelle dell'utente sopra:
- * la tolleranza più larga serve ad accettare le sue scelte, non a cambiare altre mosse. Senza scelte ridà gli stessi nodi.
- * `null` se le mosse di partenza dell'apertura non si trovano.
- */
-export async function ricalcola(
-  albero: RepertoireTree, scelte: Scelte, limiti: Limiti, dati: Dati, f?: TreeDataProvider,
-): Promise<BuildTreeResult | null> {
-  const aperture = await dati.aperture();
-  const linea = albero.key === undefined ? undefined : keyLineOf(aperture, albero.key, albero.color, albero.firstMove);
-  if (albero.key !== undefined && !linea) return null;
-  const provider = f ?? await fornitore(albero, dati);
-  const apertura = chiaviApertura(albero, aperture);
-  const pubblicate = new Map(albero.nodes.filter(libera).map((n) => [n.key, n.my!]));
-  const mie = new Map(scelte.filter((s) => !apertura.has(s.key)).map((s) => [s.key, s.uci]));
-  const fisse = new Map([...[...pubblicate].map(([k, m]) => [k, m.uci] as const), ...mie]);
-  const pubblicata = albero.params['toleranceCp'] ?? limiti.tolleranzaCp;
-  for (;;) {
-    const esito = await buildTree({
-      id: albero.id, color: albero.color, level: albero.level,
-      ...(linea ? { key: albero.key!, keyLine: linea } : {}),
-      ...(albero.color === 'b' && albero.firstMove !== undefined ? { firstMove: albero.firstMove } : {}),
-      maxMoves: Math.min(limiti.maxMosse, albero.params['maxMoves'] ?? limiti.maxMosse),
-      toleranceCp: Math.max(limiti.tolleranzaCp, pubblicata),
-      userChoices: Object.fromEntries(fisse),
-    }, provider);
-    // Posizioni nuove: anche lì vale la tolleranza pubblicata. Se il nome dell'apertura ha fatto scegliere una mossa oltre
-    // quella soglia, si gioca la migliore (con la soglia pubblicata sarebbe successo questo) e si ricostruisce.
-    let ancora = false;
-    for (const n of esito.nodes) {
-      if (n.my?.rule !== 'identita' || fisse.has(n.key)) continue;
-      const e = (await provider.valutazione(n.key))!;
-      const entro = candidatesWithinTolerance(e, albero.color, pubblicata);
-      if (entro.some((c) => c.uci === n.my!.uci)) continue;
-      fisse.set(n.key, entro[0]!.uci);
-      ancora = true;
-    }
-    if (ancora) continue;
-    // «scelta» resta solo sulle mosse davvero cambiate dall'utente.
-    for (const n of esito.nodes) {
-      if (n.my?.rule !== 'scelta') continue;
-      const p = pubblicate.get(n.key);
-      if (p?.uci === n.my.uci) n.my = { ...n.my, rule: p.rule };
-      else if (!mie.has(n.key)) n.my = { ...n.my, rule: 'migliore' };
-    }
-    return esito;
-  }
-}
+/** La profondità con cui le linee sono pubblicate: la più alta tra le fasce. */
+const profonditaPubblicata = (albero: AlberoUnito, altrimenti: number): number =>
+  Math.max(0, ...albero.bands.map((l) => albero.params[l]?.['maxMoves'] ?? altrimenti));
 
 /** Vero se non manca nessun dato: nessun pendente e nessuna linea ferma per analisi assente. */
 const completo = (r: BuildTreeResult): boolean =>
   r.pendenti.valutazioni.length === 0 && r.pendenti.frequenze.length === 0 && r.nodes.every((n) => n.leaf !== 'analisi-non-disponibile');
 
+/**
+ * L'albero di una fascia come sta in quello unico, senza ricalcolarlo. Vale solo per una fascia che non passa dalle posizioni
+ * cambiate: ciò che l'unione non conserva (i numeri di una fascia più alta di quella che li dà) lì non serve.
+ */
+function proietta(albero: AlberoUnito, fascia: Level): RepertoireTree {
+  const posto = new Map<number, number>();
+  const nodes: TreeNode[] = [];
+  const figli = new Map<number, Set<string>>();
+  albero.nodes.forEach((n) => {
+    if (n.parent !== undefined && n.fasce.includes(fascia)) figli.set(n.parent, (figli.get(n.parent) ?? new Set()).add(n.via!));
+  });
+  albero.nodes.forEach((n, i) => {
+    if (!n.fasce.includes(fascia)) return;
+    posto.set(i, nodes.length);
+    const opp = n.opp?.filter((m) => figli.get(i)?.has(m.uci)).map(({ da: _da, ...m }) => m);
+    const excluded = n.excluded?.map(({ da: _da, ...m }) => m);
+    nodes.push({
+      key: n.key, ply: n.ply, reach: n.fine?.[0] === fascia ? n.reachFine! : n.reach,
+      ...(n.parent !== undefined ? { parent: posto.get(n.parent)!, via: n.via! } : {}),
+      ...(n.main ? { main: true as const } : {}),
+      ...(n.my ? { my: n.my } : {}),
+      ...(opp?.length ? { opp } : {}),
+      ...(excluded?.length ? { excluded } : {}),
+      ...(n.fine?.includes(fascia) && n.leaf ? { leaf: n.leaf } : {}),
+    });
+  });
+  return albero1(albero, fascia, nodes);
+}
+
+/** L'albero di una fascia nella forma che `unisciAlberi` si aspetta. */
+const albero1 = (albero: AlberoUnito, fascia: Level, nodes: TreeNode[]): RepertoireTree => ({
+  id: albero.id, color: albero.color, level: fascia,
+  ...(albero.key !== undefined ? { key: albero.key } : {}),
+  ...(albero.label !== undefined ? { label: albero.label } : {}),
+  ...(albero.firstMove !== undefined ? { firstMove: albero.firstMove } : {}),
+  params: albero.params[fascia] ?? {}, nodes,
+  // Le metriche non si ricalcolano: restano quelle pubblicate dell'albero unico.
+  metrics: { solidityCp: albero.metrics.solidityCp, popularity: albero.metrics.popularity, theoryLoad: 0, coverage5: 0, S: 0, T: 0 },
+});
+
+export interface Ricalcolo {
+  nodes: NodoUnito[];
+  bands: Level[];
+  /** Falso se manca qualche dato. */
+  completo: boolean;
+  /** Falso se una mossa chiesta non è stata applicata in ogni fascia che ne ha la posizione. */
+  rispettate: boolean;
+}
+
+/**
+ * L'albero ricostruito dai dati, con le linee intere. Si ricalcolano solo le fasce che passano da una posizione cambiata (senza
+ * scelte: tutte), poi si riuniscono. Le mie mosse dell'albero pubblicato entrano come scelte fisse, con quelle dell'utente
+ * sopra: la tolleranza più larga serve ad accettare le sue scelte, non a cambiare altre mosse.
+ * `null` se le mosse di partenza dell'apertura non si trovano o le fasce ricalcolate non si possono riunire.
+ */
+export async function ricalcola(
+  albero: AlberoUnito, scelte: Scelte, limiti: Limiti, dati: Dati, f?: Fornitori,
+): Promise<Ricalcolo | null> {
+  const aperture = await dati.aperture();
+  const linea = albero.key === undefined ? undefined : keyLineOf(aperture, albero.key, albero.color, albero.firstMove);
+  if (albero.key !== undefined && !linea) return null;
+  const provider = f ?? await fornitori(albero, dati);
+  const apertura = chiaviApertura(albero, aperture);
+  const pubblicate = new Map(albero.nodes.filter(libera).map((n) => [n.key, n.my!]));
+  const mie = new Map(scelte.filter((s) => !apertura.has(s.key)).map((s) => [s.key, s.uci]));
+  const cambiate = new Set(diverse(albero, scelte).map((s) => s.key));
+  const toccate = cambiate.size === 0 ? albero.bands
+    : albero.bands.filter((l) => albero.nodes.some((n) => cambiate.has(n.key) && n.fasce.includes(l)));
+
+  let tutto = true, rispettate = true;
+  const alberi: RepertoireTree[] = [];
+  for (const fascia of albero.bands) {
+    if (!toccate.includes(fascia)) { alberi.push(proietta(albero, fascia)); continue; }
+    const params = albero.params[fascia] ?? {};
+    const pubblicata = params['toleranceCp'] ?? limiti.tolleranzaCp;
+    const fisse = new Map([...[...pubblicate].map(([k, m]) => [k, m.uci] as const), ...mie]);
+    const dellaFascia = provider(fascia);
+    for (;;) {
+      const esito = await buildTree({
+        id: albero.id, color: albero.color, level: fascia,
+        ...(linea ? { key: albero.key!, keyLine: linea } : {}),
+        ...(albero.color === 'b' && albero.firstMove !== undefined ? { firstMove: albero.firstMove } : {}),
+        maxMoves: params['maxMoves'] ?? limiti.maxMosse,
+        toleranceCp: Math.max(limiti.tolleranzaCp, pubblicata),
+        userChoices: Object.fromEntries(fisse),
+      }, dellaFascia);
+      // Posizioni nuove: anche lì vale la tolleranza pubblicata. Se il nome dell'apertura ha fatto scegliere una mossa oltre
+      // quella soglia, si gioca la migliore (con la soglia pubblicata sarebbe successo questo) e si ricostruisce.
+      let ancora = false;
+      for (const n of esito.nodes) {
+        if (n.my?.rule !== 'identita' || fisse.has(n.key)) continue;
+        const e = (await dellaFascia.valutazione(n.key))!;
+        const entro = candidatesWithinTolerance(e, albero.color, pubblicata);
+        if (entro.some((c) => c.uci === n.my!.uci)) continue;
+        fisse.set(n.key, entro[0]!.uci);
+        ancora = true;
+      }
+      if (ancora) continue;
+      // «scelta» resta solo sulle mosse davvero cambiate dall'utente.
+      for (const n of esito.nodes) {
+        if (n.my?.rule !== 'scelta') continue;
+        const p = pubblicate.get(n.key);
+        if (p?.uci === n.my.uci) n.my = { ...n.my, rule: p.rule };
+        else if (!mie.has(n.key)) n.my = { ...n.my, rule: 'migliore' };
+      }
+      tutto &&= completo(esito);
+      // Con un dato mancante il cambio non si offre comunque: le altre fasce non si costruiscono.
+      if (!tutto && cambiate.size > 0) return { nodes: [], bands: [], completo: false, rispettate: false };
+      rispettate &&= esito.nodes.every((n) => !cambiate.has(n.key) || !libera(n) || n.my!.uci === mie.get(n.key));
+      alberi.push(albero1(albero, fascia, esito.nodes));
+      break;
+    }
+  }
+  try {
+    const { nodes, bands } = unisciAlberi(alberi);
+    rispettate &&= [...cambiate].every((k) => nodes.some((n) => n.key === k && libera(n)));
+    return { nodes, bands, completo: tutto, rispettate };
+  } catch {
+    // Due fasce darebbero mosse diverse: non si sceglie in silenzio (SPEC_UNICA 1.4).
+    return null;
+  }
+}
+
+/** Profondità ridotta: senza ricalcolare si tolgono le mosse oltre la mia N-esima (SPEC_UNICA 5). */
+export function taglia(albero: AlberoUnito, maxMosse: number): AlberoUnito {
+  const mie: number[] = [];
+  const posto = new Map<number, number>();
+  const conFigliTolti = new Set<number>();
+  albero.nodes.forEach((n, i) => {
+    mie[i] = n.parent === undefined ? 0 : mie[n.parent]! + (albero.nodes[n.parent]!.my?.uci === n.via ? 1 : 0);
+    const tocca = (albero.color === 'w') === (n.ply % 2 === 0);
+    if ((n.parent === undefined || posto.has(n.parent)) && !(tocca && mie[i]! >= maxMosse)) posto.set(i, posto.size);
+    else if (n.parent !== undefined) conFigliTolti.add(n.parent);
+  });
+  if (posto.size === albero.nodes.length) return albero;
+  const nodes: NodoUnito[] = [];
+  albero.nodes.forEach((n, i) => {
+    if (!posto.has(i)) return;
+    let x: NodoUnito = n.parent === undefined ? { ...n } : { ...n, parent: posto.get(n.parent)! };
+    if (conFigliTolti.has(i)) {
+      const { opp: _opp, ...resto } = x;
+      x = { ...resto, leaf: 'profondita', fine: n.fasce, reachFine: n.fine?.length ? n.reachFine! : n.reach };
+    }
+    nodes.push(x);
+  });
+  return { ...albero, nodes };
+}
+
 /** La mossa consigliata dall'albero pubblicato in una posizione, se c'è (le mosse dopo un errore dell'avversario non contano). */
-export const consigliata = (albero: RepertoireTree, key: string): string | undefined =>
+export const consigliata = (albero: AlberoUnito, key: string): string | undefined =>
   albero.nodes.find((n) => n.key === key && libera(n))?.my!.uci;
 
 /** Le scelte che cambiano qualcosa rispetto all'albero pubblicato. */
-export const diverse = (albero: RepertoireTree, scelte: Scelte): { key: string; uci: string }[] =>
+export const diverse = (albero: AlberoUnito, scelte: Scelte): { key: string; uci: string }[] =>
   scelte.filter((s) => consigliata(albero, s.key) !== s.uci);
 
-/** Perché ciò che l'utente ha chiesto non si vede: le sue mosse, la profondità ridotta, i file che non si leggono. */
-export type Motivo = 'mosse' | 'profondita' | 'dati';
+/** Perché ciò che l'utente ha chiesto non si vede: le sue mosse, oppure i file che non si leggono. */
+export type Motivo = 'mosse' | 'dati';
 
 export interface Effettivo {
-  albero: RepertoireTree;
+  albero: AlberoUnito;
   /** Con un motivo `albero` è quello pubblicato. */
   motivo?: Motivo;
   /** La profondità di Avanzate ha davvero accorciato le linee. */
@@ -125,15 +232,16 @@ export interface Effettivo {
 }
 
 /** Vero se l'albero da studiare non è quello pubblicato così com'è. */
-export const daRicalcolare = (albero: RepertoireTree, scelte: Scelte, limiti: Limiti): boolean =>
-  diverse(albero, scelte).length > 0 || limiti.maxMosse < (albero.params['maxMoves'] ?? limiti.maxMosse);
+export const daRicalcolare = (albero: AlberoUnito, scelte: Scelte, limiti: Limiti): boolean =>
+  diverse(albero, scelte).length > 0 || limiti.maxMosse < profonditaPubblicata(albero, limiti.maxMosse);
 
-const fatti = new WeakMap<RepertoireTree, Map<string, Promise<Effettivo>>>();
+/** Vero se serve costruire di nuovo le linee (lento): la sola profondità ridotta si taglia e basta. */
+export const daRicostruire = (albero: AlberoUnito, scelte: Scelte): boolean => diverse(albero, scelte).length > 0;
+
+const fatti = new WeakMap<AlberoUnito, Map<string, Promise<Effettivo>>>();
 
 /** L'albero che l'utente studia davvero: quello pubblicato, oppure ricalcolato con le sue scelte e la sua profondità. */
-export function alberoEffettivo(albero: RepertoireTree, scelte: Scelte, limiti: Limiti, dati: Dati): Promise<Effettivo> {
-  const cambi = diverse(albero, scelte);
-  const intera = albero.params['maxMoves'] ?? limiti.maxMosse;
+export function alberoEffettivo(albero: AlberoUnito, scelte: Scelte, limiti: Limiti, dati: Dati): Promise<Effettivo> {
   if (!daRicalcolare(albero, scelte, limiti)) return Promise.resolve({ albero });
   const chiave = JSON.stringify([scelte, limiti]);
   let memo = fatti.get(albero);
@@ -141,22 +249,15 @@ export function alberoEffettivo(albero: RepertoireTree, scelte: Scelte, limiti: 
   let r = memo.get(chiave);
   if (!r) {
     r = (async (): Promise<Effettivo> => {
-      const f = await fornitore(albero, dati);
-      let interi = albero.nodes;
+      let intero = albero;
       // Le scelte si controllano sulle linee intere: oltre la profondità ridotta non sono sbagliate, solo non si vedono.
-      if (cambi.length > 0) {
-        const esito = await ricalcola(albero, scelte, { ...limiti, maxMosse: intera }, dati, f);
-        const ignorata = !esito || !completo(esito) || cambi.some((c) => {
-          const qui = esito.nodes.filter((n) => n.key === c.key && libera(n));
-          return qui.length === 0 || qui.some((n) => n.my!.uci !== c.uci);
-        });
-        if (ignorata) return { albero, motivo: 'mosse' };
-        interi = esito.nodes;
-        if (limiti.maxMosse >= intera) return { albero: { ...albero, nodes: interi } };
+      if (daRicostruire(albero, scelte)) {
+        const esito = await ricalcola(albero, scelte, limiti, dati);
+        if (!esito || !esito.completo || !esito.rispettate) return { albero, motivo: 'mosse' };
+        intero = { ...albero, nodes: esito.nodes, bands: esito.bands };
       }
-      const corto = await ricalcola(albero, scelte, limiti, dati, f);
-      if (!corto || !completo(corto)) return { albero, motivo: 'profondita' };
-      return { albero: { ...albero, nodes: corto.nodes }, ...(corto.nodes.length < interi.length ? { ridotta: true as const } : {}) };
+      const corto = taglia(intero, limiti.maxMosse);
+      return { albero: corto, ...(corto !== intero ? { ridotta: true as const } : {}) };
     })();
     memo.set(chiave, r);
     void r.catch(() => memo.delete(chiave));
@@ -165,11 +266,11 @@ export function alberoEffettivo(albero: RepertoireTree, scelte: Scelte, limiti: 
 }
 
 /** Senza le scelte la cui posizione non si raggiunge più (mossa a monte cambiata). Se mancano dati non si tocca nulla. */
-export async function scelteRaggiungibili(albero: RepertoireTree, scelte: Scelte, limiti: Limiti, dati: Dati): Promise<Scelte> {
+export async function scelteRaggiungibili(albero: AlberoUnito, scelte: Scelte, limiti: Limiti, dati: Dati): Promise<Scelte> {
   const cambi = diverse(albero, scelte);
   if (cambi.length === 0) return scelte;
-  const esito = await ricalcola(albero, scelte, { ...limiti, maxMosse: albero.params['maxMoves'] ?? limiti.maxMosse }, dati);
-  if (!esito || !completo(esito)) return scelte;
+  const esito = await ricalcola(albero, scelte, limiti, dati);
+  if (!esito || !esito.completo) return scelte;
   const via = new Set(cambi.filter((c) => !esito.nodes.some((n) => n.key === c.key && libera(n))).map((c) => c.key));
   return scelte.filter((s) => !via.has(s.key));
 }
@@ -181,7 +282,7 @@ export const conScelta = (scelte: Scelte, key: string, uci: string | null): { ke
 export interface Opzione {
   uci: string;
   san: string;
-  /** Quota delle partite della fascia in cui si gioca questa mossa, da 0 a 1. */
+  /** Quota delle partite in cui si gioca questa mossa, da 0 a 1. */
   freq: number;
   /** Valutazione della linea del motore, dal punto di vista del Bianco. */
   valutazione: { cp?: number; mate?: number };
@@ -200,7 +301,7 @@ export interface Alternative {
 
 /** Le mosse con cui si può davvero sostituire la mia nella posizione del nodo `nodo` di `ora` (albero effettivo). */
 export async function alternativeAlla(
-  base: RepertoireTree, ora: RepertoireTree, nodo: number, fen: string, scelte: Scelte, limiti: Limiti, dati: Dati,
+  base: AlberoUnito, ora: AlberoUnito, nodo: number, fen: string, scelte: Scelte, limiti: Limiti, dati: Dati,
 ): Promise<Alternative> {
   const n = ora.nodes[nodo]!;
   const punizione = n.my?.rule === 'punizione';
@@ -208,22 +309,25 @@ export async function alternativeAlla(
   const vuoto = { offerte: [], senzaDati: 0, punizione, apertura };
   if (!n.my || punizione || apertura) return vuoto;
   const record = await dati.posizione(n.key);
-  const stats = record?.stats?.[base.level];
-  if (!record?.eval || !stats || stats.games <= 0) return vuoto;
+  // Quanto si gioca: su tutte le partite delle fasce che hanno la posizione.
+  const somma = statisticheDi(record, 'tutti');
+  if (!record?.eval || !somma || somma.games <= 0) return vuoto;
+  const stats = { ...somma, src: somma.src.join(' ') };
   const candidate = candidatesWithinTolerance(record.eval, base.color, limiti.tolleranzaCp).filter((c) => c.uci !== n.my!.uci);
-  const prima = ora.nodes.find((x) => x.parent === nodo);
-  const provider = await fornitore(base, dati);
-  // Sulle linee intere, come poi controlla `alberoEffettivo`.
-  const interi = { ...limiti, maxMosse: base.params['maxMoves'] ?? limiti.maxMosse };
+  const segue = (nodes: readonly TreeNode[], i: number): boolean => nodes.some((x) => x.parent === i);
+  const prima = ora.nodes.findIndex((x) => x.parent === nodo);
+  const oraSegue = prima >= 0 && segue(ora.nodes, prima);
+  const provider = await fornitori(base, dati);
   const offerte: Opzione[] = [];
   let senzaDati = 0;
   for (const c of candidate) {
     const games = partiteMossa(stats, c.uci, false);
-    const esito = games === undefined ? null : await ricalcola(base, conScelta(scelte, n.key, c.uci), interi, dati, provider);
-    const qui = esito && completo(esito) ? esito.nodes.findIndex((x) => x.key === n.key && libera(x) && x.my!.uci === c.uci) : -1;
-    const figlio = qui < 0 ? undefined : esito!.nodes.find((x) => x.parent === qui);
+    // Sulle linee intere, come poi controlla `alberoEffettivo`.
+    const esito = games === undefined ? null : await ricalcola(base, conScelta(scelte, n.key, c.uci), limiti, dati, provider);
+    const qui = esito && esito.completo && esito.rispettate ? esito.nodes.findIndex((x) => x.key === n.key && libera(x) && x.my!.uci === c.uci) : -1;
+    const figlio = qui < 0 ? -1 : esito!.nodes.findIndex((x) => x.parent === qui);
     // Mai un ramo vuoto: se la linea di ora continua, anche quella nuova deve continuare.
-    if (!figlio || (figlio.leaf && !prima?.leaf)) { senzaDati++; continue; }
+    if (figlio < 0 || (oraSegue && !segue(esito!.nodes, figlio))) { senzaDati++; continue; }
     const pv = record.eval.pvs.find((p) => p.moves[0] === c.uci)!;
     offerte.push({
       uci: c.uci, san: uciToSan(fen, c.uci), freq: games! / stats.games,

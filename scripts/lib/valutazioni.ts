@@ -210,6 +210,15 @@ function leggiEvalGrezze(riga: string): EvalGrezza[] | null {
 }
 
 /**
+ * Archivio e cloud di Lichess a volte ripetono una linea (V2-017): di due linee con la stessa prima mossa resta la prima.
+ * `multipv` è il numero di linee che restano.
+ */
+export function senzaDoppioni(pvs: readonly PvLine[]): PvLine[] {
+  const viste = new Set<string>();
+  return pvs.filter((p) => !viste.has(p.moves[0]!) && viste.add(p.moves[0]!) !== undefined);
+}
+
+/**
  * Converte una valutazione dell'archivio in `Evaluation` (UCI standard, linee rigiocate); lancia `ErroreLinea` se una linea è illegale.
  * Segno: `cp` e `mate` dell'archivio sono dal punto di vista del **Bianco** (come `Evaluation`, SPEC 3.1), quindi si copiano senza
  * cambiarli, anche con il Nero al tratto. La pagina database.lichess.org non lo dice: provato con Stockfish locale
@@ -218,11 +227,11 @@ function leggiEvalGrezze(riga: string): EvalGrezza[] | null {
 export function daArchivio(chiave: string, e: EvalGrezza): { evaluation: Evaluation; arrocchi: number } {
   let arrocchi = 0;
   const fen = fenCompleta(chiave);
-  const pvs: PvLine[] = e.pvs.map((p) => {
+  const pvs = senzaDoppioni(e.pvs.map((p) => {
     const l = lineaUciStandard(fen, p.line);
     arrocchi += l.arrocchi;
     return p.cp !== undefined ? { moves: l.moves, cp: p.cp } : { moves: l.moves, mate: p.mate! };
-  });
+  }));
   return { evaluation: { src: ID_FONTE.archivio, depth: e.depth, knodes: e.knodes, multipv: pvs.length, pvs }, arrocchi };
 }
 
@@ -440,7 +449,7 @@ export function daCloud(chiave: string, corpo: unknown): Evaluation {
   if (!o || !Number.isInteger(o.depth) || typeof o.knodes !== 'number' || !Array.isArray(o.pvs) || o.pvs.length === 0) throw new ErroreLinea('risposta del cloud eval incompleta');
   if ((o.depth as number) < 1 || (o.depth as number) > MAX_EVAL_DEPTH) throw new ErroreLinea(`profondità ${String(o.depth)} fuori dai limiti del modello (1-${MAX_EVAL_DEPTH}): risposta scartata`);
   const fen = fenCompleta(chiave);
-  const pvs: PvLine[] = (o.pvs as Record<string, unknown>[]).map((p) => {
+  const pvs = senzaDoppioni((o.pvs as Record<string, unknown>[]).map((p): PvLine => {
     const cp = p['cp'], mate = p['mate'];
     if (typeof p['moves'] !== 'string' || (cp === undefined) === (mate === undefined)) throw new ErroreLinea('linea del cloud eval incompleta');
     const l = lineaUciStandard(fen, p['moves']);
@@ -450,7 +459,7 @@ export function daCloud(chiave: string, corpo: unknown): Evaluation {
     }
     if (!Number.isInteger(mate) || mate === 0) throw new ErroreLinea('mate non valido');
     return { moves: l.moves, mate: mate as number };
-  });
+  }));
   return { src: ID_FONTE.cloud, depth: o.depth as number, knodes: o.knodes, multipv: pvs.length, pvs };
 }
 
@@ -607,7 +616,8 @@ export function espandiEval(c: Compatta): Evaluation {
   const [codice, depth, knodes, nodes, pvs] = c;
   const nome = NOMI_FONTE[codice];
   if (nome === undefined) throw new Error(`Codice di fonte ${codice} sconosciuto`);
-  const linee: PvLine[] = pvs.map(([cp, mate, mosse]) => (cp !== null ? { moves: mosse.split(' '), cp } : { moves: mosse.split(' '), mate: mate! }));
+  // Anche i file già scritti possono avere il doppione: si toglie alla lettura, senza rifare l'archivio.
+  const linee = senzaDoppioni(pvs.map(([cp, mate, mosse]) => (cp !== null ? { moves: mosse.split(' '), cp } : { moves: mosse.split(' '), mate: mate! })));
   const e: Evaluation = { src: ID_FONTE[nome], depth, multipv: linee.length, pvs: linee };
   if (knodes !== null) e.knodes = knodes;
   if (nodes !== null) e.nodes = nodes;

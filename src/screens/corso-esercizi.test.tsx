@@ -9,6 +9,8 @@ vi.mock('../puzzles', () => ({
   lettorePuzzle: () => ({ file: async () => ({ puzzles: [] }) }),
   scegliEsercizi: () => [{ id: 'finto' }],
   statoTentativi: () => ({}),
+  fasciaPuzzle: () => 2,
+  punteggioAttuale: () => ({ r: 1000 }),
   registraTentativo: async () => undefined,
 }));
 vi.mock('../app/motore-completo', () => ({ apriStorage: async () => ({ puzzleAttempts: { list: async () => [] } }) }));

@@ -1,4 +1,4 @@
-// Schermata Repertorio (DESIGN 3.6; V1-041): il mio repertorio, le proposte del livello, gli altri repertori e il dettaglio.
+// Schermata Repertorio (DESIGN 3.6, SPEC_UNICA 2): il mio repertorio, le proposte, le altre aperture e il dettaglio.
 // Indirizzi: `#/repertorio` e `#/repertorio/<id albero>`. Nessun testo scacchistico qui: nomi, numeri, pro, contro e piani
 // vengono da `rep/`, `piani` e `openings`; qui c'è solo la spiegazione di che cosa vuol dire ogni numero.
 import { computed } from '@preact/signals';
@@ -6,9 +6,8 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { impostazioni, impostazioniPronte } from '../app/impostazioni';
 import { apriStorage } from '../app/motore-completo';
-import type { Color, Level, Opening, PlanRecord, Proposal, RepertoireFile, RepertoireTree } from '../core/model/types';
+import type { AlberoUnito, Color, IndiceRepertori, Opening, PlanRecord, PropostaUnita, VoceIndiceRepertorio } from '../core/model/types';
 import { positionKey } from '../core/chess';
-import { idAlbero, NO_CLASSIC_MESSAGE } from '../core/repertoire';
 import { dati } from '../data';
 import { calcolaStatistiche } from '../trainer/statistiche';
 import { useAnteprimaLinea } from '../ui/anteprima';
@@ -25,20 +24,20 @@ import { mostraToast, svuotaToast } from '../ui/toast';
 import { hashAllenamento } from './allenamento-dati';
 import { clicSemplice, fraseErrore, mosseDi, MosseCompatte, tornaSu, useTitolo } from './esplora-comune';
 import { FEN_INIZIALE, giocaMosse } from './esplora-ricerca';
-import { AVVISI, haMosseCambiate, leggiScelti, lineaDiPartenza, notaConsigliate, nomeAlbero, principaliPrima, risolvi, scegli, sostituiti, togli, type Scelto } from './repertorio-dati';
+import { AVVISI, haMosseCambiate, leggiScelti, lineaDiPartenza, notaConsigliate, nomeAlbero, risolvi, scegli, sostituiti, togli, type Scelto } from './repertorio-dati';
 import { Albero } from './Albero';
 import { INTRO, TestaInAttesa } from './intro';
-import { lineeCorte, pedoni, testiProposta, testoCopertura, testoPopolarita, testoRipiego, testoSolidita } from './repertorio-testi';
+import { pedoni, testiProposta, testoDaStudiare, testoPopolarita, testoSolidita } from './repertorio-testi';
 import { FattiPiano, type Evidenza } from './fatti-piano';
 import './repertorio.css';
 
 interface Contenuto {
-  file: RepertoireFile | null;
+  indice: IndiceRepertori | null;
   aperture: readonly Opening[];
   dataVersion: string;
   /** `null` = non si è riusciti a leggerli: il perché è in `guasto`. */
   scelti: Scelto[] | null;
-  /** Archivio del dispositivo, oppure i file `rep/` dei livelli scelti. */
+  /** Archivio del dispositivo, oppure i file `rep/` delle aperture scelte. */
   guasto: { di: 'archivio' } | { di: 'dati'; errore: Error } | null;
   /** Linee imparate e totali, per id di albero. */
   imparate: Map<string, { fatte: number; totali: number }>;
@@ -70,9 +69,9 @@ async function progressi(scelti: Scelto[]): Promise<Contenuto['imparate']> {
   })));
 }
 
-async function carica(livello: Level): Promise<Contenuto> {
+async function carica(): Promise<Contenuto> {
   const d = dati();
-  const [file, aperture, manifest] = await Promise.all([d.repertorio(livello), d.aperture(), d.manifest()]);
+  const [indice, aperture, manifest] = await Promise.all([d.indiceRepertori(), d.aperture(), d.manifest()]);
   // Le proposte si vedono anche se il mio repertorio non si legge.
   let scelti: Scelto[] | null = null;
   let guasto: Contenuto['guasto'] = null;
@@ -83,16 +82,16 @@ async function carica(livello: Level): Promise<Contenuto> {
     try { scelti = await risolvi(record, d, storage!); } catch (e) { guasto = { di: 'dati', errore: e as Error }; }
   }
   const imparate = await progressi(scelti ?? []).catch(() => new Map() as Contenuto['imparate']);
-  return { file, aperture, dataVersion: manifest.dataVersion, scelti, guasto, imparate };
+  return { indice, aperture, dataVersion: manifest.dataVersion, scelti, guasto, imparate };
 }
 
 export function Repertorio() {
   const [{ id, albero: vistaAlbero }, setIndirizzo] = useState(dallIndirizzo);
   const [riprovo, setRiprovo] = useState<'no' | 'in-corso' | 'fatto'>('no');
-  const [contenuto, setContenuto] = useState<(Contenuto & { livello: Level }) | null>(null);
+  const [contenuto, setContenuto] = useState<Contenuto | null>(null);
   const [errore, setErrore] = useState<Error | null>(null);
   const [tentativo, setTentativo] = useState(0);
-  const livello = impostazioni.value.livello;
+  const { maxMosse, tolleranzaCp } = impostazioni.value;
   const pronte = impostazioniPronte.value;
 
   useEffect(() => {
@@ -114,16 +113,16 @@ export function Repertorio() {
     let vivo = true;
     setErrore(null);
     const finito = () => setRiprovo((r) => (r === 'in-corso' ? 'fatto' : r));
-    carica(livello).then(
-      (c) => { if (vivo) { setContenuto({ ...c, livello }); finito(); } },
+    carica().then(
+      (c) => { if (vivo) { setContenuto(c); finito(); } },
       (e: Error) => { if (vivo) { setErrore(e); finito(); } },
     );
     return () => { vivo = false; };
-  }, [livello, pronte, tentativo]);
+  }, [maxMosse, tolleranzaCp, pronte, tentativo]);
 
   const riprova = () => { setRiprovo('in-corso'); setTentativo(tentativo + 1); };
 
-  if (!contenuto || contenuto.livello !== livello) {
+  if (!contenuto) {
     return (
       <>
         {id === null ? <TestaInAttesa pagina="repertorio" titolo="Repertorio" /> : <h1 id="titolo-pagina" tabIndex={-1}>Repertorio</h1>}
@@ -137,14 +136,30 @@ export function Repertorio() {
     const imparate = await progressi(scelti).catch(() => new Map() as Contenuto['imparate']);
     setContenuto({ ...contenuto, scelti, guasto: null, imparate });
   };
-  const vista = { c: contenuto, livello, onCambia: cambiati, onRiprova: riprova, riprovo };
+  const vista = { c: contenuto, onCambia: cambiati, onRiprova: riprova, riprovo };
   if (id === null) return <Elenco {...vista} />;
-  if (vistaAlbero) {
-    const scelto = contenuto.scelti?.find((s) => s.albero?.id === id);
-    const albero = scelto?.albero ?? contenuto.file?.trees.find((t) => t.id === id);
-    if (albero) return <Albero key={id} albero={albero} scelto={scelto} aperture={contenuto.aperture} onCambia={cambiati} />;
-  }
+  if (vistaAlbero) return <VistaAlbero key={id} id={id} {...vista} />;
   return <Dettaglio key={id} id={id} {...vista} />;
+}
+
+/** L'albero delle linee: quello che studio, oppure quello pubblicato (che si legge ora). */
+function VistaAlbero({ id, ...vista }: PropsVista & { id: string }) {
+  const { c, onCambia } = vista;
+  const scelto = c.scelti?.find((s) => s.albero?.id === id);
+  const [letto, setLetto] = useState<AlberoUnito | null | 'carico' | Error>('carico');
+  const [tentativo, setTentativo] = useState(0);
+  useEffect(() => {
+    if (scelto) return;
+    let vivo = true;
+    setLetto('carico');
+    dati().albero(id).then((a) => { if (vivo) setLetto(a); }, (e: Error) => { if (vivo) setLetto(e); });
+    return () => { vivo = false; };
+  }, [id, tentativo, !!scelto]);
+  const albero = scelto?.albero ?? letto;
+  if (albero === 'carico') return <><h1 id="titolo-pagina" tabIndex={-1}>Repertorio</h1><StatoCaricamento /></>;
+  if (albero instanceof Error) return <><h1 id="titolo-pagina" tabIndex={-1}>Repertorio</h1><StatoErrore frase={fraseErrore(albero)} onRiprova={() => setTentativo(tentativo + 1)} /></>;
+  if (!albero) return <Dettaglio id={id} {...vista} />;
+  return <Albero key={id} albero={albero} scelto={scelto} aperture={c.aperture} onCambia={onCambia} />;
 }
 
 // ---- Azioni ---------------------------------------------------------------------------------------
@@ -160,7 +175,7 @@ function useAzioni(c: Contenuto, onCambia: (s: Scelto[]) => Promise<void>) {
     document.querySelector<HTMLElement>(fuoco.current)?.focus({ preventScroll: true });
     fuoco.current = null;
   }, [c.scelti]);
-  const nome = (a: RepertoireTree | null) => (a ? nomeAlbero(a, c.aperture).nome : 'quello di prima');
+  const nome = (a: Pick<AlberoUnito, 'key' | 'label'> | null) => (a ? nomeAlbero(a, c.aperture).nome : 'quello di prima');
   const esegui = async (lavoro: () => Promise<Scelto[]>, fatto: string, dopo: string) => {
     setChiedi(null);
     if (occupato.current) return;
@@ -179,12 +194,13 @@ function useAzioni(c: Contenuto, onCambia: (s: Scelto[]) => Promise<void>) {
     occupato.current = false;
   };
   const azzera = (s: Scelto) => (haMosseCambiate(s) ? ' Le mosse che hai cambiato vengono azzerate.' : '');
-  const scegliAlbero = (albero: RepertoireTree, dopo: string) => {
+  const scegliAlbero = (albero: VoceIndiceRepertorio, dopo: string) => {
     const fai = () => void esegui(
-      async () => scegli(await apriStorage(), dati(), {
-        albero, proposalId: c.file?.proposals.find((p) => p.treeId === albero.id && c.file?.level === albero.level)?.id,
-        dataVersion: c.dataVersion, aperture: c.aperture,
-      }),
+      async () => {
+        const letto = await dati().albero(albero.id);
+        if (!letto) throw new Error('albero assente');
+        return scegli(await apriStorage(), dati(), { albero: letto, dataVersion: c.dataVersion, aperture: c.aperture });
+      },
       `Repertorio con il ${albero.color === 'w' ? 'Bianco' : 'Nero'} salvato`,
       dopo,
     );
@@ -213,35 +229,13 @@ function useAzioni(c: Contenuto, onCambia: (s: Scelto[]) => Promise<void>) {
 
 type Azioni = ReturnType<typeof useAzioni>;
 
-/** Di un repertorio il cui albero non c'è più: il nome dell'apertura si ritrova dall'identificativo salvato. */
+/** Di un repertorio il cui albero non c'è più: il nome si ritrova, se si può, dall'elenco. */
 function nomePerduto(s: Scelto, c: Contenuto): string {
-  const { color, level, proposalId } = s.record;
-  const id = proposalId?.replace(/^(prop|tree):/, '') ?? '';
-  for (const a of c.aperture) {
-    for (const chiave of [a.name, a.family, a.name.split(',')[0]!]) {
-      if (idAlbero(color, level, chiave) === id || idAlbero(color, level, chiave, a.uci[0]) === id) {
-        const it = c.aperture.find((x) => x.name === chiave && x.nameIt)?.nameIt;
-        return `«${it ?? chiave}»`;
-      }
-    }
-  }
-  return `il repertorio con il ${color === 'w' ? 'Bianco' : 'Nero'} del Livello ${level}`;
+  const voce = c.indice?.trees.find((t) => t.id === s.record.treeId);
+  return voce ? `«${nomeAlbero(voce, c.aperture).nome}»` : `il repertorio con il ${s.record.color === 'w' ? 'Bianco' : 'Nero'}`;
 }
 
 // ---- Parti ----------------------------------------------------------------------------------------
-
-const CATEGORIE: Record<string, string> = { sistema: 'Sistema', 'classica-tattica': 'Classica e tattica' };
-
-type Tipo = 'sistema' | 'classica-tattica';
-/** Il tipo che mancava, per una proposta di ripiego (SPEC 3.6.4). */
-const tipoMancante = (p: Proposal): Tipo | null => (p.fallback ? (p.fallback.message === NO_CLASSIC_MESSAGE ? 'classica-tattica' : 'sistema') : null);
-/** L'etichetta del tipo; un ripiego ha solo «Sistema», e solo se lo è davvero. */
-const etichettaTipo = (p: Proposal): string | undefined =>
-  (p.fallback ? (p.fallback.keyClass === 'sistema' ? CATEGORIE.sistema : undefined) : CATEGORIE[p.category]);
-function Ripiego({ proposta }: { proposta: Proposal }) {
-  const testo = testoRipiego(proposta);
-  return testo ? <p class="rep-nota" data-testid="rep-ripiego">{testo}</p> : null;
-}
 
 function contro(mossa: string | undefined, notazione: Notazione) {
   if (!mossa) return null;
@@ -249,7 +243,7 @@ function contro(mossa: string | undefined, notazione: Notazione) {
   return san ? <>Contro 1.<MossaSan san={san} notazione={notazione} /></> : null;
 }
 
-function Nome({ albero, c }: { albero: RepertoireTree; c: Contenuto }) {
+function Nome({ albero, c }: { albero: Pick<AlberoUnito, 'key' | 'label'>; c: Contenuto }) {
   const n = nomeAlbero(albero, c.aperture);
   return (
     <>
@@ -269,20 +263,19 @@ function Indicatore({ nome, testo }: { nome: string; testo: string }) {
 }
 
 /** Righe «nome, valore». `conPedoni`: solo nel dettaglio. */
-function Indicatori({ albero, conPedoni = false }: { albero: RepertoireTree; conPedoni?: boolean }) {
+function Indicatori({ albero, conPedoni = false }: { albero: Pick<AlberoUnito, 'metrics'>; conPedoni?: boolean }) {
   const m = albero.metrics;
   return (
     <dl class="rep-indicatori">
-      <Indicatore nome="Da studiare" testo={`${m.theoryLoad} posizioni`} />
+      <Indicatore nome="Da studiare" testo={testoDaStudiare(m.positions)} />
       <Indicatore nome="La scelgono" testo={testoPopolarita(m.popularity)} />
       <Indicatore nome="Solidità" testo={`${testoSolidita(m.solidityCp)}${conPedoni ? ` (${pedoni(m.solidityCp)} pedoni)` : ''}`} />
-      <Indicatore nome="Copertura" testo={testoCopertura(m.coverage5, lineeCorte(albero))} />
     </dl>
   );
 }
 
 /** Sotto i numeri pubblicati: se le linee che studio sono diverse, lo dice. */
-function NotaConsigliate({ albero, c }: { albero: RepertoireTree; c: Contenuto }) {
+function NotaConsigliate({ albero, c }: { albero: Pick<AlberoUnito, 'id'>; c: Contenuto }) {
   const s = c.scelti?.find((x) => x.albero?.id === albero.id);
   const nota = s && notaConsigliate(s);
   return nota ? <p class="rep-nota">{nota}</p> : null;
@@ -293,25 +286,24 @@ function ComeLeggere() {
     <details class="rep-aiuto">
       <summary>Come leggere i numeri</summary>
       <ul>
-        <li><strong>Da studiare</strong>: quante posizioni devi imparare. Più sono, più c’è da studiare.</li>
-        <li><strong>La scelgono</strong>: quanto spesso i giocatori della tua fascia fanno queste mosse (solo quelle del tuo colore). Non dice quante volte vedrai la posizione: dipende anche dall’avversario.</li>
+        <li><strong>Da studiare</strong>: quante mosse tue ci sono da imparare. Quelle per cominciare sono le linee più comuni; il resto viene dopo, con calma.</li>
+        <li><strong>La scelgono</strong>: quanto spesso i giocatori fanno queste mosse (solo quelle del tuo colore). Non dice quante volte vedrai la posizione: dipende anche dall’avversario.</li>
         <li><strong>Solidità</strong>: di quanto cambia per te la valutazione del computer tra l’inizio della partita e la posizione dopo le mosse di partenza. Non dice chi sta meglio. «Quasi invariata» vuol dire che cambia poco. Il valore in pedoni è nei dettagli.</li>
-        <li><strong>Copertura</strong>: se giochi le mosse preparate, quante partite restano nelle linee fino alla tua 5ª mossa. Con il Nero si contano tutte le partite, anche quelle in cui il Bianco comincia con un’altra mossa.</li>
-        <li><strong>Mosse ripetitive</strong>: in quante partite preparate, su 100, le tue prime 5 mosse (in qualunque ordine) sono la combinazione più comune. Se una linea si ferma prima, contano quelle che ci sono.</li>
-        <li><strong>Sistema</strong>: giochi spesso le stesse mosse. <strong>Classica e tattica</strong>: le mosse dipendono di più da cosa fa l’avversario.</li>
       </ul>
     </details>
   );
 }
 
 /** Le mosse di partenza e la posizione a cui portano; niente se i dati non le hanno. */
-function Partenza({ albero, c }: { albero: RepertoireTree; c: Contenuto }) {
+type Base = Pick<AlberoUnito, 'id' | 'color' | 'key' | 'label' | 'firstMove' | 'metrics'>;
+
+function Partenza({ albero, c }: { albero: Base; c: Contenuto }) {
   const linea = lineaDiPartenza(albero, c.aperture);
   if (!linea) return null;
   return <p class="rep-linea" data-testid="rep-linea"><MosseCompatte uci={linea} notazione={impostazioni.value.notazione} /></p>;
 }
 
-function Cima({ albero, c, children }: { albero: RepertoireTree; c: Contenuto; children?: ComponentChildren }) {
+function Cima({ albero, c, children }: { albero: Base; c: Contenuto; children?: ComponentChildren }) {
   const linea = lineaDiPartenza(albero, c.aperture);
   const lato = albero.color === 'b' ? 'nero' : 'bianco';
   return (
@@ -334,8 +326,11 @@ function Cima({ albero, c, children }: { albero: RepertoireTree; c: Contenuto; c
 }
 
 /** «Sceglila se…», poi al massimo due pro e due contro: tutto ricavato dai numeri pubblicati (`repertorio-testi`). */
-function ProContro({ albero, c }: { albero: RepertoireTree; c: Contenuto }) {
-  const t = testiProposta(albero, c.file!.trees, c.file!.proposals);
+function ProContro({ proposta, c }: { proposta: PropostaUnita; c: Contenuto }) {
+  const t = testiProposta(proposta, (id) => {
+    const voce = c.indice?.trees.find((x) => x.id === id);
+    return voce ? nomeAlbero(voce, c.aperture).nome : id;
+  });
   // Senza pro, i contro non stanno da soli sotto «Contro».
   const contro = t.pro.length > 0 ? 'Contro' : 'Da sapere';
   return (
@@ -351,7 +346,7 @@ function ProContro({ albero, c }: { albero: RepertoireTree; c: Contenuto }) {
   );
 }
 
-interface PropsScegli { albero: RepertoireTree; c: Contenuto; azioni: Azioni; dopo: string; breve?: boolean }
+interface PropsScegli { albero: VoceIndiceRepertorio; c: Contenuto; azioni: Azioni; dopo: string; breve?: boolean }
 
 function Scegli({ albero, c, azioni, dopo, breve }: PropsScegli) {
   if (c.scelti === null) return null;
@@ -372,20 +367,17 @@ function Scegli({ albero, c, azioni, dopo, breve }: PropsScegli) {
   );
 }
 
-const indirizzo = (a: RepertoireTree) => `#/repertorio/${a.id}`;
+const indirizzo = (a: Pick<AlberoUnito, 'id'>) => `#/repertorio/${a.id}`;
 const vaiAlDettaglio = (e: MouseEvent) => { if (clicSemplice(e)) dallElenco = true; };
 
-function Carta({ albero, proposta, c, azioni }: { albero: RepertoireTree; proposta?: Proposal; c: Contenuto; azioni: Azioni }) {
+function Carta({ albero, proposta, c, azioni }: { albero: VoceIndiceRepertorio; proposta?: PropostaUnita; c: Contenuto; azioni: Azioni }) {
   const nome = nomeAlbero(albero, c.aperture).nome;
   return (
     <li class={`scheda rep-carta ${proposta ? 'rep-proposta' : 'rep-altro'}`} data-albero={albero.id}>
-      <Cima albero={albero} c={c}>
-        {proposta && etichettaTipo(proposta) && <p class="rep-categoria">{etichettaTipo(proposta)}</p>}
-      </Cima>
-      {proposta && <ProContro albero={albero} c={c} />}
+      <Cima albero={albero} c={c} />
+      {proposta && <ProContro proposta={proposta} c={c} />}
       <Indicatori albero={albero} />
       <NotaConsigliate albero={albero} c={c} />
-      {proposta && <Ripiego proposta={proposta} />}
       <div class="rep-azioni">
         <Scegli albero={albero} c={c} azioni={azioni} breve={!proposta} dopo={`.rep-carta:not(.rep-mio)[data-albero="${albero.id}"] .rep-scelto`} />
         <Pulsante variante="testuale" href={indirizzo(albero)} onClick={vaiAlDettaglio} aria-label={`Vedi dettagli: ${nome}`} data-testid="rep-dettagli">Dettagli</Pulsante>
@@ -406,14 +398,7 @@ function Anello({ quota }: { quota: number }) {
 /** Dopo aver tolto un repertorio il fuoco va qui: con nessuno scelto la sezione «Il mio repertorio» non c'è. */
 const TITOLO_MIO = '.rep .intro';
 
-/** Porta alle proposte del livello (stesso colore di quelle in vista): lì «Scegli» chiede conferma prima di sostituire. */
-function vaiAlleProposte(): void {
-  const titolo = document.getElementById('rep-proposte-t');
-  titolo?.scrollIntoView?.({ block: 'start' });
-  titolo?.focus({ preventScroll: true });
-}
-
-function Mio({ s, c, livello, azioni }: { s: Scelto; c: Contenuto; livello: Level; azioni: Azioni }) {
+function Mio({ s, c, azioni }: { s: Scelto; c: Contenuto; azioni: Azioni }) {
   const notazione = impostazioni.value.notazione;
   const a = s.albero;
   if (!a) {
@@ -427,8 +412,6 @@ function Mio({ s, c, livello, azioni }: { s: Scelto; c: Contenuto; livello: Leve
   const p = c.imparate.get(a.id);
   const quota = p && p.totali > 0 ? p.fatte / p.totali : 0;
   const nome = nomeAlbero(a, c.aperture).nome;
-  // Stessa apertura al livello di oggi: si può passare alle sue linee.
-  const nuovo = a.level !== livello ? c.file?.trees.find((t) => t.color === a.color && t.key === a.key && t.firstMove === a.firstMove) : undefined;
   return (
     <li class="scheda rep-carta rep-mio" data-albero={a.id} data-testid="rep-mio">
       <Cima albero={a} c={c}>
@@ -442,24 +425,7 @@ function Mio({ s, c, livello, azioni }: { s: Scelto; c: Contenuto; livello: Leve
       )}
       {s.motivo && <p class="rep-nota">{AVVISI[s.motivo]}</p>}
       {notaConsigliate(s) && <p class="rep-nota" data-testid="rep-nota-consigliate">{notaConsigliate(s)}</p>}
-      {a.level !== livello && (
-        <p class="rep-nota" data-testid="rep-altro-livello">
-          {nuovo
-            ? `Scelto con il Livello ${a.level}. Le linee restano quelle finché non le cambi.`
-            : `Scelto con il Livello ${a.level}. Per il Livello ${livello} questo repertorio non c’è: le linee restano quelle.`}
-        </p>
-      )}
       <div class="rep-azioni">
-        {nuovo && (
-          <Pulsante onClick={() => azioni.scegliAlbero(nuovo, `.rep-mio[data-albero="${nuovo.id}"] .rep-nome`)} aria-label={`Usa le linee del Livello ${livello}: ${nome}`}>
-            {`Usa le linee del Livello ${livello}`}
-          </Pulsante>
-        )}
-        {a.level !== livello && !nuovo && c.file?.trees.some((t) => t.color === a.color) && (
-          <Pulsante onClick={vaiAlleProposte} aria-label={`Scegli un altro repertorio al posto di: ${nome}`} data-testid="rep-altro-repertorio">
-            Scegli un altro repertorio
-          </Pulsante>
-        )}
         <Pulsante variante="testuale" href={`${indirizzo(a)}/albero`} aria-label={`Albero delle linee: ${nome}`} data-testid="rep-albero">Albero delle linee</Pulsante>
         <Pulsante variante="testuale" href={indirizzo(a)} onClick={vaiAlDettaglio} aria-label={`Vedi dettagli: ${nome}`}>Vedi dettagli</Pulsante>
         <Pulsante variante="testuale" onClick={() => azioni.togliScelto(s, TITOLO_MIO)} aria-label={`Togli: ${nome}`} data-testid="rep-togli">Togli</Pulsante>
@@ -485,7 +451,7 @@ function Guasto({ c, onRiprova, riprovo }: { c: Contenuto; onRiprova: () => void
   );
 }
 
-function Altri({ chiave, contro: prima, alberi, c, azioni }: { chiave: string; contro: string | undefined; alberi: RepertoireTree[]; c: Contenuto; azioni: Azioni }) {
+function Altri({ chiave, contro: prima, alberi, c, azioni }: { chiave: string; contro: string | undefined; alberi: VoceIndiceRepertorio[]; c: Contenuto; azioni: Azioni }) {
   // Con il Nero c'è un «Mostra altri» per ogni prima mossa: il nome accessibile dice quale.
   const san = prima ? giocaMosse([prima])[0]?.san : undefined;
   const testo = `Mostra altri ${alberi.length - ALTRI_IN_VISTA} repertori`;
@@ -520,9 +486,9 @@ function Altri({ chiave, contro: prima, alberi, c, azioni }: { chiave: string; c
 // ---- Elenco ---------------------------------------------------------------------------------------
 
 type Riprovo = 'no' | 'in-corso' | 'fatto';
-interface PropsVista { c: Contenuto; livello: Level; onCambia: (s: Scelto[]) => Promise<void>; onRiprova: () => void; riprovo: Riprovo }
+interface PropsVista { c: Contenuto; onCambia: (s: Scelto[]) => Promise<void>; onRiprova: () => void; riprovo: Riprovo }
 
-function Elenco({ c, livello, onCambia, onRiprova, riprovo }: PropsVista) {
+function Elenco({ c, onCambia, onRiprova, riprovo }: PropsVista) {
   const [colore, setColore] = useState<Color>(() => coloreScelto ?? (impostazioni.value.colore === 'b' ? 'b' : 'w'));
   const azioni = useAzioni(c, onCambia);
   const notazione = impostazioni.value.notazione;
@@ -535,26 +501,27 @@ function Elenco({ c, livello, onCambia, onRiprova, riprovo }: PropsVista) {
   }, []);
 
   const miei = (c.scelti ?? []).filter((s) => s.record.color === colore);
-  const alberi = (c.file?.trees ?? []).filter((t) => t.color === colore);
+  const alberi = (c.indice?.trees ?? []).filter((t) => t.color === colore);
+  const scelti = new Set((c.scelti ?? []).map((x) => x.record.treeId));
+  const proposte = alberi.flatMap((albero) => {
+    const proposta = c.indice!.proposals.find((p) => p.treeId === albero.id);
+    return proposta ? [{ albero, proposta }] : [];
+  }).sort((a, b) => a.proposta.order - b.proposta.order);
   // Con il Nero un gruppo per ogni prima mossa del Bianco.
-  const gruppi = [...new Set(alberi.map((t) => t.firstMove))].map((mossa) => {
-    const suoi = alberi.filter((t) => t.firstMove === mossa);
-    const proposte = principaliPrima(suoi.flatMap((albero) => {
-      const proposta = c.file!.proposals.find((p) => p.treeId === albero.id);
-      return proposta ? [{ albero, proposta }] : [];
-    }));
-    const altri = suoi.filter((t) => !proposte.some((p) => p.albero === t)).sort((a, b) => b.metrics.popularity - a.metrics.popularity);
-    return { mossa, proposte, altri };
-  });
-  const manca = (proposte: { proposta: Proposal }[]) =>
-    proposte.length === 0 ? [] : (['sistema', 'classica-tattica'] as const)
-      .filter((k) => !proposte.some((p) => p.proposta.category === k || tipoMancante(p.proposta) === k));
+  const mosse = colore === 'w' ? [undefined] : ['e2e4', 'd2d4', ...new Set(alberi.map((t) => t.firstMove).filter((m) => m !== 'e2e4' && m !== 'd2d4'))];
+  const gruppi = mosse.map((mossa) => {
+    const delGruppo = (t: VoceIndiceRepertorio) => colore === 'w' || t.firstMove === mossa;
+    const sue = proposte.filter((p) => delGruppo(p.albero));
+    // Le aperture generiche (`listed` falso) si vedono solo a chi le ha già scelte.
+    const altri = alberi.filter((t) => delGruppo(t) && !sue.some((p) => p.albero === t) && (t.listed || scelti.has(t.id)))
+      .sort((a, b) => b.metrics.popularity - a.metrics.popularity);
+    return { mossa, proposte: sue, altri };
+  }).filter((g) => g.proposte.length + g.altri.length > 0);
 
   return (
     <div class="rep" data-testid="repertorio">
       <div class="rep-testa">
         <h1 id="titolo-pagina" tabIndex={-1}>Repertorio</h1>
-        <a class="espl-fascia rep-fascia" href="#/impostazioni" aria-label={`Livello ${livello}, cambia nelle impostazioni`}>Livello {livello}</a>
       </div>
       <p class="intro" tabIndex={-1}>
         {INTRO.repertorio}
@@ -572,25 +539,20 @@ function Elenco({ c, livello, onCambia, onRiprova, riprovo }: PropsVista) {
           <h2 id="rep-mio-t" tabIndex={-1}>Il mio repertorio</h2>
           {c.scelti === null
             ? <Guasto c={c} onRiprova={onRiprova} riprovo={riprovo} />
-            : <ul class="rep-lista">{miei.map((s) => <Mio key={s.record.id} s={s} c={c} livello={livello} azioni={azioni} />)}</ul>}
+            : <ul class="rep-lista">{miei.map((s) => <Mio key={s.record.id} s={s} c={c} azioni={azioni} />)}</ul>}
         </section>
       )}
 
       <section aria-labelledby="rep-proposte-t" class="rep-sezione">
-        <h2 id="rep-proposte-t" tabIndex={-1}>Proposte per il tuo livello</h2>
+        <h2 id="rep-proposte-t" tabIndex={-1}>Proposte</h2>
         {alberi.length === 0 ? (
-          <StatoNonDisponibile testo={`Le proposte con il ${lato} per il Livello ${livello} non sono ancora disponibili. Puoi scegliere un altro livello nelle impostazioni.`} />
+          <StatoNonDisponibile testo={`Le proposte con il ${lato} non sono ancora disponibili.`} />
         ) : (
           <>
-            {gruppi.map((g) => (
+            {gruppi.filter((g) => g.proposte.length > 0).map((g) => (
               <div key={g.mossa ?? ''} class="rep-gruppo">
                 {g.mossa && <h3 class="rep-contro">{contro(g.mossa, notazione)}</h3>}
-                {manca(g.proposte).map((k) => (
-                  <p key={k} class="rep-nota">{k === 'sistema' ? 'Nei dati non è risultato un sistema adatto da proporre.' : 'Nei dati non è risultata una scelta classica e tattica da proporre.'}</p>
-                ))}
-                {g.proposte.length > 0
-                  ? <ul class="rep-lista rep-griglia">{g.proposte.map((p) => <Carta key={p.albero.id} albero={p.albero} proposta={p.proposta} c={c} azioni={azioni} />)}</ul>
-                  : <p class="rep-nota">Nessuna proposta: scegli tra gli altri repertori.</p>}
+                <ul class="rep-lista rep-griglia">{g.proposte.map((p) => <Carta key={p.albero.id} albero={p.albero} proposta={p.proposta} c={c} azioni={azioni} />)}</ul>
               </div>
             ))}
             <ComeLeggere />
@@ -600,8 +562,8 @@ function Elenco({ c, livello, onCambia, onRiprova, riprovo }: PropsVista) {
 
       {gruppi.some((g) => g.altri.length > 0) && (
         <section aria-labelledby="rep-altri-t" class="rep-sezione">
-          <h2 id="rep-altri-t">Altri repertori del livello</h2>
-          <p class="rep-nota">Dal più popolare.</p>
+          <h2 id="rep-altri-t">Altre aperture</h2>
+          <p class="rep-nota">Dalla più popolare.</p>
           {gruppi.filter((g) => g.altri.length > 0).map((g) => (
             <div key={g.mossa ?? ''} class="rep-gruppo">
               {g.mossa && <h3 class="rep-contro">{contro(g.mossa, notazione)}</h3>}
@@ -625,8 +587,8 @@ function Elenco({ c, livello, onCambia, onRiprova, riprovo }: PropsVista) {
 
 type Piano = { stato: 'carico' } | { stato: 'pronto'; piano: PlanRecord | null } | { stato: 'errore'; errore: Error };
 
-function Dettaglio({ id, c, livello, onCambia, onRiprova, riprovo }: PropsVista & { id: string }) {
-  const albero = c.file?.trees.find((t) => t.id === id) ?? c.scelti?.find((s) => s.albero?.id === id)?.albero ?? null;
+function Dettaglio({ id, c, onCambia, onRiprova, riprovo }: PropsVista & { id: string }) {
+  const albero = c.indice?.trees.find((t) => t.id === id) ?? null;
   const azioni = useAzioni(c, onCambia);
   const torna = (
     <a class="pulsante pulsante-testuale rep-indietro" href="#/repertorio" onClick={(e) => tornaSu(e, 'daElenco', '#/repertorio')}>
@@ -649,11 +611,11 @@ function Dettaglio({ id, c, livello, onCambia, onRiprova, riprovo }: PropsVista 
       <div class="rep">
         {torna}
         <h1 id="titolo-pagina" tabIndex={-1}>Repertorio</h1>
-        <StatoNonDisponibile testo={`Questo repertorio non è disponibile per il Livello ${livello}.`} />
+        <StatoNonDisponibile testo="Questo repertorio non è disponibile." />
       </div>
     );
   }
-  const proposta = albero.level === livello ? c.file?.proposals.find((p) => p.treeId === albero.id) : undefined;
+  const proposta = c.indice?.proposals.find((p) => p.treeId === albero.id);
   return (
     <div class="rep rep-dettaglio" data-testid="rep-dettaglio">
       <header>
@@ -661,23 +623,20 @@ function Dettaglio({ id, c, livello, onCambia, onRiprova, riprovo }: PropsVista 
         <h1 id="titolo-pagina" tabIndex={-1} class="rep-nome"><Nome albero={albero} c={c} /></h1>
         <p class="rep-categoria">
           {albero.color === 'w' ? 'Con il Bianco' : <>Con il Nero. {contro(albero.firstMove, impostazioni.value.notazione)}</>}
-          {proposta && etichettaTipo(proposta) && ` · ${etichettaTipo(proposta)}`}
         </p>
         <Partenza albero={albero} c={c} />
       </header>
-      {proposta && <ProContro albero={albero} c={c} />}
+      {proposta && <ProContro proposta={proposta} c={c} />}
       <Indicatori albero={albero} conPedoni />
       <NotaConsigliate albero={albero} c={c} />
       <ComeLeggere />
       <Guasto c={c} onRiprova={onRiprova} riprovo={riprovo} />
       <Pulsante class="rep-vai-albero" href={`${indirizzo(albero)}/albero`} onClick={segnaDettaglio} data-testid="rep-albero">Albero delle linee</Pulsante>
-      <Obiettivo albero={albero} aperture={c.aperture} planId={proposta?.planId} />
-      {proposta && <Ripiego proposta={proposta} />}
+      <Obiettivo albero={albero} aperture={c.aperture} />
       <div class="rep-azioni rep-azione-fissa">
         <Scegli albero={albero} c={c} azioni={azioni} dopo=".rep-azione-fissa .rep-scelto" />
         {c.scelti?.filter((s) => s.albero?.id === albero.id).map((s) => (
-          // Senza l'albero tra quelli del livello, togliendolo il dettaglio sparisce: il fuoco va sul titolo.
-          <Pulsante key={s.record.id} onClick={() => azioni.togliScelto(s, c.file?.trees.some((t) => t.id === albero.id) ? '.rep-azione-fissa [data-testid="rep-scegli"]' : '#titolo-pagina')} aria-label={`Togli: ${nomeAlbero(albero, c.aperture).nome}`} data-testid="rep-togli">Togli</Pulsante>
+          <Pulsante key={s.record.id} onClick={() => azioni.togliScelto(s, '.rep-azione-fissa [data-testid="rep-scegli"]')} aria-label={`Togli: ${nomeAlbero(albero, c.aperture).nome}`} data-testid="rep-togli">Togli</Pulsante>
         ))}
       </div>
       {azioni.dialogo}
@@ -685,7 +644,7 @@ function Dettaglio({ id, c, livello, onCambia, onRiprova, riprovo }: PropsVista 
   );
 }
 
-function Obiettivo({ albero, aperture, planId }: { albero: RepertoireTree; aperture: readonly Opening[]; planId: string | undefined }) {
+function Obiettivo({ albero, aperture }: { albero: Base; aperture: readonly Opening[] }) {
   const linea = lineaDiPartenza(albero, aperture);
   const fenLinea = linea ? mosseDi(linea).at(-1)!.fen : null;
   const [piano, setPiano] = useState<Piano>({ stato: 'carico' });
@@ -699,7 +658,7 @@ function Obiettivo({ albero, aperture, planId }: { albero: RepertoireTree; apert
   useEffect(() => {
     let vivo = true;
     setPiano({ stato: 'carico' });
-    (async () => (planId ? await dati().piano(planId) : null) ?? (fenLinea ? await dati().pianoDellaPosizione(positionKey(fenLinea)) : null))().then(
+    (async () => (fenLinea ? await dati().pianoDellaPosizione(positionKey(fenLinea)) : null))().then(
       (p) => { if (vivo) setPiano({ stato: 'pronto', piano: p }); },
       (errore: Error) => { if (vivo) setPiano({ stato: 'errore', errore }); },
     );

@@ -412,8 +412,6 @@ export type Notation = 'simboli' | 'lettere';
 export type ExplanationDepth = 'base' | 'approfondita';
 export interface Profile extends UserBase {
   id: 'profile';
-  /** Schema 1. Nel formato 2 non esiste: resta solo finché `TRANSIZIONE_LIVELLI` (model/migra.ts) è vero. */
-  level?: Level;
   /** Difficoltà di partenza dei puzzle, dalla prova iniziale (400-2900). */
   puzzleStart?: number;
   color?: Color;
@@ -439,10 +437,7 @@ export interface Profile extends UserBase {
 export interface RepertoireRecord extends UserBase {
   id: string; // UUID
   color: Color;
-  /** `level` e `proposalId` sono dello schema 1: restano solo finché `TRANSIZIONE_LIVELLI` è vero (U8 li toglie). */
-  level: Level;
-  proposalId?: string;
-  /** Albero unico scelto (schema 2), es. "w-italian-game". */
+  /** Albero unico scelto, es. "w-italian-game". Assente = repertorio v1 non riconosciuto: si vede come non disponibile. */
   treeId?: string;
   choices: { key: string; uci: string }[];
   dataVersion: string;

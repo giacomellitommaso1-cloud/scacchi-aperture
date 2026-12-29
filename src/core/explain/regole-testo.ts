@@ -6,6 +6,7 @@
 //    mosse hanno il fatto che li prova.
 import { composizioneMateriale } from './composizione';
 import { numeriDellaMetrica } from './numeri';
+import { senzaFasce } from './fasce';
 import { normalizeText, words } from './lexicon';
 import { caricaPosizione } from '../chess';
 import type { ExplainData } from './facts';
@@ -84,7 +85,7 @@ export function controllaFraseMetrica(testo: string, metriche: readonly Metrica[
   const errori: string[] = [];
   const ammessi = new Set(metriche.flatMap(numeriDellaMetrica));
   const tipi = new Set(metriche.map((m) => m.metric));
-  const pulita = testo.replace(/(?<![\p{L}\p{N}])[a-h][1-8](?![\p{L}\p{N}])/gu, ' ');
+  const pulita = senzaFasce(testo).replace(/(?<![\p{L}\p{N}])[a-h][1-8](?![\p{L}\p{N}])/gu, ' ');
   for (const n of pulita.match(/\d+(?:[.,]\d+)?/g) ?? []) if (!ammessi.has(n)) errori.push(`il numero ${n} non è tra quelli del fatto "metrica"`);
   if (/%|per\s*cento/i.test(pulita) && !['popularity', 'coverage5', 'S', 'T'].some((m) => tipi.has(m as Metrica['metric']))) errori.push('percentuale con un fatto "metrica" che non ne ha');
   const ws = words(pulita);

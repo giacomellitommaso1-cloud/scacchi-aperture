@@ -28,6 +28,19 @@ const validateCoachFile = (v: unknown, ctx: SourceCtx, p: string): Errors => {
   return o.explanations.flatMap((x, i) => validateExplanation(x, ctx, `${p}.explanations[${i}]`));
 };
 
+const validaAperture = (v: unknown, ctx: SourceCtx, p: string): Errors => {
+  const o = v as { openings?: unknown } | null;
+  if (typeof o !== 'object' || o === null || !Array.isArray(o.openings)) return validateOpeningsFile(v, ctx, p);
+  const errori: Errors = [];
+  const openings = o.openings.map((a: unknown, i) => {
+    if (typeof a !== 'object' || a === null || !('popTot' in a)) return a;
+    const { popTot, ...resto } = a as Record<string, unknown>;
+    if (!Number.isInteger(popTot) || (popTot as number) < 0) errori.push({ path: `${p}.openings[${i}].popTot`, reason: 'intero non negativo' });
+    return resto;
+  });
+  return [...validateOpeningsFile({ ...o, openings }, ctx, p), ...errori];
+};
+
 /** Quale controllo di legalità si applica alle voci di un file (V3). */
 export type TipoVoce = 'apertura' | 'posizione' | 'confutazione' | 'piano' | 'puzzle' | 'lezione' | 'albero';
 
@@ -51,7 +64,8 @@ export const TIPI_FILE: readonly TipoFile[] = [
   {
     nome: 'aperture',
     riconosci: (r) => r === 'public/data/openings.json.gz',
-    valida: (v, ctx, p) => validateOpeningsFile(v, ctx, p),
+    // `popTot` non è ancora nel modello di `core` (lo legge l'app da U10): si controlla qui e si toglie prima dello schema.
+    valida: (v, ctx, p) => validaAperture(v, ctx, p),
     collezione: 'openings',
     voci: 'apertura',
   },

@@ -78,25 +78,24 @@ describe('file veri di public/data', () => {
     }
   }, 60_000);
 
-  it('livello 2: alberi, proposte e piani collegati', async () => {
+  it('repertori: indice, alberi, proposte e piani collegati', async () => {
     const d = creaDati(dalDisco().o);
-    const rep = await d.repertorio(2);
-    expect(rep).not.toBeNull();
-    expect(rep!.trees.length).toBeGreaterThan(0);
-    for (const p of rep!.proposals) {
-      expect((await d.albero(2, p.treeId))?.id).toBe(p.treeId);
-      if (p.planId !== undefined) expect((await d.piano(p.planId))?.id).toBe(p.planId);
-    }
-    expect((await d.posizione(rep!.trees[0]!.nodes[0]!.key))).not.toBeNull();
+    const indice = (await d.indiceRepertori())!;
+    expect(indice.trees.length).toBeGreaterThan(0);
+    for (const t of indice.trees) expect((await d.albero(t.id))?.id).toBe(t.id);
+    for (const p of indice.proposals) expect(indice.trees.map((t) => t.id)).toContain(p.treeId);
+    const primo = (await d.albero(indice.trees[0]!.id))!;
+    expect((await d.posizione(primo.nodes[0]!.key))).not.toBeNull();
     for (const piano of await d.piani()) expect((await d.pianoDellaPosizione(piano.key))?.key).toBe(piano.key);
-    expect(await d.albero(2, 'inesistente')).toBeNull();
+    expect(await d.albero('inesistente')).toBeNull();
+    expect(await d.albero('index')).toBeNull();
     expect(await d.piano('inesistente')).toBeNull();
   });
 
   it('file già decompressi dal server: stesso risultato', async () => {
     const a = creaDati(dalDisco().o), b = creaDati(dalDisco(true).o);
     expect(await b.aperture()).toEqual(await a.aperture());
-    expect(await b.repertorio(2)).toEqual(await a.repertorio(2));
+    expect(await b.indiceRepertori()).toEqual(await a.indiceRepertori());
   });
 });
 
@@ -105,7 +104,7 @@ describe('analisi non disponibile (null), non errore', () => {
     const f = finto({ 'manifest.json': manifest() });
     const d = creaDati(f.o);
     expect(await d.posizione(KEY)).toBeNull();
-    expect(await d.repertorio(5)).toBeNull();
+    expect(await d.indiceRepertori()).toBeNull();
     expect(await d.piani()).toEqual([]);
     expect(f.chiamate).toEqual(['manifest.json']);
   });
@@ -146,15 +145,17 @@ describe('errori', () => {
   });
 
   const sano: Record<string, unknown> = {
-    'manifest.json': manifest('rep/2.json.gz', 'piani.json.gz'),
+    'manifest.json': manifest('rep/index.json.gz', 'rep/w-x.json.gz', 'piani.json.gz'),
     'openings.json.gz': { formatVersion: 1, openings: [{ id: 'a', key: KEY, family: 'f' }] },
-    'rep/2.json.gz': { formatVersion: 1, level: 2, trees: [], proposals: [] },
+    'rep/index.json.gz': { formatVersion: 1, trees: [], proposals: [] },
+    'rep/w-x.json.gz': { formatVersion: 1, src: [], tree: { id: 'w-x', color: 'w', bands: [1], params: {}, nodes: [], metrics: {} } },
     'piani.json.gz': { formatVersion: 1, plans: [{ id: 'p', key: KEY }] },
   };
   it.each<[string, string, unknown, (d: Dati) => Promise<unknown>]>([
     ['manifest senza files', 'manifest.json', { formatVersion: 1, dataVersion: 'x' }, (d) => d.manifest()],
     ['aperture senza elenco', 'openings.json.gz', { formatVersion: 1 }, (d) => d.aperture()],
-    ['repertorio di un altro livello', 'rep/2.json.gz', { formatVersion: 1, level: 3, trees: [], proposals: [] }, (d) => d.repertorio(2)],
+    ['indice senza proposte', 'rep/index.json.gz', { formatVersion: 1, trees: [] }, (d) => d.indiceRepertori()],
+    ['albero di un altro repertorio', 'rep/w-x.json.gz', { formatVersion: 1, src: [], tree: { id: 'w-y', nodes: [] } }, (d) => d.albero('w-x')],
     ['piani senza id', 'piani.json.gz', { formatVersion: 1, plans: [{}] }, (d) => d.piani()],
   ])('forma rotta (%s), poi nuovo tentativo', async (_, nome, rotto, leggi) => {
     const file = { ...sano, [nome]: rotto };

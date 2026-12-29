@@ -1,10 +1,67 @@
 {
   "dati": {
     "analisiNonDisponibile": 0,
-    "byte": 11157962,
+    "byte": 11178860,
     "coach": {
-      "cadute": [],
-      "pubblicate": 331
+      "cadute": [
+        {
+          "file": "b1-french-defense-e2e4.json",
+          "mossa": "b8c6",
+          "motivo": "posto di b1c3: 1 nella fascia 2, 2 nella somma delle fasce",
+          "n": 6,
+          "pos": "rnbqkbnr/ppp2ppp/8/3p4/3P4/5N2/PPP2PPP/RNBQKB1R b KQkq -"
+        },
+        {
+          "file": "b2-king-s-pawn-game-e2e4.json",
+          "mossa": "b8c6",
+          "motivo": "posto di b1c3: 2 nella fascia 2, 4 nella somma delle fasce; posto di d2d4: 3 nella fascia 2, 2 nella somma delle fasce; posto di f1b5: 4 nella fascia 2, 3 nella somma delle fasce",
+          "n": 3,
+          "pos": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq -"
+        },
+        {
+          "file": "b2-king-s-pawn-game-e2e4.json",
+          "mossa": "d8d4",
+          "motivo": "posto di a4c6: 1 nella fascia 2, 2 nella somma delle fasce; posto di e5c6: 2 nella fascia 2, 1 nella somma delle fasce",
+          "n": 19,
+          "pos": "r1bqkb1r/p4pp1/2p2n1p/n3N3/B3p3/8/PPPP1PPP/RNBQK2R b KQkq -"
+        },
+        {
+          "file": "b2-queen-s-pawn-game-d2d4.json",
+          "mossa": "d7d5",
+          "motivo": "posto di c1f4: 1 nella fascia 2, 2 nella somma delle fasce",
+          "n": 0,
+          "pos": "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq -"
+        },
+        {
+          "file": "b2-sicilian-defense-e2e4.json",
+          "mossa": "d7d6",
+          "motivo": "posto di f1c4: 1 nella fascia 2, 2 nella somma delle fasce; posto di d2d4: 2 nella fascia 2, 1 nella somma delle fasce",
+          "n": 2,
+          "pos": "rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq -"
+        },
+        {
+          "file": "b2-sicilian-defense-e2e4.json",
+          "mossa": "g8f6",
+          "motivo": "posto di b1c3: 1 nella fascia 2, 2 nella somma delle fasce; posto di d2d3: 3 nella fascia 2, 1 nella somma delle fasce; posto di f3g5: 2 nella fascia 2, 3 nella somma delle fasce",
+          "n": 4,
+          "pos": "rnbqkbnr/pp2pppp/3p4/2p5/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq -"
+        },
+        {
+          "file": "w2-three-knights-opening.json",
+          "mossa": "f2f3",
+          "motivo": "posto di f2f3: 11 nella fascia 2, 12 nella somma delle fasce",
+          "n": 8,
+          "pos": "r1bqkb1r/ppp2ppp/3p1n2/8/3QP3/2N5/PPP2PPP/R1B1KB1R w KQkq -"
+        },
+        {
+          "file": "b2-indian-defense-d2d4.json",
+          "mossa": "c1f4",
+          "motivo": "«tua fascia» o «tuo livello»: l'app non ha livelli",
+          "n": 2,
+          "pos": "rnbqkb1r/pppppppp/5n2/8/3P4/8/PPP1PPPP/RNBQKBNR w KQkq -"
+        }
+      ],
+      "pubblicate": 323
     },
     "conFattoMateriale": 42,
     "conStatistiche": 12508,
@@ -747,7 +804,7 @@
     "posizioni": 42661,
     "quotaDisponibili": 1,
     "secchi": 256,
-    "secchioMassimo": 62569,
+    "secchioMassimo": 62714,
     "spiegazioni": 4522
   },
   "fonti": [

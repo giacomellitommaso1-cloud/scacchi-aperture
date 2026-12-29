@@ -182,7 +182,7 @@ export function PannelloSpiegazioni({
       </button>
       <header class="pannello-testata">
         <h2 class="pannello-titolo">{titolo}</h2>
-        <Segmentato opzioni={OPZIONI} valore={modo} onCambia={cambia} etichetta="Livello della spiegazione" />
+        <Segmentato opzioni={OPZIONI} valore={modo} onCambia={cambia} etichetta="Tipo di spiegazione" />
       </header>
       <div class="pannello-corpo" id={idCorpo} data-testid="pannello-corpo">
         {paragrafi && contestoColore !== undefined && <NotaTu you={spiegazione?.you} colore={contestoColore} testo={testo} />}

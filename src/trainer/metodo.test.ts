@@ -520,7 +520,7 @@ describe('gioca l’apertura', () => {
 });
 
 describe('prova iniziale', () => {
-  it('dall’inizio, la linea si interrompe all’errore; giuste = Good e domani; non consuma le nuove di oggi', async () => {
+  it('dall’inizio, la linea si interrompe all’errore; giuste = Good, primo ripasso secondo il posto della linea; non consuma le nuove di oggi', async () => {
     const storage = await nuovo();
     const p = creaProvaIniziale({ storage, alberi: [DUE], timeZone: 'Europe/Rome', now });
     expect(p.domanda()).toMatchObject({ cardId: P1, mosse: [], fatte: 0 });
@@ -532,7 +532,8 @@ describe('prova iniziale', () => {
     expect(p.domanda()).toBeNull();
     expect(await p.rispondi('d2d4')).toBeNull();
     expect(p.sapute()).toBe(3);
-    expect((await storage.cards.list()).map((c) => c.due)).toEqual(Array(3).fill('2026-03-10T23:00:00.000Z'));
+    // Le due della prima linea domani, quella della seconda dopodomani (mezzanotte di Roma).
+    expect((await storage.cards.list()).map((c) => c.due).sort()).toEqual(['2026-03-10T23:00:00.000Z', '2026-03-10T23:00:00.000Z', '2026-03-11T23:00:00.000Z']);
     expect(await voti(storage, A3)).toEqual([]);
     const oggi = await preparaPiano({ storage, alberi: [DUE], now: now(), timeZone: 'Europe/Rome', dailyNew: 5 });
     expect(oggi.piano.news.map(nome)).toEqual(['A3', 'A4']);

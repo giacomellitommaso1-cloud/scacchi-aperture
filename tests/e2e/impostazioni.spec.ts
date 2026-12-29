@@ -55,13 +55,12 @@ test.describe('impostazioni', () => {
   test('tutte le sezioni, nessuno scorrimento orizzontale, nessun errore in console', async ({ page }) => {
     const errori = ascolta(page);
     await apri(page);
-    for (const nome of ['Livello e colore', 'Notazione delle mosse', 'Aspetto', 'Spiegazioni', 'Suoni', 'Piano di studio', 'Backup', 'Analisi più forte', 'Informazioni']) {
+    for (const nome of ['Colore', 'Notazione delle mosse', 'Aspetto', 'Spiegazioni', 'Suoni', 'Piano di studio', 'Backup', 'Analisi più forte', 'Informazioni']) {
       await expect(page.getByRole('heading', { level: 2, name: nome, exact: true })).toBeVisible();
     }
     await expect(page.getByRole('button', { name: 'Avanzate (per esperti)' })).toHaveAttribute('aria-expanded', 'false'); // chiusa di default
-    await expect(page.getByRole('radio', { name: /^Livello \d · / })).toHaveCount(5);
-    // Valori predefiniti: nessun primo avvio fatto, quindi vale `scelteEffettive` (livello 2, Bianco).
-    await expect(page.getByRole('radio', { name: /^Livello 2 · 1000-1399/ })).toBeChecked();
+    // Valori predefiniti: nessun primo avvio fatto, quindi vale `scelteEffettive` (Bianco).
+    await expect(radio(page, 'Minuti al giorno', '10')).toHaveAttribute('aria-checked', 'true');
     await expect(radio(page, 'Colore da studiare', 'Bianco')).toHaveAttribute('aria-checked', 'true');
     await expect(radio(page, 'Notazione delle mosse', 'Simboli')).toHaveAttribute('aria-checked', 'true');
     await expect(radio(page, 'Tema', 'Automatico')).toHaveAttribute('aria-checked', 'true');
@@ -120,41 +119,12 @@ test.describe('impostazioni', () => {
     await expect(radio(page, 'Colore da studiare', 'Entrambi')).toHaveAttribute('aria-checked', 'true');
   });
 
-  test('il livello si cambia solo dopo la conferma, che spiega l\'effetto', async ({ page }) => {
+  test('i minuti al giorno si salvano e portano le mosse nuove al massimo del tetto', async ({ page }) => {
     await apri(page);
-    await page.getByRole('radio', { name: /^Livello 3 · 1400-1799/ }).click();
-    const d = page.getByRole('alertdialog', { name: 'Cambiare livello?' });
-    await expect(d).toBeVisible();
-    await expect(d).toContainText('Le nuove linee useranno la fascia 1400-1799; i tuoi progressi restano.');
-    await expect(d.getByRole('button', { name: 'Annulla' })).toBeFocused();
-    await d.getByRole('button', { name: 'Annulla' }).click();
-    await expect(page.getByRole('radio', { name: /^Livello 2/ })).toBeChecked();
-    expect(await profilo(page)).toBeUndefined();
-    await page.waitForTimeout(500); // oltre il blocco anti doppio tocco
-    await page.getByRole('radio', { name: /^Livello 3 · 1400-1799/ }).click();
-    await d.getByRole('button', { name: 'Cambia livello' }).click();
-    await expect(page.getByRole('radio', { name: /^Livello 3/ })).toBeChecked();
-    await expect.poll(() => profilo(page).then((p) => p?.level)).toBe(3);
-  });
-
-  test('doppio clic su «Cambia livello»: il secondo clic non riapre il dialogo', async ({ page }) => {
-    await apri(page);
-    await page.getByRole('radio', { name: /^Livello 3 · 1400-1799/ }).click();
-    const d = page.getByRole('alertdialog', { name: 'Cambiare livello?' });
-    await d.getByRole('button', { name: 'Cambia livello' }).dblclick();
-    await expect(page.getByRole('radio', { name: /^Livello 3/ })).toBeChecked();
-    await page.waitForTimeout(600);
-    await expect(page.getByRole('alertdialog')).toHaveCount(0);
-  });
-
-  test('doppio clic su «Annulla»: il secondo clic non apre un dialogo fantasma', async ({ page }) => {
-    await apri(page);
-    await page.getByRole('radio', { name: /^Livello 3 · 1400-1799/ }).click();
-    const d = page.getByRole('alertdialog', { name: 'Cambiare livello?' });
-    await d.getByRole('button', { name: 'Annulla' }).dblclick();
-    await page.waitForTimeout(600);
-    await expect(page.getByRole('alertdialog')).toHaveCount(0);
-    await expect(page.getByRole('radio', { name: /^Livello 2/ })).toBeChecked();
+    await radio(page, 'Minuti al giorno', '20').click();
+    await expect.poll(() => profilo(page).then((p) => p?.plan)).toEqual({ minutes: 20, dailyNew: 8 });
+    await page.reload();
+    await expect(radio(page, 'Minuti al giorno', '20')).toHaveAttribute('aria-checked', 'true');
   });
 
   for (const [salvato, sistema, atteso] of [['scuro', 'light', 'scuro'], ['chiaro', 'dark', 'chiaro']] as const) {

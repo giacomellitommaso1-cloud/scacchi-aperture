@@ -5,8 +5,8 @@ import type { StatoMotoreCompleto } from '../engine';
 import { openStorage } from '../storage';
 import { indicatoreVisibile, osservaAvvisiMotore, percentuale, soglia } from './motore-avvisi';
 import {
-  CHIAVE_PASSO, CHIAVE_PRIMO_AVVIO, COLORE_PREDEFINITO, LIVELLO_PREDEFINITO, TETTO_MOTORE_MS, attendiConTetto, codaScritture, dimenticaPasso,
-  passiPrimoAvvio, passoSalvato, salvaPasso, scelteEffettive, primoAvvioFatto, propostaMotore, prossimoPasso, schedeLivello, segnaPrimoAvvioFatto,
+  CHIAVE_PASSO, CHIAVE_PRIMO_AVVIO, COLORE_PREDEFINITO, TETTO_MOTORE_MS, attendiConTetto, codaScritture, dimenticaPasso,
+  passiPrimoAvvio, passoSalvato, salvaPasso, scelteEffettive, primoAvvioFatto, propostaMotore, prossimoPasso, segnaPrimoAvvioFatto,
 } from './primo-avvio';
 
 const memoria = () => {
@@ -16,27 +16,22 @@ const memoria = () => {
 
 describe('passi del primo avvio', () => {
   it('ordine completo con motore e installazione', () => {
-    expect(passiPrimoAvvio({ motore: true, installabile: true })).toEqual(['benvenuto', 'livello', 'colore', 'motore', 'installa', 'persistenza']);
+    expect(passiPrimoAvvio({ motore: true, installabile: true })).toEqual(['benvenuto', 'colore', 'motore', 'installa', 'persistenza']);
   });
   it('senza motore e senza invito a installare i due passi spariscono', () => {
-    expect(passiPrimoAvvio({ motore: false, installabile: false })).toEqual(['benvenuto', 'livello', 'colore', 'persistenza']);
+    expect(passiPrimoAvvio({ motore: false, installabile: false })).toEqual(['benvenuto', 'colore', 'persistenza']);
   });
   it('prossimo passo: salta quello che non c\u2019è e finisce con null', () => {
     const p = passiPrimoAvvio({ motore: false, installabile: true });
     expect(prossimoPasso(p, 'colore')).toBe('installa');
     expect(prossimoPasso(p, 'persistenza')).toBeNull();
     // Dopo «Scarica» l'invito a installare può sparire: si continua comunque con il passo giusto.
-    expect(prossimoPasso(['benvenuto', 'livello', 'colore', 'persistenza'], 'motore')).toBe('persistenza');
+    expect(prossimoPasso(['benvenuto', 'colore', 'persistenza'], 'motore')).toBe('persistenza');
   });
   it('il passo del motore compare solo con stato assente e dispositivo idoneo', () => {
     expect(propostaMotore({ stato: 'assente', disponibile: true })).toBe(true);
     for (const stato of ['non-disponibile', 'pronto', 'in-corso'] as const) expect(propostaMotore({ stato, disponibile: true })).toBe(false);
     expect(propostaMotore({ stato: 'assente', disponibile: false })).toBe(false);
-  });
-  it('5 schede con le fasce dei parametri', () => {
-    expect(schedeLivello().map((s) => s.titolo)).toEqual([
-      'Livello 1 · fino a 999', 'Livello 2 · 1000-1399', 'Livello 3 · 1400-1799', 'Livello 4 · 1800-2199', 'Livello 5 · 2200 e oltre',
-    ]);
   });
 });
 
@@ -133,16 +128,19 @@ describe('passo salvato e valori predefiniti', () => {
     expect(passoSalvato(m)).toBe('colore');
     m.setItem(CHIAVE_PASSO, 'boh');
     expect(passoSalvato(m)).toBe('benvenuto');
-    salvaPasso('livello', m);
+    salvaPasso('motore', m);
     dimenticaPasso(m);
     expect(passoSalvato(m)).toBe('benvenuto');
   });
-  it('senza scelte si usano livello 2 e Bianco; con scelte, quelle del profilo', () => {
-    expect(LIVELLO_PREDEFINITO).toBe(2);
+  it('il passo «livello» di una versione precedente riprende dal colore', () => {
+    const m = mem();
+    m.setItem(CHIAVE_PASSO, 'livello');
+    expect(passoSalvato(m)).toBe('colore');
+  });
+  it('senza scelte si usa il Bianco; con la scelta, quella del profilo', () => {
     expect(COLORE_PREDEFINITO).toBe('w');
-    expect(scelteEffettive(undefined)).toEqual({ livello: 2, colore: 'w' });
-    expect(scelteEffettive({ level: 4 })).toEqual({ livello: 4, colore: 'w' });
-    expect(scelteEffettive({ level: 1, color: 'b' })).toEqual({ livello: 1, colore: 'b' });
+    expect(scelteEffettive(undefined)).toEqual({ colore: 'w' });
+    expect(scelteEffettive({ color: 'b' })).toEqual({ colore: 'b' });
   });
   it('la coda esegue le scritture una dopo l\u2019altra anche se una fallisce', async () => {
     const accoda = codaScritture();

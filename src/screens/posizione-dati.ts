@@ -1,7 +1,7 @@
 // Logica della schermata Posizione (V1-040): trasforma i record di `public/data/pos` in ciò che si mostra.
 // Nessun testo né giudizio scacchistico: solo dati letti, o tolti quando non valgono per l'utente (Regola n.1).
 import { applicaUci, uciToSan } from '../core/chess';
-import type { Evaluation, Explanation, Level, LevelStats } from '../core/model/types';
+import type { Evaluation, LevelStats } from '../core/model/types';
 import { MIN_GAMES_MOVE, MIN_GAMES_POSITION } from '../core/params';
 import type { DatoValutazione } from '../ui/valutazione';
 
@@ -12,7 +12,7 @@ export const LINEE_CONCRETE = 3;
 export interface RigaMossa {
   uci: string;
   san: string;
-  /** Quota delle partite della fascia, da 0 a 100; `null` = campione troppo piccolo («Poche partite»). */
+  /** Quota delle partite contate, da 0 a 100; `null` = campione troppo piccolo («Poche partite»). */
   percento: number | null;
 }
 
@@ -21,7 +21,7 @@ export function sanSicura(fen: string, uci: string): string | null {
 }
 
 /** Mosse più giocate, dalla più frequente. Una mossa non legale nella posizione non si mostra. */
-export function righeMosse(fen: string, stats: LevelStats): RigaMossa[] {
+export function righeMosse(fen: string, stats: Pick<LevelStats, 'games' | 'moves'>): RigaMossa[] {
   return [...stats.moves]
     .sort((a, b) => b.games - a.games)
     .flatMap((m) => {
@@ -72,25 +72,4 @@ export function alternative(fenPrima: string, prima: Evaluation | undefined, gio
 /** «Linee concrete»: come può continuare la posizione mostrata, secondo la sua analisi. */
 export function lineeConcrete(fen: string, qui: Evaluation | undefined): LineaMotore[] {
   return (qui?.pvs ?? []).slice(0, LINEE_CONCRETE).flatMap((pv) => linea(fen, pv) ?? []);
-}
-
-/**
- * Le frasi con frequenze o risultati valgono solo per la fascia per cui sono state scritte: a un altro livello si tolgono.
- * Se non resta testo la spiegazione non c'è (`null`). Se un fatto di un'altra fascia non è legato a nessuna frase,
- * non si sa cosa togliere e si scarta tutto.
- */
-export function spiegazionePerLivello(e: Explanation | undefined, livello: Level): Explanation | null {
-  if (!e) return null;
-  const estranei = e.facts.flatMap((f, i) => ('level' in f && f.level !== undefined && f.level !== livello ? [i + 1] : []));
-  if (estranei.length === 0) return e;
-  if (!estranei.every((n) => e.base.includes(`[[f:${n}]]`) || e.deep.includes(`[[f:${n}]]`))) return null;
-  const pulisci = (testo: string): string =>
-    testo
-      .split(/\n\s*\n/)
-      .map((p) => p.split(/(?<=\]\]\.)\s+/).filter((frase) => !estranei.some((n) => frase.includes(`[[f:${n}]]`))).join(' '))
-      .filter((p) => p !== '')
-      .join('\n\n');
-  const base = pulisci(e.base);
-  const deep = pulisci(e.deep);
-  return base !== '' && deep !== '' ? { ...e, base, deep } : null;
 }

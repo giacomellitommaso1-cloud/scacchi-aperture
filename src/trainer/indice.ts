@@ -1,11 +1,12 @@
 // Indice delle posizioni del repertorio (una per scheda) e scelta della linea da giocare. Funzioni pure.
 import { INITIAL_FEN } from '../core/repertoire';
 import { applicaUci } from '../core/chess';
-import type { Color, RepertoireTree } from '../core/model/types';
+import type { Color, Level } from '../core/model/types';
+import type { AlberoLinee } from '../core/srs/linee';
 
 /** Un punto di un albero in cui tocca a me. */
 export interface Occorrenza {
-  albero: RepertoireTree;
+  albero: AlberoLinee;
   nodo: number;
 }
 /** Una posizione del mio repertorio con la mia mossa: corrisponde a una scheda (`${colore}:${chiave}`). */
@@ -20,13 +21,16 @@ export interface PosizioneRepertorio {
 }
 export type Indice = ReadonlyMap<string, PosizioneRepertorio>;
 
+/** La fascia di un nodo: nell'albero unico il suo giro, cioè la fascia da cui vengono i suoi numeri (SPEC_UNICA 3). */
+export const fasciaDelNodo = (albero: AlberoLinee, nodo: number): Level => ('bands' in albero ? albero.nodes[nodo]!.giro : albero.level);
+
 export const idScheda = (color: Color, key: string): string => `${color}:${key}`;
 
 /**
  * Posizioni di tutti gli alberi, nell'ordine dei nodi (per livelli di profondità). Se due alberi dello stesso colore hanno
  * mosse diverse nella stessa posizione vale il primo albero dell'elenco.
  */
-export function indicizza(alberi: readonly RepertoireTree[]): Indice {
+export function indicizza(alberi: readonly AlberoLinee[]): Indice {
   const out = new Map<string, PosizioneRepertorio>();
   for (const albero of alberi) {
     albero.nodes.forEach((n, nodo) => {
@@ -69,7 +73,7 @@ export function scegliPesato<T>(voci: readonly T[], peso: (v: T) => number, rnd:
 }
 
 /** Mosse UCI dalla radice al nodo. */
-export function percorso(albero: RepertoireTree, nodo: number): string[] {
+export function percorso(albero: AlberoLinee, nodo: number): string[] {
   const out: string[] = [];
   for (let i: number | undefined = nodo; i !== undefined && i > 0; i = albero.nodes[i]!.parent) out.push(albero.nodes[i]!.via!);
   return out.reverse();
@@ -90,7 +94,7 @@ export interface Bersaglio extends Occorrenza {
  * `null` = sotto `da` non c'è nulla di richiesto. `da` indefinito = dalla radice (radice compresa).
  */
 export function scendi(
-  indice: Indice, richieste: ReadonlySet<string>, albero: RepertoireTree, rnd: () => number, da?: number,
+  indice: Indice, richieste: ReadonlySet<string>, albero: AlberoLinee, rnd: () => number, da?: number,
 ): Bersaglio | null {
   const bersagli = new Map<number, string>(); // nodo -> scheda
   const utili = new Set<number>(); // nodi da cui si arriva a un bersaglio

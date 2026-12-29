@@ -4,7 +4,6 @@ import type { Errors, Rec } from './check';
 import { ANSWER_KINDS, ANSWER_RESULTS, BACKUP_FORMAT, BACKUP_FORMAT_VERSION, BACKUP_STORES, ENGINE_FULL_STATES, GAME_RESULTS, GAME_SOURCES } from './types';
 import { DAILY_NEW, DAILY_REVIEWS, GOAL, MAX_MOVES, PUZZLE_SELECTION, TETTO, TOLERANCE_CP } from '../params';
 import { GAME_ANALYSIS } from '../analisi/parametri';
-import { TRANSIZIONE_LIVELLI } from './migra';
 
 const COLORS = ['w', 'b'] as const;
 const BASE = ['createdAt', 'updatedAt', 'deleted'];
@@ -22,15 +21,13 @@ function inRange(o: Rec, p: string, k: string, e: Errors, a: { min: number; max:
   if (v !== undefined && (v - a.min) % a.step !== 0) add(e, at(p, k), `deve essere un multiplo di ${a.step} a partire da ${a.min}`);
 }
 
-/** `tollera`: ammette i campi dello schema 1 che l'interfaccia usa ancora (vedi model/migra.ts). */
-export function validateProfile(v: unknown, p = 'profile', tollera: boolean = TRANSIZIONE_LIVELLI): Errors {
+export function validateProfile(v: unknown, p = 'profile'): Errors {
   const e: Errors = [];
   const o = obj(v, p, e);
   if (!o) return e;
-  only(o, p, e, ['id', ...BASE, ...(tollera ? ['level'] : []), 'puzzleStart', 'color', 'notation', 'theme', 'boardStyle', 'explanation', 'sound', 'reducedMotion', 'plan', 'advanced']);
+  only(o, p, e, ['id', ...BASE, 'puzzleStart', 'color', 'notation', 'theme', 'boardStyle', 'explanation', 'sound', 'reducedMotion', 'plan', 'advanced']);
   if (o['id'] !== 'profile') add(e, at(p, 'id'), 'deve essere "profile"');
   base(o, p, e);
-  if (tollera) fInt(o, p, 'level', e, 1, 5, true);
   fInt(o, p, 'puzzleStart', e, PUZZLE_SELECTION.minRating, PUZZLE_SELECTION.maxRating, true);
   fEnum(o, p, 'color', e, COLORS, true);
   fEnum(o, p, 'notation', e, ['simboli', 'lettere'], true);
@@ -47,15 +44,14 @@ export function validateProfile(v: unknown, p = 'profile', tollera: boolean = TR
   return e;
 }
 
-export function validateRepertoireRecord(v: unknown, p = 'repertoire', tollera: boolean = TRANSIZIONE_LIVELLI): Errors {
+export function validateRepertoireRecord(v: unknown, p = 'repertoire'): Errors {
   const e: Errors = [];
   const o = obj(v, p, e);
   if (!o) return e;
-  only(o, p, e, ['id', ...BASE, 'color', ...(tollera ? ['level', 'proposalId'] : []), 'treeId', 'choices', 'dataVersion']);
+  only(o, p, e, ['id', ...BASE, 'color', 'treeId', 'choices', 'dataVersion']);
   fUuid(o, p, 'id', e);
   base(o, p, e);
   fEnum(o, p, 'color', e, COLORS);
-  if (tollera) { fInt(o, p, 'level', e, 1, 5); fStr(o, p, 'proposalId', e, true); }
   fStr(o, p, 'treeId', e, true);
   fStr(o, p, 'dataVersion', e);
   const ch = fArr(o, p, 'choices', e);
@@ -302,7 +298,7 @@ export function validateMistake(v: unknown, p = 'mistake'): Errors {
 
 type BackupStore = (typeof BACKUP_STORES)[number];
 /** Validatore e chiave di ogni archivio che va nel backup: li usa anche `storage`. */
-export const STORE_VALIDATORS: Record<BackupStore, (v: unknown, p?: string, tollera?: boolean) => Errors> = {
+export const STORE_VALIDATORS: Record<BackupStore, (v: unknown, p?: string) => Errors> = {
   profile: validateProfile,
   repertoires: validateRepertoireRecord,
   cards: validateCard,
@@ -321,7 +317,7 @@ export const STORE_ID: Record<BackupStore, string> = {
  * Struttura di un backup (passi 2 e 4 dell'importazione, SPEC 3.14). Il controllo che `sha256`
  * corrisponda al contenuto (passo 3) richiede SHA-256 e sta in `storage`: qui si controlla solo il formato.
  */
-export function validateBackup(v: unknown, p = 'backup', tollera: boolean = TRANSIZIONE_LIVELLI): Errors {
+export function validateBackup(v: unknown, p = 'backup'): Errors {
   const e: Errors = [];
   const o = obj(v, p, e);
   if (!o) return e;
@@ -345,7 +341,7 @@ export function validateBackup(v: unknown, p = 'backup', tollera: boolean = TRAN
       const arr = fArr(stores, sp, name, e);
       if (!arr) continue;
       const np = at(sp, name);
-      arr.forEach((r, i) => pushAll(e, STORE_VALIDATORS[name](r, idx(np, i), tollera)));
+      arr.forEach((r, i) => pushAll(e, STORE_VALIDATORS[name](r, idx(np, i))));
       unique(arr.map((r) => (isRec(r) && typeof r[STORE_ID[name]] === 'string' ? (r[STORE_ID[name]] as string) : undefined)), np, e, 'identificativo');
       if (name === 'profile' && arr.length > 1) add(e, np, 'al massimo un profilo');
     }

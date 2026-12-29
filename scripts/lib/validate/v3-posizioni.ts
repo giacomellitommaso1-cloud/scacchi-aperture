@@ -21,8 +21,13 @@ function motiviLinea(fen: string, mosse: unknown[], etichetta: string): string[]
 function motiviValutazione(fen: string | undefined, v: unknown, etichetta: string): string[] {
   if (!isObj(v) || fen === undefined) return [];
   const out: string[] = [];
+  const prime = new Set<unknown>();
   lista(v['pvs']).forEach((pv, i) => {
-    if (isObj(pv)) out.push(...motiviLinea(fen, lista(pv['moves']), `${etichetta}, linea ${i + 1}`));
+    if (!isObj(pv)) return;
+    const prima = lista(pv['moves'])[0];
+    if (prima !== undefined && prime.has(prima)) out.push(`${etichetta}: due linee con la stessa prima mossa "${accorcia(prima, 10)}"`);
+    prime.add(prima);
+    out.push(...motiviLinea(fen, lista(pv['moves']), `${etichetta}, linea ${i + 1}`));
   });
   return out;
 }

@@ -9,7 +9,7 @@ export type PaginaConIntro = keyof typeof INTRO;
 
 export const Intro = ({ pagina }: { pagina: PaginaConIntro }) => <p class="intro">{INTRO[pagina]}</p>;
 
-/** Titolo (alto quanto la riga con la fascia del livello, che arriva dopo) e frase, mentre il resto si carica. */
+/** Titolo (alto quanto la riga con ciò che arriva dopo) e frase, mentre il resto si carica. */
 export function TestaInAttesa({ pagina, titolo }: { pagina: PaginaConIntro; titolo: string }) {
   return (
     <>

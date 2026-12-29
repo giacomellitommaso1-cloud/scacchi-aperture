@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TIME_PER_CARD } from '../core/params';
-import { minutiPiano } from '../core/srs';
+import { minutiPiano, timePerCard } from '../core/srs';
 import { giornoEsteso, minutiScelti, modoScelto, msAlCambioGiorno, stimaPersonale, totali } from './progressi-dati';
 
 const tempi = { review: TIME_PER_CARD.reviewSeconds, new: TIME_PER_CARD.newSeconds, pass: TIME_PER_CARD.passSeconds };
@@ -23,8 +23,9 @@ describe('scelta del piano', () => {
   });
   it('dice se la stima usa i tempi dell’utente', () => {
     expect(stimaPersonale(tempi)).toBe(false);
-    expect(stimaPersonale({ ...tempi, review: tempi.review - 1 })).toBe(false);
-    expect(stimaPersonale({ ...tempi, review: tempi.review - 1, new: tempi.new - 1 })).toBe(true);
+    // Il tempo di una mossa nuova resta sempre quello di partenza: basta il ripasso misurato.
+    expect(stimaPersonale(timePerCard(Array.from({ length: 20 }, (_, i) => ({ cardId: `c${i}`, giorno: '2026-01-01', ms: 4000, sbagliata: false }))))).toBe(true);
+    expect(stimaPersonale(timePerCard([]))).toBe(false);
   });
 });
 

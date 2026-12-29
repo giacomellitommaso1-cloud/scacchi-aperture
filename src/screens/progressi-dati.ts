@@ -1,17 +1,17 @@
 // Oggi e Statistiche (V1-044): lettura del repertorio scelto, piano del giorno e statistiche. I calcoli sono di `trainer`,
 // `core/srs` e `storage`; qui si mettono insieme. Nessun testo scacchistico.
-import type { RepertoireTree } from '../core/model/types';
+import type { AlberoUnito } from '../core/model/types';
 import { BACKUP_REMINDER_DAYS, TIME_PER_CARD } from '../core/params';
 import { endOfLocalDay, minutiPiano, localDay, startOfLocalDay, type TimePerCard } from '../core/srs';
 import type { Dati } from '../data';
 import { backupReminderDue } from '../storage/backup';
 import type { Storage } from '../storage';
 import { calcolaStatistiche, indicizza, preparaPiano, type GiornoGrafico, type Modo, type Statistiche } from '../trainer';
-import { fusoOrario, prossimoRipasso, quante } from './allenamento-dati';
+import { fusoOrario, prossimoRipasso, quante, type Limiti } from './allenamento-dati';
 import { AVVISI, leggiScelti } from './repertorio-dati';
 
 /** Chi ha scelto un repertorio e le sue linee. `alberi` vuoto con `scelto` vero: le linee non ci sono più nei dati. */
-async function mieLinee(storage: Storage, dati: Dati): Promise<{ scelto: boolean; alberi: RepertoireTree[] }> {
+async function mieLinee(storage: Storage, dati: Dati): Promise<{ scelto: boolean; alberi: AlberoUnito[] }> {
   const scelti = await leggiScelti(storage, dati);
   if (scelti.some((s) => s.motivo === 'dati')) throw new Error(AVVISI.dati);
   return { scelto: scelti.length > 0, alberi: scelti.flatMap((s) => (s.albero ? [s.albero] : [])) };
@@ -35,7 +35,7 @@ export interface DatiOggi {
 }
 
 export async function caricaOggi(
-  storage: Storage, dati: Dati, limiti: { nuoveAlGiorno: number; ripassiAlGiorno: number }, adesso = new Date(), fuso = fusoOrario(),
+  storage: Storage, dati: Dati, limiti: Limiti, adesso = new Date(), fuso = fusoOrario(),
 ): Promise<DatiOggi> {
   const vuoto: DatiOggi = {
     stato: 'senza-repertorio', ripassi: 0, nuove: 0, altriRipassi: 0, altreNuove: 0,
@@ -46,7 +46,7 @@ export async function caricaOggi(
   if (!scelto) return { ...vuoto, backup };
   if (alberi.length === 0) return { ...vuoto, stato: 'senza-linee', backup };
   const [o, statistiche, oggi, prossimo] = await Promise.all([
-    preparaPiano({ storage, alberi, now: adesso, timeZone: fuso, dailyNew: limiti.nuoveAlGiorno, dailyReviews: limiti.ripassiAlGiorno }),
+    preparaPiano({ storage, alberi, now: adesso, timeZone: fuso, dailyNew: limiti.nuoveAlGiorno, dailyReviews: limiti.ripassiAlGiorno, minutes: limiti.minuti }),
     calcolaStatistiche({ storage, alberi, now: adesso, timeZone: fuso }),
     storage.reviews.list({ since: startOfLocalDay(adesso, fuso).toISOString() }),
     prossimoRipasso(storage, indicizza(alberi), adesso),
@@ -75,8 +75,11 @@ export function minutiScelti(d: Pick<DatiOggi, 'ripassi' | 'nuove' | 'tempi'>, s
   return minutiPiano(s.ripassi ? d.ripassi : 0, s.nuove ? d.nuove : 0, d.tempi).totale;
 }
 
-/** Vero se la stima viene tutta dai tempi dell'utente (`core/srs` li usa solo con abbastanza risposte), non dai valori di partenza. */
-export const stimaPersonale = (t: TimePerCard): boolean => t.review !== TIME_PER_CARD.reviewSeconds && t.new !== TIME_PER_CARD.newSeconds;
+/**
+ * Vero se la stima usa i tempi dell'utente: il costo di un ripasso si misura sulle sue risposte (`core/srs`, con abbastanza
+ * risposte). Il tempo di una mossa nuova e di un passaggio non si misura mai dalle risposte, quindi non si guarda.
+ */
+export const stimaPersonale = (t: TimePerCard): boolean => t.review !== TIME_PER_CARD.reviewSeconds;
 
 /** Millisecondi alla prossima mezzanotte locale. */
 export const msAlCambioGiorno = (adesso = new Date(), fuso = fusoOrario()): number => endOfLocalDay(adesso, fuso).getTime() - adesso.getTime();

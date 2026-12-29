@@ -35,15 +35,13 @@ async function leggi(page: Page, deposito: 'profile' | 'repertoires'): Promise<R
 test.describe('primo avvio: le scelte valgono subito', () => {
   test.use({ serviceWorkers: 'block' });
 
-  test('Livello 5 e Nero, poi Repertorio, Oggi, Allenamento ed Esplora senza ricaricare', async ({ page }) => {
+  test('Nero al primo avvio, poi Repertorio, Oggi, Allenamento ed Esplora senza ricaricare', async ({ page }) => {
     test.setTimeout(90_000);
     const errori = ascolta(page);
     // Il motore completo non si scarica: il passo si salta.
     await page.route('**/engine/full/wasm-*.gz', (r) => r.abort());
     await page.goto(BASE);
     await pulsante(page, 'Inizia').click();
-    await page.getByRole('radio', { name: /^Livello 5/ }).click();
-    await pulsante(page, 'Continua').click();
     await page.getByRole('radio', { name: 'Nero' }).click();
     await pulsante(page, 'Continua').click();
     const fine = titolo(page, 'Conserva i tuoi progressi');
@@ -56,10 +54,9 @@ test.describe('primo avvio: le scelte valgono subito', () => {
     await page.evaluate(() => { (window as unknown as { segno: boolean }).segno = true; });
 
     await vai(page, '#/repertorio');
-    await expect(page.getByRole('link', { name: 'Livello 5, cambia nelle impostazioni' })).toBeVisible();
     await expect(page.getByRole('radio', { name: 'Nero' })).toBeChecked();
     await page.getByRole('button', { name: /^Scegli/ }).first().click();
-    await expect.poll(() => leggi(page, 'repertoires').then((r) => r.map((x) => [x.level, x.color]))).toEqual([[5, 'b']]);
+    await expect.poll(() => leggi(page, 'repertoires').then((r) => r.map((x) => x.color))).toEqual(['b']);
 
     await vai(page, '#/oggi');
     await expect(page.getByTestId('oggi-vuoto')).toHaveCount(0);
@@ -69,15 +66,14 @@ test.describe('primo avvio: le scelte valgono subito', () => {
     await page.getByRole('button', { name: 'Inizia', exact: true }).click();
     await expect(page.locator('cg-board piece').first()).toBeVisible({ timeout: 20_000 });
     await vai(page, '#/esplora');
-    await expect(page.getByRole('link', { name: /^Livello 5 · .*, cambia nelle impostazioni$/ })).toBeVisible();
+    await expect(page.getByTestId('filtro-partite')).toHaveValue('tutti');
     await vai(page, '#/impostazioni');
-    await expect(page.getByRole('radio', { name: /^Livello 5/ })).toBeChecked();
     await expect(page.getByRole('radiogroup', { name: 'Colore da studiare' }).getByRole('radio', { name: 'Nero' })).toBeChecked();
-    // La spiegazione predefinita non scelta segue il livello.
-    await expect(page.getByRole('radiogroup', { name: 'Spiegazione predefinita' }).getByRole('radio', { name: 'Approfondita' })).toBeChecked();
+    // Senza una scelta la spiegazione è quella di base.
+    await expect(page.getByRole('radiogroup', { name: 'Spiegazione predefinita' }).getByRole('radio', { name: /Base|Semplice/ })).toBeChecked();
 
     expect(await page.evaluate(() => (window as unknown as { segno?: boolean }).segno)).toBe(true); // mai ricaricata
-    expect((await leggi(page, 'profile'))[0]).toMatchObject({ level: 5, color: 'b' });
+    expect((await leggi(page, 'profile'))[0]).toMatchObject({ color: 'b' });
     expect(errori.filter((e) => !/ERR_FAILED|Failed to load resource/.test(e))).toEqual([]);
   });
 });

@@ -3,7 +3,7 @@
 // lunghezze. In più: nessun nome di fonte nel testo (SPEC 3.8, FORBIDDEN_TEXT_WORDS) e il controllo indipendente degli
 // effetti di una mossa (`effetti-indipendente.ts`, V1-075).
 import { FORBIDDEN_TEXT_WORDS } from '../../../src/core/params';
-import { loadLexicon, verifyExplanation, words } from '../../../src/core/explain';
+import { FASCIA_UTENTE, loadLexicon, verifyExplanation, words } from '../../../src/core/explain';
 import type { ExplainData } from '../../../src/core/explain';
 import type { Explanation } from '../../../src/core/model';
 import { idVoce, tipoDi, vociDi } from './file-tipi';
@@ -137,6 +137,9 @@ export const v6Spiegazioni: Controllo = {
         motivi.push(...controllaColore(s, x, origine));
         const fonti = fontiNelTesto(x);
         if (fonti.length > 0) motivi.push(`nome di fonte nel testo: ${fonti.join(', ')}`);
+        // Nei testi pubblicati (non nelle bozze di data/manual, che si pubblicano solo se passano i controlli).
+        const utente = tipoDi(s.file)?.nome === 'spiegazioni-coach' ? null : FASCIA_UTENTE.exec(`${String(x.base)} ${String(x.deep)}`);
+        if (utente) motivi.push(`«${utente[0]}»: l'app non ha livelli, la fascia si dice a parole`);
         if (motivi.length > 0) scarto(s.file, s.id, 'spiegazione', `${motivi.slice(0, 3).join('; ')}${motivi.length > 3 ? `; e altri ${motivi.length - 3}` : ''}`);
       }
     }

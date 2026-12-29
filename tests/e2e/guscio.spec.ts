@@ -195,16 +195,21 @@ test('etichette della barra tablet con testo più grande restano dentro la barra
 });
 
 test.describe('tasto Indietro con un foglio o un dialogo aperto (V1-041)', () => {
-  const dialogo = (page: Page) => page.getByRole('alertdialog', { name: 'Cambiare livello?' });
+  const dialogo = (page: Page) => page.getByRole('alertdialog', { name: 'Rimuovere il motore completo?' });
   async function apriDialogo(page: Page) {
     await page.waitForTimeout(500); // oltre il blocco anti doppio tocco
-    await page.getByRole('radio', { name: /^Livello 3 · 1400-1799/ }).click();
+    await page.getByRole('button', { name: 'Rimuovi dal dispositivo' }).click();
     await expect(dialogo(page)).toBeVisible();
   }
   /** Oggi, poi Impostazioni: un «Indietro» in più deve riportare a Oggi, con una sola pressione. */
   async function parti(page: Page) {
     await page.goto(`${BASE}#/oggi`);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    // Motore «già scaricato» (i due file nella cache, nessun byte vero): serve un dialogo di conferma da aprire.
+    await page.evaluate(async () => {
+      const c = await caches.open('motore-completo-19.0.2');
+      for (const f of ['stockfish-19-single.js', 'stockfish-19-single.wasm']) await c.put(`${location.pathname}engine/full/${f}`, new Response('x'));
+    });
     await page.evaluate(() => { window.location.hash = '#/impostazioni'; });
     await expect(page.getByRole('heading', { level: 1, name: 'Impostazioni' })).toBeVisible();
   }
@@ -219,8 +224,8 @@ test.describe('tasto Indietro con un foglio o un dialogo aperto (V1-041)', () =>
     await apriDialogo(page);
     await dialogo(page).getByRole('button', { name: 'Annulla' }).click();
     await apriDialogo(page);
-    await dialogo(page).getByRole('button', { name: 'Cambia livello' }).click();
-    await expect(page.getByRole('radio', { name: /^Livello 3/ })).toBeChecked();
+    await dialogo(page).getByRole('button', { name: 'Rimuovi' }).click();
+    await expect(dialogo(page)).toHaveCount(0);
     await expect.poll(() => page.evaluate(() => (history.state as { strato?: number } | null)?.strato)).toBeUndefined();
     await page.goBack();
     await expect(page).toHaveURL(/#\/oggi$/);

@@ -194,6 +194,8 @@ const conteggi = (lista: readonly Puzzle[]): Record<string, Record<Difficolta, n
   }
   return o;
 };
+/** Quanti puzzle ogni 100 punti di rating (SPEC_UNICA 3): sostituisce `difficulty`, che resta finché l'app la legge. */
+const perCento = (lista: readonly Puzzle[]): Record<string, number> => contaPer(lista, (x) => String(Math.floor(x.rating / 100) * 100));
 const famiglieIdx: unknown[] = [], temiIdx: unknown[] = [];
 const nomeFamiglia = new Map([...indice.slug].map(([f, s]) => [s, f]));
 for (const file of [...perFile.keys()].sort()) {
@@ -205,8 +207,8 @@ for (const file of [...perFile.keys()].sort()) {
   if (file.startsWith('f-')) {
     const famiglia = nomeFamiglia.get(nome);
     if (!famiglia) throw new Error(`Famiglia sconosciuta nel file ${file}`);
-    famiglieIdx.push({ family: famiglia, id: nome, file, count: lista.length, difficulty: conteggi(lista) });
-  } else temiIdx.push({ theme: nome, file, count: lista.length, difficulty: conteggi(lista) });
+    famiglieIdx.push({ family: famiglia, id: nome, file, count: lista.length, difficulty: conteggi(lista), bands: perCento(lista) });
+  } else temiIdx.push({ theme: nome, file, count: lista.length, difficulty: conteggi(lista), bands: perCento(lista) });
 }
 // La raccolta generale (data:puzzle-generale) resta: i suoi file g-* non si cancellano e la sua voce nell'indice si riporta.
 const vecchioIndice = join(CARTELLA_USCITA, 'index.json.gz');

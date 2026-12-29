@@ -3,7 +3,7 @@
 // `#/esplora/<id>/posizione` (mosse: `Posizione.tsx`).
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { impostazioni, impostazioniPronte } from '../app/impostazioni';
-import { schedeLivello } from '../app/primo-avvio';
+import { FiltroPartite } from '../ui/FiltroPartite';
 import type { Opening, PlanRecord } from '../core/model/types';
 import { dati, type DatiError } from '../data';
 import { useAnteprimaLinea } from '../ui/anteprima';
@@ -95,9 +95,8 @@ function Elenco({ indice }: { indice: VoceIndice[] }) {
   const nuova = useRef<number | null>(null);
   const spostaSuApri = useRef(false);
   const notazione = impostazioni.value.notazione;
-  const livello = impostazioni.value.livello;
 
-  const trovate = useMemo(() => raggruppa(cercaAperture(indice, ricerca, prima, livello)), [indice, ricerca, prima, livello]);
+  const trovate = useMemo(() => raggruppa(cercaAperture(indice, ricerca, prima)), [indice, ricerca, prima]);
   const visibili = trovate.slice(0, mostrate);
   const aVista = visibili.flatMap((g) => (espansi.has(g.apertura.id) ? [g.apertura, ...g.altre] : [g.apertura]));
   const anteprima = aVista.find((a) => a.id === scelta) ?? aVista[0];
@@ -186,9 +185,7 @@ function Elenco({ indice }: { indice: VoceIndice[] }) {
     <div class="espl">
       <div class="espl-testa">
         <h1 id="titolo-pagina" tabIndex={-1}>Esplora</h1>
-        <a class="espl-fascia" href="#/impostazioni" aria-label={`${schedeLivello()[livello - 1]!.titolo}, cambia nelle impostazioni`}>
-          {schedeLivello()[livello - 1]!.titolo}
-        </a>
+        <FiltroPartite />
       </div>
       <Intro pagina="esplora" />
       <div class="espl-filtri">

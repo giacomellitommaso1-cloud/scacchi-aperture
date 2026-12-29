@@ -15,7 +15,7 @@ const uuid = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
 const fresh = () => openStorage({ factory: new IDBFactory(), now: () => NOW, newId: uuid });
 const rev = (cardId: string, ts: string) => ({ cardId, ts, rating: 3 as const, answerUci: 'e2e4', correct: true, hintUsed: false, ms: 1500 });
 async function fill(s: Storage, cardId = `w:${KEY}`, ts = '2026-12-18T09:00:00Z') {
-  await s.profile.put({ level: 2 });
+  await s.profile.put({ color: 'w' });
   await s.recordReview(sched.newCard(cardId, 'e2e4', NOW), rev(cardId, ts));
 }
 const snap = (s: Storage) => s.backupIO.snapshot();

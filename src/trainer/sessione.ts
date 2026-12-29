@@ -6,7 +6,7 @@
 import { applicaUci, arroccoUciStandard } from '../core/chess';
 import { ANALISI_NON_DISPONIBILE } from '../core/explain';
 import type { Lexicon } from '../core/explain';
-import type { Color, Explanation, RepertoireTree } from '../core/model/types';
+import type { Color, Explanation } from '../core/model/types';
 import { METODO, SRS } from '../core/params';
 import { candidatesWithinTolerance, clampToleranceCp, INITIAL_FEN, usableEval } from '../core/repertoire';
 import { createFsrsScheduler, extendPlan, GRADE_RATING, gradeFor, lineaImparata, lineeDi, passaggiDaGiocare } from '../core/srs';
@@ -20,11 +20,12 @@ import { calcolaConfutazione } from './confutazione';
 import type { Confutazione } from './confutazione';
 import { creaFuoriRepertorio, scegliUscita } from './fuori';
 import type { FuoriRepertorio } from './fuori';
-import { casuale, entro, fenDopo, idScheda, indicizza, percorso, scegliPesato, scendi } from './indice';
+import { casuale, entro, fasciaDelNodo, fenDopo, idScheda, indicizza, percorso, scegliPesato, scendi } from './indice';
 import type { Bersaglio } from './indice';
 import { lessicoGiudizi } from './lessico';
 import { stessoGiorno } from './piano';
 import type { Modo, OggiPreparato, TappaPiano } from './piano';
+import type { AlberoLinee } from '../core/srs/linee';
 
 /** Quanti errori elenca il riepilogo (DESIGN 3.7). */
 const ERRORI_RIEPILOGO = 3;
@@ -118,7 +119,7 @@ export type StatoSessione =
 
 export interface OpzioniSessione {
   storage: Storage;
-  alberi: readonly RepertoireTree[];
+  alberi: readonly AlberoLinee[];
   /** Da `preparaPiano`. */
   oggi: OggiPreparato;
   modo: Modo;
@@ -170,7 +171,7 @@ export interface SessioneAllenamento {
 interface Giro {
   tipo: 'giro';
   stadio: 'impara' | 'richiamo' | 'finale' | 'partita';
-  albero: RepertoireTree;
+  albero: AlberoLinee;
   lineaId?: string;
   posizioni: PosizioneLinea[];
   lavoro?: Lavoro;
@@ -186,7 +187,7 @@ interface Coda { tipo: 'coda'; origine: 'ripassi' | 'intermezzo' | 'fine'; avvia
 type Blocco = Giro | Coda | { tipo: 'partita' };
 
 /** La prossima domanda, prima di diventare un `Passo`. */
-interface Scelta { albero: RepertoireTree; nodo: number; cardId: string; momento: Momento; sezione: Sezione; lineaId?: string; giro?: number }
+interface Scelta { albero: AlberoLinee; nodo: number; cardId: string; momento: Momento; sezione: Sezione; lineaId?: string; giro?: number }
 
 /** `letti: false` = i dati della posizione non si sono potuti leggere (errore o troppo lenti). */
 interface DatiRisposta { letti: boolean; spiegazione: SpiegazioneMossa; candidati: (c: Color) => string[] }
@@ -242,7 +243,7 @@ export function creaSessione(o: OpzioniSessione): SessioneAllenamento {
     const ancora = prendi(riproposte);
     const fresche = new Set(prendi(nuove));
     const tappe: TappaPiano[] = [...o.oggi.tappe, ...o.oggi.tappeFuori];
-    const giri: { linea: Linea; ids: Set<string> }[] = [];
+    const giri: { linea: Linea<AlberoLinee>; ids: Set<string> }[] = [];
     const messe = new Set<string>();
     for (const t of tappe) {
       const linea = lineaPerId.get(t.lineaId);
@@ -348,10 +349,10 @@ export function creaSessione(o: OpzioniSessione): SessioneAllenamento {
   const dovuta = (id: string): boolean => !sbagliate.has(id) && (coda.includes(id) || riserva.includes(id));
 
   /** La linea a cui appartiene un punto (per l'intestazione). */
-  const lineaDi = (albero: RepertoireTree, cardId: string): string | undefined =>
+  const lineaDi = (albero: AlberoLinee, cardId: string): string | undefined =>
     linee.find((l) => l.albero === albero && l.posizioni.some((p) => p.cardId === cardId))?.id;
 
-  const sotto = (albero: RepertoireTree, nodo: number, antenato: number): boolean => {
+  const sotto = (albero: AlberoLinee, nodo: number, antenato: number): boolean => {
     for (let i = albero.nodes[nodo]!.parent; i !== undefined; i = albero.nodes[i]!.parent) if (i === antenato) return true;
     return false;
   };
@@ -439,7 +440,7 @@ export function creaSessione(o: OpzioniSessione): SessioneAllenamento {
     const posizioni: PosizioneLinea[] = [];
     let mossa = 0;
     for (let cur: number | undefined = 0; cur !== undefined;) {
-      const n: RepertoireTree['nodes'][number] = albero.nodes[cur]!;
+      const n: AlberoLinee['nodes'][number] = albero.nodes[cur]!;
       const sottoCur: number[] = figli.get(cur) ?? [];
       if (n.my) {
         const id = idScheda(albero.color, n.key);
@@ -682,7 +683,7 @@ export function creaSessione(o: OpzioniSessione): SessioneAllenamento {
         if (mio !== turno) return;
         inAnalisi = true;
         analisi = calcolaConfutazione({
-          fen: passo.fen, uci, giusta: attesaUci, level: bersaglio.albero.level, dati: o.dati, motore: o.motore, lessico, superata: () => mio !== turno,
+          fen: passo.fen, uci, giusta: attesaUci, level: fasciaDelNodo(bersaglio.albero, bersaglio.nodo), dati: o.dati, motore: o.motore, lessico, superata: () => mio !== turno,
         }).then((c) => {
           if (mio !== turno) return;
           inAnalisi = false;
@@ -800,7 +801,7 @@ export function creaSessione(o: OpzioniSessione): SessioneAllenamento {
       try { (o.memoria ?? globalThis.localStorage).setItem(CHIAVE_DEVIAZIONE, oggiLocale()); } catch { /* vale solo per questa sessione */ }
       deviazione = creaFuoriRepertorio({
         mosse: [...percorso(linea.albero, linea.nodo), indice.get(stato.passo.cardId)!.uci, scelta], colore: stato.passo.color,
-        level: linea.albero.level, dati: o.dati, motore: o.motore, rnd,
+        level: fasciaDelNodo(linea.albero, linea.nodo), dati: o.dati, motore: o.motore, rnd,
         ...(o.attesaDatiMs !== undefined ? { attesaDatiMs: o.attesaDatiMs } : {}),
       });
       return deviazione;

@@ -2,7 +2,7 @@
 // Regole: una migrazione non cancella mai archivi con dati dell'utente; gira dentro la transazione di aggiornamento
 // (se fallisce, IndexedDB annulla tutto e il database resta alla versione precedente).
 import type { IDBPDatabase, IDBPTransaction } from 'idb';
-import { TRANSIZIONE_LIVELLI, migraProfilo, migraRepertorio } from '../core/model';
+import { migraProfilo, migraRepertorio } from '../core/model';
 
 export type UpgradeTx = IDBPTransaction<unknown, string[], 'versionchange'>;
 /**
@@ -43,21 +43,19 @@ const migrazione1: Migration = (db) => {
 };
 
 /** Schema 1 → 2 (SPEC_UNICA 4): quattro archivi nuovi, poi profilo e repertori record per record. */
-export function migrazione2(tollera: boolean = TRANSIZIONE_LIVELLI): Migration {
-  return async (db, tx) => {
-    const nuovo = (name: StoreName) => db.createObjectStore(name, { keyPath: STORE_KEYS[name] });
-    const answers = nuovo('answers');
-    answers.createIndex('ts', 'ts'); answers.createIndex('ref', 'ref');
-    nuovo('games').createIndex('playedAt', 'playedAt');
-    nuovo('analyses').createIndex('analyzedAt', 'analyzedAt');
-    nuovo('mistakes').createIndex('due', 'due');
-    // Anche i record cancellati logicamente, o il backup non passerebbe la validazione.
-    for (const [name, migra] of [['profile', migraProfilo], ['repertoires', migraRepertorio]] as const) {
-      const store = tx.objectStore(name);
-      for (const r of await store.getAll()) await store.put(migra(r, tollera));
-    }
-    await tx.objectStore('treeCache').clear();
-  };
-}
+export const migrazione2: Migration = async (db, tx) => {
+  const nuovo = (name: StoreName) => db.createObjectStore(name, { keyPath: STORE_KEYS[name] });
+  const answers = nuovo('answers');
+  answers.createIndex('ts', 'ts'); answers.createIndex('ref', 'ref');
+  nuovo('games').createIndex('playedAt', 'playedAt');
+  nuovo('analyses').createIndex('analyzedAt', 'analyzedAt');
+  nuovo('mistakes').createIndex('due', 'due');
+  // Anche i record cancellati logicamente, o il backup non passerebbe la validazione.
+  for (const [name, migra] of [['profile', migraProfilo], ['repertoires', migraRepertorio]] as const) {
+    const store = tx.objectStore(name);
+    for (const r of await store.getAll()) await store.put(migra(r));
+  }
+  await tx.objectStore('treeCache').clear();
+};
 
-export const MIGRATIONS: readonly Migration[] = [migrazione1, migrazione2()];
+export const MIGRATIONS: readonly Migration[] = [migrazione1, migrazione2];

@@ -121,8 +121,6 @@ test.describe('primo avvio offline', () => {
     const titolo = (nome: string | RegExp) => page.getByRole('heading', { level: 1, name: nome });
     await expect(titolo('Scacchi Aperture')).toBeVisible();
     await page.getByRole('button', { name: 'Inizia', exact: true }).click();
-    await page.getByRole('radio', { name: /^Livello 2/ }).click();
-    await page.getByRole('button', { name: 'Continua', exact: true }).click();
     await page.getByRole('radio', { name: 'Bianco' }).click();
     await page.getByRole('button', { name: 'Continua', exact: true }).click();
     await expect(titolo('Conserva i tuoi progressi')).toBeVisible(); // niente «Analisi più forte»

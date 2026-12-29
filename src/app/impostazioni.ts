@@ -3,9 +3,10 @@
 // fa partire una scrittura alla volta. Niente interfaccia qui: la schermata è in `src/screens/Impostazioni.tsx`.
 import { signal } from '@preact/signals';
 import type { StileScacchiera } from '../board/tipi';
-import { DAILY_NEW, DAILY_REVIEWS, LEVELS, MAX_MOVES, TOLERANCE_CP } from '../core/params';
+import { DAILY_NEW, DAILY_REVIEWS, MAX_MOVES, TETTO, TOLERANCE_CP } from '../core/params';
 import type { Adjustable } from '../core/params';
-import type { Color, ExplanationDepth, Level, Notation, Profile } from '../core/model/types';
+import type { Color, ExplanationDepth, Notation, Profile } from '../core/model/types';
+import { nuoveMassime } from '../core/srs/plan';
 import type { Storage } from '../storage';
 import { apriStorage } from './archivio';
 import { CHIAVE_ENTRAMBI, codaScritture, scelteEffettive, segnaEntrambi } from './primo-avvio';
@@ -13,8 +14,9 @@ import type { SceltaColore } from './primo-avvio';
 import { impostaTema } from './tema';
 import type { Tema } from './tema';
 
+export type Minuti = (typeof TETTO.minuti)[number];
+
 export interface Impostazioni {
-  livello: Level;
   colore: SceltaColore;
   notazione: Notation;
   tema: Tema;
@@ -24,6 +26,8 @@ export interface Impostazioni {
   /** Da 0 a 1. */
   volume: number;
   riduciAnimazioni: boolean;
+  /** Tetto di tempo al giorno, in minuti (SPEC_MEMORIA 10). */
+  minuti: Minuti;
   nuoveAlGiorno: number;
   ripassiAlGiorno: number;
   /** In centesimi di pedone (30 = 0,3 pedoni). */
@@ -34,13 +38,12 @@ export interface Impostazioni {
 export const STILI: readonly StileScacchiera[] = ['prato', 'classico', 'contrasto'];
 export const VOLUME_PREDEFINITO = 0.5;
 
-/** Valori predefiniti dell'app, senza profilo (il livello e il colore vengono da `scelteEffettive`). */
+/** Valori predefiniti dell'app, senza profilo. */
 export function predefinite(): Impostazioni {
-  const { livello } = scelteEffettive(undefined);
   return {
-    livello, colore: 'w', notazione: 'simboli', tema: 'automatico', stile: 'prato', spiegazione: LEVELS[livello].defaultExplanation,
+    colore: scelteEffettive(undefined).colore, notazione: 'simboli', tema: 'automatico', stile: 'prato', spiegazione: 'base',
     suoni: true, volume: VOLUME_PREDEFINITO, riduciAnimazioni: false,
-    nuoveAlGiorno: DAILY_NEW.default, ripassiAlGiorno: DAILY_REVIEWS.default,
+    minuti: TETTO.predefinito, nuoveAlGiorno: nuoveMassime(TETTO.predefinito), ripassiAlGiorno: DAILY_REVIEWS.default,
     tolleranzaCp: TOLERANCE_CP.default, maxMosse: MAX_MOVES.default,
   };
 }
@@ -81,17 +84,19 @@ export function impostaPromemoria(acceso: boolean): void {
 export function daProfilo(p: Profile | undefined, entrambi = false): Impostazioni {
   const eff = scelteEffettive(p);
   const d = predefinite();
+  const minuti = TETTO.minuti.find((m) => m === p?.plan?.minutes) ?? d.minuti;
   return {
-    livello: eff.livello,
     colore: p?.color ?? (entrambi ? 'entrambi' : eff.colore),
     notazione: p?.notation ?? d.notazione,
     tema: p?.theme === 'sistema' ? 'automatico' : p?.theme ?? d.tema,
     stile: STILI.find((s) => s === p?.boardStyle) ?? d.stile,
-    spiegazione: p?.explanation ?? LEVELS[eff.livello].defaultExplanation,
+    spiegazione: p?.explanation ?? d.spiegazione,
     suoni: p?.sound?.enabled ?? d.suoni,
     volume: p?.sound?.volume ?? d.volume,
     riduciAnimazioni: p?.reducedMotion ?? d.riduciAnimazioni,
-    nuoveAlGiorno: limita(p?.plan?.dailyNew, DAILY_NEW),
+    minuti,
+    // Senza un numero messo a mano, le nuove sono il massimo del tetto di minuti.
+    nuoveAlGiorno: limita(p?.plan?.dailyNew ?? nuoveMassime(minuti), DAILY_NEW),
     ripassiAlGiorno: limita(p?.plan?.dailyReviews, DAILY_REVIEWS),
     tolleranzaCp: limita(p?.advanced?.toleranceCp, TOLERANCE_CP),
     maxMosse: limita(p?.advanced?.maxMoves, MAX_MOVES),
@@ -107,7 +112,6 @@ export function applicaAlProfilo(attuale: Profile | undefined, patch: Partial<Im
   if (createdAt) n['createdAt'] = createdAt;
   if (deleted !== undefined) n['deleted'] = deleted;
   const sotto = (k: string): Record<string, unknown> => ({ ...(n[k] as Record<string, unknown> | undefined) });
-  if (patch.livello !== undefined) n['level'] = patch.livello;
   if (patch.colore === 'entrambi') delete n['color']; else if (patch.colore !== undefined) n['color'] = patch.colore satisfies Color;
   if (patch.notazione !== undefined) n['notation'] = patch.notazione;
   if (patch.tema !== undefined) n['theme'] = patch.tema === 'automatico' ? 'sistema' : patch.tema;
@@ -120,8 +124,10 @@ export function applicaAlProfilo(attuale: Profile | undefined, patch: Partial<Im
     n['sound'] = s;
   }
   if (patch.riduciAnimazioni !== undefined) n['reducedMotion'] = patch.riduciAnimazioni;
-  if (patch.nuoveAlGiorno !== undefined || patch.ripassiAlGiorno !== undefined) {
+  if (patch.minuti !== undefined || patch.nuoveAlGiorno !== undefined || patch.ripassiAlGiorno !== undefined) {
     const s = sotto('plan');
+    // Cambiare i minuti riporta le nuove al massimo di quel tetto.
+    if (patch.minuti !== undefined) { s['minutes'] = patch.minuti; s['dailyNew'] = nuoveMassime(patch.minuti); }
     if (patch.nuoveAlGiorno !== undefined) s['dailyNew'] = limita(patch.nuoveAlGiorno, DAILY_NEW);
     if (patch.ripassiAlGiorno !== undefined) s['dailyReviews'] = limita(patch.ripassiAlGiorno, DAILY_REVIEWS);
     n['plan'] = s;
@@ -158,8 +164,6 @@ function applica(i: Impostazioni): void {
 }
 
 const accoda = codaScritture();
-/** La spiegazione è stata scelta dall'utente: se no segue il livello, anche quando il livello cambia. */
-let spiegazioneScelta = false;
 /** Le modifiche fatte finora: quelle arrivate durante una lettura si riapplicano al profilo letto, salvate o no. */
 const modifiche: ((p: Profile | undefined) => Profile)[] = [];
 
@@ -174,7 +178,6 @@ export async function caricaImpostazioni(storage?: Pick<Storage, 'profile'>): Pr
     await accoda(async () => { profilo = await st.profile.get(); });
     // Una scelta fatta durante la lettura vince, anche se il suo salvataggio non è riuscito (come dice il messaggio).
     for (const m of modifiche.slice(n)) profilo = m(profilo);
-    spiegazioneScelta = profilo?.explanation !== undefined;
     impostazioni.value = daProfilo(profilo, leggiLocale(CHIAVE_ENTRAMBI) === '1');
   } catch {
     /* archivio non disponibile: valori predefiniti */
@@ -198,8 +201,7 @@ export function avviaImpostazioni(): void {
 export function cambia(patch: Partial<Impostazioni>, storage?: () => Promise<Pick<Storage, 'profile'>>): Promise<boolean> {
   const nuovo = { ...impostazioni.value, ...patch };
   modifiche.push((p) => applicaAlProfilo(p, patch) as Profile);
-  if (patch.spiegazione !== undefined) spiegazioneScelta = true;
-  else if (patch.livello !== undefined && !spiegazioneScelta) nuovo.spiegazione = LEVELS[patch.livello].defaultExplanation;
+  if (patch.minuti !== undefined && patch.nuoveAlGiorno === undefined) nuovo.nuoveAlGiorno = nuoveMassime(patch.minuti);
   impostazioni.value = nuovo;
   applica(nuovo);
   if (patch.colore !== undefined) segnaEntrambi(patch.colore === 'entrambi');

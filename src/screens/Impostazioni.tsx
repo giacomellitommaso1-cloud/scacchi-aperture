@@ -7,26 +7,18 @@ import { version } from '../../package.json';
 import { cambia, impostazioni, impostazioniPronte, ripristinaAvanzate, STILI } from '../app/impostazioni';
 import { statoOffline } from '../app/pwa';
 import type { Impostazioni as Imp } from '../app/impostazioni';
-import { schedeLivello } from '../app/primo-avvio';
 import type { StileScacchiera } from '../board/tipi';
-import { DAILY_NEW, DAILY_REVIEWS, MAX_MOVES, TOLERANCE_CP } from '../core/params';
-import type { Level } from '../core/model/types';
-import { Pulsante, Scheda, SchedaLink, SchedaScelta, Segmentato, Stepper } from '../ui/Componenti';
+import { DAILY_NEW, DAILY_REVIEWS, MAX_MOVES, TETTO, TOLERANCE_CP } from '../core/params';
+import { Pulsante, Scheda, SchedaLink, Segmentato, Stepper } from '../ui/Componenti';
 import { Comprimibile, Interruttore } from '../ui/Controlli';
 import { MossaSan } from '../ui/MossaSan';
-import { useDoppioTocco } from '../ui/doppio-tocco';
 import { descriviSan } from '../ui/notazione';
-import { Dialogo, FoglioInferiore } from '../ui/Sovrapposti';
+import { FoglioInferiore } from '../ui/Sovrapposti';
 import { mostraToast } from '../ui/toast';
 import { SezioneAnalisi } from './impostazioni-analisi';
 import { SezioneBackup } from './impostazioni-backup';
 import { Crediti } from './Crediti';
 import './impostazioni.css';
-
-const SCHEDE = schedeLivello();
-
-/** La parte dopo il punto centrale: «Livello 2 · 1000-1399» -> «1000-1399». */
-const fascia = (l: Level): string => SCHEDE.find((s) => s.livello === l)!.titolo.split(' · ')[1]!;
 
 /** Salva e dice «Salvato» (oppure che non è riuscito: la modifica resta valida per questa visita). */
 async function salva(patch: Partial<Imp>): Promise<void> {
@@ -54,49 +46,19 @@ function Riga({ nome, children, descrizione }: { nome: string; descrizione?: str
   );
 }
 
-// ---- Livello e colore -------------------------------------------------------------------------
+// ---- Colore -----------------------------------------------------------------------------------
 
-function SezioneLivello({ i }: { i: Imp }) {
-  const [scelto, setScelto] = useState<Level | null>(null);
-  const chiuso = useDoppioTocco(400); // chiusura del dialogo: il secondo tocco di un doppio clic va ignorato
-  const [versione, setVersione] = useState(0); // rimonta i pulsanti di scelta se si annulla (la scelta nativa tornerebbe indietro a mano)
+function SezioneColore({ i }: { i: Imp }) {
   return (
-    <Gruppo id="livello" titolo="Livello e colore" senzaScheda>
-      <p class="scheda-desc impo-intro">Le fasce sono rating di un sito online. I rating degli altri siti sono diversi: scegli quella che ti sembra più vicina.</p>
-      <div class="elenco-schede" role="radiogroup" aria-label="Livello" key={versione}>
-        {SCHEDE.map((s) => (
-          <SchedaScelta
-            key={s.livello}
-            gruppo="impo-livello"
-            titolo={s.titolo}
-            descrizione={s.descrizione}
-            selezionata={i.livello === s.livello}
-            onSeleziona={() => {
-              if (s.livello === i.livello) return;
-              if (!chiuso.troppoPresto(window.event)) setScelto(s.livello);
-              else setVersione((v) => v + 1); // secondo tocco di un doppio clic: ignorato, e la scelta nativa torna com'era
-            }}
-          />
-        ))}
-      </div>
-      <Scheda class="impo-scheda">
-        <Riga nome="Colore da studiare">
-          <Segmentato
-            etichetta="Colore da studiare"
-            valore={i.colore}
-            onCambia={(colore) => { void salva({ colore }); }}
-            opzioni={[{ valore: 'w', etichetta: 'Bianco' }, { valore: 'b', etichetta: 'Nero' }, { valore: 'entrambi', etichetta: 'Entrambi' }]}
-          />
-        </Riga>
-      </Scheda>
-      <Dialogo
-        aperto={scelto !== null}
-        titolo="Cambiare livello?"
-        frase={scelto === null ? '' : `Le nuove linee useranno la fascia ${fascia(scelto)}; i tuoi progressi restano. Se passi un repertorio alle nuove linee, le mosse che avevi cambiato vengono azzerate.`}
-        etichettaConferma="Cambia livello"
-        onConferma={() => { const l = scelto; chiuso.blocca(); setScelto(null); if (l !== null) { setVersione((v) => v + 1); void salva({ livello: l }); } }}
-        onAnnulla={() => { chiuso.blocca(); setScelto(null); setVersione((v) => v + 1); }}
-      />
+    <Gruppo id="colore" titolo="Colore">
+      <Riga nome="Colore da studiare">
+        <Segmentato
+          etichetta="Colore da studiare"
+          valore={i.colore}
+          onCambia={(colore) => { void salva({ colore }); }}
+          opzioni={[{ valore: 'w', etichetta: 'Bianco' }, { valore: 'b', etichetta: 'Nero' }, { valore: 'entrambi', etichetta: 'Entrambi' }]}
+        />
+      </Riga>
     </Gruppo>
   );
 }
@@ -196,6 +158,14 @@ function SezioneSuoni({ i }: { i: Imp }) {
 function SezionePiano({ i }: { i: Imp }) {
   return (
     <Gruppo id="piano" titolo="Piano di studio">
+      <Riga nome="Minuti al giorno">
+        <Segmentato
+          etichetta="Minuti al giorno"
+          valore={String(i.minuti)}
+          onCambia={(v) => { void salva({ minuti: Number(v) as Imp['minuti'] }); }}
+          opzioni={TETTO.minuti.map((m) => ({ valore: String(m), etichetta: String(m) }))}
+        />
+      </Riga>
       <Riga nome="Posizioni nuove al giorno">
         <Stepper etichetta="Posizioni nuove al giorno" valore={i.nuoveAlGiorno} min={DAILY_NEW.min} max={DAILY_NEW.max} passo={DAILY_NEW.step} onCambia={(nuoveAlGiorno) => { void salva({ nuoveAlGiorno }); }} />
       </Riga>
@@ -272,7 +242,7 @@ function SezioneInformazioni() {
 // ---- Pagina -----------------------------------------------------------------------------------
 
 const INDICE: readonly [string, string][] = [
-  ['livello', 'Livello e colore'], ['notazione', 'Notazione'], ['aspetto', 'Aspetto'], ['spiegazioni', 'Spiegazioni'], ['suoni', 'Suoni'],
+  ['colore', 'Colore'], ['notazione', 'Notazione'], ['aspetto', 'Aspetto'], ['spiegazioni', 'Spiegazioni'], ['suoni', 'Suoni'],
   ['piano', 'Piano di studio'], ['backup', 'Backup'], ['analisi', 'Analisi più forte'], ['avanzate', 'Avanzate'], ['informazioni', 'Informazioni'],
 ];
 
@@ -316,7 +286,7 @@ export function Impostazioni() {
           <ul>{INDICE.map(([id, nome]) => <li key={id}><button type="button" class="impo-indice-voce" onClick={() => vai(id)}>{nome}</button></li>)}</ul>
         </nav>
         <div class="impo-colonna">
-          <SezioneLivello i={i} />
+          <SezioneColore i={i} />
           <SezioneNotazione i={i} />
           <SezioneAspetto i={i} />
           <SezioneSpiegazioni i={i} />

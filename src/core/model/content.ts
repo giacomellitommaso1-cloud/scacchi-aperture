@@ -80,7 +80,7 @@ export function validatePuzzleIndex(v: unknown, ctx: SourceCtx, p = 'puzzleIndex
       const q = idx(at(p, lista), i);
       const r = obj(x, q, e);
       if (!r) return;
-      only(r, q, e, [chiave, ...(lista === 'families' ? ['id'] : []), 'file', 'count', 'difficulty']);
+      only(r, q, e, [chiave, ...(lista === 'families' ? ['id'] : []), 'file', 'count', 'difficulty', 'bands']);
       fStr(r, q, chiave, e);
       if (lista === 'families') fMatch(r, q, 'id', e, (s) => /^[a-z0-9_]+$/.test(s), 'identificativo (minuscole, cifre, "_")');
       fMatch(r, q, 'file', e, (s) => /^[ft]-[A-Za-z0-9_]+$/.test(s), 'nome di file (f-... o t-...)');
@@ -90,6 +90,14 @@ export function validatePuzzleIndex(v: unknown, ctx: SourceCtx, p = 'puzzleIndex
       const file = r['file'];
       if (typeof nome === 'string' && typeof file === 'string' && file !== `${prefisso}-${nome}`) add(e, at(q, 'file'), `deve essere "${prefisso}-${nome}"`);
       fInt(r, q, 'count', e, 1);
+      // Puzzle ogni 100 punti di rating (SPEC_UNICA 3); `difficulty` resta finché l'app la legge.
+      if (r['bands'] !== undefined) {
+        const b = fObj(r, q, 'bands', e);
+        for (const k of Object.keys(b ?? {})) {
+          if (!/^[1-9][0-9]*00$/.test(k)) add(e, at(at(q, 'bands'), k), 'il nome è l\'inizio di una fascia di 100 punti');
+          fInt(b!, at(q, 'bands'), k, e, 1);
+        }
+      }
       const d = fObj(r, q, 'difficulty', e);
       if (!d) return;
       only(d, at(q, 'difficulty'), e, ['1', '2', '3', '4', '5']);

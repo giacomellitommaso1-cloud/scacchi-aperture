@@ -57,6 +57,25 @@ export function controllaPopolarita(v: Obj, su: number, posizioni: ReadonlyMap<s
   });
 }
 
+/**
+ * Popolarità unica (`popTot`, SPEC_UNICA 3): sulle partite sommate delle cinque fasce. Con tutte le statistiche in `pos/` si
+ * ricalcola esatta; altrimenti deve stare tra la più bassa e la più alta delle fasce (è la loro media pesata). Motivi (vuoto = ok).
+ */
+export function controllaPopolaritaUnica(v: Obj, su: number, posizioni: ReadonlyMap<string, { stats?: Partial<Record<number, { games: number }>> }>): string[] {
+  const pop = v['pop'], tot = v['popTot'];
+  if (!Array.isArray(pop)) return tot === undefined ? [] : ['popolarità unica senza quella per fascia'];
+  if (typeof tot !== 'number' || !Number.isInteger(tot)) return ['popolarità unica (popTot) mancante'];
+  const radice = posizioni.get(positionKey(POSIZIONE_INIZIALE));
+  const qui = typeof v['key'] === 'string' ? posizioni.get(v['key']) : undefined;
+  const fasce = [1, 2, 3, 4, 5].map((l) => [qui?.stats?.[l]?.games, radice?.stats?.[l]?.games] as const);
+  if (fasce.every(([a, b]) => a !== undefined && b !== undefined)) {
+    const attesa = Math.round((fasce.reduce((n, [a]) => n + a!, 0) / fasce.reduce((n, [, b]) => n + b!, 0)) * su);
+    return tot === attesa ? [] : [`popolarità unica: ${tot}, dalla somma delle fasce risulta ${attesa}`];
+  }
+  const numeri = pop.map(Number);
+  return tot >= Math.min(...numeri) - 1 && tot <= Math.max(...numeri) + 1 ? [] : [`popolarità unica ${tot} fuori dai valori delle fasce (${numeri.join(', ')})`];
+}
+
 /** Nome, famiglia e nome italiano di un'apertura. Motivi (vuoto = ok). */
 export function controllaNomi(v: Obj, italiano: ReadonlyMap<string, string>): string[] {
   const out: string[] = [];
@@ -106,7 +125,8 @@ export const v4Aperture: Controllo = {
         if (legalita.length > 0) scarto(rel, id, 'legalita', legalita.slice(0, 3).join('; '));
         const nomi = controllaNomi(voce, italiano);
         if (nomi.length > 0) scarto(rel, id, 'nome', nomi.slice(0, 3).join('; '));
-        const popolarita = scala === undefined ? (voce['pop'] === undefined ? [] : ['popolarità senza scala e fonti nel file']) : controllaPopolarita(voce, scala, indiceDi(ctx).posizioni);
+        const popolarita = scala === undefined ? (voce['pop'] === undefined && voce['popTot'] === undefined ? [] : ['popolarità senza scala e fonti nel file'])
+          : [...controllaPopolarita(voce, scala, indiceDi(ctx).posizioni), ...controllaPopolaritaUnica(voce, scala, indiceDi(ctx).posizioni)];
         if (popolarita.length > 0) scarto(rel, id, 'popolarita', popolarita.slice(0, 3).join('; '));
       });
     }

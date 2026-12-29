@@ -3,28 +3,28 @@ import { gunzipSync } from 'node:zlib';
 import { expect, test, type Page } from '@playwright/test';
 import { INITIAL_FEN, keyLineOf, scalePoints } from '../../src/core/repertoire';
 import { applicaUci, positionKey } from '../../src/core/chess';
-import type { RepertoireTree } from '../../src/core/model/types';
+import type { AlberoUnito } from '../../src/core/model/types';
 import type { Dati } from '../../src/data';
 import { alternativeAlla, chiaviApertura } from '../../src/screens/albero-dati';
-import { lineeCorte, testiProposta, testoCopertura, testoPopolarita, testoRipiego, testoSolidita } from '../../src/screens/repertorio-testi';
-import { principaliPrima } from '../../src/screens/repertorio-dati';
-import type { Proposal } from '../../src/core/model/types';
+import { testiProposta, testoDaStudiare, testoPopolarita, testoSolidita } from '../../src/screens/repertorio-testi';
+import { nomeAlbero } from '../../src/screens/repertorio-dati';
+import { ALBERI, INDICE } from './alberi';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 
 const BASE = '/scacchi-aperture/';
 // I dati si rigenerano: tutto ciò che il test si aspetta si ricava dagli stessi file che l'app legge, senza nomi o numeri fissi.
 const leggi = <T>(file: string): T => JSON.parse(gunzipSync(readFileSync(`public/data/${file}`)).toString()) as T;
-interface Albero { id: string; color: 'w' | 'b'; key?: string; firstMove?: string; metrics: { solidityCp: number; popularity: number; theoryLoad: number; coverage5: number } }
+type Albero = AlberoUnito;
 interface Testo { base: string }
-interface File_ { trees: Albero[]; proposals: { id: string; treeId: string; category: string; fallback?: { keyClass: string }; planId?: string; pros: Testo[]; cons: Testo[] }[] }
 interface Apertura { id: string; name: string; family: string; nameIt?: string; uci: string[] }
-const LIVELLI = readdirSync('public/data/rep').map((f) => Number(f.split('.')[0]));
-const REP = leggi<File_>('rep/2.json.gz');
 const APERTURE = leggi<{ openings: Apertura[] }>('openings.json.gz').openings;
-const proposti = (c: 'w' | 'b') => REP.trees.filter((t) => t.color === c && REP.proposals.some((p) => p.treeId === t.id));
-const BIANCHI = REP.trees.filter((t) => t.color === 'w');
-const NERI = REP.trees.filter((t) => t.color === 'b');
-const nome = (t: Albero) => APERTURE.find((a) => a.name === t.key && a.nameIt)?.nameIt ?? t.key!;
+// Nell'elenco stanno le aperture `listed`; le proposte hanno il posto dato da `order`.
+const ELENCATI = ALBERI.filter((t) => INDICE.trees.find((v) => v.id === t.id)!.listed);
+const proposta = (t: Albero) => INDICE.proposals.find((p) => p.treeId === t.id);
+const proposti = (c: 'w' | 'b') => ELENCATI.filter((t) => t.color === c && proposta(t)).sort((a, b) => proposta(a)!.order - proposta(b)!.order);
+const BIANCHI = ELENCATI.filter((t) => t.color === 'w');
+const NERI = ELENCATI.filter((t) => t.color === 'b');
+const nome = (t: Pick<Albero, 'key' | 'label'>) => nomeAlbero(t, APERTURE as never).nome;
 const linea = (t: Albero) => keyLineOf(APERTURE, t.key!, t.color, t.firstMove);
 
 test.use({ serviceWorkers: 'block' });
@@ -50,7 +50,7 @@ async function apri(page: Page) {
   await page.goto(`${BASE}#/repertorio`);
   await mostraTutti(page);
 }
-const salvati = (page: Page) => page.evaluate(() => new Promise<{ color: string; level: number; proposalId: string; deleted: boolean; choices: unknown[] }[]>((ok, ko) => {
+const salvati = (page: Page) => page.evaluate(() => new Promise<{ color: string; treeId: string; deleted: boolean; choices: unknown[] }[]>((ok, ko) => {
   const r = indexedDB.open('scacchi-aperture');
   r.onerror = () => ko(r.error);
   r.onsuccess = () => {
@@ -66,40 +66,30 @@ test('proposte con indicatori, pro e contro; scegli, sostituisci, togli; resta d
   const errori = ascolta(page);
   await apri(page);
   await expect(page.getByTestId('rep-vuoto')).toBeVisible();
-  // «Livello 2» si tocca bene (almeno 44 px).
-  expect((await page.locator('.rep-fascia').boundingBox())!.height).toBeGreaterThanOrEqual(44);
   for (const t of BIANCHI) {
     const c = carta(page, t);
     const m = t.metrics;
-    const albero = t as unknown as RepertoireTree;
     await expect(c.locator('.rep-indicatore dd')).toHaveText(
-      [`${m.theoryLoad} posizioni`, testoPopolarita(m.popularity), testoSolidita(m.solidityCp), testoCopertura(m.coverage5, lineeCorte(albero))]);
+      [testoDaStudiare(m.positions), testoPopolarita(m.popularity), testoSolidita(m.solidityCp)]);
     await expect(c.locator('.miniatura-posizione i')).not.toHaveCount(0);
     await expect(c.getByTestId('rep-linea').locator('.espl-mossa')).toHaveCount(linea(t)!.length);
     await expect(c).not.toContainText('[[');
   }
-  // Le proposte di ripiego vengono dopo le principali.
-  const ordine = principaliPrima(proposti('w').map((t) => ({ id: t.id, proposta: REP.proposals.find((p) => p.treeId === t.id)! }))).map((x) => x.id);
-  expect(await page.locator('.rep-proposta').evaluateAll((l) => l.map((x) => x.getAttribute('data-albero')))).toEqual(ordine);
+  // Le proposte nell'ordine dei dati.
+  expect(await page.locator('.rep-proposta').evaluateAll((l) => l.map((x) => x.getAttribute('data-albero')))).toEqual(proposti('w').map((t) => t.id));
   for (const t of proposti('w')) {
     const c = carta(page, t);
-    const p = REP.proposals.find((x) => x.treeId === t.id)!;
-    // Un ripiego lo dice, e non si presenta come «Classica e tattica».
-    await expect(c.getByTestId('rep-ripiego')).toHaveCount(p.fallback ? 1 : 0);
-    const etichetta = p.fallback ? (p.fallback.keyClass === 'sistema' ? 'Sistema' : null) : p.category === 'sistema' ? 'Sistema' : 'Classica e tattica';
-    await expect(c.locator('.rep-categoria')).toHaveText(etichetta ? [etichetta] : []);
     // «Sceglila se…» in testa, poi pro e contro ricavati dai numeri.
-    const testi = testiProposta(t as unknown as RepertoireTree, REP.trees as unknown as RepertoireTree[], REP.proposals as unknown as Proposal[]);
+    const testi = testiProposta(proposta(t)!, (id) => nome(ALBERI.find((x) => x.id === id)!));
     await expect(c.getByTestId('rep-sceglila')).toHaveText(testi.sceglila);
     const contro = testi.pro.length > 0 ? 'Contro' : 'Da sapere';
     await expect(c.locator('.rep-procontro li')).toHaveText([...testi.pro.map((x) => `Pro ${x}`), ...testi.contro.map((x) => `${contro} ${x}`)]);
-    if (p.fallback) await expect(c.getByTestId('rep-ripiego')).toHaveText(testoRipiego(p as unknown as Proposal)!);
     // Scheda bassa.
     expect((await c.boundingBox())!.height).toBeLessThan(info.project.name.startsWith('telefono') ? 500 : 560);
   }
   // Gli altri repertori sono dal più popolare.
   const altri = await page.locator('.rep-altro').evaluateAll((li) => li.map((x) => x.getAttribute('data-albero')));
-  expect(altri.map((id) => REP.trees.find((t) => t.id === id)!.metrics.popularity)).toEqual(
+  expect(altri.map((id) => ALBERI.find((t) => t.id === id)!.metrics.popularity)).toEqual(
     BIANCHI.filter((t) => !proposti('w').includes(t)).map((t) => t.metrics.popularity).sort((x, y) => y - x));
   // Prima di «Mostra altri» si vedono al massimo pochi repertori, i più popolari.
   await page.reload();
@@ -185,9 +175,8 @@ test('dettaglio: obiettivo e piani, scegli, Indietro torna all’elenco', async 
   // Un repertorio la cui scheda «Obiettivo e piani» ha davvero una linea da provare.
   const piani = leggi<{ plans: { id: string; key: string; explanation: Testo }[] }>('piani.json.gz').plans;
   const t = BIANCHI.find((x) => {
-    const id = REP.proposals.find((p) => p.treeId === x.id)?.planId;
     const chiave = positionKey(linea(x)!.reduce((f, u) => applicaUci(f, u), INITIAL_FEN));
-    return (piani.find((p) => p.id === id) ?? piani.find((p) => p.key === chiave))?.explanation.base.includes('[[l:');
+    return piani.find((p) => p.key === chiave)?.explanation.base.includes('[[l:');
   })!;
   expect(t, 'nessun piano con una linea nei dati').toBeDefined();
   await carta(page, t).getByTestId('rep-dettagli').click();
@@ -215,26 +204,6 @@ test('dettaglio: obiettivo e piani, scegli, Indietro torna all’elenco', async 
   expect(errori).toEqual([]);
 });
 
-test('livello senza dati: lo dice; il repertorio scelto resta con il suo livello', async ({ page }) => {
-  const senza = [1, 3, 4, 5].find((l) => !LIVELLI.includes(l));
-  test.skip(!senza, 'tutti i livelli hanno dati');
-  const errori = ascolta(page);
-  await apri(page);
-  await carta(page, BIANCHI[0]!).getByTestId('rep-scegli').click();
-  await expect(mio(page)).toHaveCount(1);
-  await page.goto(`${BASE}#/impostazioni`);
-  await page.getByRole('radio', { name: new RegExp(`^Livello ${senza}`) }).click();
-  await dialogo(page).getByRole('button', { name: 'Cambia livello' }).click();
-  await expect(page.getByRole('radio', { name: new RegExp(`^Livello ${senza}`) })).toBeChecked();
-  await page.evaluate(() => { window.location.hash = '#/repertorio'; });
-  await expect(page.getByText(new RegExp(`per il Livello ${senza} non sono ancora disponibili`))).toBeVisible();
-  await expect(page.locator('.rep-carta:not(.rep-mio)')).toHaveCount(0);
-  await expect(page.getByTestId('rep-altro-livello')).toContainText('Livello 2');
-  await foto(page, 'senza-dati');
-  await senzaScorrimento(page);
-  expect(errori).toEqual([]);
-});
-
 test('«Aggiungi al repertorio» nella Scheda e in Posizione, solo dove c’è un albero', async ({ page }) => {
   const errori = ascolta(page);
   const t = BIANCHI.find((x) => APERTURE.some((a) => a.name === x.key))!;
@@ -247,7 +216,7 @@ test('«Aggiungi al repertorio» nella Scheda e in Posizione, solo dove c’è u
   await page.goto(`${BASE}#/esplora/${apertura.id}/posizione`);
   await expect(page.getByTestId('rep-gia')).toBeVisible();
   expect((await salvati(page)).map((r) => r.color)).toEqual(['w']);
-  const senza = APERTURE.find((a) => REP.trees.every((x) => x.key && a.name !== x.key && !a.name.startsWith(`${x.key}:`) && !a.name.startsWith(`${x.key},`)))!;
+  const senza = APERTURE.find((a) => ALBERI.every((x) => x.key && a.name !== x.key && !a.name.startsWith(`${x.key}:`) && !a.name.startsWith(`${x.key},`)))!;
   await page.goto(`${BASE}#/esplora/${senza.id}`);
   await expect(page.getByTestId('espl-esplora')).toBeVisible();
   await page.waitForLoadState('networkidle');
@@ -303,7 +272,7 @@ test('telefono orizzontale: nessuno scorrimento di lato', async ({ page }, info)
 // ---- Albero delle linee (V1-042) -----------------------------------------------------------------
 
 interface Nodo { key: string; ply: number; parent?: number; via?: string; my?: { uci: string; rule: string }; leaf?: string }
-type ConNodi = Albero & RepertoireTree & { nodes: Nodo[] };
+type ConNodi = Omit<Albero, 'nodes'> & AlberoUnito & { nodes: Nodo[] };
 const POSIZIONI = new Map(readdirSync('public/data/pos').flatMap((f) => leggi<{ records: { key: string }[] }>(`pos/${f}`).records.map((r) => [r.key, r] as const)));
 const DATI = { aperture: async () => APERTURE, posizione: async (k: string) => POSIZIONI.get(k) ?? null } as unknown as Dati;
 const fotoAlbero = async (page: Page, n: string) => {
@@ -315,7 +284,8 @@ const fen = (t: ConNodi, i: number) => cammino(t, i).reduce((f, u) => applicaUci
 
 /** Il primo nodo (e albero con il Bianco) con una mossa che si può davvero cambiare. */
 async function primoCambio() {
-  for (const t of BIANCHI as ConNodi[]) {
+  // Dai più piccoli: ogni alternativa provata è un ricalcolo.
+  for (const t of [...BIANCHI].sort((a, b) => a.nodes.length - b.nodes.length) as ConNodi[]) {
     for (const [i, n] of t.nodes.entries()) {
       if (!n.my) continue;
       const a = await alternativeAlla(t, t, i, fen(t, i), [], { tolleranzaCp: 30, maxMosse: 20 }, DATI);
@@ -535,7 +505,7 @@ test('albero: telefono in orizzontale e testo raddoppiato', async ({ page }, inf
   expect(errori).toEqual([]);
 });
 
-test('«Mostra altri» dice contro quale prima mossa; «Togli» nel dettaglio di un altro livello lascia il fuoco sul titolo', async ({ page }) => {
+test('«Mostra altri» dice contro quale prima mossa; con nomi diversi per ogni gruppo', async ({ page }) => {
   const errori = ascolta(page);
   await page.goto(`${BASE}#/repertorio`);
   await page.getByRole('radio', { name: 'Nero' }).click();
@@ -543,23 +513,6 @@ test('«Mostra altri» dice contro quale prima mossa; «Togli» nel dettaglio di
   const nomi = await page.getByTestId('rep-mostra-altri').evaluateAll((b) => b.map((x) => x.getAttribute('aria-label') ?? ''));
   expect(new Set(nomi).size).toBe(nomi.length);
   for (const n of nomi) expect(n).toMatch(/^Mostra altri \d+ repertori contro 1\. /);
-
-  const senza = [1, 3, 4, 5].find((l) => !LIVELLI.includes(l));
-  test.skip(!senza, 'tutti i livelli hanno dati');
-  await page.getByRole('radio', { name: 'Bianco' }).click();
-  await mostraTutti(page);
-  await carta(page, BIANCHI[0]!).getByTestId('rep-scegli').click();
-  await expect(mio(page)).toHaveCount(1);
-  await page.goto(`${BASE}#/impostazioni`);
-  await page.getByRole('radio', { name: new RegExp(`^Livello ${senza}`) }).click();
-  await dialogo(page).getByRole('button', { name: 'Cambia livello' }).click();
-  await expect(page.getByRole('radio', { name: new RegExp(`^Livello ${senza}`) })).toBeChecked();
-  await page.evaluate(() => { window.location.hash = '#/repertorio'; });
-  await mio(page).getByRole('link', { name: /^Vedi dettagli/ }).click();
-  await page.getByTestId('rep-togli').click();
-  await dialogo(page).getByRole('button', { name: 'Togli' }).click();
-  await expect(page.getByText(/non è disponibile per il Livello/)).toBeVisible();
-  await expect(page.locator('#titolo-pagina')).toBeFocused();
   expect(errori).toEqual([]);
 });
 

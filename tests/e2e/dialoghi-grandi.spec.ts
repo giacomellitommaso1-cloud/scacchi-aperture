@@ -7,8 +7,9 @@ import { applicaUci } from '../../src/core/chess';
 import { INITIAL_FEN } from '../../src/core/repertoire';
 import type { Dati } from '../../src/data';
 import { alternativeAlla } from '../../src/screens/albero-dati';
-import type { Opening, RepertoireTree } from '../../src/core/model/types';
+import type { Opening, AlberoUnito } from '../../src/core/model/types';
 import { all, ascolta, BASE, giocabile, giusta, inPiedi, muovi, scegliRepertorio, testoDoppio } from './allenare';
+import { ALBERI } from './alberi';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 
 test.use({ serviceWorkers: 'block' });
@@ -86,14 +87,10 @@ const vai = async (page: Page, hash: string) => {
   await testoDoppio(page);
 };
 
-test('Impostazioni: livello e importazione del backup', async ({ page }) => {
+test('Impostazioni: importazione del backup', async ({ page }) => {
   soloTelefono();
   const errori = ascolta(page);
   await vai(page, '#/impostazioni');
-  await page.getByRole('radio', { name: /^Livello 4/ }).click();
-  await controlla(page, dialogo(page));
-  await dialogo(page).getByRole('button', { name: 'Annulla' }).click();
-
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Esporta', exact: true }).click()]);
   await page.locator('input[type=file]').setInputFiles(await file.path());
   await expect(dialogo(page)).toContainText('Backup del');
@@ -148,8 +145,7 @@ test('Oggi «Cambia piano»; Repertorio «Togli»; Scheda «Cambiare repertorio?
   await dialogo(page).getByRole('button', { name: 'Annulla' }).click();
 
   const aperture = (JSON.parse(gunzipSync(readFileSync('public/data/openings.json.gz')).toString()) as { openings: Opening[] }).openings;
-  const trees = (JSON.parse(gunzipSync(readFileSync('public/data/rep/2.json.gz')).toString()) as { trees: RepertoireTree[] }).trees;
-  const altra = trees.filter((t) => t.color === 'w' && t.id !== albero.id).map((t) => aperture.find((a) => a.name === t.key)).find((a) => a !== undefined)!;
+  const altra = ALBERI.filter((t) => t.color === 'w' && t.id !== albero.id).map((t) => aperture.find((a) => a.name === t.key)).find((a) => a !== undefined)!;
   await vai(page, `#/esplora/${altra.id}`);
   await page.getByTestId('rep-aggiungi').click();
   await controlla(page, dialogo(page));
@@ -163,7 +159,7 @@ async function primoCambio() {
   const aperture = leggi<{ openings: Opening[] }>('openings.json.gz').openings;
   const posizioni = new Map(readdirSync('public/data/pos').flatMap((f) => leggi<{ records: { key: string }[] }>(`pos/${f}`).records.map((r) => [r.key, r] as const)));
   const DATI = { aperture: async () => aperture, posizione: async (k: string) => posizioni.get(k) ?? null } as unknown as Dati;
-  for (const t of leggi<{ trees: RepertoireTree[] }>('rep/2.json.gz').trees.filter((x) => x.color === 'w')) {
+  for (const t of ALBERI.filter((x) => x.color === 'w')) {
     const cammino = (i: number): string[] => (i === 0 ? [] : [...cammino(t.nodes[i]!.parent!), t.nodes[i]!.via!]);
     for (const [i, n] of t.nodes.entries()) {
       const figlio = t.nodes.findIndex((x) => x.parent === i);
@@ -200,7 +196,7 @@ test('albero: «Spiegazione» e «Cambia mossa»', async ({ page }) => {
   expect(errori).toEqual([]);
 });
 
-async function inizia(page: Page): Promise<{ albero: RepertoireTree }> {
+async function inizia(page: Page): Promise<{ albero: AlberoUnito }> {
   const { albero, id } = await scegliRepertorio(page);
   await page.goto(`${BASE}#/allenamento?repertorio=${id}&seme=1`);
   await page.getByTestId('all-inizia').click();
@@ -223,7 +219,7 @@ async function allaDomanda(page: Page) {
  * Risposta giusta e attesa della posizione dopo. A fine linea l'avversario può uscire dal repertorio (a sorte, con la
  * frequenza dei dati): lì la scheda resta la stessa finché non si torna alle proprie linee.
  */
-async function rispondi(page: Page, albero: RepertoireTree) {
+async function rispondi(page: Page, albero: AlberoUnito) {
   const scheda = await all(page).getAttribute('data-scheda');
   const nuova = page.locator(`[data-testid="all"]:not([data-fase="fuori"]):not([data-scheda="${scheda}"])`);
   const uscito = page.locator('[data-testid="all"][data-fase="fuori"]');

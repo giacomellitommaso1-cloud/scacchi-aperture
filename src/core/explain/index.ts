@@ -11,3 +11,4 @@ export * from './quiete';
 export * from './punizione';
 export * from './confutazione';
 export * from './partita';
+export * from './fasce';

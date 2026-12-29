@@ -1,11 +1,12 @@
 // Il mazzo della sfida (SPEC_V2 4): posizioni già studiate e/o puzzle mai visti. Legge soltanto.
-import type { Color, Puzzle, RepertoireTree } from '../core/model/types';
+import type { Color, Puzzle } from '../core/model/types';
 import { fnv1a32 } from '../core/model/bucket';
 import { CHALLENGE } from '../core/params';
 import { punteggioAttuale, puzzleVistiInSfida } from '../puzzles';
 import type { LettorePuzzle } from '../puzzles';
 import type { Storage } from '../storage';
 import { fenDopo, indicizza } from '../trainer';
+import type { AlberoLinee } from '../core/srs/linee';
 
 export type ModoSfida = 'repertorio' | 'puzzle' | 'misto';
 
@@ -43,7 +44,7 @@ export interface OpzioniMazzo {
   archivio: ArchivioMazzo;
   modo: ModoSfida;
   /** Gli alberi del repertorio scelto. */
-  alberi: readonly RepertoireTree[];
+  alberi: readonly AlberoLinee[];
   /** Assente = niente puzzle. */
   lettore?: Pick<LettorePuzzle, 'indice' | 'file'>;
   /** UUID della sfida: è il seme. */

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { impostazioni } from '../app/impostazioni';
 import { apriStorage } from '../app/motore-completo';
 import { applicaUci, uciToSan } from '../core/chess';
-import type { Opening, PositionRecord, RepertoireTree } from '../core/model/types';
+import type { Opening, PositionRecord, AlberoUnito } from '../core/model/types';
 import { INITIAL_FEN, type LeafReason } from '../core/repertoire';
 import { dati } from '../data';
 import { useAnteprimaLinea } from '../ui/anteprima';
@@ -21,7 +21,7 @@ import { mostraToast } from '../ui/toast';
 import { etichettaValutazione, testoValutazione } from '../ui/valutazione';
 import { alternativeAlla, chiaviApertura, consigliata, diverse, rami, statiSchede, type Alternative, type StatoNodo, type Voce } from './albero-dati';
 import { clicSemplice, fraseErrore, nomeDi, useTitolo } from './esplora-comune';
-import { alternative, datoValutazione, lineeConcrete, spiegazionePerLivello } from './posizione-dati';
+import { alternative, datoValutazione, lineeConcrete } from './posizione-dati';
 import { AVVISI, cambiaMossa, leggiScelti, nomeAlbero, notaConsigliate, ripristinaConsigliate, type Scelto } from './repertorio-dati';
 import { erroreLieve } from '../ui/spiegazioni';
 import './albero.css';
@@ -76,7 +76,7 @@ interface Info {
 }
 
 /** Ciò che serve di ogni nodo (tranne la radice): posizione, mossa, frequenza e nome della variante. */
-function informazioni(albero: RepertoireTree, aperture: readonly Opening[], nomeRadice: string): Info[] {
+function informazioni(albero: AlberoUnito, aperture: readonly Opening[], nomeRadice: string): Info[] {
   const nomi = new Map<string, Opening>();
   for (const o of aperture) if (!nomi.has(o.key) || (o.nameIt && !nomi.get(o.key)!.nameIt)) nomi.set(o.key, o);
   const famiglie = new Map(aperture.filter((o) => o.nameIt && o.name === o.family).map((o) => [o.family, o.nameIt!]));
@@ -114,7 +114,7 @@ const percento = (q: number): string => (q < 0.01 ? 'meno dell’1%' : `${Math.r
 interface Schede { stato: ReturnType<typeof statiSchede> }
 
 export interface PropsAlbero {
-  albero: RepertoireTree;
+  albero: AlberoUnito;
   /** Il repertorio scelto con questo albero: solo con lui si possono cambiare mosse e allenare. */
   scelto: Scelto | undefined;
   aperture: readonly Opening[];
@@ -310,7 +310,7 @@ export function Albero({ albero, scelto, aperture, onCambia }: PropsAlbero) {
     const testa = x.figli.length > 0;
     const etichetta = [
       `${m.numero} ${descriviSan(m.san)}`,
-      m.mia ? 'tua mossa' : `avversario, ${percento(m.freq!)} alla fascia`,
+      m.mia ? 'tua mossa' : `avversario, ${percento(m.freq!)}`,
       m.errore && 'errore dell’avversario',
       cambiataIn(x.i) && 'scelta da te',
       st && STATI[st],
@@ -376,7 +376,7 @@ export function Albero({ albero, scelto, aperture, onCambia }: PropsAlbero) {
         </a>
         <h1 id="titolo-pagina" tabIndex={-1}>Albero delle linee</h1>
         <p class="alb-nota">
-          {albero.color === 'w' ? 'Con il Bianco' : 'Con il Nero'}. Le tue mosse sono evidenziate; la percentuale dice quanto spesso la fascia gioca la risposta.
+          {albero.color === 'w' ? 'Con il Bianco' : 'Con il Nero'}. Le tue mosse sono evidenziate; la percentuale dice quanto spesso è giocata la risposta.
         </p>
         {scelto ? (
           <div class="alb-azioni">
@@ -424,14 +424,14 @@ export function Albero({ albero, scelto, aperture, onCambia }: PropsAlbero) {
 const discendente = (v: Voce | undefined, id: string): boolean => !!v?.figli.some((x) => x.id === id || discendente(x, id));
 
 /** Cammino di mosse dalla radice al nodo, come `Voce.id`. */
-function cammino(albero: RepertoireTree, i: number): string {
+function cammino(albero: AlberoUnito, i: number): string {
   const mosse: string[] = [];
   for (let n = albero.nodes[i]!; n.parent !== undefined; n = albero.nodes[n.parent]!) mosse.unshift(n.via!);
   return mosse.join(' ');
 }
 
 /** L'id della voce della mia mossa nella posizione raggiunta da `id`, nell'albero ricalcolato. */
-function figlioMio(albero: RepertoireTree, id: string): string | null {
+function figlioMio(albero: AlberoUnito, id: string): string | null {
   let n = 0;
   for (const uci of id ? id.split(' ') : []) {
     n = albero.nodes.findIndex((x) => x.parent === n && x.via === uci);
@@ -454,7 +454,7 @@ function indietro(e: MouseEvent, id: string): void {
 type Letti = { qui: PositionRecord | null; prima: PositionRecord | null } | 'carico' | Error;
 
 interface PropsScelta {
-  albero: RepertoireTree;
+  albero: AlberoUnito;
   info: Info[];
   i: number;
   largo: boolean;
@@ -474,7 +474,7 @@ function Scelta({ albero, info, i, largo, stato, azioni }: PropsScelta) {
     <div class="alb-scelta-testo">
       <h2 class="alb-scelta-mossa"><span class="solo-lettori">Mossa scelta: </span>{m.numero} <MossaSan san={m.san} notazione={imp.notazione} /></h2>
       <p class="alb-nota">
-        {m.mia ? 'Tua mossa' : `Avversario, ${percento(m.freq!)} alla fascia`}
+        {m.mia ? 'Tua mossa' : `Avversario, ${percento(m.freq!)}`}
         {stato && ` · ${STATI[stato]}`}
       </p>
       {n.leaf && <p class="alb-nota">Linea terminata: {FOGLIE[n.leaf]}</p>}
@@ -507,7 +507,7 @@ function Scelta({ albero, info, i, largo, stato, azioni }: PropsScelta) {
 }
 
 /** Scacchiera (con le linee animate) e pannello della spiegazione della mossa. */
-function Spiegata({ albero, m, chiave, chiavePrima, latoMassimo }: { albero: RepertoireTree; m: Info; chiave: string; chiavePrima: string; latoMassimo: number }) {
+function Spiegata({ albero, m, chiave, chiavePrima, latoMassimo }: { albero: AlberoUnito; m: Info; chiave: string; chiavePrima: string; latoMassimo: number }) {
   const imp = impostazioni.value;
   const [letti, setLetti] = useState<Letti>('carico');
   const [tentativo, setTentativo] = useState(0);
@@ -525,7 +525,7 @@ function Spiegata({ albero, m, chiave, chiavePrima, latoMassimo }: { albero: Rep
 
   const lato = albero.color === 'b' ? 'nero' : 'bianco';
   const ok = typeof letti === 'object' && !(letti instanceof Error) ? letti : null;
-  const spiegazione = spiegazionePerLivello(ok?.prima?.explanations?.[m.uci], albero.level);
+  const spiegazione = ok?.prima?.explanations?.[m.uci] ?? null;
   const valutazione = datoValutazione(ok?.qui?.eval?.pvs[0]);
   const altre = ok ? alternative(m.fenPrima, ok.prima?.eval, m.uci) : [];
   const linee = ok ? lineeConcrete(m.fen, ok.qui?.eval) : [];
@@ -579,8 +579,8 @@ function Spiegata({ albero, m, chiave, chiavePrima, latoMassimo }: { albero: Rep
 // ---- Cambia mossa -------------------------------------------------------------------------------
 
 interface PropsCambia {
-  base: RepertoireTree;
-  albero: RepertoireTree;
+  base: AlberoUnito;
+  albero: AlberoUnito;
   scelto: Scelto;
   /** Nodo della posizione in cui si cambia. */
   nodo: number;

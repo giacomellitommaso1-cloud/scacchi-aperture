@@ -1,6 +1,6 @@
 // Nomi delle linee (SPEC_MEMORIA 7): il nome d'apertura più specifico lungo il percorso, preso dai dati. Nessun nome inventato.
 import type { Opening } from '../core/model/types';
-import type { Linea } from '../core/srs';
+import type { AlberoLinee, Linea } from '../core/srs';
 
 export interface NomeLinea {
   /** In italiano se i dati lo hanno; altrimenti il nome originale. */
@@ -10,10 +10,10 @@ export interface NomeLinea {
   distintiva?: { indice: number; uci: string };
 }
 
-export function nomiLinee(linee: readonly Linea[], aperture: readonly Opening[]): Map<string, NomeLinea> {
+export function nomiLinee(linee: readonly Linea<AlberoLinee>[], aperture: readonly Opening[]): Map<string, NomeLinea> {
   const perChiave = new Map<string, Opening>();
   for (const a of aperture) if (!perChiave.has(a.key)) perChiave.set(a.key, a);
-  const nomi = linee.map((l): { l: Linea; n: NomeLinea } => {
+  const nomi = linee.map((l): { l: Linea<AlberoLinee>; n: NomeLinea } => {
     let trovata: Opening | undefined;
     for (let i: number | undefined = l.foglia; i !== undefined && !trovata; i = l.albero.nodes[i]!.parent) trovata = perChiave.get(l.albero.nodes[i]!.key);
     const en = trovata?.name ?? l.albero.key ?? '';

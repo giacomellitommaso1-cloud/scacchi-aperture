@@ -1,12 +1,13 @@
 // «Da dove parti» (SPEC_MEMORIA 5.2) e proposta di programma (6): la logica, senza interfaccia.
-import type { RepertoireTree } from '../core/model/types';
+
 import { applicaUci, arroccoUciStandard } from '../core/chess';
 import { PARTENZA, TETTO } from '../core/params';
-import { createFsrsScheduler, GRADE_RATING, lineeDi, nuoveMassime, proponiProgramma, prossimaDomandaProva } from '../core/srs';
+import { registraSaputa } from './saputa';
+import { lineeDi, nuoveMassime, proponiProgramma, prossimaDomandaProva } from '../core/srs';
 import type { Linea, Proposta } from '../core/srs';
-import { endOfLocalDay } from '../core/srs/day';
 import type { Storage } from '../storage';
 import { fenDopo, indicizza, percorso } from './indice';
+import type { AlberoLinee } from '../core/srs/linee';
 
 export interface DomandaProva { cardId: string; alberoId: string; fen: string; mosse: string[]; uci: string; fatte: number }
 /** `illegale` = non è una mossa della posizione: non conta come risposta e la domanda resta. */
@@ -14,33 +15,45 @@ export type EsitoProva = 'giusta' | 'sbagliata' | 'illegale';
 export interface ProvaIniziale {
   /** `null` = prova finita. */
   domanda(): DomandaProva | null;
-  /** La risposta alla domanda corrente. Giusta e senza aiuto: scheda con voto Good e primo ripasso domani. Gli errori non danno voto. */
+  /** La risposta alla domanda corrente. Giusta e senza aiuto: scheda con voto Good e primo ripasso tra 1 e 7 giorni. Gli errori non danno voto. */
   /** `null` = la risposta è ignorata: prova finita, o la precedente non è ancora salvata. */
   rispondi(uci: string, o?: { ms?: number }): Promise<EsitoProva | null>;
   /** Mosse già sapute. */
   sapute(): number;
+  /** Errori nel blocco di posizioni in corso. */
+  errori(): number;
+  /** Il blocco è finito con pochi errori e ci sono altre posizioni: si può offrire «Continua la prova». */
+  puoContinuare(): boolean;
+  /** Apre un altro blocco. Senza `puoContinuare()` non fa nulla. */
+  continua(): void;
 }
 
 export function creaProvaIniziale(o: {
-  storage: Storage; alberi: readonly RepertoireTree[]; timeZone: string; now?: () => Date; max?: number;
+  storage: Storage; alberi: readonly AlberoLinee[]; timeZone: string; now?: () => Date; max?: number;
   /** Schede già esistenti: non si chiedono. */
   studiate?: readonly string[];
 }): ProvaIniziale {
   const now = o.now ?? (() => new Date());
   const indice = indicizza(o.alberi);
   const gia = new Set(o.studiate);
-  const linee: Linea[] = lineeDi(o.alberi, (id) => indice.get(id)?.uci);
+  const linee: Linea<AlberoLinee>[] = lineeDi(o.alberi, (id) => indice.get(id)?.uci);
   const esiti = new Map<string, boolean>(gia.size ? [...gia].map((id) => [id, true]) : []);
-  const max = (o.max ?? PARTENZA.posizioni) + esiti.size;
-  const scheduler = createFsrsScheduler();
+  const blocco = o.max ?? PARTENZA.posizioni;
+  let max = blocco + esiti.size;
+  /** Il posto di ogni linea nella prova, per scaglionare i primi ripassi. */
+  const posti = new Map<string, number>();
   let sapute = 0;
+  let errori = 0;
   let occupata = false;
+  const prossima = () => prossimaDomandaProva(linee, esiti, max);
   const domanda = (): DomandaProva | null => {
-    const d = prossimaDomandaProva(linee, esiti, max);
+    const d = prossima();
     if (!d) return null;
     const mosse = percorso(d.linea.albero, d.posizione.nodo);
     return { cardId: d.posizione.cardId, alberoId: d.linea.albero.id, fen: fenDopo(mosse), mosse, uci: d.posizione.uci, fatte: esiti.size - gia.size };
   };
+  const puoContinuare = (): boolean => !prossima() && esiti.size >= max && errori <= PARTENZA.erroriPerContinuare
+    && prossimaDomandaProva(linee, esiti, max + 1) !== undefined;
   return {
     domanda,
     async rispondi(mossa, opz = {}) {
@@ -56,16 +69,12 @@ export function creaProvaIniziale(o: {
           return 'illegale';
         }
         const giusta = uci === arroccoUciStandard(d.fen, d.uci);
+        const linea = prossima()!.linea.id;
+        if (!posti.has(linea)) posti.set(linea, posti.size);
         if (giusta) {
-          const t = now();
-          const esito = scheduler.review(scheduler.newCard(d.cardId, d.uci, t), 'good', t);
-          const domani = endOfLocalDay(t, o.timeZone).toISOString();
-          await o.storage.recordReview({ ...esito.card, due: domani }, {
-            cardId: d.cardId, ts: t.toISOString(), rating: GRADE_RATING.good, answerUci: uci, correct: true, hintUsed: false,
-            ms: Math.max(0, Math.round(opz.ms ?? 0)), log: { ...esito.log, partenza: 1 },
-          });
+          await registraSaputa(o.storage, { cardId: d.cardId, attesa: d.uci, risposta: uci, t: now(), posto: posti.get(linea)!, timeZone: o.timeZone, ms: opz.ms });
           sapute++;
-        }
+        } else errori++;
         esiti.set(d.cardId, giusta);
         return giusta ? 'giusta' : 'sbagliata';
       } finally {
@@ -73,6 +82,13 @@ export function creaProvaIniziale(o: {
       }
     },
     sapute: () => sapute,
+    errori: () => errori,
+    puoContinuare: () => puoContinuare(),
+    continua() {
+      if (!puoContinuare()) return;
+      max += blocco;
+      errori = 0;
+    },
   };
 }
 
@@ -82,7 +98,7 @@ export const programmaDaMinuti = (minutes: (typeof TETTO.minuti)[number]): { min
 
 /** La proposta di cambiare le mosse nuove al giorno (dentro il tetto di tempo), o `null`. Legge soltanto. */
 export async function calcolaProposta(o: {
-  storage: Storage; alberi: readonly RepertoireTree[]; now: Date; timeZone: string; dailyNew: number; ultimaProposta?: string;
+  storage: Storage; alberi: readonly AlberoLinee[]; now: Date; timeZone: string; dailyNew: number; ultimaProposta?: string;
   minutes?: number;
 }): Promise<Proposta | null> {
   const indice = indicizza(o.alberi);

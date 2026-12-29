@@ -1,12 +1,10 @@
 // Passi comuni alle prove di Oggi e Statistiche: scegliere un repertorio e giocare in Allenamento.
-import { readFileSync } from 'node:fs';
-import { gunzipSync } from 'node:zlib';
 import { expect, type Page } from '@playwright/test';
 import { caricaPosizione, positionKey } from '../../src/core/chess';
-import type { RepertoireTree } from '../../src/core/model/types';
+import type { AlberoUnito } from '../../src/core/model/types';
+import { ALBERI } from './alberi';
 
 export const BASE = '/scacchi-aperture/';
-const ALBERI = (JSON.parse(gunzipSync(readFileSync('public/data/rep/2.json.gz')).toString()) as { trees: RepertoireTree[] }).trees;
 
 export function ascolta(page: Page): string[] {
   const errori: string[] = [];
@@ -39,7 +37,7 @@ const leggi = <T>(page: Page, archivio: string) => page.evaluate((nome) => new P
 }), archivio) as Promise<T[]>;
 
 /** Sceglie il primo repertorio del colore dalla schermata Repertorio e restituisce il suo albero e l'indirizzo dell'allenamento. */
-export async function scegliRepertorio(page: Page, colore: 'Bianco' | 'Nero' = 'Bianco'): Promise<{ albero: RepertoireTree; id: string }> {
+export async function scegliRepertorio(page: Page, colore: 'Bianco' | 'Nero' = 'Bianco'): Promise<{ albero: AlberoUnito; id: string }> {
   await page.goto(`${BASE}#/repertorio`);
   if (colore === 'Nero') await page.getByRole('radio', { name: 'Nero' }).click();
   const carta = page.locator('.rep-carta:not(.rep-mio)').first();
@@ -53,11 +51,11 @@ export async function scegliRepertorio(page: Page, colore: 'Bianco' | 'Nero' = '
 export async function posizione(page: Page): Promise<string> {
   return (await scacchiera(page).getAttribute('data-fen'))!;
 }
-const nodoDi = (albero: RepertoireTree, fen: string) => albero.nodes.find((n) => n.key === positionKey(fen) && n.my)!;
-export const giusta = async (page: Page, albero: RepertoireTree) => nodoDi(albero, await posizione(page)).my!.uci;
+const nodoDi = (albero: AlberoUnito, fen: string) => albero.nodes.find((n) => n.key === positionKey(fen) && n.my)!;
+export const giusta = async (page: Page, albero: AlberoUnito) => nodoDi(albero, await posizione(page)).my!.uci;
 const mosseLegali = (fen: string) => caricaPosizione(fen).moves({ verbose: true }).map((m) => m.from + m.to + (m.promotion ?? ''));
 /** Una mossa legale diversa da quella del repertorio; `rara` = tra le ultime, che non sono mosse giocate. */
-export async function sbagliata(page: Page, albero: RepertoireTree): Promise<string> {
+export async function sbagliata(page: Page, albero: AlberoUnito): Promise<string> {
   const g = await giusta(page, albero);
   const tutte = mosseLegali(await posizione(page)).filter((u) => u !== g && !u.startsWith('e1') && u.length === 4);
   return tutte.find((u) => u[0] === 'a' || u[0] === 'h') ?? tutte[0]!;

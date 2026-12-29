@@ -28,7 +28,9 @@ const chiaveDopo = (...san: string[]): string => {
 };
 const fonteRef = (id: string, kind: SourceRef['kind']): SourceRef => ({ id, kind, url: 'https://esempio.test/', retrievedAt: '2026-12-18T00:00:00Z', version: 'prova', license: 'CC0-1.0', params: kind === 'stockfish-pipeline' ? { engine: 'stockfish', nodes: 1, multipv: 1, hash: 16 } : {} });
 const ev = (src: keyof typeof ID_FONTE, depth: number, linee: number, mossa = 'e2e4'): Evaluation => ({
-  src: ID_FONTE[src], depth, multipv: linee, pvs: Array.from({ length: linee }, (_, i) => ({ moves: [mossa], cp: 20 - i })),
+  src: ID_FONTE[src], depth, multipv: linee,
+  // Ogni linea ha la sua prima mossa: le linee doppie si tolgono alla lettura (V2-017).
+  pvs: Array.from({ length: linee }, (_, i) => ({ moves: [i === 0 ? mossa : `a${i + 1}a${i + 2}`], cp: 20 - i })),
 });
 const riga = (k: string, evals: unknown[]): string => JSON.stringify({ fen: k, evals });
 const grezza = (depth: number, linee: string[], knodes = 1000): unknown => ({ depth, knodes, pvs: linee.map((l, i) => ({ cp: 30 - i, line: l })) });

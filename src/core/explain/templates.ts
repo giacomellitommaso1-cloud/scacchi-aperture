@@ -13,13 +13,14 @@ import { nomeQuantita, provaDelFatto } from './composizione';
 import { pedoni } from './numeri';
 import { PRIORITA_MINORE, clausoleRisposta, conArticolo, frasiEffetti } from './effetti-testi';
 import type { ExplainData } from './facts';
+import { PAROLE_FASCIA } from './fasce';
 import type { Lexicon } from './lexicon';
 import { FATTI_CONFUTAZIONE_DAL_VIVO, FATTI_DAL_VIVO, factFavored } from './facts';
 import { countSentences } from './markup';
 import { verifyExplanation } from './verify';
 
 /** Versione dei modelli: sale quando cambia il testo di una frase o una condizione. */
-export const TEMPLATE_VERSION = 14;
+export const TEMPLATE_VERSION = 15;
 /** Il solo messaggio quando i fatti non bastano. Mai un testo di riempimento. */
 export const ANALISI_NON_DISPONIBILE = 'Analisi non disponibile';
 
@@ -286,11 +287,12 @@ function uFrequenza(c: Ctx, f: F<'frequenza'> | undefined, id: string, ordine: n
   const p = pct(calcolata);
   const l = `[[l:P:${f.uci}]]`;
   const n = conArticolo('nel', p);
+  const chi = `giocatori ${PAROLE_FASCIA[f.level]}`;
   const u: Unit = {
     id, ordine, facts: [f],
     varianti: f.top === true
-      ? [`Nella tua fascia è la mossa più giocata qui: ${l} compare ${n} delle partite {F0}.`, `${l} è la scelta più giocata della tua fascia in questa posizione, ${n} delle partite {F0}.`]
-      : [`Nelle partite di questa fascia la mossa ${l} si gioca ${n} dei casi {F0}.`, `La mossa ${l} compare ${n} delle partite di questa fascia {F0}.`, `Nella tua fascia ${l} si vede ${n} delle partite {F0}.`],
+      ? [`Nelle partite tra ${chi} è la mossa più giocata qui: ${l} compare ${n} delle partite {F0}.`, `${l} è la scelta più giocata tra ${chi} in questa posizione, ${n} delle partite {F0}.`]
+      : [`Nelle partite tra ${chi} la mossa ${l} si gioca ${n} dei casi {F0}.`, `La mossa ${l} compare ${n} delle partite tra ${chi} {F0}.`, `Tra ${chi} ${l} si vede ${n} delle partite {F0}.`],
   };
   if (base !== undefined) u.base = base;
   return u;
@@ -546,17 +548,18 @@ function uRisposte(c: Ctx, x: FattiSpiegazione, ordine: number): Unit[] {
   if (freq && p !== undefined) {
     const q = `[[l:Q:${freq.uci}]]`;
     const n = conArticolo('nel', pct(p));
+    const tra = `tra giocatori ${PAROLE_FASCIA[freq.level]}`;
     if (analisi?.uci === freq.uci) {
       out.push({ id: 'risposta-fascia', ordine, facts: [freq, analisi], varianti: [
-        `La risposta più giocata ${chi}, ${q}, compare ${n} delle partite ed è anche quella dell'analisi {F0}{F1}.`,
-        `Aspettati ${q}: è la risposta più giocata ${chi} (${n} delle partite) e l'analisi la sceglie anche lei {F0}{F1}.`,
+        `La risposta più giocata ${chi} ${tra}, ${q}, compare ${n} delle partite ed è anche quella dell'analisi {F0}{F1}.`,
+        `Aspettati ${q}: è la risposta più giocata ${chi} ${tra} (${n} delle partite) e l'analisi la sceglie anche lei {F0}{F1}.`,
       ] });
       return out;
     }
     out.push({ id: 'risposta-fascia', ordine, facts: [freq], varianti: [
-      `La risposta più giocata ${chi} nella tua fascia è ${q}, che compare ${n} delle partite {F0}.`,
-      `Nella tua fascia la risposta più giocata ${chi} è ${q}: la trovi ${n} delle partite {F0}.`,
-      `Aspettati soprattutto ${q}, la risposta più giocata ${chi}: compare ${n} delle partite {F0}.`,
+      `La risposta più giocata ${chi} ${tra} è ${q}, che compare ${n} delle partite {F0}.`,
+      `T${tra.slice(1)} la risposta più giocata ${chi} è ${q}: la trovi ${n} delle partite {F0}.`,
+      `Aspettati soprattutto ${q}, la risposta più giocata ${chi} ${tra}: compare ${n} delle partite {F0}.`,
     ] });
   }
   if (analisi) {
@@ -720,10 +723,11 @@ function unitaPiano(c: Ctx, x: FattiSpiegazione): Unit[] {
     if (calcolata === undefined) return;
     const l = `[[l:${qui ? 'P' : f.pos}:${f.uci}]]`;
     const p = pct(calcolata);
+    const tra = `tra giocatori ${PAROLE_FASCIA[f.level]}`;
     out.push({
       id: `freq${i}`, ordine: 4 + i / 10, ...(i === 0 ? { base: 3 } : {}), facts: [f],
-      varianti: qui ? [`In questa posizione la mossa ${l} si gioca ${conArticolo('nel', p)} delle partite {F0}.`, `Qui la mossa ${l} compare ${conArticolo('nel', p)} delle partite {F0}.`]
-        : [`Più avanti, in questa linea, la mossa ${l} si gioca ${conArticolo('nel', p)} delle partite {F0}.`, `Poco dopo la mossa ${l} compare ${conArticolo('nel', p)} delle partite {F0}.`],
+      varianti: qui ? [`In questa posizione la mossa ${l} si gioca ${conArticolo('nel', p)} delle partite ${tra} {F0}.`, `Qui la mossa ${l} compare ${conArticolo('nel', p)} delle partite ${tra} {F0}.`]
+        : [`Più avanti, in questa linea, la mossa ${l} si gioca ${conArticolo('nel', p)} delle partite ${tra} {F0}.`, `Poco dopo la mossa ${l} compare ${conArticolo('nel', p)} delle partite ${tra} {F0}.`],
     });
   });
   out.push(...uStatici(c, x.statici, 5));
@@ -734,7 +738,7 @@ function unitaPiano(c: Ctx, x: FattiSpiegazione): Unit[] {
 }
 
 /** Il nome dell'altra proposta e, per la copertura con il Nero, la prima mossa del Bianco del gruppo. */
-interface Confronto { a: number; b: number; altra: string; primaMossaBianco?: string | undefined; nero: boolean }
+interface Confronto { a: number; b: number; altra: string; primaMossaBianco?: string | undefined; nero: boolean; fascia?: string | undefined }
 interface TestiMetrica {
   /** Più alto è meglio per chi studia? */
   piu: boolean;
@@ -763,8 +767,8 @@ const METRICA: Record<string, TestiMetrica> = {
   },
   popularity: {
     piu: true,
-    pro: (x) => `Scelta più comune: i giocatori della tua fascia fanno queste mosse di partenza con una frequenza ${quota(x.a, 'del')}, contro una ${quota(x.b, 'del')} per ${x.altra}`,
-    contro: (x) => `Scelta meno comune: i giocatori della tua fascia fanno queste mosse di partenza con una frequenza ${quota(x.a, 'del')}, contro una ${quota(x.b, 'del')} per ${x.altra}`,
+    pro: (x) => `Scelta più comune: i giocatori ${x.fascia} fanno queste mosse di partenza con una frequenza ${quota(x.a, 'del')}, contro una ${quota(x.b, 'del')} per ${x.altra}`,
+    contro: (x) => `Scelta meno comune: i giocatori ${x.fascia} fanno queste mosse di partenza con una frequenza ${quota(x.a, 'del')}, contro una ${quota(x.b, 'del')} per ${x.altra}`,
     significato: "Questo numero guarda solo le mosse del tuo colore: quante volte vedrai la posizione dipende anche dall'avversario.",
   },
   theoryLoad: {
@@ -803,8 +807,11 @@ function unitaProContro(c: Ctx, x: FattiSpiegazione): Unit[] {
   const migliore = def.piu ? m.mia.value > m.altra.value : m.mia.value < m.altra.value;
   if (c.tipo === 'pro' ? !migliore : migliore) return [];
   const albero = c.data.tree?.(m.mia.treeId);
+  const fascia = albero?.level === undefined ? undefined : PAROLE_FASCIA[albero.level];
+  // La popolarità è di una fascia: senza sapere quale, non si dice.
+  if (m.mia.metric === 'popularity' && fascia === undefined) return [];
   const corpo = (c.tipo === 'pro' ? def.pro : def.contro)({
-    a: m.mia.value, b: m.altra.value, altra: `«${m.etichettaAltra.trim()}»`, nero: albero?.color === 'b', primaMossaBianco: albero?.firstMove,
+    a: m.mia.value, b: m.altra.value, altra: `«${m.etichettaAltra.trim()}»`, nero: albero?.color === 'b', primaMossaBianco: albero?.firstMove, fascia,
   });
   return [
     { id: 'metrica', ordine: 1, base: 1, core: true, facts: [m.mia, m.altra], varianti: [`${corpo} {F0}{F1}.`] },

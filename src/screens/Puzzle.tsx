@@ -9,6 +9,7 @@ import type { Explanation, PuzzleAttempt } from '../core/model';
 import {
   DIFFICOLTA, DIFFICOLTA_PREDEFINITA, DIMENSIONE_SERIE, famiglieDelRepertorio, fileDaLeggere, giocaPuzzle, iniziaPuzzle, leggiAncoraVariata, leggiFinoAUnaSerie, lessicoGiudizi,
   lettorePuzzle, ordinaPuzzle, prossimaSerie, quantiPuzzle, registraTentativo, riepilogoTentativi, soluzioneDaMostrare, spiegaPuzzle, statoTentativi, tentatoSenzaFinire,
+  fasciaPuzzle, punteggioAttuale,
 } from '../puzzles';
 import type { Difficolta, IndicePuzzle, Puzzle as DatiPuzzle, StatoPuzzle } from '../puzzles';
 import { Pulsante, SchedaScelta, Segmentato, StatoCaricamento, StatoErrore } from '../ui/Componenti';
@@ -64,7 +65,9 @@ export function Puzzle() {
   const [passo, setPasso] = useState(0);
   const [esauriti, setEsauriti] = useState(false);
   const [tentaDi, setTentaDi] = useState(0);
-  const livello = impostazioni.value.livello;
+  // Difficoltà rispetto al punteggio personale dei puzzle (1000 all'inizio).
+  const [partenza, setPartenza] = useState<number>();
+  const livello = fasciaPuzzle(punteggioAttuale(tentativi, partenza).r);
   // Cresce tornando ai filtri: i puzzle che si stavano preparando non devono più comparire.
   const richiesta = useRef(0);
 
@@ -82,7 +85,8 @@ export function Puzzle() {
       try {
         const st = await apriStorage();
         const t = await st.puzzleAttempts.list();
-        if (vivo) setTentativi(t);
+        const profilo = await st.profile.get();
+        if (vivo) { setTentativi(t); setPartenza(profilo?.puzzleStart); }
         // «Le mie aperture»: solo se esiste almeno un repertorio. Le aperture si caricano solo in quel caso.
         const rep = await st.repertoires.list();
         if (rep.length === 0 || !vivo) return;
@@ -254,7 +258,7 @@ export function Puzzle() {
 
 interface PropsSelezione {
   indice: IndicePuzzle;
-  livello: 1 | 2 | 3 | 4 | 5;
+  livello: ReturnType<typeof fasciaPuzzle>;
   tentativi: PuzzleAttempt[];
   mie: string[];
   apertura: Apertura;
@@ -307,7 +311,7 @@ function Selezione({ indice, livello, tentativi, mie, apertura, onApertura, diff
         <section class="puz-gruppo" aria-labelledby="puz-di-t">
           <h2 id="puz-di-t" class="puz-titolo-gruppo">Difficoltà</h2>
           <Segmentato opzioni={DIFFICOLTA.map((d) => ({ valore: d.valore, etichetta: d.etichetta }))} valore={difficolta} onCambia={onDifficolta} etichetta="Difficoltà" />
-          <p class="puz-nota">Rispetto al tuo livello.</p>
+          <p class="puz-nota">Rispetto al tuo punteggio.</p>
         </section>
 
         <div class="puz-azioni">

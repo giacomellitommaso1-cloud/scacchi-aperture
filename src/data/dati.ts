@@ -5,8 +5,8 @@
 // Che un file esista lo dice il manifest: i secchi senza posizioni non vengono pubblicati.
 import { bucketOf } from '../core/model/bucket';
 import type {
-  DataManifest, Level, Opening, OpeningsFile, PlanRecord, PlansFile, PositionBucketFile, PositionRecord, RefutationBucketFile, RefutationSet,
-  RepertoireFile, RepertoireTree,
+  DataManifest, Opening, OpeningsFile, PlanRecord, PlansFile, PositionBucketFile, PositionRecord, RefutationBucketFile, RefutationSet,
+  AlberoUnito, FileAlberoUnito, IndiceRepertori,
 } from '../core/model/types';
 import { creaLettoreFile, DatiError, elenco, lettoreFile } from './lettore';
 import type { Forma, OpzioniLettura } from './lettore';
@@ -18,9 +18,10 @@ export interface Dati {
   posizione(key: string): Promise<PositionRecord | null>;
   /** Confutazioni precalcolate della posizione in cui muovo io (SPEC 3.10, `conf/`); `null` = non preparate. */
   confutazioni(key: string): Promise<RefutationSet | null>;
-  /** Alberi e proposte di un livello; `null` = livello non preparato. */
-  repertorio(livello: Level): Promise<RepertoireFile | null>;
-  albero(livello: Level, id: string): Promise<RepertoireTree | null>;
+  /** Elenco degli alberi (nomi e numeri, senza nodi) e proposte; `null` = non preparato. */
+  indiceRepertori(): Promise<IndiceRepertori | null>;
+  /** L'albero unico di un'apertura (`rep/<id>`); `null` = non c'è nei dati. */
+  albero(id: string): Promise<AlberoUnito | null>;
   /** Schede «Obiettivo e piani»; elenco vuoto se non ne sono state preparate. */
   piani(): Promise<readonly PlanRecord[]>;
   /** Scheda per id (`Proposal.planId`); `null` = «Scheda non ancora disponibile». */
@@ -53,10 +54,21 @@ export function creaDati(o?: OpzioniLettura): Dati {
 
   const indiciConf = new WeakMap<RefutationBucketFile, Map<string, RefutationSet>>();
 
-  const repertorio = async (livello: Level): Promise<RepertoireFile | null> => {
-    const percorso = `rep/${livello}.json.gz`;
+  const indiceRepertori = async (): Promise<IndiceRepertori | null> => {
+    const percorso = 'rep/index.json.gz';
     if (!(await pubblicato(percorso))) return null;
-    return elencato<RepertoireFile>(percorso, (x) => x['level'] === livello && elenco(x['trees'], 'id') && elenco(x['proposals'], 'id'));
+    return elencato<IndiceRepertori>(percorso, (x) => elenco(x['trees'], 'id', 'color', 'key') && elenco(x['proposals'], 'id', 'treeId'));
+  };
+
+  const albero = async (id: string): Promise<AlberoUnito | null> => {
+    const percorso = `rep/${id}.json.gz`;
+    // L'identificativo può venire da un backup: si legge solo un file che il manifest elenca, mai l'indice.
+    if (id === 'index' || !(await pubblicato(percorso))) return null;
+    const file = await elencato<FileAlberoUnito>(percorso, (x) => {
+      const t = x['tree'] as Record<string, unknown> | undefined;
+      return typeof t === 'object' && t !== null && t['id'] === id && Array.isArray(t['bands']) && elenco(t['nodes'], 'key');
+    });
+    return file.tree;
   };
 
   const piani = async (): Promise<readonly PlanRecord[]> => {
@@ -92,8 +104,8 @@ export function creaDati(o?: OpzioniLettura): Dati {
       }
       return indice.get(key) ?? null;
     },
-    repertorio,
-    albero: async (livello, id) => (await repertorio(livello))?.trees.find((t) => t.id === id) ?? null,
+    indiceRepertori,
+    albero,
     piani,
     piano: async (id) => (await piani()).find((p) => p.id === id) ?? null,
     pianoDellaPosizione: async (key) => (await piani()).find((p) => p.key === key) ?? null,

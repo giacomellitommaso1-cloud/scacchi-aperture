@@ -205,7 +205,10 @@ export const METODO = {
 /** Proposta di cambiare le mosse nuove al giorno. Soglie [IPOTESI]. */
 export const PROGRAMMA = { giorni: 14, minCampioni: 20, sotto: 0.7, sopra: 0.9, passo: 2, min: 2, ogniGiorni: 7 } as const;
 /** «Da dove parti»: posizioni della prova. I minuti scelti lì sono il tetto (`TETTO`). */
-export const PARTENZA = { posizioni: 12 } as const;
+/** Con al massimo `erroriPerContinuare` errori in un blocco si offre «Continua la prova» (SPEC_UNICA 1.5). */
+export const PARTENZA = { posizioni: 12, erroriPerContinuare: 2 } as const;
+/** Primo ripasso di ciò che si sapeva già: scaglionato su questi giorni secondo il posto della linea nella sessione. */
+export const SCAGLIONE_GIORNI = 7;
 /**
  * Tetto di tempo al giorno (SPEC_MEMORIA 10): l'utente sceglie i minuti; le mosse nuove sono un massimo che ne segue.
  * Le nuove si propongono solo se c'è tempo per almeno `minNuove`.

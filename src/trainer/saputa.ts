@@ -1,0 +1,25 @@
+// Una mossa che si sapeva già (prova iniziale e «La so già», SPEC_UNICA 1.5): scheda con voto Good e primo ripasso scaglionato.
+import { SCAGLIONE_GIORNI } from '../core/params';
+import { createFsrsScheduler, GRADE_RATING } from '../core/srs';
+import { endOfLocalDay } from '../core/srs/day';
+import type { Storage } from '../storage';
+
+/** Mezzanotte locale tra 1 e 7 giorni dopo `t`, secondo il posto (da 0) della linea nella sessione. */
+export function primoRipasso(t: Date, posto: number, timeZone: string): Date {
+  let due = t;
+  // Un giorno di calendario alla volta: i giorni del cambio d'ora non durano 24 ore.
+  for (let i = 0; i <= posto % SCAGLIONE_GIORNI; i++) due = endOfLocalDay(due, timeZone);
+  return due;
+}
+
+/** `log.partenza`: ciò che si sapeva già non consuma le mosse nuove né il tempo di oggi (`preparaPiano`). */
+export async function registraSaputa(storage: Storage, o: {
+  cardId: string; attesa: string; risposta: string; t: Date; posto: number; timeZone: string; ms?: number | undefined;
+}): Promise<void> {
+  const scheduler = createFsrsScheduler();
+  const esito = scheduler.review(scheduler.newCard(o.cardId, o.attesa, o.t), 'good', o.t);
+  await storage.recordReview({ ...esito.card, due: primoRipasso(o.t, o.posto, o.timeZone).toISOString() }, {
+    cardId: o.cardId, ts: o.t.toISOString(), rating: GRADE_RATING.good, answerUci: o.risposta, correct: true, hintUsed: false,
+    ms: Math.max(0, Math.round(o.ms ?? 0)), log: { ...esito.log, partenza: 1 },
+  });
+}

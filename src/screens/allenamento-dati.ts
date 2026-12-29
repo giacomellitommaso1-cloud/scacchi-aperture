@@ -1,6 +1,6 @@
 // Allenamento (V1-043): indirizzo, caricamento del repertorio e del piano, date e frasi di servizio.
 // Nessun testo scacchistico: mosse, nomi e valutazioni arrivano dai dati e da `trainer`.
-import type { RepertoireTree } from '../core/model/types';
+import type { AlberoUnito } from '../core/model/types';
 import { localDay, startOfLocalDay } from '../core/srs';
 import type { Dati } from '../data';
 import type { Storage } from '../storage';
@@ -50,7 +50,7 @@ export const hashAllenamento = (p: Parametri): string => {
 export interface Pronto {
   stato: 'pronto';
   storage: Storage;
-  alberi: RepertoireTree[];
+  alberi: AlberoUnito[];
   indice: Indice;
   oggi: OggiPreparato;
   /** Nome di ogni albero (italiano, con l'originale se diverso). */
@@ -62,10 +62,13 @@ export interface Pronto {
 }
 export type Caricato = Pronto | { stato: 'senza-repertorio' | 'repertorio-assente' | 'senza-linee' | 'posizione-assente' };
 
+/** Le impostazioni che decidono il piano del giorno: i minuti sono il tetto, le nuove un massimo (SPEC_MEMORIA 10). */
+export interface Limiti { nuoveAlGiorno: number; ripassiAlGiorno: number; minuti: number }
+
 export const fusoOrario = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 
 export async function carica(
-  p: Parametri, storage: Storage, dati: Dati, limiti: { nuoveAlGiorno: number; ripassiAlGiorno: number },
+  p: Parametri, storage: Storage, dati: Dati, limiti: Limiti,
 ): Promise<Caricato> {
   const scelti: Scelto[] = await leggiScelti(storage, dati);
   if (scelti.length === 0) return { stato: 'senza-repertorio' };
@@ -79,7 +82,7 @@ export async function carica(
   const indice = indicizza(alberi);
   if (p.scheda && !indice.has(p.scheda)) return { stato: 'posizione-assente' };
   const preparato = await preparaPiano({
-    storage, alberi, now: new Date(), timeZone: fusoOrario(), dailyNew: limiti.nuoveAlGiorno, dailyReviews: limiti.ripassiAlGiorno,
+    storage, alberi, now: new Date(), timeZone: fusoOrario(), dailyNew: limiti.nuoveAlGiorno, dailyReviews: limiti.ripassiAlGiorno, minutes: limiti.minuti,
   });
   // Una posizione sola: stessa sessione, con la coda fatta solo di lei.
   const oggi: OggiPreparato = p.scheda

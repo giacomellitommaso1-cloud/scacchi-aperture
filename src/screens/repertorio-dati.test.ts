@@ -3,7 +3,7 @@ import { gunzipSync } from 'node:zlib';
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
-import type { Opening, RepertoireTree } from '../core/model/types';
+import type { AlberoUnito, FileAlberoUnito, IndiceRepertori, Opening } from '../core/model/types';
 import type { Dati } from '../data';
 import { applicaUci, positionKey } from '../core/chess';
 import { FEN_INIZIALE } from './esplora-ricerca';
@@ -11,19 +11,19 @@ import { openStorage, type Storage } from '../storage';
 import { alberiPerPosizione, alberoPerApertura, allinea, leggiScelti, nomeAlbero, scegli, togli } from './repertorio-dati';
 
 // Alberi finti: contano solo colore, prima mossa del Bianco e nome.
-const albero = (id: string, color: 'w' | 'b', key: string, firstMove?: string): RepertoireTree =>
-  ({ id, color, level: 2, key, ...(firstMove ? { firstMove } : {}), params: {}, nodes: [], metrics: {} as RepertoireTree['metrics'] });
+const albero = (id: string, color: 'w' | 'b', key: string, firstMove?: string): AlberoUnito =>
+  ({ id, color, bands: [1], key, ...(firstMove ? { firstMove } : {}), params: {}, nodes: [], metrics: {} as AlberoUnito['metrics'] });
 const [A, B, C, D, E] = [albero('a', 'w', 'Uno'), albero('b', 'w', 'Due'), albero('c', 'b', 'Tre', 'e2e4'), albero('d', 'b', 'Quattro', 'd2d4'), albero('e', 'b', 'Cinque', 'e2e4')];
-const dati = {
-  repertorio: async (livello: number) => (livello === 2 ? { formatVersion: 1, level: 2, trees: [A, B, C, D, E], proposals: [{ id: 'prop:a', treeId: 'a' }] } : null),
-} as unknown as Dati;
+const datiCon = (...alberi: AlberoUnito[]) => ({ albero: async (id: string) => alberi.find((a) => a.id === id) ?? null }) as unknown as Dati;
+const dati = datiCon(A, B, C, D, E);
 
 describe('scelta del repertorio', () => {
   it('uno con il Bianco, uno con il Nero per prima mossa; togliere non cancella altro', async () => {
     const storage = await openStorage({ factory: new IDBFactory() });
-    const fai = (a: RepertoireTree, proposalId?: string) => scegli(storage, dati, { albero: a, proposalId, dataVersion: 'x', aperture: [] });
+    const fai = (a: AlberoUnito) => scegli(storage, dati, { albero: a, dataVersion: 'x', aperture: [] });
     const ids = (s: Awaited<ReturnType<typeof leggiScelti>>) => s.map((x) => x.albero?.id).sort();
-    expect(ids(await fai(A, 'prop:a'))).toEqual(['a']);
+    expect(ids(await fai(A))).toEqual(['a']);
+    expect((await storage.repertoires.list())[0]!.treeId).toBe('a');
     expect(ids(await fai(B))).toEqual(['b']);
     await fai(C);
     expect(ids(await fai(D))).toEqual(['b', 'c', 'd']);
@@ -36,7 +36,7 @@ describe('scelta del repertorio', () => {
 describe('albero di un’apertura', () => {
   const apertura = (name: string, key = 'k') => ({ name, key }) as Opening;
   it('nome uguale, oppure linea della famiglia che l’albero contiene; altrimenti nessuno', () => {
-    const con = { ...A, nodes: [{ key: 'k', ply: 0, reach: 1 }] } as RepertoireTree;
+    const con = { ...A, nodes: [{ key: 'k', ply: 0, reach: 1 }] } as AlberoUnito;
     expect(alberoPerApertura([con], apertura('Uno', 'altro'))?.id).toBe('a');
     expect(alberoPerApertura([con], apertura('Uno: variante'))?.id).toBe('a');
     expect(alberoPerApertura([con], apertura('Uno: variante', 'fuori'))).toBeUndefined();
@@ -53,8 +53,9 @@ describe('«Aggiungi al repertorio» in Posizione, sui dati pubblicati', () => {
   });
   const italiane = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4'];
 
-  it.each([1, 2, 3, 4, 5])('livello %i: solo repertori che contengono la posizione', (livello) => {
-    const { trees } = leggi<{ trees: RepertoireTree[] }>(`rep/${livello}.json.gz`);
+  const trees = leggi<IndiceRepertori>('rep/index.json.gz').trees.map((t) => leggi<FileAlberoUnito>(`rep/${t.id}.json.gz`).tree);
+
+  it('solo repertori che contengono la posizione', () => {
     for (const fuori of ['a7a5', 'h7h5', 'h7h6', 'g7g5']) {
       expect(alberiPerPosizione(trees, vista('e2e4', fuori), [italiana])).toEqual([]);
     }
@@ -66,7 +67,6 @@ describe('«Aggiungi al repertorio» in Posizione, sui dati pubblicati', () => {
   });
 
   it('più repertori dello stesso colore e nessuno dell’apertura: non se ne sceglie uno a caso', () => {
-    const { trees } = leggi<{ trees: RepertoireTree[] }>('rep/2.json.gz');
     const dopoE4 = alberiPerPosizione(trees, vista('e2e4'), [italiana]);
     expect(dopoE4.map((t) => t.key)).toEqual(['Italian Game']);
   });
@@ -74,13 +74,11 @@ describe('«Aggiungi al repertorio» in Posizione, sui dati pubblicati', () => {
 
 // Alberi con posizioni: servono alle schede. Conta solo quali chiavi stanno nell'albero.
 const [K1, K2, K3] = ['e2e4', 'd2d4', 'c2c4'].map((u) => positionKey(applicaUci(FEN_INIZIALE, u))) as [string, string, string];
-const conNodi = (id: string, level: 2 | 3, key: string, posizioni: string[]): RepertoireTree => ({
-  ...albero(id, 'w', key), level, nodes: posizioni.map((k) => ({ key: k, ply: 0, reach: 1, my: { uci: 'e2e4', rule: 'migliore' } })),
+const conNodi = (id: string, key: string, posizioni: string[]): AlberoUnito => ({
+  ...albero(id, 'w', key), nodes: posizioni.map((k) => ({ key: k, ply: 0, reach: 1, giro: 1, fasce: [1], my: { uci: 'e2e4', rule: 'migliore' } })),
 });
-const [X, Y, X3] = [conNodi('x', 2, 'Uno', [K1, K2]), conNodi('y', 2, 'Due', [K1, K3]), conNodi('x3', 3, 'Uno', [K2])];
-const perLivello = {
-  repertorio: async (livello: number) => ({ formatVersion: 1, level: livello, trees: livello === 3 ? [X3] : [X, Y], proposals: [] }),
-} as unknown as Dati;
+const [X, Y, Z] = [conNodi('x', 'Uno', [K1, K2]), conNodi('y', 'Due', [K1, K3]), conNodi('z', 'Tre', [K2])];
+const perId = datiCon(X, Y, Z);
 
 async function conSchede(): Promise<Storage> {
   const storage = await openStorage({ factory: new IDBFactory() });
@@ -99,11 +97,11 @@ const storia = async (s: Storage) => ({
   ripassi: await s.reviews.list(),
 });
 const sospese = async (s: Storage) => (await s.cards.list()).filter((c) => c.suspended).map((c) => c.id).sort();
-const scelta = (s: Storage, a: RepertoireTree) => scegli(s, perLivello, { albero: a, dataVersion: 'x', aperture: [] });
+const scelta = (s: Storage, a: AlberoUnito) => scegli(s, perId, { albero: a, dataVersion: 'x', aperture: [] });
 const rotto = async () => { throw new Error('disco pieno'); };
 
 describe('progressi e schede', () => {
-  it('nuova scelta, cambio di livello e rimozione sospendono o riattivano, senza perdere schede e ripassi', async () => {
+  it('nuova scelta, cambio di apertura e rimozione sospendono o riattivano, senza perdere schede e ripassi', async () => {
     const storage = await conSchede();
     const prima = await storia(storage);
     await scelta(storage, X);
@@ -111,12 +109,12 @@ describe('progressi e schede', () => {
     await scelta(storage, Y);
     expect(await sospese(storage)).toEqual([`w:${K2}`]);
     expect(await storia(storage)).toEqual(prima);
-    // «Usa le linee» di un altro livello: stessa casella, stesso record.
-    const s = await scelta(storage, X3);
-    expect(s.map((x) => [x.record.level, x.albero?.id])).toEqual([[3, 'x3']]);
+    // Un altro repertorio nella stessa casella: stesso record.
+    const s = await scelta(storage, Z);
+    expect(s.map((x) => [x.record.treeId, x.albero?.id])).toEqual([['z', 'z']]);
     expect(await sospese(storage)).toEqual([`w:${K1}`]);
     expect(await storia(storage)).toEqual(prima);
-    expect(await togli(storage, perLivello, s[0]!.record.id)).toEqual([]);
+    expect(await togli(storage, perId, s[0]!.record.id)).toEqual([]);
     expect(await storia(storage)).toEqual(prima);
   });
 
@@ -133,21 +131,21 @@ describe('progressi e schede', () => {
   it('errore di lettura dei dati e dell’archivio: l’errore arriva alla schermata', async () => {
     const storage = await conSchede();
     await scelta(storage, X);
-    const senzaDati = { repertorio: rotto } as unknown as Dati;
+    const senzaDati = { albero: rotto } as unknown as Dati;
     await expect(leggiScelti(storage, senzaDati)).rejects.toThrow('disco pieno');
-    await expect(leggiScelti({ ...storage, repertoires: { ...storage.repertoires, list: rotto } }, perLivello)).rejects.toThrow('disco pieno');
+    await expect(leggiScelti({ ...storage, repertoires: { ...storage.repertoires, list: rotto } }, perId)).rejects.toThrow('disco pieno');
   });
 
   it('salvataggio fallito: rileggendo si trova ciò che è davvero salvato', async () => {
     const storage = await conSchede();
     await scelta(storage, X);
-    const ids = async () => (await leggiScelti(storage, perLivello)).map((x) => x.albero?.id);
+    const ids = async () => (await leggiScelti(storage, perId)).map((x) => x.albero?.id);
     await expect(scelta({ ...storage, repertoires: { ...storage.repertoires, put: rotto } }, Y)).rejects.toThrow();
     expect(await ids()).toEqual(['x']);
     // La scelta è salvata, l'allineamento delle schede no.
     await expect(scelta({ ...storage, cards: { ...storage.cards, list: rotto } }, Y)).rejects.toThrow();
     expect(await ids()).toEqual(['y']);
-    await expect(togli({ ...storage, repertoires: { ...storage.repertoires, softDelete: rotto } }, perLivello, (await leggiScelti(storage, perLivello))[0]!.record.id)).rejects.toThrow();
+    await expect(togli({ ...storage, repertoires: { ...storage.repertoires, softDelete: rotto } }, perId, (await leggiScelti(storage, perId))[0]!.record.id)).rejects.toThrow();
     expect(await ids()).toEqual(['y']);
   });
 });

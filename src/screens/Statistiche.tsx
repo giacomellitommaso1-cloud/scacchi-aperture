@@ -22,7 +22,7 @@ export function Statistiche() {
   const [filtro, setFiltro] = useState<Filtro>('tutti');
   const { esito, riprova } = useDati<DatiStatistiche | null>(
     async () => (pronte ? caricaStatistiche(await apriStorage(), dati(), filtro === 'tutti' ? undefined : filtro) : null),
-    [pronte, filtro, impostazioni.value.livello],
+    [pronte, filtro, impostazioni.value.maxMosse, impostazioni.value.tolleranzaCp],
   );
 
   if (esito.stato === 'errore') return <StatoErrore frase={esito.testo} onRiprova={riprova} />;

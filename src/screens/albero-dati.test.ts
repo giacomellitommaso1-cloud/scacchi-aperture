@@ -3,7 +3,7 @@ import 'fake-indexeddb/auto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { Card, RepertoireFile, RepertoireTree, Review } from '../core/model/types';
+import type { AlberoUnito, Card, FileAlberoUnito, IndiceRepertori, Review } from '../core/model/types';
 import { positionKey, applicaUci } from '../core/chess';
 import { INITIAL_FEN } from '../core/repertoire';
 import type { Dati } from '../data';
@@ -12,27 +12,32 @@ import { alberoEffettivo, alternativeAlla, chiaviApertura, conScelta, consigliat
 import { allinea, cambiaMossa, notaConsigliate, ripristinaConsigliate, scegli, scelteChiave, leggiScelti } from './repertorio-dati';
 
 const leggi = <T>(f: string): T => JSON.parse(gunzipSync(readFileSync(`public/data/${f}`)).toString()) as T;
-const LIVELLO = Number(readdirSync('public/data/rep')[0]!.split('.')[0]);
-const file = leggi<RepertoireFile>(`rep/${LIVELLO}.json.gz`);
+const indice = leggi<IndiceRepertori>('rep/index.json.gz');
+const alberi = indice.trees.map((t) => leggi<FileAlberoUnito>(`rep/${t.id}.json.gz`).tree);
+const perId = new Map(alberi.map((a) => [a.id, a]));
 const aperture = leggi<{ openings: never[] }>('openings.json.gz').openings;
 const posizioni = new Map(readdirSync('public/data/pos').flatMap((f) => leggi<{ records: { key: string }[] }>(`pos/${f}`).records.map((r) => [r.key, r] as const)));
 const dati = {
   aperture: async () => aperture,
   posizione: async (k: string) => posizioni.get(k) ?? null,
-  repertorio: async (l: number) => (l === LIVELLO ? file : null),
+  indiceRepertori: async () => indice,
+  albero: async (id: string) => perId.get(id) ?? null,
 } as unknown as Dati;
+// Alberi nuovi a ogni lettura: la memoria del ricalcolo non conta.
+const nuoviAlberi = async (id: string) => { const a = perId.get(id); return a ? { ...a } : null; };
 const limiti = { tolleranzaCp: 30, maxMosse: 20 };
 
-function fenDelNodo(a: RepertoireTree, i: number): string {
+function fenDelNodo(a: AlberoUnito, i: number): string {
   const n = a.nodes[i]!;
   return n.parent === undefined ? INITIAL_FEN : applicaUci(fenDelNodo(a, n.parent), n.via!);
 }
 
 /** La prima posizione di un albero con una mossa da offrire. */
-let caso: { albero: RepertoireTree; nodo: number; opzione: Opzione };
+let caso: { albero: AlberoUnito; nodo: number; opzione: Opzione };
 
 beforeAll(async () => {
-  for (const albero of file.trees) {
+  // Dai più piccoli: ogni alternativa provata è un ricalcolo.
+  for (const albero of [...alberi].sort((a, b) => a.nodes.length - b.nodes.length)) {
     for (const [nodo, n] of albero.nodes.entries()) {
       if (!n.my) continue;
       const a = await alternativeAlla(albero, albero, nodo, fenDelNodo(albero, nodo), [], limiti, dati);
@@ -44,7 +49,7 @@ beforeAll(async () => {
 
 describe('rami', () => {
   it('ogni mossa compare una volta sola, con il suo cammino', () => {
-    for (const a of file.trees) {
+    for (const a of alberi) {
       const visti: number[] = [];
       const giro = (v: Voce[]) => v.forEach((x) => {
         visti.push(x.i);
@@ -91,13 +96,13 @@ describe('ricalcolo con le scelte', () => {
     }
   });
 
-  it('dati mancanti: la scelta non si applica', async () => {
+  it('dati mancanti: la scelta non si applica; la profondità ridotta sì, perché non ricalcola', async () => {
     const { albero, nodo, opzione } = caso;
     const senzaDati = { ...dati, posizione: async (k: string) => (k === albero.nodes[0]!.key ? dati.posizione(k) : null) } as Dati;
     const e = await alberoEffettivo({ ...albero }, conScelta([], albero.nodes[nodo]!.key, opzione.uci), limiti, senzaDati);
     expect(e.motivo).toBe('mosse');
     const corto = await alberoEffettivo({ ...albero }, [], { ...limiti, maxMosse: 6 }, senzaDati);
-    if ((albero.params['maxMoves'] ?? 20) > 6) expect(corto.motivo).toBe('profondita');
+    expect(corto.motivo).toBeUndefined();
   });
 
   it('cambia mossa salva la scelta, conserva le schede comuni e si torna indietro', async () => {
@@ -142,10 +147,12 @@ describe('ricalcolo con le scelte', () => {
 
 describe('ricalcolo di tutti gli alberi pubblicati', () => {
   it('senza scelte ridà gli stessi nodi, anche con la tolleranza dell’utente diversa', async () => {
-    for (const a of file.trees) {
+    for (const a of alberi) {
       for (const tolleranzaCp of [10, 30, 50]) {
         const r = await ricalcola(a, [], { tolleranzaCp, maxMosse: 20 }, dati);
         expect(r!.nodes, `${a.id} ${tolleranzaCp}`).toEqual(a.nodes);
+        expect(r!.bands).toEqual(a.bands);
+        expect(r).toMatchObject({ completo: true, rispettate: true });
       }
     }
   }, 120_000);
@@ -159,7 +166,7 @@ describe('ricalcolo di tutti gli alberi pubblicati', () => {
   });
 
   it('le mosse di partenza dell’apertura non si offrono e non si applicano', async () => {
-    for (const a of file.trees) {
+    for (const a of alberi) {
       const chiavi = chiaviApertura(a, aperture);
       expect(chiavi.size).toBeGreaterThan(0);
       const i = a.nodes.findIndex((n) => n.my && chiavi.has(n.key));
@@ -169,15 +176,20 @@ describe('ricalcolo di tutti gli alberi pubblicati', () => {
   }, 120_000);
 
   it('profondità ridotta: linee più corte, senza avviso sulle mosse', async () => {
-    const albero = [...file.trees].sort((a, b) => b.nodes.length - a.nodes.length)[0]!;
+    const albero = [...alberi].sort((a, b) => b.nodes.length - a.nodes.length)[0]!;
     const e = await alberoEffettivo(albero, [], { ...limiti, maxMosse: 6 }, dati);
     expect(e.motivo).toBeUndefined();
     expect(Math.max(...e.albero.nodes.map((n) => n.ply))).toBeLessThanOrEqual(13);
+    // Le foglie tagliate si dicono tali; i genitori restano coerenti.
+    for (const [i, n] of e.albero.nodes.entries()) {
+      if (i > 0) expect(applicaUci(fenDelNodo(e.albero, n.parent!), n.via!)).toBe(fenDelNodo(e.albero, i));
+      if (!e.albero.nodes.some((x) => x.parent === i)) expect(n.leaf).toBeDefined();
+    }
     if (Math.max(...albero.nodes.map((n) => n.ply)) > 13) expect(e.ridotta).toBe(true);
   });
 
   it('dopo un errore dell’avversario la mossa è fissa: non conta come consigliata né come ignorata', async () => {
-    const con = file.trees.find((t) => t.nodes.some((n) => n.my?.rule === 'punizione'));
+    const con = alberi.find((t) => t.nodes.some((n) => n.my?.rule === 'punizione'));
     if (!con) return;
     const n = con.nodes.find((x) => x.my?.rule === 'punizione')!;
     if (!con.nodes.some((x) => x.key === n.key && x.my && x.my.rule !== 'punizione')) {
@@ -189,7 +201,7 @@ describe('ricalcolo di tutti gli alberi pubblicati', () => {
     // Trasposizione: la stessa posizione anche come punizione non rende «ignorata» la scelta.
     const { albero, nodo, opzione } = caso;
     const key = albero.nodes[nodo]!.key;
-    const doppio = { ...albero, nodes: [...albero.nodes, { key, ply: 99, reach: 0, my: { uci: albero.nodes[nodo]!.my!.uci, rule: 'punizione' as const } }] };
+    const doppio: AlberoUnito = { ...albero, nodes: [...albero.nodes, { key, ply: 99, reach: 0, giro: 1, fasce: [1], my: { uci: albero.nodes[nodo]!.my!.uci, rule: 'punizione' } }] };
     expect(consigliata(doppio, key)).toBe(albero.nodes[nodo]!.my!.uci);
     expect((await alberoEffettivo(doppio, conScelta([], key, opzione.uci), limiti, dati)).motivo).toBeUndefined();
   });
@@ -216,9 +228,9 @@ describe('scelte non più raggiungibili e file illeggibili', () => {
     const [s] = await scegli(storage, dati, { albero, dataVersion: 'prova', aperture });
     const rotto = { ...dati, posizione: async () => { throw new Error('rete'); } } as Dati;
     const record = { ...s!.record, choices: conScelta(s!.record.choices, albero.nodes[nodo]!.key, opzione.uci) };
-    await storage.repertoires.put({ id: record.id, color: record.color, level: record.level, dataVersion: record.dataVersion, proposalId: record.proposalId!, choices: record.choices });
+    await storage.repertoires.put({ id: record.id, color: record.color, dataVersion: record.dataVersion, treeId: record.treeId!, choices: record.choices });
     // Un oggetto nuovo dell'albero, per non trovare il ricalcolo già in memoria.
-    const nuovo = { ...rotto, repertorio: async () => ({ ...file, trees: file.trees.map((t) => ({ ...t })) }) } as Dati;
+    const nuovo = { ...rotto, albero: nuoviAlberi } as Dati;
     const [letto] = await leggiScelti(storage, nuovo);
     expect(letto!.motivo).toBe('dati');
     expect(letto!.albero).toBe(letto!.consigliato);
@@ -235,8 +247,7 @@ describe('linee ricalcolate salvate sul dispositivo', () => {
       ...dati,
       manifest: async () => ({ dataVersion: versione }),
       posizione: async (k: string) => { lette++; return dati.posizione(k); },
-      // Alberi nuovi a ogni lettura: la memoria del ricalcolo non conta.
-      repertorio: async () => ({ ...file, trees: file.trees.map((t) => ({ ...t })) }),
+      albero: nuoviAlberi,
     } as unknown as Dati;
     const storage = await openStorage({ name: 'albero-dati-salvate' });
     const [s] = await scegli(storage, conVersione, { albero, dataVersion: 'prova', aperture });

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { applicaUci, positionKey } from '../../../src/core/chess';
 import { CHIAVE_INIZIALE } from './ricostruzione';
 import { ctxProva } from './contesto-prova';
-import { controllaNomi, v4Aperture, controllaPopolarita } from './v4-aperture';
+import { controllaNomi, v4Aperture, controllaPopolarita, controllaPopolaritaUnica } from './v4-aperture';
 import { v1Schema } from './v1-schema';
 
 const E4 = positionKey(applicaUci(`${CHIAVE_INIZIALE} 0 1`, 'e2e4'));
@@ -128,5 +128,17 @@ describe('V4: popolarità per fascia (V1-025)', () => {
   it('il numero deve venire dalle statistiche pubblicate', () => {
     expect(controllaPopolarita({ key: 'k', pop: [2500, 0, 0, 0, 0] }, 10_000, posizioni)).toEqual([]);
     expect(controllaPopolarita({ key: 'k', pop: [9000, 0, 0, 0, 0] }, 10_000, posizioni)[0]).toContain('risulta 2500');
+  });
+});
+
+describe('popolarità unica (popTot)', () => {
+  const INIZIO = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -';
+  const fasce = (n: number[]) => ({ stats: Object.fromEntries(n.map((games, i) => [i + 1, { games }])) });
+  it('si ricalcola dalla somma quando ci sono tutte le fasce, altrimenti sta tra i valori', () => {
+    const pos = new Map([[INIZIO, fasce([100, 100, 100, 100, 600])], ['k', fasce([10, 10, 10, 10, 0])]]);
+    expect(controllaPopolaritaUnica({ key: 'k', pop: [1000, 1000, 1000, 1000, 0], popTot: 400 }, 10_000, pos)).toEqual([]);
+    expect(controllaPopolaritaUnica({ key: 'k', pop: [1000, 1000, 1000, 1000, 0], popTot: 800 }, 10_000, pos)).toHaveLength(1);
+    expect(controllaPopolaritaUnica({ key: 'x', pop: [5, 9, 9, 9, 9], popTot: 20 }, 10_000, pos)).toHaveLength(1);
+    expect(controllaPopolaritaUnica({ key: 'x', pop: [5, 9, 9, 9, 9] }, 10_000, pos)).toHaveLength(1);
   });
 });

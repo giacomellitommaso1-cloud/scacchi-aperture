@@ -2547,9 +2547,9 @@
           }
         ],
         "file": {
-          "byte": 54485,
+          "byte": 54491,
           "percorso": "public/data/rep/1.json.gz",
-          "sha256": "2b51febb6b40eeb5f824aed55a327c3e3076f73dabc3f66662d383078bf69d8d"
+          "sha256": "b8f4d284c00beb14b831b299a7fb8f9b50ecdcef5c802b7d9f0227c52d70f6c0"
         },
         "fonteDerivata": {
           "id": "repertori-l1",
@@ -6061,7 +6061,7 @@
         "file": {
           "byte": 119065,
           "percorso": "public/data/rep/2.json.gz",
-          "sha256": "cfcc2603e00edcde91db92d0c543425005aa36d0b0d92c338f4d0af0ed472f41"
+          "sha256": "f671d22ba227cf69222b93bde63c6ad8d09d7c90ce62e2f38514c60a4c248709"
         },
         "fonteDerivata": {
           "id": "repertori-l2",
@@ -9612,9 +9612,9 @@
           }
         ],
         "file": {
-          "byte": 261385,
+          "byte": 261386,
           "percorso": "public/data/rep/3.json.gz",
-          "sha256": "a15874323741651302788dba52c79af02d5ea1e09d076b4bfeae5815d89989ca"
+          "sha256": "749eb0ff1dcf6026a7eed88c570520847b87339bc645a4dac5d50b12b5c77f25"
         },
         "fonteDerivata": {
           "id": "repertori-l3",
@@ -13150,9 +13150,9 @@
           }
         ],
         "file": {
-          "byte": 445987,
+          "byte": 445992,
           "percorso": "public/data/rep/4.json.gz",
-          "sha256": "7e448976b1b039fe27beefae51ee72be921c8df1947e484a765479704cb5d664"
+          "sha256": "b43c61d1c313a1da62c90c207f0f1882f62058b72d2cfc7e48e4271ff82f2b5c"
         },
         "fonteDerivata": {
           "id": "repertori-l4",
@@ -13173,7 +13173,8 @@
             "nota": "alberi e alberiCompleti contano anche gli alberi non pubblicati (nel file entrano solo i completi)",
             "valutazioni": [
               "lichess-cloud-eval",
-              "lichess-eval-archive"
+              "lichess-eval-archive",
+              "stockfish-pipeline"
             ]
           },
           "retrievedAt": "2026-12-18T02:24:01.409Z"
@@ -13774,9 +13775,14 @@
             "profonditaMin": 19
           },
           "lichess-eval-archive": {
-            "posizioni": 1278,
+            "posizioni": 1277,
             "profonditaMax": 75,
             "profonditaMin": 25
+          },
+          "stockfish-pipeline": {
+            "posizioni": 1,
+            "profonditaMax": 21,
+            "profonditaMin": 21
           }
         }
       },
@@ -16562,9 +16568,9 @@
           }
         ],
         "file": {
-          "byte": 591478,
+          "byte": 591484,
           "percorso": "public/data/rep/5.json.gz",
-          "sha256": "db55cff2b1159fbd7db4eb5e9be727c617de955dcb832ab57d30f22c8b995b0a"
+          "sha256": "b177c92d93db6bd612a1f32a6c512f9b4c070f61d636b2d42c105b17b9f6fab1"
         },
         "fonteDerivata": {
           "id": "repertori-l5",
@@ -16585,7 +16591,8 @@
             "nota": "alberi e alberiCompleti contano anche gli alberi non pubblicati (nel file entrano solo i completi)",
             "valutazioni": [
               "lichess-cloud-eval",
-              "lichess-eval-archive"
+              "lichess-eval-archive",
+              "stockfish-pipeline"
             ]
           },
           "retrievedAt": "2026-12-18T02:24:52.458Z"
@@ -17158,9 +17165,14 @@
             "profonditaMin": 18
           },
           "lichess-eval-archive": {
-            "posizioni": 1924,
+            "posizioni": 1923,
             "profonditaMax": 75,
             "profonditaMin": 25
+          },
+          "stockfish-pipeline": {
+            "posizioni": 1,
+            "profonditaMax": 21,
+            "profonditaMin": 21
           }
         }
       }

@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { migraBackup1, migraProfilo, migraRepertorio, treeIdDaProposta, validateBackup } from '../core/model';
 import type { Backup, ExtraAnswer, GameAnalysis, ImportedGame, Mistake } from '../core/model/types';
 import {
-  BackupError, DB_NAME, MIGRATIONS, STORE_KEYS, STORE_KEYS_V1, applyImport, exportBackup, hashOfBackup, importBackup, migrazione2,
+  BackupError, DB_NAME, MIGRATIONS, STORE_KEYS, STORE_KEYS_V1, applyImport, exportBackup, hashOfBackup, importBackup,
   openStorage, parseBackup, previewImport,
 } from './index';
 import type { Migration, OpenOptions, Storage } from './index';
@@ -56,15 +56,15 @@ describe('regole di migrazione dei record', () => {
     expect(treeIdDaProposta('prop:w2-italian-game')).toBe('w-italian-game');
     expect(treeIdDaProposta('tree:b5-sicilian-defense-e2e4')).toBe('b-sicilian-defense-e2e4');
     for (const x of [undefined, 3, 'w2-italian-game', 'prop:italian', 'prop:w9-x', 'altro:w1-x']) expect(treeIdDaProposta(x)).toBeUndefined();
-    expect(migraRepertorio({ id: 'a', level: 2, proposalId: 'boh' }, false)).toEqual({ id: 'a' });
+    expect(migraRepertorio({ id: 'a', level: 2, proposalId: 'boh' })).toEqual({ id: 'a' });
   });
   it('profilo: level tolto; 4 e 5 senza scelta ritrovano la spiegazione approfondita', () => {
-    for (const level of [1, 2, 3]) expect(migraProfilo({ level }, false)).toEqual({});
+    for (const level of [1, 2, 3]) expect(migraProfilo({ level })).toEqual({});
     for (const level of [4, 5]) {
-      expect(migraProfilo({ level }, false)).toEqual({ explanation: 'approfondita' });
-      expect(migraProfilo({ level, explanation: 'base' }, false)).toEqual({ explanation: 'base' });
+      expect(migraProfilo({ level })).toEqual({ explanation: 'approfondita' });
+      expect(migraProfilo({ level, explanation: 'base' })).toEqual({ explanation: 'base' });
     }
-    expect(migraProfilo(null, false)).toBeNull();
+    expect(migraProfilo(null)).toBeNull();
     expect(migraBackup1({ stores: 3 })).toEqual({ stores: 3 });
   });
 });
@@ -83,7 +83,8 @@ describe.each(LIVELLI)('backup vero della versione 1, livello %i', (l) => {
     for (const r of v1.stores['repertoires']!) {
       const treeId = treeIdDaProposta(r['proposalId']);
       expect(treeId).toMatch(/^[wb]-/);
-      expect(dopo['repertoires']!.find((x) => x['id'] === r['id'])).toMatchObject({ ...r, treeId });
+      const { level: _l, proposalId: _p, ...resto } = r;
+      expect(dopo['repertoires']!.find((x) => x['id'] === r['id'])).toEqual({ ...resto, treeId });
     }
     expect(dopo['profile']![0]!['explanation']).toBe(l >= 4 ? 'approfondita' : l === 2 ? 'base' : undefined);
     for (const name of ['answers', 'games', 'mistakes']) expect(dopo[name]).toEqual([]);
@@ -96,8 +97,8 @@ describe.each(LIVELLI)('backup vero della versione 1, livello %i', (l) => {
     expect(await t.backupIO.snapshot()).toEqual(dopo);
   });
   it('formato finale (specifica): niente level né proposalId, e validazione superata', () => {
-    const finale = { ...migraBackup1(vecchio(l), false), formatVersion: 2 } as unknown as Backup;
-    expect(validateBackup(finale, 'backup', false)).toEqual([]);
+    const finale = { ...migraBackup1(vecchio(l)), formatVersion: 2 } as unknown as Backup;
+    expect(validateBackup(finale, 'backup')).toEqual([]);
     for (const r of [...finale.stores.profile, ...finale.stores.repertoires]) {
       expect(r).not.toHaveProperty('level');
       expect(r).not.toHaveProperty('proposalId');
@@ -106,7 +107,7 @@ describe.each(LIVELLI)('backup vero della versione 1, livello %i', (l) => {
     expect(finale.stores.cards).toEqual(vecchio(l).stores['cards']);
     const conLivello = structuredClone(finale);
     (conLivello.stores.profile[0] as unknown as Grezzo)['level'] = 2;
-    expect(validateBackup(conLivello, 'backup', false).map((e) => e.path)).toContain('backup.stores.profile[0].level');
+    expect(validateBackup(conLivello, 'backup').map((e) => e.path)).toContain('backup.stores.profile[0].level');
   });
   it('database vero della versione 1 aperto col codice nuovo: dati conservati', async () => {
     const prima = await databaseV1(l);
@@ -114,7 +115,9 @@ describe.each(LIVELLI)('backup vero della versione 1, livello %i', (l) => {
     expect(s.schemaVersion).toBe(2);
     expect((await s.meta.get())).toMatchObject({ schemaVersion: 2, sessions: 4, deviceId: s.deviceId });
     for (const name of V1_STORES) if (name !== 'profile' && name !== 'repertoires') expect(await s.backupIO.snapshot().then((x) => perChiave(x[name] as unknown as Grezzo[]))).toEqual(perChiave(prima[name]!));
-    for (const r of await s.repertoires.list({ includeDeleted: true })) expect(r.treeId).toBe(treeIdDaProposta(r.proposalId));
+    for (const r of await s.repertoires.list({ includeDeleted: true })) {
+      expect(r.treeId).toBe(treeIdDaProposta(prima['repertoires']!.find((x) => x['id'] === r.id)!['proposalId']));
+    }
     expect(await s.treeCache.get('r1')).toBeUndefined();
     s.close();
     const raw = await openDB(DB_NAME);
@@ -135,7 +138,7 @@ describe('database: migrazione', () => {
   });
   it('con il formato finale i record non hanno più level', async () => {
     await databaseV1(5);
-    const s = await open({ migrations: [MIGRATIONS[0]!, migrazione2(false)] });
+    const s = await open();
     const p = (await s.profile.get()) as unknown as Grezzo;
     expect(p['level']).toBeUndefined();
     expect(p['explanation']).toBe('approfondita');

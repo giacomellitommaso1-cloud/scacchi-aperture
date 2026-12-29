@@ -1,11 +1,12 @@
 // Statistiche dei progressi (V1-033, SPEC 3.13, DESIGN 3.8). Legge soltanto. «Oggi» e i giorni sono quelli del fuso dato:
 // si contano giorni di calendario, quindi l'ora legale (giorni di 23 o 25 ore) non sposta nulla.
-import type { Color, RepertoireTree, Review } from '../core/model/types';
+import type { Color, Review } from '../core/model/types';
 import { STATS } from '../core/params';
 import { endOfLocalDay, giornoPrima, localDay } from '../core/srs/day';
 import { lineaImparata, lineeDi } from '../core/srs/linee';
 import type { Storage } from '../storage';
 import { indicizza } from './indice';
+import type { AlberoLinee } from '../core/srs/linee';
 
 /** Più indietro di così un ripasso non entra né nel grafico né negli errori frequenti: non serve calcolarne il giorno. */
 const GIORNI_UTILI = 32;
@@ -46,7 +47,7 @@ export interface Statistiche {
 
 export interface OpzioniStatistiche {
   storage: Storage;
-  alberi: readonly RepertoireTree[];
+  alberi: readonly AlberoLinee[];
   now: Date;
   timeZone: string;
   colore?: Color;

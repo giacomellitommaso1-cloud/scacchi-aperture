@@ -138,9 +138,9 @@ describe('campi di ogni record e cancellazione logica', () => {
   it('profilo, repertori, tentativi e corso hanno gli stessi campi', async () => {
     const s = await open();
     expect(await s.profile.get()).toBeUndefined();
-    const p = await s.profile.put({ level: 3, notation: 'simboli' });
-    expect(p).toMatchObject({ id: 'profile', level: 3, deleted: false });
-    const r = await s.repertoires.put({ id: uuid(), color: 'w', level: 2, choices: [{ key: KEY, uci: 'e2e4' }], dataVersion: 'v1' });
+    const p = await s.profile.put({ color: 'b', notation: 'simboli' });
+    expect(p).toMatchObject({ id: 'profile', color: 'b', deleted: false });
+    const r = await s.repertoires.put({ id: uuid(), color: 'w', choices: [{ key: KEY, uci: 'e2e4' }], dataVersion: 'v1' });
     const a = await s.puzzleAttempts.put({ id: uuid(), puzzleId: 'p1', ts: '2026-12-18T10:00:00Z', solved: true, firstTry: true, ms: 900 });
     const l = await s.courseProgress.put({ lessonId: 'basi-1', state: 'in-corso' });
     for (const x of [r, a, l]) expect(x).toMatchObject({ createdAt: '2026-12-18T10:00:00.000Z', deleted: false });
@@ -206,7 +206,7 @@ describe('validazione prima di scrivere', () => {
     expect(await s.cards.list({ includeDeleted: true })).toEqual([]);
     expect(await code(s.reviews.add(reviewOf('x', { rating: 9 })))).toBe('dati-non-validi');
     expect(await s.reviews.count()).toBe(0);
-    expect(await code(s.profile.put({ level: 9 as never }))).toBe('dati-non-validi');
+    expect(await code(s.profile.put({ color: 'x' as never }))).toBe('dati-non-validi');
     expect(await code(s.meta.update({ sessions: -1 }))).toBe('dati-non-validi');
     expect((await s.meta.get()).sessions).toBe(0);
   });

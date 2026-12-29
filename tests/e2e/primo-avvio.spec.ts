@@ -74,22 +74,11 @@ test.describe('primo avvio', () => {
     await invitoInstallazione(page);
     await pulsante(page, 'Inizia').click();
 
-    // Livello: «Continua» è spento finché non si sceglie, con il motivo leggibile.
-    await expect(titolo(page, 'Come giochi oggi?')).toBeVisible();
-    await expect(page.getByText('Scegli un livello')).toBeVisible();
+    // Il colore è la prima domanda: «Continua» è spento finché non si sceglie, con il motivo leggibile.
+    await expect(titolo(page, /colore/)).toBeVisible();
+    await expect(page.getByText('Scegli un colore')).toBeVisible();
     await expect(pulsante(page, 'Continua')).toHaveAttribute('aria-disabled', 'true');
-    // Scelta singola vera: gruppo di pulsanti di scelta, nessuna freccia, la spunta solo sulla scheda scelta.
-    await expect(page.getByRole('radiogroup', { name: 'Livello' })).toBeVisible();
-    await expect(page.getByRole('radio', { name: /^Livello \d · / })).toHaveCount(5);
-    await expect(page.locator('.scheda-scelta .icona')).toHaveCount(0);
-    await page.getByRole('radio', { name: /^Livello 2 · 1000-1399/ }).click();
-    await expect(page.getByRole('radio', { name: /^Livello 2/ })).toBeChecked();
-    await expect(page.getByRole('radio', { name: /^Livello 3/ })).not.toBeChecked();
-    await expect(page.locator('.scheda-scelta .icona')).toHaveCount(1);
-    await expect.poll(() => profilo(page).then((p) => p?.level)).toBe(2); // salvato subito, prima di «Continua»
     await senzaScorrimento(page);
-    await pulsante(page, 'Continua').click();
-
     await expect(titolo(page, /colore/)).toBeVisible();
     await page.getByRole('radio', { name: 'Nero' }).click();
     await expect.poll(() => profilo(page).then((p) => p?.color)).toBe('b');
@@ -142,7 +131,7 @@ test.describe('primo avvio', () => {
     await expect(ind).toHaveCount(0);
 
     // Le scelte sono nel profilo; dopo la ricarica il primo avvio non c'è più.
-    expect(await profilo(page)).toMatchObject({ level: 2, color: 'b' });
+    expect(await profilo(page)).toMatchObject({ color: 'b' });
     rilascia();
     await page.reload();
     await oggi(page);
@@ -156,7 +145,7 @@ test.describe('primo avvio', () => {
     await page.goto(BASE);
     await invitoInstallazione(page);
     await pulsante(page, 'Inizia').click();
-    for (const t of [/Come giochi/, /colore/, 'Analisi più forte', /Installa/]) {
+    for (const t of [/colore/, 'Analisi più forte', /Installa/]) {
       await expect(titolo(page, t)).toBeVisible();
       await pulsante(page, 'Più tardi').click();
     }
@@ -178,10 +167,8 @@ test.describe('primo avvio', () => {
     await page.goto(BASE);
     await invitoInstallazione(page);
     await pulsante(page, 'Inizia').click();
-    for (const t of [/Come giochi/, /colore/]) {
-      await expect(titolo(page, t)).toBeVisible();
-      await pulsante(page, 'Più tardi').click();
-    }
+    await expect(titolo(page, /colore/)).toBeVisible();
+    await pulsante(page, 'Più tardi').click();
     await expect(titolo(page, 'Analisi più forte')).toBeVisible();
     // I due tocchi cadono nello stesso istante: il timer dei 300 ms non deve far avanzare una seconda volta.
     await page.evaluate(() => {
@@ -220,10 +207,6 @@ test.describe('primo avvio', () => {
     await avanza(100);
     await pulsante(page, 'Inizia').click();
     await avanza(100);
-    await page.getByRole('radio', { name: /^Livello 2/ }).click();
-    await avanza(100);
-    await pulsante(page, 'Continua').click();
-    await avanza(100);
     await page.getByRole('radio', { name: 'Bianco' }).click();
     await avanza(100);
     await pulsante(page, 'Continua').click();
@@ -245,19 +228,18 @@ test.describe('primo avvio', () => {
     const errori = ascolta(page);
     await page.goto(BASE);
     await pulsante(page, 'Inizia').click();
-    await page.getByRole('radio', { name: /^Livello 4/ }).click();
-    await pulsante(page, 'Continua').click();
     await expect(titolo(page, /colore/)).toBeVisible();
     await page.getByRole('radio', { name: 'Nero' }).click();
-    await expect.poll(() => profilo(page)).toMatchObject({ level: 4, color: 'b' }); // subito, senza «Continua»
+    await expect.poll(() => profilo(page)).toMatchObject({ color: 'b' }); // subito, senza «Continua»
     await page.reload();
     await expect(titolo(page, /colore/)).toBeVisible();
     await expect(page.getByRole('radio', { name: 'Nero' })).toBeChecked();
     await page.evaluate(() => sessionStorage.setItem('scacchi-aperture:primo-avvio-passo', 'livello'));
     await page.reload();
-    await expect(titolo(page, 'Come giochi oggi?')).toBeVisible();
-    await expect(page.getByRole('radio', { name: /^Livello 4/ })).toBeChecked();
-    for (const t of [/Come giochi/, /colore/, 'Analisi più forte']) {
+    // Il passo «livello» di una versione precedente riprende dal colore.
+    await expect(titolo(page, /colore/)).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'Nero' })).toBeChecked();
+    for (const t of [/colore/, 'Analisi più forte']) {
       await expect(titolo(page, t)).toBeVisible();
       await pulsante(page, 'Più tardi').click();
     }
@@ -266,26 +248,20 @@ test.describe('primo avvio', () => {
     expect(await page.evaluate(() => sessionStorage.getItem('scacchi-aperture:primo-avvio-passo'))).toBeNull();
     await page.reload();
     await oggi(page);
-    expect(await profilo(page)).toMatchObject({ level: 4, color: 'b' });
+    expect(await profilo(page)).toMatchObject({ color: 'b' });
     expect(errori).toEqual([]);
   });
 
-  test('livello: «Continua» a tutta colonna, «Più tardi» centrato, nota raggiungibile, una sola regione per i toast', async ({ page }) => {
+  test('colore: «Continua» a tutta colonna, «Più tardi» centrato, una sola regione per i toast', async ({ page }) => {
     await page.goto(BASE);
     await pulsante(page, 'Inizia').click();
-    await expect(titolo(page, 'Come giochi oggi?')).toBeVisible();
+    await expect(titolo(page, /colore/)).toBeVisible();
     const colonna = (await page.locator('.pa-colonna').boundingBox())!;
     const continua = (await pulsante(page, 'Continua').boundingBox())!;
     const dopo = (await pulsante(page, 'Più tardi').boundingBox())!;
     expect(Math.abs(continua.width - colonna.width)).toBeLessThanOrEqual(2);
     expect(Math.abs(continua.x - colonna.x)).toBeLessThanOrEqual(2);
     expect(Math.abs(dopo.x + dopo.width / 2 - (continua.x + continua.width / 2))).toBeLessThanOrEqual(2);
-    const nota = page.getByText('Potrai cambiarlo quando vuoi in Impostazioni.');
-    await nota.scrollIntoViewIfNeeded();
-    const n = (await nota.boundingBox())!;
-    const c2 = (await pulsante(page, 'Continua').boundingBox())!;
-    expect(n.y + n.height).toBeLessThanOrEqual(c2.y + 1); // la barra dei pulsanti non copre la nota
-    expect(n.y).toBeGreaterThanOrEqual(0);
     await senzaScorrimento(page);
     // Una sola regione per i toast (le altre `status` hanno testo proprio).
     await expect(page.locator('.toast-area')).toHaveCount(1);
@@ -305,7 +281,6 @@ test.describe('primo avvio', () => {
     await page.goto(BASE);
     await pulsante(page, 'Inizia').click();
     await pulsante(page, 'Più tardi').click();
-    await pulsante(page, 'Più tardi').click();
     await pulsante(page, 'Scarica il motore completo').click();
     await expect(page.getByText('Non riesco a scaricare il motore. Controlla la connessione a internet e riprova.')).toBeVisible();
     await expect(page.getByTestId('indicatore-motore')).toBeVisible();
@@ -323,13 +298,11 @@ test.describe('primo avvio', () => {
     });
     await page.goto(BASE);
     await pulsante(page, 'Inizia').click();
-    await page.getByRole('radio', { name: /^Livello 1/ }).click();
-    await pulsante(page, 'Continua').click();
     await page.getByRole('radio', { name: 'Entrambi' }).click();
     await pulsante(page, 'Continua').click();
     await expect(titolo(page, 'Conserva i tuoi progressi')).toBeVisible();
     await expect(page.getByText('Analisi più forte')).toHaveCount(0);
-    expect(await profilo(page)).toMatchObject({ level: 1 });
+    await expect.poll(() => profilo(page).then((p) => p && 'color' in p)).toBe(false); // «Entrambi»: il colore resta vuoto
     expect(errori).toEqual([]);
   });
 });
@@ -346,10 +319,7 @@ test.describe('schermate per la revisione', () => {
     await expect(titolo(page, 'Scacchi Aperture')).toBeVisible();
     await foto('1-benvenuto');
     await pulsante(page, 'Inizia').click();
-    await foto('2-livello-vuoto');
-    await page.getByRole('radio', { name: /^Livello 3/ }).click();
-    await foto('2-livello-scelto');
-    await pulsante(page, 'Continua').click();
+    await foto('2-colore-vuoto');
     await page.getByRole('radio', { name: 'Bianco' }).click();
     await foto('3-colore');
     await pulsante(page, 'Continua').click();

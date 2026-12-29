@@ -1,5 +1,5 @@
 // Filtri e ordine dei puzzle (SPEC 3.11, V1-052). Funzioni pure.
-import { LEVELS, PUZZLE_DIFFICULTY } from '../core/params';
+import { LEVELS, LEVELS_LIST, PUZZLE_DIFFICULTY } from '../core/params';
 import type { Level, Puzzle } from '../core/model';
 import type { ChiaveDifficolta, VocePuzzle } from './tipi';
 
@@ -15,6 +15,14 @@ export const chiaveDifficolta = (d: Difficolta): ChiaveDifficolta => DIFFICOLTA.
 
 /** Centro del rating dei puzzle per un livello (SPEC 3.3). */
 export const centroDelLivello = (livello: Level): number => LEVELS[livello].puzzleCenter;
+
+/**
+ * La colonna dei conteggi dell'indice (preparati attorno a cinque punteggi) più vicina al punteggio personale: centro e
+ * conteggi mostrati restano così gli stessi.
+ */
+export function fasciaPuzzle(punteggio: number): Level {
+  return LEVELS_LIST.reduce((a, b) => (Math.abs(LEVELS[b].puzzleCenter - punteggio) < Math.abs(LEVELS[a].puzzleCenter - punteggio) ? b : a));
+}
 
 /** Difficoltà di un rating rispetto al centro `c` del livello (SPEC 3.11); `null` se fuori da tutte e tre. Stessi intervalli della pipeline. */
 export function difficoltaDi(rating: number, centro: number): ChiaveDifficolta | null {
@@ -39,7 +47,7 @@ export function filtraPerDifficolta(puzzles: readonly Puzzle[], livello: Level, 
 
 /** Ai livelli 1-2 il filtro predefinito mette prima `hangingPiece` (SPEC 3.11). */
 export const TEMA_PRIMO_AI_LIVELLI_BASSI = 'hangingPiece';
-export const haTemaPrimo = (livello: Level): boolean => livello <= 2;
+export const haTemaPrimo = (livello: Level): boolean => LEVELS[livello].puzzleCenter < 1400;
 
 export type StatoTentativi = ReadonlyMap<string, 'risolto' | 'tentato'>;
 

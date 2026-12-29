@@ -15,6 +15,7 @@ import { jsonStabile, scriviSicuro } from './lib/segreti';
 import { RADICE } from './lib/token';
 import { dataDellaVersione } from './lib/bundle';
 import { POPOLARITA_SU, aggiungiPopolarita } from './lib/popolarita';
+import type { AperturaPopolare } from './lib/popolarita';
 import { applicaNomiItaliani, controllaIdUnici, leggiTsv, trasformaRiga } from './lib/aperture';
 import { GLOSSARIO_FILE, analizzaGlossario } from './lib/validate/glossario';
 
@@ -71,7 +72,8 @@ if (popolare) {
 }
 const popularity = popolare ? { src: popolare.fonti.map((f) => f.id), per: POPOLARITA_SU } : undefined;
 const file: OpeningsFile = { formatVersion: FORMAT_VERSION, ...(popularity ? { popularity } : {}), openings: aperture };
-const errori = validateOpeningsFile(file, { sources: registryFrom(registro.sources) });
+// `popTot` non è ancora nel modello di `core`: lo controllano V1 e V4 di `validate`.
+const errori = validateOpeningsFile({ ...file, openings: aperture.map(({ popTot: _tot, ...a }: AperturaPopolare) => a) }, { sources: registryFrom(registro.sources) });
 if (errori.length > 0) throw new Error(`Aperture non valide: ${JSON.stringify(errori.slice(0, 5))}`);
 
 const testoJson = JSON.stringify(file);

@@ -5,7 +5,8 @@
 //  3. «Analisi» solo per la prima mossa di una linea; oltre, «una possibile continuazione è».
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { verifyExplanation } from '../../src/core/explain';
+import { FASCIA_UTENTE, verifyExplanation } from '../../src/core/explain';
+import { statisticheDi } from '../../src/core/statistiche-fasce';
 import type { ExplainData, Lexicon } from '../../src/core/explain';
 import { validateExplanation } from '../../src/core/model';
 import type { Explanation, Fact, PositionRecord, SourceCtx } from '../../src/core/model';
@@ -75,6 +76,24 @@ export function leggiSpiegazioniCoach(cartella: string): VoceCoach[] {
 
 export interface EsitoCoach { pubblicate: number; cadute: { file: string; n: number; pos: string; mossa: string; motivo: string }[] }
 
+/**
+ * L'app non ha livelli (SPEC_UNICA 3): una frequenza scritta per una fascia si pubblica solo se la mossa ha lo stesso posto
+ * (quante mosse sono giocate di più) nella somma delle fasce presenti in quella posizione.
+ */
+export function controllaPosto(x: Explanation, data: ExplainData): string[] {
+  const posto = (mosse: readonly { uci: string; games: number }[], uci: string): number | undefined => {
+    const m = mosse.find((y) => y.uci === uci);
+    return m ? 1 + mosse.filter((y) => y.games > m.games).length : undefined;
+  };
+  return x.facts.flatMap((f) => {
+    if (f.type !== 'frequenza') return [];
+    const rec = data.position(f.pos);
+    const sua = posto(statisticheDi(rec, f.level)?.moves ?? [], f.uci);
+    const tutte = posto(statisticheDi(rec, 'tutti')?.moves ?? [], f.uci);
+    return sua !== undefined && sua === tutte ? [] : [`posto di ${f.uci}: ${sua ?? 'n/d'} nella fascia ${f.level}, ${tutte ?? 'n/d'} nella somma delle fasce`];
+  });
+}
+
 /** Perché il testo non si può pubblicare; lista vuota se si può. */
 export function motiviCoach(v: VoceCoach, data: ExplainData, lessico: Lexicon, ctx: SourceCtx): string[] {
   const schema = validateExplanation(v.x, ctx);
@@ -85,6 +104,8 @@ export function motiviCoach(v: VoceCoach, data: ExplainData, lessico: Lexicon, c
     ...verifyExplanation(v.x, data, lessico).issues.map((e) => `${e.path}: ${e.reason}`),
     ...controllaEffetti(v.x),
     ...controllaRegole(v.x, v.repertorio),
+    ...controllaPosto(v.x, data),
+    ...(FASCIA_UTENTE.test(`${v.x.base} ${v.x.deep}`) ? ['«tua fascia» o «tuo livello»: l\'app non ha livelli'] : []),
     ...fontiNelTesto(v.x).map((w) => `nome di fonte nel testo: ${w}`),
   ];
 }

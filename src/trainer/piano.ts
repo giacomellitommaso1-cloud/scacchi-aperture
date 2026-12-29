@@ -1,6 +1,6 @@
 // La coda giornaliera (SPEC 3.13): dalle schede salvate e dagli alberi al piano di oggi. Legge soltanto, non scrive nulla
 // (tranne `allineaSchede`, che cambia solo `suspended`).
-import type { Color, RepertoireTree, Review } from '../core/model/types';
+import type { Color, Review } from '../core/model/types';
 import { PASSAGGI, TETTO, TIME_PER_CARD } from '../core/params';
 import { localDay, startOfLocalDay } from '../core/srs/day';
 import { componiTappe, lineeDi, tagliaTappe } from '../core/srs/linee';
@@ -9,6 +9,7 @@ import { buildPlan, nuoveMassime, passaggiDaGiocare, timePerCard } from '../core
 import type { Plan, RispostaPassata, TimePerCard } from '../core/srs/plan';
 import type { Storage } from '../storage';
 import { idScheda, indicizza } from './indice';
+import type { AlberoLinee } from '../core/srs/linee';
 
 export const MESSAGGIO_SOLO_RIPASSI = 'Oggi solo ripassi: le mosse nuove tornano quando c’è spazio.';
 
@@ -24,7 +25,7 @@ export interface TappaPiano {
   da: number;
   a: number;
 }
-const inPiano = (t: Tappa): TappaPiano => ({
+const inPiano = (t: Tappa<AlberoLinee>): TappaPiano => ({
   lineaId: t.linea.id, alberoId: t.linea.albero.id, cardIds: t.posizioni.map((p) => p.cardId),
   da: t.posizioni[0]!.mossa, a: t.posizioni[t.posizioni.length - 1]!.mossa,
 });
@@ -49,7 +50,7 @@ export interface OggiPreparato {
 export interface OpzioniPiano {
   storage: Storage;
   /** Gli alberi del repertorio scelto. */
-  alberi: readonly RepertoireTree[];
+  alberi: readonly AlberoLinee[];
   now: Date;
   timeZone: string;
   /** Massimo di posizioni nuove; senza, quello del tetto. */
@@ -94,7 +95,7 @@ export async function preparaPiano(o: OpzioniPiano): Promise<OggiPreparato> {
   const tempi = timePerCard(risposte);
   const sicure = new Set(valide.filter((c) => c.stability >= PASSAGGI.stabilitaSicura).map((c) => c.id));
   /** Le mie mosse note prima di `nodo`, in ordine. */
-  const tratto = (albero: RepertoireTree, nodo: number): string[] => {
+  const tratto = (albero: AlberoLinee, nodo: number): string[] => {
     const out: string[] = [];
     for (let i = albero.nodes[nodo]!.parent; i !== undefined; i = albero.nodes[i]!.parent) {
       const n = albero.nodes[i]!;
@@ -163,6 +164,15 @@ export function pianoMirato(o: OggiPreparato, cardIds: readonly string[]): OggiP
   };
 }
 
+/** Dopo un errore di «La so già»: la sessione «Impara» con la sola tappa di quella linea, da quella posizione. */
+export function pianoImpara(o: OggiPreparato, tappa: TappaPiano): OggiPreparato {
+  const seconds = tappa.cardIds.length * o.tempi.new;
+  return {
+    ...o, piano: { reviews: [], news: tappa.cardIds, overflowReviews: [], overflowNews: [], seconds },
+    daRiproporre: { ripassi: [], nuove: [] }, minuti: Math.ceil(seconds / 60), tappe: [tappa], tappeFuori: [],
+  };
+}
+
 /** Giorno locale di oggi e di un ripasso: stesso giorno? */
 export const stessoGiorno = (a: string, b: Date, timeZone: string): boolean => localDay(Date.parse(a), timeZone) === localDay(b, timeZone);
 
@@ -171,7 +181,7 @@ export const stessoGiorno = (a: string, b: Date, timeZone: string): boolean => l
  * la storia resta. Per ogni colore indicato servono TUTTI gli alberi scelti; un colore senza posizioni non viene toccato
  * (un caricamento fallito non sospende nulla). Restituisce quante schede sono cambiate.
  */
-export async function allineaSchede(storage: Storage, repertorio: Partial<Record<Color, readonly RepertoireTree[]>>): Promise<number> {
+export async function allineaSchede(storage: Storage, repertorio: Partial<Record<Color, readonly AlberoLinee[]>>): Promise<number> {
   let cambiate = 0;
   const schede = await storage.cards.list();
   for (const color of ['w', 'b'] as const) {

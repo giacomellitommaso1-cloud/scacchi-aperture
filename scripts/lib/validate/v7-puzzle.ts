@@ -177,6 +177,7 @@ interface VoceIndice {
   file: string;
   count: number;
   difficulty: Obj;
+  bands: unknown;
   id?: string;
 }
 
@@ -186,15 +187,27 @@ function vociIndice(valore: unknown): VoceIndice[] {
   if (!isObj(valore)) return out;
   for (const v of lista(valore['families'])) {
     if (isObj(v) && typeof v['family'] === 'string' && typeof v['file'] === 'string' && typeof v['count'] === 'number' && isObj(v['difficulty'])) {
-      out.push({ tipo: 'family', nome: v['family'], file: v['file'], count: v['count'], difficulty: v['difficulty'], id: typeof v['id'] === 'string' ? v['id'] : undefined });
+      out.push({ tipo: 'family', nome: v['family'], file: v['file'], count: v['count'], difficulty: v['difficulty'], bands: v['bands'], id: typeof v['id'] === 'string' ? v['id'] : undefined });
     }
   }
   for (const v of lista(valore['themes'])) {
     if (isObj(v) && typeof v['theme'] === 'string' && typeof v['file'] === 'string' && typeof v['count'] === 'number' && isObj(v['difficulty'])) {
-      out.push({ tipo: 'theme', nome: v['theme'], file: v['file'], count: v['count'], difficulty: v['difficulty'] });
+      out.push({ tipo: 'theme', nome: v['theme'], file: v['file'], count: v['count'], difficulty: v['difficulty'], bands: v['bands'] });
     }
   }
   return out;
+}
+
+/** `bands` dell'indice: quanti puzzle del file ogni 100 punti di rating, ricontati qui. Motivi (vuoto = ok). */
+export function confrontaFasce(salvate: unknown, rating: readonly number[]): string[] {
+  if (!isObj(salvate)) return ['`bands` (puzzle ogni 100 punti) mancante'];
+  const vere = new Map<string, number>();
+  for (const r of rating) {
+    const k = String(r - (r % 100));
+    vere.set(k, (vere.get(k) ?? 0) + 1);
+  }
+  return [...new Set([...Object.keys(salvate), ...vere.keys()])].sort((a, b) => Number(a) - Number(b))
+    .filter((k) => salvate[k] !== vere.get(k)).map((k) => `fascia ${k}: indice ${String(salvate[k])}, ricontati ${vere.get(k) ?? 0}`);
 }
 
 /** Confronto tra i conteggi dell'indice e quelli ricalcolati dai puzzle del file. */
@@ -300,6 +313,8 @@ export const v7Puzzle: Controllo = {
         }
         const ricalcolata = conteggiRicalcolati(puzzle.map((p) => Number(p['rating'])));
         const motivi = confrontaDifficolta(v.difficulty, ricalcolata);
+        const fasce = confrontaFasce(v.bands, puzzle.map((p) => Number(p['rating'])));
+        if (fasce.length > 0) scarto(INDICE_PUZZLE, v.file, 'puzzle', `conteggi per rating sbagliati (${fasce.slice(0, 3).join('; ')})`);
         if (motivi.length > 0) scarto(INDICE_PUZZLE, v.file, 'puzzle', `difficoltà non uguale al rating (${motivi.slice(0, 3).join('; ')}${motivi.length > 3 ? `; e altri ${motivi.length - 3}` : ''})`);
       }
     }

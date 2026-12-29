@@ -1,9 +1,8 @@
 // Esercizi di un tema (V1-057): gli stessi puzzle e la stessa schermata di risoluzione di «Puzzle».
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { impostazioni } from '../app/impostazioni';
 import { apriStorage } from '../app/motore-completo';
 import type { Tema } from '../course';
-import { lettorePuzzle, registraTentativo, scegliEsercizi, statoTentativi } from '../puzzles';
+import { lettorePuzzle, registraTentativo, scegliEsercizi, fasciaPuzzle, punteggioAttuale, statoTentativi } from '../puzzles';
 import type { Puzzle } from '../puzzles';
 import { Pulsante, StatoCaricamento, StatoErrore } from '../ui/Componenti';
 import { mostraToast } from '../ui/toast';
@@ -35,12 +34,16 @@ export function Esercizi({ tema, quanti, fatti: fattiOra, titolo, etichettaFine,
     (async () => {
       const file = await lettorePuzzle().file(`t-${tema}`);
       let stato = statoTentativi([]);
+      let punteggio = punteggioAttuale([]).r;
       try {
-        stato = statoTentativi(await (await apriStorage()).puzzleAttempts.list());
+        const st = await apriStorage();
+        const tentativi = await st.puzzleAttempts.list();
+        stato = statoTentativi(tentativi);
+        punteggio = punteggioAttuale(tentativi, (await st.profile.get())?.puzzleStart).r;
       } catch {
         /* senza archivio gli esercizi si fanno lo stesso */
       }
-      const scelti = scegliEsercizi(file.puzzles, impostazioni.value.livello, stato, Math.max(0, quanti - fatti));
+      const scelti = scegliEsercizi(file.puzzles, fasciaPuzzle(punteggio), stato, Math.max(0, quanti - fatti));
       if (vivo.current) setSerie(scelti);
     })().catch(() => { if (vivo.current) setErrore(true); });
     return () => { vivo.current = false; };

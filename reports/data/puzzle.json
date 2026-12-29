@@ -142,7 +142,7 @@
       "f-yusupov_rubinstein_system": 14798,
       "f-zukertort_defense": 591,
       "f-zukertort_opening": 21601,
-      "index": 6067,
+      "index": 9164,
       "limiteDatiTotali": 33554432,
       "limiteSingoloFile": 5242880,
       "t-discoveredAttack": 15826,
@@ -153,7 +153,7 @@
       "t-pin": 15192,
       "t-skewer": 14298,
       "t-trappedPiece": 14114,
-      "totale": 2106186
+      "totale": 2109283
     },
     "convenzioni": "fen = FEN originale dell'archivio (prima della mossa dell'avversario); posizione mostrata = dopo moves[0]; la soluzione parte da moves[1].",
     "etag": "\"6b0f3441-128994a6\"",

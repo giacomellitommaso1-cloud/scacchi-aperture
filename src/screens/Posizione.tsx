@@ -2,8 +2,10 @@
 // `public/data/pos` (SPEC 3.5); se un dato manca si dice, non si riempie. Nessun testo scacchistico qui.
 import { computed } from '@preact/signals';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { filtroPartite, partiteContate } from '../app/filtro-partite';
 import { impostazioni } from '../app/impostazioni';
-import { schedeLivello } from '../app/primo-avvio';
+import { statisticheDi } from '../core/statistiche-fasce';
+import { FiltroPartite } from '../ui/FiltroPartite';
 import { positionKey } from '../core/chess';
 import type { ExplanationDepth, Opening, PositionRecord } from '../core/model/types';
 import { dati } from '../data';
@@ -22,7 +24,7 @@ import { AggiungiRepertorio } from './AggiungiRepertorio';
 import { fraseErrore, MosseCompatte, mosseDi, nomeDi, passaggio, tornaSu, useTitolo } from './esplora-comune';
 import { FEN_INIZIALE, type VoceIndice } from './esplora-ricerca';
 import {
-  alternative, datoValutazione, lineeConcrete, righeMosse, spiegazionePerLivello, testoPercento, valutazioneMossa,
+  alternative, datoValutazione, lineeConcrete, righeMosse, testoPercento, valutazioneMossa,
   type RigaMossa,
 } from './posizione-dati';
 import { erroreLieve } from '../ui/spiegazioni';
@@ -78,7 +80,7 @@ export function Posizione({ apertura, indice }: { apertura: Opening; indice: Voc
   const [tentativo, setTentativo] = useState(0);
   const [tentativoDopo, setTentativoDopo] = useState(0);
   const imp = impostazioni.value;
-  const livello = imp.livello;
+  const filtro = filtroPartite.value;
   const notazione = imp.notazione;
   const verticale = useMedia(DUE_COLONNE);
   const telefono = useMedia('(max-width: 599px)'); // lì l'elenco scorre di lato e si mostra intero
@@ -130,7 +132,7 @@ export function Posizione({ apertura, indice }: { apertura: Opening; indice: Voc
   const pronta = inMemoria || errore !== null;
   const qui = inMemoria ? lette.get(chiave)! : null;
   const prima = inMemoria && chiavePrima ? lette.get(chiavePrima)! : null;
-  const stats = qui?.stats?.[livello];
+  const stats = useMemo(() => statisticheDi(qui, filtro), [qui, filtro]);
   const righe = useMemo(() => (stats ? righeMosse(fen, stats) : []), [stats, fen]);
   const chiaviDopo = useMemo(
     () => new Map(righe.map((r) => [r.uci, positionKey(mosseDi([...mosse.slice(0, i), r.uci]).at(-1)!.fen)])),
@@ -228,7 +230,7 @@ export function Posizione({ apertura, indice }: { apertura: Opening; indice: Voc
   }, [giocate, i, perChiave]);
 
   const valutazione = datoValutazione(qui?.eval?.pvs[0]);
-  const spiegazione = spiegazionePerLivello(ultima ? prima?.explanations?.[ultima.uci] : undefined, livello);
+  const spiegazione = (ultima ? prima?.explanations?.[ultima.uci] : undefined) ?? null;
   const altre = ultima ? alternative(fenPrima, prima?.eval, ultima.uci) : [];
   const linee = lineeConcrete(fen, qui?.eval);
   const niente = inMemoria && !stats && !qui?.eval && !spiegazione;
@@ -292,8 +294,10 @@ export function Posizione({ apertura, indice }: { apertura: Opening; indice: Voc
             <section class="pos-giocate" aria-labelledby="pos-giocate-t">
               <div class="pos-giocate-testa">
                 <h2 id="pos-giocate-t" class="espl-titolo-gruppo" ref={titoloMosse} tabIndex={-1}>Mosse più giocate</h2>
-                <p class="pos-fascia">{schedeLivello()[livello - 1]!.titolo}</p>
+                <FiltroPartite />
               </div>
+              {filtro === 'tutti' && stats && partiteContate(stats.fasce) && <p class="pos-nota">{partiteContate(stats.fasce)}</p>}
+              <p class="pos-nota">Il punteggio può essere diverso da quello di altri siti.</p>
               {righe.length > 0 ? (
                 <ul class="pos-mosse" key={per}>
                   {(tutte ? righe : righe.slice(0, MOSSE_IN_COLONNA)).map((r) => (
@@ -310,7 +314,7 @@ export function Posizione({ apertura, indice }: { apertura: Opening; indice: Voc
                   ))}
                 </ul>
               ) : (
-                <StatoNonDisponibile testo="Analisi non disponibile: per questa posizione non ci sono dati sulle mosse giocate al tuo livello." />
+                <StatoNonDisponibile testo="Analisi non disponibile: per questa posizione non ci sono dati sulle mosse giocate in queste partite." />
               )}
               {fallite && fallite.size > 0 && (
                 <div class="pos-avviso" role="alert" data-testid="pos-avviso">

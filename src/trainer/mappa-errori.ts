@@ -1,14 +1,15 @@
 // La mappa degli errori sul repertorio (SPEC_V2 5.1). Funzione pura: legge i dati ricevuti e non scrive nulla.
-import type { Card, Color, RepertoireTree, Review } from '../core/model/types';
+import type { Card, Color, Review } from '../core/model/types';
 import { ERROR_MAP } from '../core/params';
 import { giornoPrima, localDay } from '../core/srs/day';
 import { indicizza } from './indice';
+import type { AlberoLinee } from '../core/srs/linee';
 
 export type PeriodoMappa = 'ultimi' | 'sempre';
 
 export interface OpzioniMappa {
   /** Gli alberi del repertorio scelto. */
-  alberi: readonly RepertoireTree[];
+  alberi: readonly AlberoLinee[];
   cards: readonly Card[];
   /** Tutti i ripassi (anche quelli fuori periodo). */
   reviews: readonly Review[];

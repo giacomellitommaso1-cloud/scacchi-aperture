@@ -1,7 +1,7 @@
 // Ricerca e presentazione delle aperture di `openings.json.gz` (V1-039). Funzioni pure: nessun testo o mossa propri,
 // tutto viene dai dati; le mosse in SAN si ricavano dalle mosse UCI con chess.js.
 import { caricaPosizione } from '../core/chess';
-import type { Level, Opening } from '../core/model/types';
+import type { Opening } from '../core/model/types';
 
 export const PASSO_ELENCO = 30;
 export const PRIME_MOSSE = ['e2e4', 'd2d4', 'c2c4', 'g1f3'] as const;
@@ -97,12 +97,13 @@ function trova(t: Testi, parola: string, inScrittura: boolean): 0 | 1 | null {
 /**
  * Aperture che contengono tutte le parole cercate (nel nome italiano o inglese) o hanno quel codice ECO.
  * Con un testo, in ordine: nome uguale; parole nel nome della famiglia (prima l'apertura di famiglia, poi le varianti);
- * nomi che iniziano così; gli altri. A parità, le più giocate alla fascia `livello`, poi le linee più corte. L'inizio di
- * una parola corta vale solo se nessuno ha la parola intera. Senza testo: le più giocate alla fascia, a parità (o senza
+ * nomi che iniziano così; gli altri. A parità, le più giocate, poi le linee più corte. L'inizio di
+ * una parola corta vale solo se nessuno ha la parola intera. Senza testo: le più giocate, a parità (o senza
  * dati di popolarità) nell'ordine dei dati.
  */
-export function cercaAperture(indice: readonly VoceIndice[], ricerca: string, prima: FiltroPrimaMossa, livello: Level): Opening[] {
-  const giocate = (a: Opening): number => a.pop?.[livello - 1] ?? 0;
+export function cercaAperture(indice: readonly VoceIndice[], ricerca: string, prima: FiltroPrimaMossa): Opening[] {
+  // Partite di tutti i rating insieme (`pop`: un numero, o nei dati di prima uno per gruppo di rating).
+  const giocate = (a: Opening): number => [a.pop ?? 0].flat().reduce((x, y) => x + y, 0);
   const q = normalizza(senzaElisioni(ricerca));
   const parole = parolePiene(q);
   const chiave = parole.join(' ');

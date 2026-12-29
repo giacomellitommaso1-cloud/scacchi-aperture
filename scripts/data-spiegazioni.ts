@@ -167,7 +167,7 @@ async function main(): Promise<void> {
   const usate = new Set([...records.values()].flatMap((r) => (r.eval ? [r.eval.src] : [])));
   for (const id of [...usate].sort(ordina)) registraFonte(valutazioni.fonti[id]!);
 
-  // Spiegazioni: una per (posizione, mossa). Con più livelli nel lotto la frequenza viene dal livello 2 se c'è, poi dal più basso.
+  // Spiegazioni: una per (posizione, mossa).
   const testi = fonteTeamText();
   const registro = [...leggiFontiNote().sources.filter((s) => s.id !== testi.id), testi];
   const lessico = loadLexicon(JSON.parse(readFileSync(join(RADICE, 'data', 'manual', 'lessico-giudizi.json'), 'utf8')), { sources: registryFrom(registro) });
@@ -177,8 +177,8 @@ async function main(): Promise<void> {
   const principi = new Map(leggiPrincipi(join(RADICE, 'data', 'manual', 'principi.json')).map((p) => [p.id, p] as const));
   const data: ExplainData = { principle: (id) => principi.get(id), nameIt: (n) => nomiIt.get(n), position: (k) => records.get(k), tree: (id) => alberiPerId.get(id), opening: (id) => apertureId.get(id), history: (k) => storia.get(k) };
   const daSpiegare = new Map<string, { pos: string; uci: string; level: Level }>();
-  // Prima i file per fascia, poi le fasce completate: una mossa già spiegata tiene la sua fascia e il suo testo.
-  for (const { level, trees } of [...repertori].sort((a, b) => Number(a.extra) - Number(b.extra) || Number(b.level === 2) - Number(a.level === 2) || a.level - b.level)) {
+  // SPEC_UNICA 3: la fascia dei numeri è quella del giro, cioè la più bassa il cui albero ha la mossa (`giro`, `da`).
+  for (const { level, trees } of [...repertori].sort((a, b) => a.level - b.level || Number(a.extra) - Number(b.extra))) {
     for (const t of trees) for (const m of mosseDellAlbero(t)) if (!daSpiegare.has(`${m.pos}|${m.uci}`)) daSpiegare.set(`${m.pos}|${m.uci}`, { ...m, level });
   }
   const conta: Record<string, number> = {};

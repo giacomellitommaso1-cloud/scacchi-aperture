@@ -3,15 +3,15 @@ import { gunzipSync } from 'node:zlib';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { applicaUci, caricaPosizione, positionKey } from '../../src/core/chess';
 import { SOUND_LOSS_CP } from '../../src/core/params';
-import type { PositionRecord, RefutationSet, RepertoireTree } from '../../src/core/model/types';
+import type { PositionRecord, RefutationSet, AlberoUnito } from '../../src/core/model/types';
 import { candidatesWithinTolerance, clampToleranceCp, usableEval } from '../../src/core/repertoire';
 import { sideToMove } from '../../src/core/repertoire/score';
 import { avanzamentoTrattenuto, lasciaAvanzare, tieniAvanzamento } from './avanzamento';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
+import { ALBERI } from './alberi';
 
 const BASE = '/scacchi-aperture/';
 // I dati si rigenerano: le mosse giuste si ricavano dagli stessi file che l'app legge, senza nomi o numeri fissi.
-const ALBERI = (JSON.parse(gunzipSync(readFileSync('public/data/rep/2.json.gz')).toString()) as { trees: RepertoireTree[] }).trees;
 
 // Mosse entro la tolleranza predefinita, calcolate dagli stessi file e dalla stessa funzione che usa l'app.
 const RECORD = new Map(readdirSync('public/data/pos').flatMap((f) => (
@@ -59,7 +59,7 @@ const leggi = <T>(page: Page, archivio: string) => page.evaluate((nome) => new P
 }), archivio) as Promise<T[]>;
 
 /** Sceglie il primo repertorio del colore dalla schermata Repertorio e restituisce il suo albero e l'indirizzo dell'allenamento. */
-async function scegliRepertorio(page: Page, colore: 'Bianco' | 'Nero' = 'Bianco'): Promise<{ albero: RepertoireTree; id: string }> {
+async function scegliRepertorio(page: Page, colore: 'Bianco' | 'Nero' = 'Bianco'): Promise<{ albero: AlberoUnito; id: string }> {
   await page.goto(`${BASE}#/repertorio`);
   if (colore === 'Nero') await page.getByRole('radio', { name: 'Nero' }).click();
   const carta = page.locator('.rep-carta:not(.rep-mio)').first();
@@ -73,11 +73,11 @@ async function scegliRepertorio(page: Page, colore: 'Bianco' | 'Nero' = 'Bianco'
 async function posizione(page: Page): Promise<string> {
   return (await scacchiera(page).getAttribute('data-fen'))!;
 }
-const nodoDi = (albero: RepertoireTree, fen: string) => albero.nodes.find((n) => n.key === positionKey(fen) && n.my)!;
-const giusta = async (page: Page, albero: RepertoireTree) => nodoDi(albero, await posizione(page)).my!.uci;
+const nodoDi = (albero: AlberoUnito, fen: string) => albero.nodes.find((n) => n.key === positionKey(fen) && n.my)!;
+const giusta = async (page: Page, albero: AlberoUnito) => nodoDi(albero, await posizione(page)).my!.uci;
 const mosseLegali = (fen: string) => caricaPosizione(fen).moves({ verbose: true }).map((m) => m.from + m.to + (m.promotion ?? ''));
 /** Una mossa legale diversa da quella del repertorio; `rara` = tra le ultime, che non sono mosse giocate. */
-async function sbagliata(page: Page, albero: RepertoireTree): Promise<string> {
+async function sbagliata(page: Page, albero: AlberoUnito): Promise<string> {
   const g = await giusta(page, albero);
   const tutte = mosseLegali(await posizione(page)).filter((u) => u !== g && !u.startsWith('e1') && u.length === 4);
   return tutte.find((u) => u[0] === 'a' || u[0] === 'h') ?? tutte[0]!;
@@ -423,7 +423,7 @@ const CONFUTAZIONI = new Map(readdirSync('public/data/conf').flatMap((f) => (
 )).map((s) => [s.key, s]));
 
 /** Va avanti nella sessione finché c'è un errore che soddisfa `cerca`, e lo gioca. */
-async function sbagliaCon(page: Page, albero: RepertoireTree, cerca: (fen: string, uci: string) => boolean) {
+async function sbagliaCon(page: Page, albero: AlberoUnito, cerca: (fen: string, uci: string) => boolean) {
   for (let i = 0; i < 25; i++) {
     await allaDomanda(page);
     const fen = await posizione(page);

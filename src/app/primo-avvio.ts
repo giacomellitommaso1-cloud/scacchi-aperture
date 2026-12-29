@@ -1,9 +1,8 @@
 // Logica del primo avvio (DESIGN 3.1): quali passi, in che ordine, che cosa si salva. Niente interfaccia qui.
-import { LEVELS, LEVELS_LIST, LEVEL_REQUEST_ORDER } from '../core/params';
-import type { Color, Level } from '../core/model/types';
+import type { Color } from '../core/model/types';
 import type { StatoMotoreCompleto } from '../engine';
 
-export type PassoId = 'benvenuto' | 'livello' | 'colore' | 'motore' | 'installa' | 'persistenza';
+export type PassoId = 'benvenuto' | 'colore' | 'motore' | 'installa' | 'persistenza';
 
 /** Colore scelto: «entrambi» non si salva (nel profilo il colore resta vuoto). */
 export type SceltaColore = Color | 'entrambi';
@@ -17,7 +16,7 @@ export interface ContestoPassi {
 
 /** I passi nell'ordine di DESIGN 3.1; «Analisi più forte» e «Installa» solo se possibili. */
 export function passiPrimoAvvio(c: ContestoPassi): PassoId[] {
-  const passi: PassoId[] = ['benvenuto', 'livello', 'colore'];
+  const passi: PassoId[] = ['benvenuto', 'colore'];
   if (c.motore) passi.push('motore');
   if (c.installabile) passi.push('installa');
   passi.push('persistenza');
@@ -26,7 +25,7 @@ export function passiPrimoAvvio(c: ContestoPassi): PassoId[] {
 
 /** Il passo dopo `corrente`; `null` alla fine. Se `corrente` non è più nell'elenco (es. «Installa» sparito) si va al primo passo successivo nell'ordine fisso. */
 export function prossimoPasso(passi: readonly PassoId[], corrente: PassoId): PassoId | null {
-  const ordine: PassoId[] = ['benvenuto', 'livello', 'colore', 'motore', 'installa', 'persistenza'];
+  const ordine: PassoId[] = ['benvenuto', 'colore', 'motore', 'installa', 'persistenza'];
   const dopo = ordine.slice(ordine.indexOf(corrente) + 1);
   return dopo.find((p) => passi.includes(p)) ?? null;
 }
@@ -34,29 +33,6 @@ export function prossimoPasso(passi: readonly PassoId[], corrente: PassoId): Pas
 /** Il passo del motore si propone solo con stato `assente` e dispositivo idoneo (non con `pronto`, `in-corso`, `non-disponibile`). */
 export function propostaMotore(s: Pick<StatoMotoreCompleto, 'stato' | 'disponibile'>): boolean {
   return s.stato === 'assente' && s.disponibile;
-}
-
-export interface SchedaLivello {
-  livello: Level;
-  titolo: string;
-  /** Solo dati dei parametri: la spiegazione predefinita del livello (SPEC 3.3). */
-  descrizione: string;
-}
-
-/** Le 5 schede: «Livello 2 · 1000-1399». Le fasce vengono dai parametri (SPEC 3.3), non sono scritte a mano. */
-export function schedeLivello(): SchedaLivello[] {
-  return LEVELS_LIST.map((livello, i) => {
-    const da = LEVELS[livello].ratings[0]!;
-    const prossimo = LEVELS_LIST[i + 1];
-    const fascia = i === 0 ? `fino a ${LEVELS[prossimo!].ratings[0]! - 1}`
-      : prossimo ? `${da}-${LEVELS[prossimo].ratings[0]! - 1}`
-      : `${da} e oltre`;
-    return {
-      livello,
-      titolo: `Livello ${livello} · ${fascia}`,
-      descrizione: LEVELS[livello].defaultExplanation === 'base' ? 'Spiegazioni di base' : 'Spiegazioni approfondite',
-    };
-  });
 }
 
 // ---- Memoria del primo avvio ------------------------------------------------------------------
@@ -121,7 +97,7 @@ export function attendiConTetto<T>(promessa: Promise<T>, ms: number): Promise<T 
 // ---- Passo corrente (sopravvive alla ricarica della pagina) -----------------------------------
 
 export const CHIAVE_PASSO = 'scacchi-aperture:primo-avvio-passo';
-const PASSI: readonly PassoId[] = ['benvenuto', 'livello', 'colore', 'motore', 'installa', 'persistenza'];
+const PASSI: readonly PassoId[] = ['benvenuto', 'colore', 'motore', 'installa', 'persistenza'];
 
 function memoriaSessione(): globalThis.Storage | undefined {
   try {
@@ -134,7 +110,8 @@ function memoriaSessione(): globalThis.Storage | undefined {
 /** Il passo salvato prima di una ricarica; `benvenuto` se non c'è o non è valido. */
 export function passoSalvato(m: Memoria | undefined = memoriaSessione()): PassoId {
   try {
-    const v = m?.getItem(CHIAVE_PASSO);
+    // Il passo «livello», salvato da una versione precedente, non c'è più: si riprende dal colore.
+    const v = m?.getItem(CHIAVE_PASSO)?.replace(/^livello$/, 'colore');
     return PASSI.find((p) => p === v) ?? 'benvenuto';
   } catch {
     return 'benvenuto';
@@ -159,15 +136,12 @@ export function dimenticaPasso(m: Pick<globalThis.Storage, 'removeItem'> | undef
 
 // ---- Valori predefiniti se l'utente salta ------------------------------------------------------
 
-/** Livello usato se l'utente non sceglie: quello da cui parte l'utente nei parametri (SPEC 4.3, `LEVEL_REQUEST_ORDER`). */
-export const LIVELLO_PREDEFINITO: Level = LEVEL_REQUEST_ORDER[0]!;
-
 /** Colore usato se l'utente non sceglie (o sceglie «Entrambi»): il Bianco. */
 export const COLORE_PREDEFINITO: Color = 'w';
 
-/** Livello e colore da usare nell'app: quelli del profilo, o i predefiniti. */
-export function scelteEffettive(profilo: { level?: Level; color?: Color } | undefined): { livello: Level; colore: Color } {
-  return { livello: profilo?.level ?? LIVELLO_PREDEFINITO, colore: profilo?.color ?? COLORE_PREDEFINITO };
+/** Il colore da usare nell'app: quello del profilo, o il predefinito. */
+export function scelteEffettive(profilo: { color?: Color } | undefined): { colore: Color } {
+  return { colore: profilo?.color ?? COLORE_PREDEFINITO };
 }
 
 /** Coda di scritture sul profilo: ogni scelta parte dopo la precedente (nessuna sovrascrittura). */

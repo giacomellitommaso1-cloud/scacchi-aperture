@@ -68,7 +68,7 @@ test('puzzle: un doppio clic su «Prossimo» non preme «Vedi la soluzione»', a
   await expect(page.locator('.puz-gioco')).toHaveAttribute('data-fase', 'gioco');
 });
 
-test('primo avvio: un doppio tocco su «Inizia» non sceglie il livello', async ({ page }, info) => {
+test('primo avvio: un doppio tocco su «Inizia» non sceglie il colore', async ({ page }, info) => {
   test.skip(!info.project.name.startsWith('telefono'), 'tocco');
   await page.goto(BASE);
   const inizia = page.getByRole('button', { name: 'Inizia', exact: true });
@@ -77,8 +77,8 @@ test('primo avvio: un doppio tocco su «Inizia» non sceglie il livello', async 
   await page.waitForTimeout(120);
   await page.touchscreen.tap(p.x, p.y);
   await page.waitForTimeout(400);
-  await expect(page.locator('.primo-avvio')).toHaveAttribute('data-passo', 'livello');
-  await expect(page.locator('input[name="livello"]:checked')).toHaveCount(0);
+  await expect(page.locator('.primo-avvio')).toHaveAttribute('data-passo', 'colore');
+  await expect(page.locator('input[name="colore"]:checked')).toHaveCount(0);
 });
 
 /** Somma di quanto sono scorsi la pagina e i riquadri che contengono l'elemento. */
@@ -207,8 +207,14 @@ test('testo raddoppiato: nessuna parola spezzata nei pulsanti, anche in dialoghi
       await testoDoppio(page);
       expect(await spezzate(page), `${s} ${width}x${height}`).toEqual([]);
     }
+    // Un dialogo di conferma (rimozione del motore: bastano i due file nella cache).
+    await page.evaluate(async () => {
+      const c = await caches.open('motore-completo-19.0.2');
+      for (const f of ['stockfish-19-single.js', 'stockfish-19-single.wasm']) await c.put(`${location.pathname}engine/full/${f}`, new Response('x'));
+    });
     await page.goto(`${BASE}#/impostazioni`);
-    await page.getByRole('radio', { name: /^Livello 4/ }).click();
+    await page.reload();
+    await page.getByRole('button', { name: 'Rimuovi dal dispositivo' }).click();
     await expect(page.getByRole('alertdialog')).toBeVisible();
     await testoDoppio(page);
     expect(await spezzate(page), `dialogo ${width}x${height}`).toEqual([]);
@@ -270,36 +276,4 @@ test('«Nuova versione pronta» occupa un posto suo', async ({ page }) => {
   const a = (await avviso.boundingBox())!;
   const b = (await page.getByTestId('rep-allenati').boundingBox())!;
   expect(a.y + a.height <= b.y || b.y + b.height <= a.y).toBe(true);
-});
-
-test('repertorio che il livello nuovo non ha: si può sceglierne un altro', async ({ page }, info) => {
-  test.skip(info.project.name !== 'telefono', 'una sola volta');
-  const errori = ascolta(page);
-  await saltaPrimoAvvio(page);
-  await page.goto(`${BASE}#/repertorio`);
-  await page.locator('.rep-carta:not(.rep-mio)').first().waitFor();
-  // Il primo repertorio del Livello 2 che al Livello 4 non c'è.
-  const id = await page.evaluate(async (base) => {
-    const leggi = async (n: number) => {
-      const r = await fetch(`${base}data/rep/${n}.json.gz`);
-      let b = await r.arrayBuffer();
-      if (new Uint8Array(b)[0] === 0x1f) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-      return (JSON.parse(new TextDecoder().decode(b)) as { trees: { id: string; color: string; key: string; firstMove?: string }[] }).trees;
-    };
-    const [due, quattro] = [await leggi(2), await leggi(4)];
-    return due.find((t) => t.color === 'w' && !quattro.some((q) => q.color === 'w' && q.key === t.key && q.firstMove === t.firstMove))?.id;
-  }, BASE);
-  test.skip(!id, 'ogni repertorio del Livello 2 c’è anche al 4');
-  const mostra = page.getByRole('button', { name: /^Mostra altri/ });
-  if (!(await page.locator(`.rep-carta[data-albero="${id}"]`).count())) await mostra.first().click();
-  await page.locator(`.rep-carta[data-albero="${id}"]`).getByTestId('rep-scegli').click();
-  await expect(page.getByTestId('rep-mio')).toHaveCount(1);
-  await page.goto(`${BASE}#/impostazioni`);
-  await page.getByRole('radio', { name: /^Livello 4/ }).click();
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Cambia livello' }).click();
-  await page.evaluate(() => { window.location.hash = '#/repertorio'; });
-  await expect(page.getByTestId('rep-altro-livello')).not.toContainText('finché');
-  await page.getByTestId('rep-altro-repertorio').click();
-  await expect(page.locator('#rep-proposte-t')).toBeFocused();
-  expect(errori).toEqual([]);
 });
