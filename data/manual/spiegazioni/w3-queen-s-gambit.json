@@ -903,7 +903,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "L'alfiere nero in g4 si fa vedere, ma [[l:P:c8g4]] è un errore [[f:1]]. La tua mossa è [[l:Q:f3e5]], che attacca insieme l'alfiere e il pedone in c4 [[f:2]][[f:3]].",
-   "deep": "L'alfiere in g4 sembra attivo, ma è un errore [[f:1]]. La tua mossa è [[l:Q:f3e5]]: un doppio attacco, contro l'alfiere in g4 e contro il pedone in c4, entrambi senza difensori [[f:2]][[f:3]]. Dopo la tua mossa il Bianco ha un leggero vantaggio [[f:4]]. Per il Bianco [[l:Q:f3e5]] sta davanti anche a [[l:Q:e2e3]], di poco [[f:5]]. Una possibile continuazione è [[l:Q:f3e5 g4d7]], con l'alfiere che scappa dal cavallo [[f:6]][[f:7]].",
+   "deep": "L'alfiere in g4 sembra attivo, ma è un errore [[f:1]]. La tua mossa è [[l:Q:f3e5]]: un doppio attacco, contro l'alfiere in g4 e contro il pedone in c4, entrambi senza difensori [[f:2]][[f:3]]. Dopo la tua mossa il Bianco ha un leggero vantaggio [[f:4]]. Per il Bianco [[l:Q:f3e5]] sta davanti anche a [[l:Q:e2e3]], di poco [[f:5]]. Dopo la tua mossa, una possibile continuazione è [[l:rn1qkbnr/ppp1pppp/8/4N3/2pP2b1/8/PP2PPPP/RNBQKB1R b KQkq -:g4d7]], con l'alfiere che scappa dal cavallo [[f:6]][[f:7]].",
    "facts": [
     {
      "minCp": 76,

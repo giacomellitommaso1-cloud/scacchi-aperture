@@ -73,7 +73,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "Il pedone in e3 protegge il pedone in d4 dal cavallo in c6 [[f:1]]. Lasciando e2, apre anche la strada all'alfiere in f1 e alla donna in d1 [[f:2]].",
-   "deep": "Il pedone in d4 ora ha un compagno che lo sostiene in e3 [[f:1]]. Aspettati soprattutto [[l:Q:g8f6]] o [[l:Q:c8f5]] [[f:3]][[f:4]]. Se il Nero gioca [[l:Q:g8f6]], la tua mossa è [[l:Q:g8f6 b1d2]] [[f:5]]. Esce così anche il cavallo dalla parte della donna [[f:5]].",
+   "deep": "Il pedone in d4 ora ha un compagno che lo sostiene in e3 [[f:1]]. Aspettati soprattutto [[l:Q:g8f6]] o [[l:Q:c8f5]] [[f:3]][[f:4]]. Se il Nero gioca [[l:Q:g8f6]], la tua mossa è [[l:r1bqkb1r/ppp1pppp/2n2n2/3p4/3P1B2/4P3/PPP2PPP/RN1QKBNR w KQkq -:b1d2]] [[f:5]]. Esce così anche il cavallo dalla parte della donna [[f:5]].",
    "facts": [
     {
      "type": "effetto",
@@ -211,7 +211,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "Il cavallo esce in d2 e controlla la casa e4 [[f:1]][[f:2]]. Il Bianco mette in gioco un altro pezzo [[f:1]].",
-   "deep": "Il cavallo si sviluppa in d2 e da lì tiene d'occhio la casa e4 [[f:1]][[f:2]]. Il Nero continua più spesso con [[l:Q:c8f5]], che esce con l'alfiere [[f:3]][[f:4]]. Se il Nero gioca [[l:Q:c8f5]], la tua mossa è [[l:Q:c8f5 a2a3]] [[f:5]]. Quella spintarella controlla la casa b4, dove il cavallo nero non potrà andare tranquillo [[f:5]].",
+   "deep": "Il cavallo si sviluppa in d2 e da lì tiene d'occhio la casa e4 [[f:1]][[f:2]]. Il Nero continua più spesso con [[l:Q:c8f5]], che esce con l'alfiere [[f:3]][[f:4]]. Se il Nero gioca [[l:Q:c8f5]], la tua mossa è [[l:r2qkb1r/ppp1pppp/2n2n2/3p1b2/3P1B2/4P3/PPPN1PPP/R2QKBNR w KQkq -:a2a3]] [[f:5]]. Quella spintarella controlla la casa b4, dove il cavallo nero non potrà andare tranquillo [[f:5]].",
    "facts": [
     {
      "type": "effetto",
@@ -340,8 +340,8 @@
    "move": "a2a3",
    "type": "mossa",
    "author": "coach",
-   "base": "Il pedone in a3 toglie al cavallo in c6 la casa b4 [[f:1]]. Se il Nero gioca [[l:Q:e7e6]], la tua mossa è [[l:Q:e7e6 c2c4]], che sfida il pedone in d5 [[f:2]].",
-   "deep": "Un passo sul bordo con un compito preciso: il cavallo in c6 non può più usare la casa b4 [[f:1]]. Il Nero può rispondere con [[l:Q:e7e6]] [[f:3]]. Lasciando e7, quel pedone apre la strada all'alfiere in f8 [[f:4]]. Se il Nero gioca [[l:Q:e7e6]], la tua mossa è [[l:Q:e7e6 c2c4]], all'assalto del pedone in d5 [[f:2]].",
+   "base": "Il pedone in a3 toglie al cavallo in c6 la casa b4 [[f:1]]. Se il Nero gioca [[l:Q:e7e6]], la tua mossa è [[l:r2qkb1r/ppp2ppp/2n1pn2/3p1b2/3P1B2/P3P3/1PPN1PPP/R2QKBNR w KQkq -:c2c4]], che sfida il pedone in d5 [[f:2]].",
+   "deep": "Un passo sul bordo con un compito preciso: il cavallo in c6 non può più usare la casa b4 [[f:1]]. Il Nero può rispondere con [[l:Q:e7e6]] [[f:3]]. Lasciando e7, quel pedone apre la strada all'alfiere in f8 [[f:4]]. Se il Nero gioca [[l:Q:e7e6]], la tua mossa è [[l:r2qkb1r/ppp2ppp/2n1pn2/3p1b2/3P1B2/P3P3/1PPN1PPP/R2QKBNR w KQkq -:c2c4]], all'assalto del pedone in d5 [[f:2]].",
    "facts": [
     {
      "type": "effetto",
@@ -395,7 +395,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "Il pedone in e6 protegge l'alfiere in f5 [[f:1]]. La tua risposta è [[l:Q:c2c4]], che sfida il centro nero [[f:3]].",
-   "deep": "Con un solo passo il Nero difende l'alfiere in f5, finora scoperto [[f:1]]. Inoltre, lasciando e7, libera la strada all'alfiere in f8 [[f:2]]. Il repertorio sceglie [[l:Q:c2c4]]: il pedone bianco sfida quello nero in d5 [[f:3]]. Dopo la tua [[l:Q:c2c4]], il Nero può rispondere con [[l:Q:c2c4 f8d6]], con l'alfiere che esce [[f:4]][[f:5]].",
+   "deep": "Con un solo passo il Nero difende l'alfiere in f5, finora scoperto [[f:1]]. Inoltre, lasciando e7, libera la strada all'alfiere in f8 [[f:2]]. Il repertorio sceglie [[l:Q:c2c4]]: il pedone bianco sfida quello nero in d5 [[f:3]]. Dopo la tua [[l:Q:c2c4]], il Nero può rispondere con [[l:r2qkb1r/ppp2ppp/2n1pn2/3p1b2/2PP1B2/P3P3/1P1N1PPP/R2QKBNR b KQkq -:f8d6]], con l'alfiere che esce [[f:4]][[f:5]].",
    "facts": [
     {
      "type": "effetto",
@@ -463,7 +463,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "Il pedone in c4 attacca il centro nero: sfida il pedone in d5 [[f:1]]. Lasciando c2, apre anche una strada alla donna in d1 [[f:2]].",
-   "deep": "Il pedone in c4 sfida quello in d5 [[f:1]]. Una possibile continuazione per il Nero è [[l:Q:d5c4]] [[f:3]]. Puoi trovarti davanti anche [[l:Q:f8d6]], che sviluppa l'alfiere [[f:4]]. Se il Nero gioca [[l:Q:f8d6]], la tua mossa è [[l:Q:f8d6 f4d6]]: alfiere per alfiere [[f:5]].",
+   "deep": "Il pedone in c4 sfida quello in d5 [[f:1]]. Una possibile continuazione per il Nero è [[l:Q:d5c4]] [[f:3]]. Puoi trovarti davanti anche [[l:Q:f8d6]], che sviluppa l'alfiere [[f:4]]. Se il Nero gioca [[l:Q:f8d6]], la tua mossa è [[l:r2qk2r/ppp2ppp/2nbpn2/3p1b2/2PP1B2/P3P3/1P1N1PPP/R2QKBNR w KQkq -:f4d6]]: alfiere per alfiere [[f:5]].",
    "facts": [
     {
      "type": "effetto",
@@ -589,8 +589,8 @@
    "move": "f4d6",
    "type": "mossa",
    "author": "coach",
-   "base": "Il Bianco scambia gli alfieri in d6 [[f:1]]. Se il Nero gioca [[l:Q:d8d6]], cioè riprende con la donna, una possibile continuazione è [[l:Q:d8d6 c4c5]] [[f:2]][[f:3]].",
-   "deep": "Si scambia un alfiere con un alfiere, e il Nero può riprendere [[f:1]]. Una possibile continuazione è che il Nero riprenda con la donna, con [[l:Q:d8d6]] [[f:3]][[f:2]]. Se il Nero gioca [[l:Q:d8d6]], una possibile continuazione è [[l:Q:d8d6 c4c5]] [[f:3]]. Il tuo pedone avanza e va ad attaccare la donna nera [[f:4]].",
+   "base": "Il Bianco scambia gli alfieri in d6 [[f:1]]. Se il Nero gioca [[l:Q:d8d6]], cioè riprende con la donna, una possibile continuazione è [[l:r3k2r/ppp2ppp/2nqpn2/3p1b2/2PP4/P3P3/1P1N1PPP/R2QKBNR w KQkq -:c4c5]] [[f:2]][[f:3]].",
+   "deep": "Si scambia un alfiere con un alfiere, e il Nero può riprendere [[f:1]]. Una possibile continuazione è che il Nero riprenda con la donna, con [[l:Q:d8d6]] [[f:3]][[f:2]]. In quel caso una possibile continuazione è [[l:r3k2r/ppp2ppp/2nqpn2/3p1b2/2PP4/P3P3/1P1N1PPP/R2QKBNR w KQkq -:c4c5]] [[f:3]]. Il tuo pedone avanza e va ad attaccare la donna nera [[f:4]].",
    "facts": [
     {
      "type": "effetto",
@@ -649,7 +649,7 @@
    "type": "errore-avversario",
    "author": "coach",
    "base": "Il Nero offre in e5 un pedone senza difensori [[f:1]]. È un errore [[f:2]]. Con [[l:Q:d4e5]] il Bianco lo prende e guadagna materiale [[f:3]][[f:4]].",
-   "deep": "Questo pedone è un invito che conviene accettare: è un errore del Nero [[f:2]]. Il pedone in e5 non ha difensori, quindi [[l:Q:d4e5]] lo prende e il Nero non può riprendere [[f:1]][[f:3]]. Il Bianco ha un vantaggio chiaro [[f:5]]. La risposta più frequente del Nero è [[l:Q:d4e5 b8c6]], che attacca il pedone in e5 [[f:6]][[f:7]]. Una possibile continuazione è [[l:Q:d4e5 b8c6 g1f3]], con il cavallo che protegge il pedone [[f:8]][[f:9]].",
+   "deep": "Questo pedone è un invito che conviene accettare: è un errore del Nero [[f:2]]. Il pedone in e5 non ha difensori, quindi [[l:Q:d4e5]] lo prende e il Nero non può riprendere [[f:1]][[f:3]]. Il Bianco ha un vantaggio chiaro [[f:5]]. La risposta più frequente del Nero è [[l:rnbqkbnr/pppp1ppp/8/4P3/8/8/PPP1PPPP/RNBQKBNR b KQkq -:b8c6]], che attacca il pedone in e5 [[f:6]][[f:7]]. Poi una possibile continuazione è [[l:r1bqkbnr/pppp1ppp/2n5/4P3/8/8/PPP1PPPP/RNBQKBNR w KQkq -:g1f3]], con il cavallo che protegge il pedone [[f:8]][[f:9]].",
    "facts": [
     {
      "kind": "indifeso",

@@ -7,7 +7,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "Il pedone in e6 controlla la casa d5 [[f:1]]. È la mossa che porta alla Difesa Francese («French Defense») [[f:2]].",
-   "deep": "Il Nero non mette il pedone in e5: lo ferma un passo prima, da dove guarda d5 [[f:1]]. Lasciando e7, allunga la strada davanti all'alfiere in f8 e alla donna in d8 [[f:3]]. Il Bianco può mettere un secondo pedone al centro con [[l:Q:d2d4]] [[f:4]]. Se il Bianco gioca [[l:Q:d2d4]], la tua mossa è [[l:Q:d2d4 d7d5]], che va a sfidare il pedone in e4 [[f:5]].",
+   "deep": "Il Nero non mette il pedone in e5: lo ferma un passo prima, da dove guarda d5 [[f:1]]. Lasciando e7, allunga la strada davanti all'alfiere in f8 e alla donna in d8 [[f:3]]. Il Bianco può mettere un secondo pedone al centro con [[l:Q:d2d4]] [[f:4]]. Se il Bianco gioca [[l:Q:d2d4]], la tua mossa è [[l:rnbqkbnr/pppp1ppp/4p3/8/3PP3/8/PPP2PPP/RNBQKBNR b KQkq -:d7d5]], che va a sfidare il pedone in e4 [[f:5]].",
    "facts": [
     {
      "kind": "controlla-centro",
@@ -119,7 +119,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "Il pedone in d5 sfida il pedone bianco in e4, proprio al centro [[f:1]]. Lasciando d7, apre la strada alla donna in d8 [[f:2]].",
-   "deep": "Il pedone in d5 sfida subito il pedone in e4 [[f:1]]. Da d5 controlla anche la casa c4: se l'alfiere in f1 si mette lì, può essere preso [[f:3]]. La risposta più giocata del Bianco è lo scambio [[l:Q:e4d5]] [[f:4]]. Se il Bianco gioca [[l:Q:e4d5]], la tua mossa è [[l:Q:e4d5 e6d5]], e il materiale torna uguale [[f:5]].",
+   "deep": "Il pedone in d5 sfida subito il pedone in e4 [[f:1]]. Da d5 controlla anche la casa c4: se l'alfiere in f1 si mette lì, può essere preso [[f:3]]. La risposta più giocata del Bianco è lo scambio [[l:Q:e4d5]] [[f:4]]. Se il Bianco gioca [[l:Q:e4d5]], la tua mossa è [[l:rnbqkbnr/ppp2ppp/4p3/3P4/8/5N2/PPPP1PPP/RNBQKB1R b KQkq -:e6d5]]: riprendi, e il materiale torna uguale [[f:5]].",
    "facts": [
     {
      "kind": "sfida-centro",
@@ -391,7 +391,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "Il cavallo esce in c6 e da lì controlla le case d4 ed e5 [[f:1]][[f:2]]. Il tuo cavallo entra in gioco e guarda il centro.",
-   "deep": "Cavallo in c6 e il Nero comincia a tirare fuori i pezzi [[f:1]]. Da lì guarda d4, dove sta il pedone bianco, ed e5 [[f:2]]. Tra le risposte più comuni del Bianco c'è [[l:Q:b1c3]], un altro cavallo in campo [[f:3]][[f:4]]. Se il Bianco gioca [[l:Q:b1c3]], la tua mossa è [[l:Q:b1c3 a7a6]] [[f:5]]. Il pedone in a6 toglie al cavallo la casa b5 [[f:5]].",
+   "deep": "Cavallo in c6 e il Nero comincia a tirare fuori i pezzi [[f:1]]. Da lì guarda d4, dove sta il pedone bianco, ed e5 [[f:2]]. Tra le risposte più comuni del Bianco c'è [[l:Q:b1c3]], un altro cavallo in campo [[f:3]][[f:4]]. Se il Bianco gioca [[l:Q:b1c3]], la tua mossa è [[l:r1bqkbnr/ppp2ppp/2n5/3p4/3P4/2N2N2/PPP2PPP/R1BQKB1R b KQkq -:a7a6]] [[f:5]]. Il pedone in a6 toglie al cavallo la casa b5 [[f:5]].",
    "facts": [
     {
      "kind": "sviluppa",

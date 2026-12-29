@@ -672,7 +672,7 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
   - (b) «di solito» solo sopra il 50% anche nella somma (`spiegazioni-coach.ts:57`); avviso con `--livelli` parziale e `popTot` calcolato dopo le frequenze nuove; doppioni tolti prima di scegliere la valutazione (`valutazioni.ts:321`); sospetti 8-10: supplemento delle frequenze, metadati di fonte dalla cache dei figli, perdita e testo della confutazione che non concordano.
 - [x] V2-021 Ricerca: abitudine quotidiana, minigiochi, classifica globale (`docs/RESEARCH_HUB.md`) — responsabile: researcher — dipende da: —
 - [x] V2-022 Secondo giro di proposte: Oggi (stile 2, menù in basso, pulita e piena), Allenamento, Puzzle e Analisi ben diversi, minigiochi, personalizzazione — responsabile: ux-designer — dipende da: V2-021
-- [ ] V2-027 Testi del maestro con la mossa ripetuta («Se il Bianco gioca c3, la tua mossa è c3 Dxe5»): contare, capire se nasce dal testo o da come l'app scrive le mosse, correggere — responsabile: coach-writer, chess-validator — dipende da: V2-020
+- [~] V2-027 (testi corretti; manca la riga in `primoColore` di `scripts/lib/spiegazioni-coach.ts`: `return base === 'P' ? lato : base === 'Q' ? altro(lato) : (base.split(' ')[1] as Colore);`, il controllo che blocca la ripetizione e `data:spiegazioni`) Testi del maestro con la mossa ripetuta («Se il Bianco gioca c3, la tua mossa è c3 Dxe5»): contare, capire se nasce dal testo o da come l'app scrive le mosse, correggere — responsabile: coach-writer, chess-validator — dipende da: V2-020
 - [ ] V2-028 Frecce dell'utente piene, semitrasparenti, sottili, a L per il cavallo — responsabile: board-dev — dipende da: V2-025
 - [ ] V2-029 Terzo giro di immagini, minimal: molte meno parole, numeri e icone al posto delle frasi, dettagli solo al tocco, tetto di parole per schermata — responsabile: ux-designer — dipende da: V2-024
 - [ ] V2-030 Voce del maestro (carattere e, se confermato, audio) — dipende da: risposta dell'utente, V2-029
@@ -689,7 +689,7 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
   - I segni dell'utente restano distinti dalle frecce del maestro, non si salvano, non danno indizi e non cambiano voto né tempo dell'allenamento.
 - [x] V2-023 Specifica di hub personalizzabile e minigiochi «valuta la posizione» e «indovina l'Elo», poi compiti — responsabile: architect — dipende da: V2-022, risposte dell'utente
 **Compiti della SPEC_HUB (sezione 11: descrizione, agente, file, criteri).** H20-H47 aspettano l'approvazione delle immagini.
-- [ ] H01
+- [~] H01
 - [ ] H02
 - [ ] H03
 - [ ] H04
