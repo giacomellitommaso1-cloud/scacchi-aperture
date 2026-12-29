@@ -702,10 +702,10 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [ ] H10
 - [ ] H11
 - [ ] H12
-- [~] H13
+- [x] H13 (resta, insieme a H12: scartare gli scacchi che lasciano il pezzo in presa; prova sui 10.000 semi solo a richiesta, 500 di norma, perché allunga i test di 2 minuti)
 - [ ] H14
 - [ ] H15
-- [ ] H20
+- [~] H20
 - [ ] H21
 - [ ] H22
 - [ ] H23

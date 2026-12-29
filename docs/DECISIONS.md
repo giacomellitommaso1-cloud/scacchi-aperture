@@ -1370,3 +1370,11 @@ L'utente vuole una modalità di competizione online sulle aperture, senza fine f
 - Frecce dell'utente: spessore da 0,11 a circa 0,14 di casella.
 - DA RIVEDERE (proposto all'utente, che non si è espresso): lettere piccole L M M G V S D sopra le caselle della settimana. Le battute dei maestri erano nella stessa pagina e si usano così; «Bravissimo» diventa «Benissimo» per non dipendere dal genere.
 - Non ancora chiarito: voce del maestro da ascoltare. Per ora solo modo di parlare.
+
+## 2026-12-29 — puzzle-dev: H13, esercizi di Primi passi — DA RIVEDERE
+- Muove sempre il Bianco; mai arrocco, presa al varco o promozione (restano alle lezioni Basi). La tappa 6 non si genera: puzzle `mateIn1`.
+- Tappe: torre e alfiere (l'alfiere porta in due mosse); cavallo (porta in due); donna e re (la donna non ha «tutte le case»: troppe da toccare); pedone; tre scacchi con tre pezzi diversi, senza matti e senza scacchi di scoperta.
+- Nelle «due mosse» il Nero non muove e nessuna prima mossa può dare scacco.
+- `eserciziTappa(tappa, seme, evita)`: per non ripetere, le schermate passano le ultime 10 `firma`.
+- La prova sui 10.000 semi per tappa dura circa 2 minuti dentro `npm run test`.
+- Il generatore di numeri è una copia privata di mulberry32: si unirà a `core/caso.ts` quando esisterà.
