@@ -3,12 +3,13 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { gunzipSync } from 'node:zlib';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import { FORMAT_VERSION, hasSecret, validateManifest, validateSourcesFile } from '../../src/core/model';
-import type { CourseFile, DataManifest, Lesson, ManifestFile, SourceRef, SourcesFile } from '../../src/core/model';
+import type { CourseFile, DataManifest, FileAlberoUnito, IndiceRepertori, Lesson, ManifestFile, SourceRef, SourcesFile } from '../../src/core/model';
 import { FILE_FONTI, leggiFonti } from './fonti';
 import { RADICE } from './token';
-import { FINESTRA, MAIN_LINE_MIN_MOVES, MAX_MOVES, MIN_EVAL_DEPTH, MIN_GAMES_MOVE, MIN_GAMES_POSITION, SPEEDS, STORED_MOVES, TOLERANCE_CP } from '../../src/core/params';
+import { jsonStabile, scriviSicuro } from './segreti';
+import { FINESTRA, GARE, MAIN_LINE_MIN_MOVES, MAX_MOVES, MIN_EVAL_DEPTH, MIN_GAMES_MOVE, MIN_GAMES_POSITION, SPEEDS, STORED_MOVES, TOLERANCE_CP } from '../../src/core/params';
 
 /** File che il bundle genera: non entrano nell'elenco del manifest (`manifest.json`) né nelle citazioni (`sources.json`). */
 export const FILE_MANIFEST = 'manifest.json';
@@ -227,4 +228,32 @@ export function lezioniPubblicate(cartellaCorso: string): Lesson[] {
   const lezioni = fileDi(cartellaCorso).filter((r) => r.endsWith('.json'))
     .flatMap((r) => (leggiContenuto(cartellaCorso, r) as CourseFile).lessons);
   return lezioni.filter((l) => l.status === 'approvato').sort((a, b) => cmp(a.module, b.module) || a.order - b.order || cmp(a.id, b.id));
+}
+
+/**
+ * `seq` delle gare (SPEC_HUB 6.1): impronta di ciò che decide la sequenza (alberi pubblicati, `GARE` con la versione
+ * dell'algoritmo). Non cambia con i puzzle né con le altre parti dei dati. `null` = non ci sono alberi pubblicati.
+ */
+export function valoreSeq(cartella: string): string | null {
+  if (!existsSync(join(cartella, 'rep', 'index.json.gz'))) return null;
+  const indice = leggiContenuto(cartella, 'rep/index.json.gz') as IndiceRepertori;
+  const alberi = indice.trees.map((t) => t.id).sort(cmp).map((id) => {
+    const { tree } = leggiContenuto(cartella, `rep/${id}.json.gz`) as FileAlberoUnito;
+    return [id, tree.color, tree.nodes.map((n) => [
+      n.parent ?? -1, n.via ?? '', n.key, n.my?.uci ?? '', n.giro, (n.opp ?? []).map((m) => [m.uci, m.freqTutti ?? null, m.freq]),
+    ])];
+  });
+  return sha256(JSON.stringify([GARE, alberi])).slice(0, GARE.cifreSeq);
+}
+
+/** Scrive `seq` in `rep/index.json.gz`: va fatto prima di descrivere i file nel manifest. Ripetibile. */
+export function scriviSeq(cartella: string): string | null {
+  const seq = valoreSeq(cartella);
+  if (seq === null) return null;
+  const indice = leggiContenuto(cartella, 'rep/index.json.gz') as IndiceRepertori;
+  if (indice.seq !== seq) {
+    const testo = jsonStabile({ ...indice, seq });
+    scriviSicuro(join(cartella, 'rep', 'index.json.gz'), gzipSync(Buffer.from(testo), { level: 9 }), { controllo: testo });
+  }
+  return seq;
 }

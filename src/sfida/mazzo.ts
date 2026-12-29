@@ -1,6 +1,7 @@
 // Il mazzo della sfida (SPEC_V2 4): posizioni già studiate e/o puzzle mai visti. Legge soltanto.
 import type { Color, Puzzle } from '../core/model/types';
 import { fnv1a32 } from '../core/model/bucket';
+import { casuale32, mescola } from '../core/caso';
 import { CHALLENGE } from '../core/params';
 import { punteggioAttuale, puzzleVistiInSfida } from '../puzzles';
 import type { LettorePuzzle } from '../puzzles';
@@ -21,6 +22,10 @@ export interface CartaRepertorio {
   fen: string;
   mosse: string[];
   uci: string;
+  /** Solo nelle gare (`sequenza.ts`): numero della linea; con `senza-analisi` le carte della stessa linea si saltano. */
+  linea?: number;
+  /** Solo nelle gare: le mosse di repertorio delle aperture scelte in questa posizione, tutte giuste. */
+  accettate?: string[];
 }
 export interface CartaPuzzle { tipo: 'puzzle'; item: string; puzzle: Puzzle }
 export type Carta = CartaRepertorio | CartaPuzzle;
@@ -43,28 +48,12 @@ export interface ArchivioMazzo {
 export interface OpzioniMazzo {
   archivio: ArchivioMazzo;
   modo: ModoSfida;
-  /** Gli alberi del repertorio scelto. */
+  /** Gli alberi del repertorio scelto, con le mosse dell'utente già rispettate (`daStudiare`). */
   alberi: readonly AlberoLinee[];
   /** Assente = niente puzzle. */
   lettore?: Pick<LettorePuzzle, 'indice' | 'file'>;
   /** UUID della sfida: è il seme. */
   run: string;
-}
-
-function mescola<T>(voci: T[], seme: string): T[] {
-  // mulberry32 a partire da FNV-1a del testo: stessa sfida, stesso ordine.
-  let a = fnv1a32(seme);
-  const rnd = (): number => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), a | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  for (let i = voci.length - 1; i > 0; i--) {
-    const j = Math.floor(rnd() * (i + 1));
-    [voci[i], voci[j]] = [voci[j]!, voci[i]!];
-  }
-  return voci;
 }
 
 /** Posizioni con scheda, non sospese e con la mossa attesa invariata. Mai posizioni non studiate. */
@@ -81,7 +70,7 @@ async function dalRepertorio(o: OpzioniMazzo): Promise<CartaRepertorio[]> {
       mosse.reverse();
       return { tipo: 'repertorio', item: `r:${c.id}`, cardId: c.id, key: p.key, color: p.color, alberoId: albero.id, fen: fenDopo(mosse), mosse, uci: p.uci };
     });
-  return mescola(carte, o.run);
+  return mescola(carte, casuale32(fnv1a32(o.run)));
 }
 
 /** La mossa 0 è dell'avversario: le mie sono le altre in posizione dispari. */
@@ -117,7 +106,7 @@ async function daiPuzzle(o: OpzioniMazzo): Promise<CartaPuzzle[]> {
     if (scelti.size >= CHALLENGE.minPuzzles || basso <= minimo) break;
     basso -= CHALLENGE.puzzleStep;
   }
-  return mescola([...scelti.values()].sort((a, b) => (a.id < b.id ? -1 : 1)), o.run)
+  return mescola([...scelti.values()].sort((a, b) => (a.id < b.id ? -1 : 1)), casuale32(fnv1a32(o.run)))
     .map((puzzle) => ({ tipo: 'puzzle', item: `p:${puzzle.id}`, puzzle }));
 }
 

@@ -1397,3 +1397,13 @@ L'utente vuole una modalità di competizione online sulle aperture, senza fine f
 - I saluti dei maestri stanno in `src/testi` (chiavi `maestro.*`): per queste 18 frasi sostituiscono `data/manual/saluti.json` di H14.
 - Il registro dei riquadri prende anche `linee`, `ricordate`, `gravi` delle immagini, oltre a quelli di SPEC_HUB 3.1.
 - La variante «essenziale» (Oggi e Allenamento) non si costruisce: non è tra i modelli di SPEC_HUB.
+
+## 2026-12-29 — puzzle-dev: H05 e H06, sequenza e gare — DA RIVEDERE
+- Apertura scelta finita sotto il giro permesso: usa il suo giro più basso rimasto (non si salta il turno).
+- Nella stessa posizione valgono le mosse di repertorio di tutte le aperture scelte (es. Italiana e Scozzese dopo 2...Cc6).
+- La sequenza non dipende dalle risposte: con `senza-analisi` si saltano le carte rimaste di quella linea, che vanno perse.
+- La terza `senza-analisi` chiude ogni gara sulle aperture (anche a tempo), non la sfida con le mie posizioni o i puzzle. In «Botta e risposta» si conta per giocatore.
+- «Botta e risposta»: una posizione a testa (non la stessa); «stesse domande» = stesso numero.
+- Senza nessuna risposta non si salva il `Run`. App chiusa a metà: bozza in un deposito passato dalla schermata, recuperata con `recuperaGara`.
+- Codice apertura: ultime 3 cifre in base 36 di FNV-1a dell'id. Parametro nuovo `GARE.versione`; campo `seq` nell'indice dei repertori.
+- Il campione della sequenza è provato solo su V8 (nell'ambiente c'è solo Chromium).

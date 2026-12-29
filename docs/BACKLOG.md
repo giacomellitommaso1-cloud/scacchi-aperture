@@ -694,8 +694,8 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [x] H02
 - [x] H03
 - [ ] H04
-- [~] H05
-- [~] H06
+- [x] H05
+- [x] H06
 - [ ] H07
 - [ ] H08
 - [ ] H09

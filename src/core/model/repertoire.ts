@@ -213,8 +213,9 @@ export function validateRepIndex(v: unknown, p = 'rep'): Errors {
   const e: Errors = [];
   const o = obj(v, p, e);
   if (!o) return e;
-  only(o, p, e, ['formatVersion', 'trees', 'proposals']);
+  only(o, p, e, ['formatVersion', 'seq', 'trees', 'proposals']);
   checkFormatVersion(o, p, e, FORMAT_VERSION);
+  fStr(o, p, 'seq', e, true);
   const ids = new Set<string>();
   const elenco: (string | undefined)[] = [];
   fArr(o, p, 'trees', e, false, 0, MAX_TREES_PER_FILE)?.forEach((x, i) => {

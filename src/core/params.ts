@@ -352,6 +352,8 @@ export const PROGRAMMA_OGGI = { puzzle: 3, puzzleBreve: 2, minutiBreve: 5, secon
 export const GIUDIZIO = { erroreDaCp: 100 } as const;
 /** Gare sulle aperture (6.1-6.3). La durata delle gare a tempo sta in `CHALLENGE.minutes`. */
 export const GARE = {
+  /** Versione dell'algoritmo di `sfida/sequenza.ts`: si alza quando cambia la sequenza (entra in `seq`). */
+  versione: 1,
   sogliaCp: SOUND_LOSS_CP,
   /** Il giro cresce di uno ogni tante domande, fino a `giroMax`. */
   domandePerGiro: 10, giroMax: 5,

@@ -233,7 +233,13 @@ export interface PropostaUnita {
   pros: ConfrontoProposta[];
   cons: ConfrontoProposta[];
 }
-export interface IndiceRepertori { formatVersion: number; trees: VoceIndiceRepertorio[]; proposals: PropostaUnita[] }
+export interface IndiceRepertori {
+  formatVersion: number;
+  /** Versione della sequenza delle gare (SPEC_HUB 6.1): la scrive `data:bundle`. */
+  seq?: string;
+  trees: VoceIndiceRepertorio[];
+  proposals: PropostaUnita[];
+}
 
 export type ProposalCategory = 'sistema' | 'classica-tattica';
 /**
