@@ -720,7 +720,7 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [x] H23 (rivista e corretta; manca collaudo)
 - [x] H24 (rivista; manca collaudo)
 - [ ] H25
-- [~] H26
+- [x] H26 (manca revisione e collaudo)
 - [ ] H27
 - [~] H28 (poi: `allenamento-dati.ts:86-88` deve passare `riservaSecondi` a `preparaPiano` come fa Oggi, SPEC_HUB 2.3)
 - [ ] H29

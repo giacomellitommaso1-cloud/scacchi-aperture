@@ -11,3 +11,13 @@ Fotografie dell'app nuova in funzione, non disegni. I numeri sono di prova.
 Sul PC:
 
 ![Oggi sul PC](oggi-pc.png)
+
+## Aperture
+
+| Le mie | Esplora |
+|---|---|
+| ![Le mie aperture](aperture-telefono.png) | ![Esplora](aperture-esplora.png) |
+
+Sul PC:
+
+![Aperture sul PC](aperture-pc.png)

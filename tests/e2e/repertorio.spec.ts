@@ -628,3 +628,39 @@ test('dettaglio su PC: le coordinate della scacchiera non salgono sopra la barra
     });
   })).toEqual(Array(8).fill('barra'));
 });
+
+/** Parole dell'interfaccia (DESIGN_V3 4.0): menù, numeri, mosse, scacchiere e nomi delle aperture (sono dati) esclusi. */
+const parole = (page: Page) => page.evaluate(() => {
+  const fuori = '.solo-lettori, .rep-nome, .espl-nomi, .rep-conto, .miniatura-posizione, .scacchiera-radice, svg, nav';
+  const gira = document.createTreeWalker(document.querySelector('main')!, NodeFilter.SHOW_TEXT);
+  const tutte: string[] = [];
+  for (let n = gira.nextNode(); n; n = gira.nextNode()) {
+    const e = n.parentElement!;
+    if (e.closest(fuori) || !e.checkVisibility()) continue;
+    tutte.push(...(n.textContent ?? '').split(/\s+/).filter((p) => /\p{L}/u.test(p)));
+  }
+  return tutte;
+});
+
+test('parole entro il tetto: Aperture 10, Esplora 30, anche in inglese', async ({ page }) => {
+  const errori = ascolta(page);
+  const entro = async (tetto: number) => {
+    const p = await parole(page);
+    expect(p.length, p.join(' ')).toBeLessThanOrEqual(tetto);
+  };
+  await mie(page);
+  await page.getByTestId('rep-tutte').click();
+  await expect(mio(page)).toHaveCount(3);
+  await entro(10);
+  await page.goto(`${BASE}#/esplora`);
+  await expect(page.locator('.espl-voce')).toHaveCount(20);
+  await entro(30);
+  await inInglese(page);
+  await expect(page.locator('#titolo-pagina')).toHaveText('Explore');
+  await expect(page.locator('.espl-voce')).toHaveCount(20);
+  await entro(30);
+  await mie(page);
+  await expect(mio(page)).toHaveCount(3);
+  await entro(10);
+  expect(errori).toEqual([]);
+});

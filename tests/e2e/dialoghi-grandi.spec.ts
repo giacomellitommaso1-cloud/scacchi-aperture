@@ -222,7 +222,7 @@ test('allenamento: «Di più» e «Varianti»', async ({ page }) => {
   await muovi(page, await giusta(page, albero));
   await expect(all(page)).toHaveAttribute('data-fase', 'giusta');
   await inPiedi(page);
-  await apri('Di più', '.spiega-testa'); // il ritratto al posto del titolo, che è solo per i lettori di schermo
+  await apri('Di più', '.foglio-testata'); // nel foglio c'è il ritratto al posto del titolo, che è solo per i lettori di schermo
   await apri('Varianti');
 });
 

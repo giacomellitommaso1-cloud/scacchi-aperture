@@ -465,14 +465,18 @@ function TutteETre({ c, azioni }: { c: Contenuto; azioni: Azioni }) {
   return <Pulsante onClick={() => azioni.scegliTutte(prime, '#titolo-pagina')} data-testid="rep-tutte">{testo('aperture.tutteETre')}</Pulsante>;
 }
 
-/** Ultimo della pagina e ancorato in basso: intero sopra la barra a qualunque altezza si sia scelto. */
-function Allenati({ c }: { c: Contenuto }) {
+/**
+ * In «Aggiungi apertura» è il passo dopo la scelta: ancorato in basso, intero sopra la barra a qualunque altezza si sia
+ * scelto. Tra le mie (`minore`) è un collegamento in coda, che non copre le tessere: la cosa da fare oggi sta in Oggi.
+ */
+function Allenati({ c, minore }: { c: Contenuto; minore?: boolean }) {
   if (!c.scelti?.some((s) => s.albero)) return null;
-  return (
-    <div class="rep-avvio">
-      <Pulsante variante="primario" href={hashAllenamento({ modo: 'piano' })} data-testid="rep-allenati">{testo('aperture.allenati')}</Pulsante>
-    </div>
+  const bottone = (
+    <Pulsante class={minore ? 'rep-largo' : undefined} variante={minore ? 'testuale' : 'primario'} href={hashAllenamento({ modo: 'piano' })} data-testid="rep-allenati">
+      {testo('aperture.allenati')}
+    </Pulsante>
   );
+  return minore ? bottone : <div class="rep-avvio">{bottone}</div>;
 }
 
 function Elenco({ c, onCambia, onRiprova, riprovo }: PropsVista) {
@@ -512,8 +516,8 @@ function Elenco({ c, onCambia, onRiprova, riprovo }: PropsVista) {
             <TutteETre c={c} azioni={azioni} />
           </section>
         )}
-        {!vuoto && <Pulsante class="rep-largo rep-esplora" href="#/esplora">{testo('aperture.esplora')}</Pulsante>}
-        <Allenati c={c} />
+        <Pulsante class="rep-largo rep-esplora" href="#/esplora">{testo('aperture.esplora')}</Pulsante>
+        <Allenati c={c} minore />
         {azioni.dialogo}
       </div>
     </>

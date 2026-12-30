@@ -1500,3 +1500,10 @@ L'utente vuole una modalità di competizione online sulle aperture, senza fine f
 - A programma fissato a metà giornata, una posizione sbagliata oggi conta tra le fatte, come quando il programma è fissato al mattino.
 - Il blocco sulle pagine provvisorie fa fallire anche la pull request verso `main`: resta rossa finché ce n'è una.
 - Titoli e avvisi del repertorio nelle due lingue; il resto di quelle schermate è ancora solo in italiano.
+
+## 2026-12-30 — frontend-dev: Aperture ed Esplora (H26) — DA RIVEDERE
+- Tra le mie, «Inizia ad allenarti» è un collegamento in coda (nel disegno non c'è); in «Aggiungi apertura» resta il pulsante ancorato in basso.
+- «Esplora» in fondo ad Aperture c'è anche senza aperture.
+- Come nel disegno, in Esplora restano la ricerca e l'elenco: tolti i filtri per prima mossa e il codice ECO dalle voci (si cerca ancora per codice).
+- «Togli», linee e albero stanno nel dettaglio, aperto toccando la tessera.
+- Nel conto delle parole i nomi delle aperture (italiano e inglese) sono dati, come le mosse. Senza aperture il tetto di 10 non si rispetta: ci sono le tre «Per cominciare» con i loro pulsanti.

@@ -77,7 +77,6 @@ html:has(.rep-avvio) { scroll-padding-bottom: calc(var(--altezza-barra) + var(--
   .rep-mie { grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr)); }
   .rep-elenco .rep-largo { align-self: flex-start; }
   .rep-elenco .rep-esplora { display: none; }
-  .rep-elenco .rep-avvio .pulsante { align-self: flex-start; width: auto; min-width: 320px; }
 }
 /* Telefono orizzontale: il dettaglio con la scacchiera a sinistra, alta quanto la finestra. */
 @media (orientation: landscape) and (max-height: 500px) {
