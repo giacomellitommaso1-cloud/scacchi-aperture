@@ -1,3 +1,4 @@
+import { TITOLO_OGGI } from './allenare';
 import { expect, test, type Page } from './csp';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 
@@ -41,7 +42,7 @@ test.describe('guscio', () => {
       expect(box.x).toBe(0); // a sinistra
     }
     await expect(page.getByRole('link', { name: 'Oggi', exact: true })).toHaveAttribute('aria-current', 'page');
-    await expect(page.getByRole('heading', { level: 1, name: 'Oggi' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: TITOLO_OGGI })).toBeVisible();
     await senzaScorrimento(page);
     expect(errori).toEqual([]);
   });
@@ -116,7 +117,7 @@ test.describe('guscio', () => {
 
   test('indirizzo sconosciuto porta a Oggi; il vecchio #/altro porta a Personalizza', async ({ page }) => {
     await page.goto(BASE + '#/non-esiste');
-    await expect(page.getByRole('heading', { level: 1, name: 'Oggi' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: TITOLO_OGGI })).toBeVisible();
     await page.goto(BASE + '#/altro');
     await expect(page.getByRole('heading', { level: 1, name: 'Personalizza' })).toBeVisible();
     await expect(page).toHaveURL(/#\/personalizza$/);
@@ -128,7 +129,7 @@ test.describe('guscio', () => {
     await page.keyboard.press('Tab'); // salta al contenuto
     await expect(page.getByRole('link', { name: 'Salta al contenuto' })).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('heading', { level: 1, name: 'Oggi' })).toBeFocused();
+    await expect(page.getByRole('heading', { level: 1, name: TITOLO_OGGI })).toBeFocused();
     await page.goto(BASE);
     await expect(page.getByRole('link', { name: 'Personalizza' })).toBeVisible();
     while (!(await page.evaluate(() => document.activeElement?.getAttribute('href') === '#/repertorio' && !!document.activeElement.closest('nav')))) {
@@ -139,7 +140,7 @@ test.describe('guscio', () => {
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { level: 1, name: 'Repertorio' })).toBeVisible();
     await expect(page.getByRole('heading', { level: 1, name: 'Repertorio' })).toBeFocused();
-    for (const [tasto, h1] of [['p', 'Puzzle'], ['l', 'Palestra'], ['t', 'Partite'], ['a', 'Repertorio'], ['o', 'Oggi']] as const) {
+    for (const [tasto, h1] of [['p', 'Puzzle'], ['l', 'Palestra'], ['t', 'Partite'], ['a', 'Repertorio'], ['o', TITOLO_OGGI]] as const) {
       await page.keyboard.press('g');
       await page.keyboard.press(tasto);
       await expect(page.getByRole('heading', { level: 1, name: h1, exact: true })).toBeFocused();
@@ -202,7 +203,7 @@ test('screenshot per la revisione di design', async ({ page }, info) => {
   for (const tema of ['chiaro', 'scuro'] as const) {
     await page.emulateMedia({ colorScheme: tema === 'scuro' ? 'dark' : 'light' });
     await page.goto(BASE + '#/oggi');
-    await expect(page.getByRole('heading', { level: 1, name: 'Oggi' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: TITOLO_OGGI })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: `qa/screenshots/v1-034/${info.project.name}-${tema}.png` });
   }
@@ -212,7 +213,7 @@ test('Shift+G non fa partire la scorciatoia', async ({ page }) => {
   await page.goto(BASE);
   await page.keyboard.press('Shift+G');
   await page.keyboard.press('p');
-  await expect(page.getByRole('heading', { level: 1, name: 'Oggi' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: TITOLO_OGGI })).toBeVisible();
   await page.keyboard.press('g');
   await page.keyboard.press('p');
   await expect(page.getByRole('heading', { level: 1, name: 'Puzzle' })).toBeVisible();

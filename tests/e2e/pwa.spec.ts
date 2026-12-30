@@ -1,3 +1,4 @@
+import { TITOLO_OGGI } from './allenare';
 import { expect, test, type Page } from './csp';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 
@@ -128,7 +129,7 @@ test.describe('primo avvio offline', () => {
     await expect(page.getByTestId('pa-persistenza')).not.toHaveText(/Controllo/);
     const vai = page.getByRole('button', { name: 'Vai a Oggi', exact: true });
     if (await vai.count()) await vai.click(); else await page.getByRole('button', { name: 'Più tardi', exact: true }).click();
-    await expect(titolo('Oggi')).toBeVisible();
+    await expect(titolo(TITOLO_OGGI)).toBeVisible();
     expect(errori).toEqual([]);
   });
 });

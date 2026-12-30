@@ -1,6 +1,6 @@
 // Le fonti dei riquadri di Oggi (SPEC_HUB 3.1): si leggono solo quelle chieste, ognuna una volta sola, e una che fallisce
 // non ferma le altre. I calcoli sono di `core/srs`, `trainer` e `puzzles`; qui si mettono insieme. Nessun testo scacchistico.
-import type { AlberoUnito, Card, Color, GameAnalysis, ImportedGame, Mistake, Review, Run } from '../../core/model/types';
+import type { AlberoUnito, Card, Color, GameAnalysis, ImportedGame, Mistake, Opening, Review, Run } from '../../core/model/types';
 import { calcolaSerie, eventiDiStudio, type StatoSerie } from '../../core/srs/serie';
 import {
   CHIAVE_PROGRAMMA, fattiOggi, fissaProgramma, programmaOggi, righeProgramma, riservaPuzzle, secondiPuzzle,
@@ -25,6 +25,10 @@ export interface FontePiano {
   finito: boolean;
   /** Ciò che il piano ha ancora da fare. */
   inCoda: { ripassi: number; novita: number };
+  /** Il piano ha lasciato fuori qualcosa per i limiti del giorno: «Continua» può proseguire. */
+  altro: boolean;
+  /** I tre numeri di «Fatto per oggi», contati sulle risposte di oggi. */
+  resoconto: { mosse: { giuste: number; totale: number }; nuove: number; puzzle: { risolti: number; totale: number } };
   /** La prima posizione da ripassare (Oggi su PC, modello «Pulita»). */
   primoRipasso?: { cardId: string; color: Color; key: string };
   avviso?: string;
@@ -33,6 +37,8 @@ export interface FonteSchede {
   /** Falso: nessun repertorio scelto. */
   scelto: boolean;
   alberi: AlberoUnito[];
+  /** Per i nomi delle aperture; vuoto senza linee. */
+  aperture: readonly Opening[];
   cards: Card[];
   reviews: Review[];
   statistiche: Statistiche;
@@ -119,14 +125,24 @@ export async function leggiFonti(fonti: Iterable<Fonte>, c: ContestoFonti): Prom
     const studioMin = conPiano ? minutiPiano(memo.ripassi, memo.novita, conPiano.tempi) : undefined;
     const primo = conPiano?.piano.reviews[0];
     const posizione = primo === undefined ? undefined : indicizza(alberi).get(primo);
+    const diOggi = (x: { ts: string; day?: string }): boolean => (x.day ?? localDay(Date.parse(x.ts), fuso)) === giorno;
+    const mosse = risposte.filter((r) => !r.log?.['passaggio'] && !r.log?.['partenza'] && diOggi(r));
+    const tentati = puzzle.filter((t) => !t.deleted && t.score && diOggi(t));
     return {
       stato: !scelto ? 'senza-repertorio' : conPiano ? 'pronto' : 'senza-linee',
       righe: righe.map((r) => ({
         ...r,
-        minuti: r.voce === 'puzzle' ? Math.max(1, Math.round((r.totale * secondi) / 60)) : (r.voce === 'ripassi' ? studioMin?.ripassi : studioMin?.nuove) ?? 0,
+        // Mai zero: una riga con 0 minuti sparirebbe dal programma.
+        minuti: Math.max(1, r.voce === 'puzzle' ? Math.round((r.totale * secondi) / 60) : (r.voce === 'ripassi' ? studioMin?.ripassi : studioMin?.nuove) ?? 0),
       })),
       finito,
       inCoda,
+      altro: !!conPiano && conPiano.piano.overflowReviews.length + conPiano.piano.overflowNews.length > 0,
+      resoconto: {
+        mosse: { giuste: mosse.filter((r) => r.correct).length, totale: mosse.length },
+        nuove: fatti.novita,
+        puzzle: { risolti: tentati.filter((t) => t.solved).length, totale: tentati.length },
+      },
       ...(posizione ? { primoRipasso: { cardId: primo!, color: posizione.color, key: posizione.key } } : {}),
       ...(avviso ? { avviso } : {}),
     };
@@ -141,7 +157,8 @@ export async function leggiFonti(fonti: Iterable<Fonte>, c: ContestoFonti): Prom
     schede: async () => {
       const { scelto, alberi, avviso } = await mie();
       const [schede, risposte, statistiche] = await Promise.all([cards(), reviews(), calcolaStatistiche({ storage: letto, alberi, now: adesso, timeZone: fuso })]);
-      return { scelto, alberi, cards: schede, reviews: risposte, statistiche, ...(avviso ? { avviso } : {}) };
+      const aperture = alberi.length ? await dati.aperture() : [];
+      return { scelto, alberi, aperture, cards: schede, reviews: risposte, statistiche, ...(avviso ? { avviso } : {}) };
     },
     puzzle: async () => {
       const [t, profilo] = await Promise.all([tentativi(), storage.profile.get()]);

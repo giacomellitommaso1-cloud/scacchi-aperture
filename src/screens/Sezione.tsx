@@ -18,11 +18,13 @@ interface Schermata {
 const SCHERMATE: Record<Exclude<Rotta, RottaProvvisoria | 'oggi' | 'statistiche'>, Schermata> = {
   repertorio: { titolo: 'Repertorio', intro: 'repertorio', carica: () => import('./Repertorio').then((m) => m.Repertorio) },
   esplora: { titolo: 'Esplora', intro: 'esplora', carica: () => import('./Esplora').then((m) => m.Esplora) },
-  allenamento: { titolo: 'Allenamento', carica: () => import('./Allenamento').then((m) => m.Allenamento) },
+  // Disegna la sua barra: qui niente titolo, che sparirebbe subito.
+  allenamento: { carica: () => import('./Allenamento').then((m) => m.Allenamento) },
   puzzle: { titolo: 'Puzzle', carica: () => import('./Puzzle').then((m) => m.Puzzle) },
   corso: { titolo: 'Corso', carica: () => import('./Corso').then((m) => m.Corso) },
   impostazioni: { titolo: 'Impostazioni', carica: () => import('./Impostazioni').then((m) => m.Impostazioni) },
   palestra: { carica: () => import('./Palestra').then((m) => m.Palestra) },
+  serie: { carica: () => import('./oggi/Regole').then((m) => m.Regole) },
   personalizza: { carica: () => import('./Personalizza').then((m) => m.Personalizza) },
 };
 

@@ -1,3 +1,4 @@
+import { TITOLO_OGGI } from './allenare';
 import { expect, test, type Page } from './csp';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
@@ -266,7 +267,7 @@ test.describe('impostazioni', () => {
   test('«Analisi più forte»: stato pronto e rimozione con conferma', async ({ page }) => {
     await saltaPrimoAvvio(page);
     await page.goto(BASE);
-    await expect(titolo(page, 'Oggi')).toBeVisible();
+    await expect(titolo(page, TITOLO_OGGI)).toBeVisible();
     // Simula un motore già scaricato: i due file nella cache del motore (nessun byte vero).
     await page.evaluate(async () => {
       const c = await caches.open('motore-completo-19.0.2');

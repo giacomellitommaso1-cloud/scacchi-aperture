@@ -1,197 +1,184 @@
-// Oggi (DESIGN 3.2, V1-044): che cosa fare adesso, senza pressione. Il titolo «Oggi» è di `Sezione`.
-import { useState } from 'preact/hooks';
-import { cambia, impostazioni, impostazioniPronte, promemoriaBackup } from '../app/impostazioni';
+// Oggi (DESIGN_V3 4.1 e 4.2, SPEC_HUB 2 e 3): la settimana, il programma di oggi e i riquadri accesi. Il titolo è di
+// `Sezione` (`oggi/Testa`). Telefono e tablet: una colonna nell'ordine dei riquadri; PC: programma a sinistra, a destra i
+// riquadri o, senza, la prima posizione del ripasso.
+import type { ComponentChildren } from 'preact';
+import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
+import { impostazioni, impostazioniPronte, promemoriaBackup } from '../app/impostazioni';
 import { apriStorage } from '../app/motore-completo';
-import { DAILY_NEW, DAILY_REVIEWS } from '../core/params';
-import { minutiPiano } from '../core/srs';
+import { localDay } from '../core/srs/day';
 import { dati } from '../data';
-import { Pulsante, Scheda, SchedaLink, StatoCaricamento, StatoErrore, Stepper } from '../ui/Componenti';
-import { Casella } from '../ui/Controlli';
-import { Icona } from '../ui/Icona';
-import { FoglioInferiore } from '../ui/Sovrapposti';
-import { StatoVuoto } from '../ui/StatoVuoto';
-import { hashAllenamento } from './allenamento-dati';
-import { caricaOggi, minutiScelti, modoScelto, oggiLocale, stimaPersonale, type DatiOggi, type Selezione } from './progressi-dati';
+import { testo } from '../testi';
+import { PulsanteIcona, StatoCaricamento, StatoErrore } from '../ui/Componenti';
+import { Maestro } from '../ui/maestri/Maestro';
+import { Scacchiera } from '../ui/Scacchiera';
+import { Settimana } from '../ui/Settimana';
+import { GrigliaRiquadri } from '../ui/Riquadro';
+import { fusoOrario } from './allenamento-dati';
+import { CHIAVE_DOPO, serveCopia } from './oggi/backup';
+import { Cella } from './oggi/Cella';
+import { Finito } from './oggi/Finito';
+import { leggiFonti, type DatiFonti, type FontePiano } from './oggi/fonti';
+import { Programma } from './oggi/Programma';
+import { salutoDi, settimanaDi } from './oggi/programma';
+import { fontiDi, riquadriAttivi, type Riquadro } from './oggi/registro';
 import { useDati } from './usa-dati';
-import './progressi.css';
+import './oggi/oggi.css';
 
-/** «Più tardi» sul promemoria: fino a domani. */
-const CHIAVE_DOPO = 'scacchi-aperture:backup-dopo';
-const leggiDopo = (): string => { try { return localStorage.getItem(CHIAVE_DOPO) ?? ''; } catch { return ''; } };
+/** Il giorno in cui si è già visto «Fatto per oggi»: compare una volta sola. */
+export const CHIAVE_FINITO = 'scacchi-aperture:fatto-visto';
+const leggi = (k: string): string => { try { return localStorage.getItem(k) ?? ''; } catch { return ''; } };
+const scrivi = (k: string, v: string): void => { try { localStorage.setItem(k, v); } catch { /* vale per questa visita */ } };
+
+/** Come il CSS: da 1024 px la composizione a due colonne. */
+const PC = '(min-width: 1024px)';
+function useLargo(): boolean {
+  const [largo, setLargo] = useState(() => window.matchMedia(PC).matches);
+  useEffect(() => {
+    const m = window.matchMedia(PC);
+    const cambia = () => setLargo(m.matches);
+    cambia();
+    m.addEventListener('change', cambia);
+    return () => m.removeEventListener('change', cambia);
+  }, []);
+  return largo;
+}
+
+interface DatiSchermata { fonti: DatiFonti; copia: boolean }
 
 export function Oggi() {
   const i = impostazioni.value;
   const pronte = impostazioniPronte.value;
-  const { esito, riprova } = useDati<DatiOggi | null>(
-    async () => (pronte ? caricaOggi(await apriStorage(), dati(), impostazioni.value) : null),
-    [pronte, i.nuoveAlGiorno, i.ripassiAlGiorno, i.minuti],
+  const attivi = riquadriAttivi(i.modello, i.riquadri ?? undefined);
+  const chiavi = attivi.map((r) => r.id).join(' ');
+  const { esito, riprova } = useDati<DatiSchermata | null>(
+    async () => {
+      if (!pronte) return null;
+      const storage = await apriStorage();
+      const [fonti, copia] = await Promise.all([
+        leggiFonti(fontiDi(attivi), { storage, dati: dati(), limiti: impostazioni.value }),
+        serveCopia(storage, new Date(), fusoOrario()),
+      ]);
+      return { fonti, copia };
+    },
+    [pronte, chiavi, i.nuoveAlGiorno, i.ripassiAlGiorno, i.minuti, i.maxMosse, i.tolleranzaCp],
   );
-  const [dopo, setDopo] = useState(leggiDopo);
-  const [foglio, setFoglio] = useState(false);
+  const largo = useLargo();
+  const [finitoAperto, setFinitoAperto] = useState('');
+  const [dopo, setDopo] = useState(() => leggi(CHIAVE_DOPO));
 
-  if (esito.stato === 'errore') return <StatoErrore frase={esito.testo} onRiprova={riprova} tornaA={null} />;
-  if (esito.stato === 'carico' || !esito.dati) return <StatoCaricamento etichetta="Preparo il piano di oggi" />;
-  const d = esito.dati;
+  const schermata = esito.stato === 'pronto' ? esito.dati : null;
+  const fonti = schermata?.fonti;
+  const piano = fonti?.piano;
+  const serie = fonti?.serie?.ok ? fonti.serie.valore : undefined;
+  const giorno = localDay(Date.now(), fusoOrario());
+  const finito = !!piano?.ok && piano.valore.finito && piano.valore.righe.length > 0;
+  useLayoutEffect(() => {
+    if (!finito || leggi(CHIAVE_FINITO) === giorno) return;
+    scrivi(CHIAVE_FINITO, giorno);
+    setFinitoAperto(giorno);
+  }, [finito, giorno]);
 
-  if (d.stato !== 'pronto') {
+  if (esito.stato === 'errore') return <div class="oggi"><StatoErrore frase={esito.testo} onRiprova={riprova} tornaA={null} /></div>;
+  if (!schermata || !fonti || !piano) return <div class="oggi"><StatoCaricamento /></div>;
+
+  const settimana = serie && (
+    <Settimana giorni={serie.serie} {...settimanaDi(serie)} onRegole={() => { window.location.hash = '#/serie'; }} />
+  );
+  const maestro = (frase: string, espressione: 'spiega' | 'approva') => (
+    <div class="og-saluto">
+      <Maestro chi={i.maestro} espressione={espressione} lato={64} />
+      <p>{frase}</p>
+    </div>
+  );
+
+  if (finito && finitoAperto === giorno && piano.ok) {
     return (
-      <div class="oggi" data-testid="oggi-vuoto">
-        <p class="pro-saluto">Ciao!</p>
-        <section class="scheda pro-centro" aria-labelledby="oggi-vuoto-t">
-          <h2 id="oggi-vuoto-t">{d.stato === 'senza-repertorio' ? 'Costruisci il tuo repertorio' : 'Le linee di questo repertorio non ci sono più'}</h2>
-          <StatoVuoto
-            illustrazione="scacchiera"
-            frase={d.stato === 'senza-repertorio'
-              ? 'Scegli le aperture che vuoi giocare: qui troverai che cosa studiare ogni giorno.'
-              : 'Scegline un altro: i tuoi progressi restano salvati.'}
-            azione={<a class="pulsante pulsante-primario" href="#/repertorio">Scegli un repertorio</a>}
-          />
-        </section>
-        <Altro />
-      </div>
+      <Finito
+        resoconto={piano.valore.resoconto} settimana={settimana} saluto={maestro(testo('finito.domani'), 'approva')}
+        onChiudi={() => {
+          setFinitoAperto('');
+          document.getElementById('titolo-pagina')?.focus({ preventScroll: true });
+        }}
+      />
     );
   }
 
-  const chiudiBackup = () => {
-    const g = oggiLocale();
-    try { localStorage.setItem(CHIAVE_DOPO, g); } catch { /* vale solo per questa visita */ }
-    setDopo(g);
-    document.getElementById('titolo-pagina')?.focus({ preventScroll: true });
-  };
+  const saluto = serie && maestro(testo(`maestro.${i.maestro}.${salutoDi(serie)}`), 'spiega');
+  const programma = piano.ok
+    ? <Programma piano={piano.valore} />
+    : <StatoErrore senzaRete={!navigator.onLine} onRiprova={riprova} tornaA={null} />;
+  const testa = (r: Riquadro): ComponentChildren => (r.id === 'settimana' ? settimana : <>{programma}{saluto}</>);
+  const inTesta = (r: Riquadro) => r.id === 'settimana' || r.id === 'programma';
+  const griglia = (celle: readonly Riquadro[]) => (
+    <GrigliaRiquadri>
+      {celle.map((r) => (
+        <Cella key={r.id} riquadro={r} dati={fonti} largo={largo && (r.id === 'andamento' || r.id === 'record')} />
+      ))}
+    </GrigliaRiquadri>
+  );
+
+  let corpo: ComponentChildren;
+  if (largo) {
+    let celle = attivi.filter((r) => !inTesta(r));
+    // A quattro colonne «Linee» chiude la prima riga, come nel disegno: si sposta nel documento, non solo alla vista.
+    if (i.modello === 'completa') {
+      celle = celle.filter((r) => r.id !== 'linee');
+      celle.splice(celle.findIndex((r) => r.id === 'errori'), 0, attivi.find((r) => r.id === 'linee')!);
+    }
+    corpo = (
+      <div class="og-pc">
+        <div class="og-sinistra">{attivi.filter(inTesta).map((r) => <div key={r.id}>{testa(r)}</div>)}</div>
+        <div class="og-destra">
+          {celle.length > 0 ? griglia(celle) : piano.ok && piano.valore.primoRipasso && <PrimaPosizione p={piano.valore.primoRipasso} />}
+        </div>
+      </div>
+    );
+  } else {
+    // L'ordine è quello dell'elenco: i riquadri vicini stanno nella stessa griglia.
+    const blocchi: (Riquadro | Riquadro[])[] = [];
+    for (const r of attivi.filter((x) => !x.soloPc)) {
+      const prima = blocchi.at(-1);
+      if (inTesta(r)) blocchi.push(r);
+      else if (Array.isArray(prima)) prima.push(r);
+      else blocchi.push([r]);
+    }
+    corpo = blocchi.map((b) => (Array.isArray(b)
+      ? <div key={b[0]!.id} class="og-griglia">{griglia(b)}</div>
+      : <div key={b.id}>{testa(b)}</div>));
+  }
 
   return (
-    <div class="oggi oggi-pieno">
-      <p class="pro-saluto">Ciao!</p>
-      {d.avviso && <p class="pro-nota" role="status" data-testid="oggi-avviso">{d.avviso}</p>}
-      <div class="oggi-piano">
-        {d.ripassi + d.nuove > 0 ? <Piano d={d} onCambia={() => setFoglio(true)} /> : <Finito d={d} onCambia={() => setFoglio(true)} />}
-        {/* Fuori dalle due schede: azzerando il piano il foglio resta aperto. */}
-        <CambiaPiano aperto={foglio} onChiudi={() => setFoglio(false)} />
-      </div>
-      <div class="oggi-lato">
-        {d.statistiche && <Progressi d={d} />}
-        {d.backup && promemoriaBackup.value && dopo !== oggiLocale() && (
-          <Scheda titolo="Metti al sicuro i progressi" livello={2}>
-            <div data-testid="oggi-backup" class="pro-colonna">
-              <p>{d.maiSalvato ? 'Non hai ancora salvato una copia dei tuoi progressi.' : 'È da almeno una settimana che non salvi una copia dei tuoi progressi.'}</p>
-              <div class="pro-azioni">
-                <Pulsante href="#/impostazioni">Vai al backup</Pulsante>
-                <Pulsante variante="testuale" onClick={chiudiBackup}>Più tardi</Pulsante>
-              </div>
-            </div>
-          </Scheda>
-        )}
-        <Altro />
-      </div>
+    <div class="oggi">
+      {corpo}
+      {schermata.copia && promemoriaBackup.value && dopo !== giorno && (
+        <div class="og-copia" data-testid="oggi-backup">
+          <a href="#/impostazioni">{testo('backup.promemoria')}</a>
+          <PulsanteIcona
+            icona="chiudi" etichetta={testo('comune.chiudi')}
+            onClick={() => {
+              scrivi(CHIAVE_DOPO, giorno);
+              setDopo(giorno);
+              document.getElementById('titolo-pagina')?.focus({ preventScroll: true });
+            }}
+          />
+        </div>
+      )}
     </div>
   );
 }
 
-function Altro() {
+/** PC, senza riquadri: la prima posizione che si ripasserà, con chi muove. Solo da guardare. */
+function PrimaPosizione({ p }: { p: NonNullable<FontePiano['primoRipasso']> }) {
+  const bianco = p.color === 'w';
+  // La chiave di posizione è la FEN senza i due contatori.
+  const fen = p.key.split(' ').length < 6 ? `${p.key} 0 1` : p.key;
   return (
-    <ul class="pro-piccole">
-      <li><SchedaLink titolo="Puzzle" icona="puzzle" href="#/puzzle" /></li>
-      <li><SchedaLink titolo="Corso" icona="corso" href="#/corso" /></li>
-    </ul>
-  );
-}
-
-function Piano({ d, onCambia }: { d: DatiOggi; onCambia: () => void }) {
-  const [sel, setSel] = useState<Selezione>({ ripassi: true, nuove: true });
-  const modo = modoScelto(d, sel);
-  const scelti = { ripassi: sel.ripassi && d.ripassi > 0, nuove: sel.nuove && d.nuove > 0 };
-  const parte = (quale: keyof Selezione, testo: string, n: number) => (
-    <Casella selezionata={scelti[quale]} disabilitata={n === 0} onCambia={(v: boolean) => setSel({ ...sel, [quale]: v })}>
-      <span class="pro-riga">
-        <span>{testo}: <strong>{n}</strong></span>
-        {n > 0 && <span class="pro-nota">circa {minutiPiano(d.ripassi, d.nuove, d.tempi)[quale]} min</span>}
-      </span>
-    </Casella>
-  );
-  return (
-    <section class="scheda pro-colonna" aria-labelledby="oggi-piano-t" data-testid="oggi-piano">
-      <h2 id="oggi-piano-t">Piano di oggi</h2>
-      <p data-testid="oggi-sintesi">
-        {d.ripassi} ripassi · {d.nuove} posizioni nuove · circa {minutiScelti(d, scelti)} min
-      </p>
-      {parte('ripassi', 'Ripassi in scadenza', d.ripassi)}
-      {parte('nuove', 'Posizioni nuove', d.nuove)}
-      {(scelti.ripassi || scelti.nuove) && (
-        <p class="pro-nota" data-testid="oggi-fuori">
-          Una possibile mossa dell’avversario fuori repertorio: circa {minutiPiano(d.ripassi, d.nuove, d.tempi).fuori} min
-        </p>
-      )}
-      <p class="pro-nota" data-testid="oggi-stima">
-        {stimaPersonale(d.tempi) ? 'I minuti sono stimati sui tuoi tempi.' : 'I minuti sono una stima indicativa: si adatta ai tuoi tempi mentre ti alleni.'}
-      </p>
-      {d.altriRipassi > 0 && (
-        <p data-testid="oggi-tetto">Hai {d.ripassi + d.altriRipassi} ripassi. Oggi ne propongo {d.ripassi}; gli altri restano in coda.</p>
-      )}
-      {modo
-        ? (
-          <Pulsante variante="primario" href={hashAllenamento({ modo })}>
-            {modo === 'piano' ? 'Inizia il piano' : modo === 'ripassa' ? 'Inizia i ripassi' : 'Inizia le nuove'}
-          </Pulsante>
-        )
-        : (
-          <>
-            <Pulsante variante="primario" disabilitato idMotivo="oggi-motivo">Inizia il piano</Pulsante>
-            <p id="oggi-motivo" class="pro-nota">Scegli almeno una delle due parti.</p>
-          </>
-        )}
-      <p class="pro-nota">È una proposta: in allenamento puoi fermarti quando vuoi.</p>
-      <Pulsante variante="testuale" onClick={onCambia}>Cambia piano</Pulsante>
-    </section>
-  );
-}
-
-function CambiaPiano({ aperto, onChiudi }: { aperto: boolean; onChiudi: () => void }) {
-  const i = impostazioni.value;
-  return (
-    <FoglioInferiore aperto={aperto} titolo="Cambia piano" onChiudi={onChiudi}>
-      <div class="pro-colonna">
-        <p id="oggi-nuove-t">Posizioni nuove al giorno</p>
-        <Stepper etichetta="Posizioni nuove al giorno" valore={i.nuoveAlGiorno} min={DAILY_NEW.min} max={DAILY_NEW.max} passo={DAILY_NEW.step} onCambia={(nuoveAlGiorno) => { void cambia({ nuoveAlGiorno }); }} />
-        <p>Ripassi al giorno</p>
-        <Stepper etichetta="Ripassi al giorno" valore={i.ripassiAlGiorno} min={DAILY_REVIEWS.min} max={DAILY_REVIEWS.max} passo={DAILY_REVIEWS.step} onCambia={(ripassiAlGiorno) => { void cambia({ ripassiAlGiorno }); }} />
-        <p class="pro-nota">È una proposta: puoi sempre fare di più o di meno.</p>
-        <Pulsante variante="primario" onClick={onChiudi}>Fatto</Pulsante>
-      </div>
-    </FoglioInferiore>
-  );
-}
-
-function Finito({ d, onCambia }: { d: DatiOggi; onCambia: () => void }) {
-  const altro = d.altriRipassi + d.altreNuove > 0;
-  return (
-    <section class="scheda pro-colonna" aria-labelledby="oggi-fine-t" data-testid="oggi-finito">
-      <h2 id="oggi-fine-t" class="pro-fine">
-        {d.fattoOggi && <Icona nome="spunta" dimensione={24} />}
-        {d.fattoOggi ? 'Hai finito per oggi' : 'Oggi non c’è niente in programma'}
-      </h2>
-      {d.prossimo && <p data-testid="oggi-prossimo">Prossimo ripasso: {d.prossimo}.</p>}
-      {d.altreNuove > 0
-        ? <Pulsante variante="primario" href={hashAllenamento({ modo: 'impara', ancora: true })}>Impara nuove linee</Pulsante>
-        : <p class="pro-nota">Non ci sono altre posizioni nuove nel tuo repertorio.</p>}
-      {altro && <Pulsante href={hashAllenamento({ modo: 'piano', ancora: true })}>Ancora 5 minuti</Pulsante>}
-      <Pulsante variante="testuale" onClick={onCambia}>Cambia piano</Pulsante>
-    </section>
-  );
-}
-
-function Progressi({ d }: { d: DatiOggi }) {
-  const s = d.statistiche!;
-  const quota = s.lineeTotali > 0 ? s.lineeImparate / s.lineeTotali : 0;
-  return (
-    <Scheda titolo="Progressi" livello={2}>
-      <div class="pro-progressi" data-testid="oggi-progressi">
-        <svg class="pro-anello" viewBox="0 0 36 36" width="64" height="64" aria-hidden="true">
-          <circle cx="18" cy="18" r="15.9" class="pro-anello-fondo" />
-          {quota > 0 && <circle cx="18" cy="18" r="15.9" class="pro-anello-pieno" stroke-dasharray={`${quota * 100} 100`} transform="rotate(-90 18 18)" />}
-        </svg>
-        <p><strong>{s.lineeImparate}</strong> di {s.lineeTotali} linee imparate</p>
-      </div>
-      <Pulsante variante="testuale" href="#/statistiche">Vedi le statistiche</Pulsante>
-    </Scheda>
+    <figure class="og-scacchiera" data-testid="oggi-posizione">
+      <Scacchiera fen={fen} orientamento={bianco ? 'bianco' : 'nero'} bloccata latoMassimo={540} />
+      <figcaption>
+        <span class={`og-colore og-colore-${p.color}`} aria-hidden="true" />
+        {testo(bianco ? 'colore.muoveBianco' : 'colore.muoveNero')}
+      </figcaption>
+    </figure>
   );
 }

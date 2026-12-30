@@ -129,15 +129,10 @@ test('scorciatoie da tastiera', async ({ page }) => {
   await controlla(page, foglio(page));
 });
 
-test('Oggi «Cambia piano»; Repertorio «Togli»; Scheda «Cambiare repertorio?»', async ({ page }) => {
+test('Repertorio «Togli»; Scheda «Cambiare repertorio?»', async ({ page }) => {
   soloTelefono();
   const errori = ascolta(page);
   const { albero } = await scegliRepertorio(page);
-
-  await vai(page, '#/oggi');
-  await page.getByRole('button', { name: 'Cambia piano' }).click();
-  await controlla(page, foglio(page));
-  await page.keyboard.press('Escape');
 
   await vai(page, '#/repertorio');
   await page.getByTestId('rep-togli').click();

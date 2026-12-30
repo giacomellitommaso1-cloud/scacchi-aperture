@@ -1,7 +1,7 @@
 /* Oggi e Statistiche (DESIGN 3.2, 3.8). Solo token di app/stili.css; caratteri in rem. */
-.oggi, .stat { display: flex; flex-direction: column; gap: var(--spazio-4); min-width: 0; overflow-wrap: anywhere; }
-.oggi h2, .stat h2 { margin: 0; font-size: 1.25rem; line-height: 1.75rem; }
-.oggi p, .stat p { margin: 0; }
+.stat { display: flex; flex-direction: column; gap: var(--spazio-4); min-width: 0; overflow-wrap: anywhere; }
+.stat h2 { margin: 0; font-size: 1.25rem; line-height: 1.75rem; }
+.stat p { margin: 0; }
 .pro-saluto { font-size: 1.125rem; line-height: 1.5rem; }
 .pro-colonna { display: flex; flex-direction: column; gap: var(--spazio-3); min-width: 0; }
 .pro-colonna > .pulsante { margin: 0; }
@@ -43,8 +43,6 @@
 
 /* Tablet largo, PC e telefono in orizzontale: due colonne. */
 @media (min-width: 900px), (orientation: landscape) and (max-height: 500px) {
-  .contenuto > .oggi, .contenuto > .stat { max-width: 1000px; }
-  .oggi-pieno { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
-  .oggi-pieno .pro-saluto { grid-column: 1 / -1; }
+  .contenuto > .stat { max-width: 1000px; }
   .stat-sotto { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
 }

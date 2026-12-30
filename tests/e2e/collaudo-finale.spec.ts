@@ -1,3 +1,4 @@
+import { TITOLO_OGGI } from './allenare';
 import { expect, test, type Page } from './csp';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 
@@ -50,7 +51,7 @@ test.describe('primo avvio: le scelte valgono subito', () => {
     if (await motore.isVisible()) await pulsante(page, 'Più tardi').click();
     await expect(page.getByTestId('pa-persistenza')).not.toHaveText(/Controllo/);
     await pulsante(page, 'Vai a Oggi').or(pulsante(page, 'Più tardi')).first().click();
-    await expect(titolo(page, 'Oggi')).toBeVisible();
+    await expect(titolo(page, TITOLO_OGGI)).toBeVisible();
     await page.evaluate(() => { (window as unknown as { segno: boolean }).segno = true; });
 
     await vai(page, '#/repertorio');
@@ -60,7 +61,7 @@ test.describe('primo avvio: le scelte valgono subito', () => {
 
     await vai(page, '#/oggi');
     await expect(page.getByTestId('oggi-vuoto')).toHaveCount(0);
-    await expect(titolo(page, 'Oggi')).toBeVisible();
+    await expect(titolo(page, TITOLO_OGGI)).toBeVisible();
     await vai(page, '#/allenamento');
     await expect(titolo(page, 'Allenamento')).toBeAttached();
     await page.getByRole('button', { name: 'Inizia', exact: true }).click();
@@ -86,7 +87,7 @@ test.describe('puzzle: Indietro', () => {
   test('durante una serie torna ai filtri, poi alla sezione precedente', async ({ page }) => {
     const errori = ascolta(page);
     await page.goto(`${BASE}#/oggi`);
-    await expect(titolo(page, 'Oggi')).toBeVisible();
+    await expect(titolo(page, TITOLO_OGGI)).toBeVisible();
     await vai(page, '#/puzzle');
     await page.getByTestId('puz-inizia').click();
     await expect(page.getByTestId('puz-progresso')).toHaveText('Puzzle 1 di 5');
@@ -100,14 +101,14 @@ test.describe('puzzle: Indietro', () => {
     await expect(page.getByTestId('puz-inizia')).toBeVisible();
     await page.waitForTimeout(300);
     await page.goBack();
-    await expect(titolo(page, 'Oggi')).toBeVisible();
+    await expect(titolo(page, TITOLO_OGGI)).toBeVisible();
     expect(errori).toEqual([]);
   });
 
   test('a serie finita, toccare «Puzzle» torna ai filtri senza voci doppie', async ({ page }) => {
     const errori = ascolta(page);
     await page.goto(`${BASE}#/oggi`);
-    await expect(titolo(page, 'Oggi')).toBeVisible();
+    await expect(titolo(page, TITOLO_OGGI)).toBeVisible();
     await vai(page, '#/puzzle');
     await page.getByTestId('puz-inizia').click();
     for (let n = 1; n <= 5; n++) {
@@ -121,7 +122,7 @@ test.describe('puzzle: Indietro', () => {
     await expect(page.getByTestId('puz-inizia')).toBeVisible();
     await page.waitForTimeout(300);
     await page.goBack();
-    await expect(titolo(page, 'Oggi')).toBeVisible();
+    await expect(titolo(page, TITOLO_OGGI)).toBeVisible();
     expect(errori).toEqual([]);
   });
 });

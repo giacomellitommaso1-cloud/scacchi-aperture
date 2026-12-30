@@ -156,22 +156,6 @@ test('albero: un ramo si apre e si richiude', async ({ page }) => {
   await expect(ramo).toHaveAttribute('aria-expanded', prima);
 });
 
-test('casella di Oggi toccata due volte', async ({ page }) => {
-  await scegliRepertorio(page);
-  await page.goto(`${BASE}#/oggi`);
-  const casella = page.getByTestId('oggi-piano').getByRole('checkbox', { name: /Posizioni nuove/ });
-  await expect(casella).toBeChecked();
-  // Sulla scritta (la `label` gira il clic alla casella) e poi sulla casella stessa.
-  for (const bersaglio of [page.getByTestId('oggi-piano').locator('.casella-testo').nth(1), page.getByTestId('oggi-piano').locator('.casella-box').nth(1)]) {
-    const p = await centroDi(bersaglio);
-    await tocca(page, p);
-    await expect(casella).not.toBeChecked();
-    await tocca(page, p);
-    await expect(casella).toBeChecked();
-    await page.waitForTimeout(800);
-  }
-});
-
 test('«Ripeti», «Pausa» e «Riprendi» la risposta, uno dopo l’altro', async ({ page }) => {
   const { albero, id } = await scegliRepertorio(page);
   await page.goto(`${BASE}#/allenamento?repertorio=${id}&seme=1`);

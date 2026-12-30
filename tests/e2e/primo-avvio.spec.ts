@@ -1,3 +1,4 @@
+import { TITOLO_OGGI } from './allenare';
 import { expect, test, type Page } from './csp';
 
 // Primo avvio (V1-037). Senza service worker, così `page.route` vede le richieste dei pezzi del motore
@@ -47,7 +48,7 @@ async function finePersistenza(page: Page) {
   const vai = pulsante(page, 'Vai a Oggi');
   if (await vai.count()) await vai.click(); else await pulsante(page, 'Più tardi').click();
 }
-const oggi = (page: Page) => expect(titolo(page, 'Oggi')).toBeVisible();
+const oggi = (page: Page) => expect(titolo(page, TITOLO_OGGI)).toBeVisible();
 
 async function profilo(page: Page) {
   return page.evaluate(
@@ -103,7 +104,7 @@ test.describe('primo avvio', () => {
     await expect(page.getByTestId('pa-persistenza')).toHaveText(/Fatto|non ha accettato/);
     await pulsante(page, 'Vai a Oggi').click();
     await oggi(page);
-    await expect(titolo(page, 'Oggi')).toBeFocused(); // il fuoco non resta su BODY
+    await expect(titolo(page, TITOLO_OGGI)).toBeFocused(); // il fuoco non resta su BODY
     await senzaScorrimento(page);
 
     // Indicatore: area di tocco 44 px, apre foglio (telefono) o dialogo (tablet e PC) con barra, MB e «Annulla download».
@@ -190,7 +191,7 @@ test.describe('primo avvio', () => {
     await page.goto(BASE);
     await pulsante(page, 'Salta').click();
     await oggi(page);
-    await expect(titolo(page, 'Oggi')).toBeFocused();
+    await expect(titolo(page, TITOLO_OGGI)).toBeFocused();
     await page.reload();
     await oggi(page);
   });

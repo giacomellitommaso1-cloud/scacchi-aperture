@@ -15,7 +15,8 @@ import { importBackup, openStorage } from '../storage';
 import { creaLaSoGia, creaProvaIniziale, indicizza } from '../trainer';
 import { alberoEffettivo, alternativeAlla, ricalcola, scelteRaggiungibili, type Scelte } from './albero-dati';
 import { carica } from './allenamento-dati';
-import { caricaOggi, caricaStatistiche } from './progressi-dati';
+import { leggiFonti } from './oggi/fonti';
+import { caricaStatistiche } from './progressi-dati';
 import { daStudiare, leggiScelti } from './repertorio-dati';
 
 const leggi = <T>(f: string): T => JSON.parse(gunzipSync(readFileSync(`public/data/${f}`)).toString()) as T;
@@ -122,7 +123,12 @@ describe('mossa scelta in un repertorio, un’altra consigliata in un altro dell
     const { storage, d } = await due();
     const scelti = await leggiScelti(storage, d);
     expect(indicizza(daStudiare(scelti)).get(id)!.uci).toBe(cambiata.uci);
-    const oggi = await caricaOggi(storage, d, { nuoveAlGiorno: 20, ripassiAlGiorno: 100, minuti: 30 }, NOW, 'Europe/Rome');
+    const { piano } = await leggiFonti(['piano'], {
+      storage, dati: d, limiti: { nuoveAlGiorno: 20, ripassiAlGiorno: 100, minuti: 30 }, adesso: NOW, fuso: 'Europe/Rome',
+      memoria: { getItem: () => null, setItem: () => {} },
+    });
+    if (!piano?.ok) throw new Error('piano non letto');
+    const oggi = piano.valore;
     const numeri = await caricaStatistiche(storage, d, undefined, NOW, 'Europe/Rome');
     expect(oggi.avviso).toBeDefined();
     expect(numeri.avviso).toBe(oggi.avviso);

@@ -19,25 +19,31 @@ export interface Riquadro {
   fisso?: true;
   /** Si mostra solo da 1024 px. */
   soloPc?: true;
-  /** Il codice del riquadro, in un pezzo a parte (lo aggiungono H23 e H24). */
-  carica?: () => Promise<{ default: ComponentType<{ dati: DatiFonti }> }>;
+  /** Il codice del riquadro, in un pezzo a parte. Settimana e programma stanno nella schermata. */
+  carica?: () => Promise<{ default: ComponentType<PropsRiquadro> }>;
+}
+
+export interface PropsRiquadro {
+  dati: DatiFonti;
+  /** Due colonne: deciso dalla composizione (su PC «Punti» e «Record gara» si allargano). */
+  largo?: boolean;
 }
 
 /** L'ordine di questo elenco è quello di «Pulita» e «Completa». `id` come le chiavi delle preferenze. */
 export const RIQUADRI: readonly Riquadro[] = [
   { id: 'settimana', titolo: 'riquadro.settimana', fonti: ['serie'], pulita: true, completa: true, largo: true },
   { id: 'programma', titolo: 'riquadro.programma', fonti: ['piano', 'serie'], pulita: true, completa: true, largo: true, fisso: true },
-  { id: 'andamento', titolo: 'riquadro.andamento', fonti: ['puzzle', 'schede'], completa: true },
-  { id: 'rivedere', titolo: 'riquadro.rivedere', fonti: ['schede'], completa: true },
-  { id: 'errori', titolo: 'riquadro.errori', fonti: ['schede'], completa: true, largo: true },
-  { id: 'linee', titolo: 'riquadro.linee', fonti: ['schede'], completa: true },
-  { id: 'ricordate', titolo: 'riquadro.ricordate', fonti: ['schede'], completa: true },
-  { id: 'gravi', titolo: 'riquadro.gravi', fonti: ['partite'], completa: true },
-  { id: 'record', titolo: 'riquadro.record', fonti: ['runs'], completa: true },
-  { id: 'sfida', titolo: 'riquadro.sfida', fonti: ['runs'], completa: true, largo: true },
-  { id: 'partita', titolo: 'riquadro.partita', fonti: ['partite'], largo: true },
-  { id: 'giorni', titolo: 'riquadro.giorni', fonti: ['serie'], soloPc: true },
-  { id: 'linea', titolo: 'riquadro.linea', fonti: ['piano'] },
+  { id: 'andamento', titolo: 'riquadro.andamento', fonti: ['puzzle', 'schede'], completa: true, carica: () => import('./riquadri/andamento') },
+  { id: 'rivedere', titolo: 'riquadro.rivedere', fonti: ['schede'], completa: true, carica: () => import('./riquadri/rivedere') },
+  { id: 'errori', titolo: 'riquadro.errori', fonti: ['schede'], completa: true, largo: true, carica: () => import('./riquadri/errori') },
+  { id: 'linee', titolo: 'riquadro.linee', fonti: ['schede'], completa: true, carica: () => import('./riquadri/linee') },
+  { id: 'ricordate', titolo: 'riquadro.ricordate', fonti: ['schede'], completa: true, carica: () => import('./riquadri/ricordate') },
+  { id: 'gravi', titolo: 'riquadro.gravi', fonti: ['partite'], completa: true, carica: () => import('./riquadri/gravi') },
+  { id: 'record', titolo: 'riquadro.record', fonti: ['runs'], completa: true, carica: () => import('./riquadri/record') },
+  { id: 'sfida', titolo: 'riquadro.sfida', fonti: ['runs'], completa: true, largo: true, carica: () => import('./riquadri/sfida') },
+  { id: 'partita', titolo: 'riquadro.partita', fonti: ['partite'], largo: true, carica: () => import('./riquadri/partita') },
+  { id: 'giorni', titolo: 'riquadro.giorni', fonti: ['serie'], soloPc: true, carica: () => import('./riquadri/giorni') },
+  { id: 'linea', titolo: 'riquadro.linea', fonti: ['piano'], carica: () => import('./riquadri/linea') },
 ];
 
 export type Modello = 'pulita' | 'completa' | 'mia';

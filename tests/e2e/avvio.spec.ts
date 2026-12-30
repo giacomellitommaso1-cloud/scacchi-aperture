@@ -1,3 +1,4 @@
+import { TITOLO_OGGI } from './allenare';
 import { test, expect } from './csp';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 
@@ -8,7 +9,7 @@ test('la pagina si apre senza errori in console', async ({ page }) => {
   page.on('console', (m) => { if (m.type() === 'error') errori.push(m.text()); });
   page.on('pageerror', (e) => errori.push(e.message));
   await page.goto('/scacchi-aperture/');
-  await expect(page.getByRole('heading', { level: 1, name: 'Oggi' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: TITOLO_OGGI })).toBeVisible();
   const marcata = await page.evaluate(() => performance.getEntriesByName('app-pronta').length);
   expect(marcata).toBe(1);
   const largo = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);

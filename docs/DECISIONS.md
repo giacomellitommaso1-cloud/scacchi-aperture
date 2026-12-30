@@ -1483,3 +1483,14 @@ L'utente vuole una modalità di competizione online sulle aperture, senza fine f
 - Lingua non arrivata all'avvio: una ricarica sola per sessione; senza rete si riprova quando torna. Maestro non arrivato: si riprova al ritorno della rete.
 - `build-size.mjs`: conta i `.woff2` e il limite del primo caricamento passa da 150 KB (SPEC 5) a 90 KB (SPEC_HUB).
 - La frase del maestro si taglia a 3 righe solo se c'è «Di più»; chi apre il foglio gli passa la stessa `frase`.
+
+## 2026-12-30 — frontend-dev: H23, Oggi — DA RIVEDERE
+- Fatti anche i riquadri di H24, uno per file in `screens/oggi/riquadri`. «Errori» ed «Errori gravi» senza dati mostrano «—» (con le frasi «Completa» superava le 35 parole). «Errori gravi» conta gli esercizi nati dalle partite che `core/analisi` giudica errore grave; «Record gara» è il massimo di «Fino all'errore»; «Mosse ricordate» le posizioni la cui ultima risposta non è uno sbaglio.
+- Le righe del programma si toccano (oltre a «Inizia»): DESIGN 3.3 le voleva ferme.
+- Senza aperture, sotto «Inizia» c'è «Scegli un'apertura».
+- Nel conto delle parole non entra la riga della copia dei progressi (avviso di passaggio).
+- «Fatto per oggi» si segna come visto quando compare, non quando si preme «Chiudi».
+- Mossa cambiata che non si applica: una riga «Alcune posizioni non si allenano», il perché dietro un tocco (la frase è solo in italiano).
+- Tolti da Oggi il piano con le caselle, «Cambia piano» (i numeri restano in Impostazioni), i progressi e i collegamenti a Puzzle e Corso.
+- PC «Completa»: «Linee» si sposta prima di «Errori» per chiudere la prima riga, come nel disegno. La posizione su PC non ha l'ultima mossa evidenziata (dalla sola posizione non si conosce).
+- La pagina delle regole (`#/serie`) c'è; «Aggiungi al calendario» arriva con H45.
