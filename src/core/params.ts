@@ -382,6 +382,7 @@ export const ELO = {
   tempoResiduoMaxS: 60,
   fasceDa: [800, 1000, 1200, 1400, 1600, 1800, 2000, 2200], perFascia: 40,
   cursore: { min: 400, max: 2400, passo: 50 }, giustaEntro: 100, vicinaEntro: 250, domande: 5,
+  punti: { giusta: 2, vicina: 1, sbagliata: 0 },
 } as const;
 /** Sfida del giorno (5): fasce di rating dei tre puzzle (tra l'uno e l'altro una domanda di Valuta). */
 export const SFIDA_GIORNO = {

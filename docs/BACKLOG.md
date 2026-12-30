@@ -701,7 +701,7 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [ ] H09
 - [x] H10 (da pubblicare con `npm run data:elo -- --solo-cache` e `data:bundle` quando i dati sono fermi)
 - [ ] H11
-- [~] H12 (prima parte: Valuta ed Elo; il giorno dopo H08-H09)
+- [~] H12 (Valuta ed Elo fatti; resta il giorno, dopo H08-H09; manca il testo `elo.risultato`)
 - [x] H13
 - [x] H14
 - [ ] H15

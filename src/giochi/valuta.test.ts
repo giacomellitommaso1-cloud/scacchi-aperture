@@ -1,0 +1,193 @@
+import { describe, expect, it } from 'vitest';
+import { applicaUci, positionKey } from '../core/chess/chess';
+import { casuale32 } from '../core/caso';
+import { validateAnswer, validateRun } from '../core/model/user';
+import type { ClasseValuta, FileValuta, PositionRecord, VoceValuta } from '../core/model/types';
+import { VALUTA } from '../core/params';
+import { archivioFinto, depositoFinto, RUN_1, RUN_2 } from './prove';
+import { avviaValuta, classeValuta, punteggioValuta, scegliValuta } from './valuta';
+import type { GiocoValuta } from './valuta';
+import { inCorso } from './partita';
+
+// CASI DI PROVA, NON DATI: posizioni legali ottenute con una o due mosse dall'iniziale, con punteggi e profondità INVENTATI per
+// provare la logica. Non vanno in `public/data`.
+function chiavi(): string[] {
+  const inizio = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  const out: string[] = [];
+  const bianco = ['a2a3', 'b2b3', 'c2c3', 'd2d3', 'e2e3', 'f2f3', 'g2g3', 'h2h3', 'a2a4', 'b2b4'];
+  for (const a of bianco) for (const b of ['a7a6', 'b7b6', 'c7c6']) out.push(positionKey(applicaUci(applicaUci(inizio, a), b)));
+  return out;
+}
+const CP: Record<ClasseValuta, number> = { bianco: 150, pari: 10, nero: -150 };
+const voci: VoceValuta[] = chiavi().map((key, i) => {
+  const classe = (['bianco', 'pari', 'nero'] as const)[i % 3]!;
+  return { key, cp: CP[classe], depth: 30, src: 'caso-di-prova', classe, difficolta: (['facile', 'media', 'difficile'] as const)[(i >> 2) % 3]! };
+});
+const file: FileValuta = { formatVersion: 1, posizioni: voci };
+const perChiave = new Map(voci.map((v) => [v.key, v]));
+
+const record = (v: VoceValuta): PositionRecord => ({
+  key: v.key, openings: ['prova'], eval: { src: v.src, depth: v.depth, multipv: 1, pvs: [{ moves: ['g1f3'], cp: v.cp }] },
+});
+const dati = { posizione: async (k: string) => record(perChiave.get(k)!) };
+
+async function avvia(extra: Partial<Parameters<typeof avviaValuta>[0]> = {}) {
+  const a = archivioFinto();
+  const gioco = await avviaValuta({ file, dati, storage: a.storage, run: RUN_1, seme: 'x', ...extra });
+  return { a, gioco };
+}
+const domanda = (g: GiocoValuta) => {
+  const s = g.stato();
+  if (s.fase !== 'domanda') throw new Error(s.fase);
+  return s.domanda;
+};
+function finisci(g: GiocoValuta, risposta: (giusta: ClasseValuta) => ClasseValuta = (x) => x): string[] {
+  const viste: string[] = [];
+  while (g.stato().fase === 'domanda') {
+    const d = domanda(g);
+    viste.push(d.id);
+    g.rispondi(risposta(d.voce.classe));
+    g.avanti();
+  }
+  return viste;
+}
+
+describe('classi e punteggio', () => {
+  it('soglie', () => {
+    expect([0, 30, -30, 31, 99, 100, -100, 600, 601, -601].map(classeValuta))
+      .toEqual(['pari', 'pari', 'pari', null, null, 'bianco', 'nero', 'bianco', null, null]);
+  });
+  it('tabella del punteggio', () => {
+    expect(punteggioValuta('nero', 'nero')).toBe('giusta');
+    expect(punteggioValuta('pari', 'bianco')).toBe('vicina');
+    expect(punteggioValuta('nero', 'pari')).toBe('vicina');
+    expect(punteggioValuta('nero', 'bianco')).toBe('sbagliata');
+  });
+});
+
+describe('scelta delle domande', () => {
+  it('stesso seme, stesse domande, anche se il file cambia ordine; classi uguali; dalle facili', () => {
+    const a = scegliValuta(perChiave, casuale32(7));
+    const b = scegliValuta(new Map([...perChiave].reverse()), casuale32(7));
+    expect(a).toEqual(b);
+    expect(a).not.toEqual(scegliValuta(perChiave, casuale32(8)));
+    expect(new Set(a).size).toBe(VALUTA.domande);
+    const quante = ['bianco', 'pari', 'nero'].map((c) => a.filter((k) => perChiave.get(k)!.classe === c).length).sort();
+    expect(quante).toEqual([3, 3, 4]);
+    const gradi = a.map((k) => ['facile', 'media', 'difficile'].indexOf(perChiave.get(k)!.difficolta));
+    expect(gradi).toEqual([...gradi].sort((x, y) => x - y));
+  });
+  it('rispondere sempre «pari» rende un terzo', () => {
+    let pari = 0;
+    for (let s = 0; s < 600; s++) pari += scegliValuta(perChiave, casuale32(s)).filter((k) => perChiave.get(k)!.classe === 'pari').length;
+    expect(pari / (600 * VALUTA.domande)).toBeCloseTo(1 / 3, 2);
+  });
+});
+
+describe('partita', () => {
+  it('dieci domande, risposte e Run validi, record', async () => {
+    const { a, gioco } = await avvia();
+    finisci(gioco!);
+    await gioco!.salvata();
+    const s = gioco!.stato();
+    expect(s.fase === 'finita' && s.riepilogo).toEqual(
+      { risposte: 10, giuste: 10, vicine: 0, punti: 10, massimo: 10, recordPrima: null, nuovoRecord: false });
+    expect(a.risposte).toHaveLength(10);
+    expect(a.runs).toHaveLength(1);
+    expect(a.runs[0]).toMatchObject({ game: 'valuta', cat: 'valuta', score: 10, total: 10, end: 'contenuti' });
+    const uuid = '33333333-3333-4333-8333-333333333333';
+    expect(validateRun({ ...a.runs[0], deviceId: uuid })).toEqual([]);
+    expect(validateAnswer({ ...a.risposte[0], id: uuid, deviceId: uuid })).toEqual([]);
+
+    const seconda = await avviaValuta({ file, dati, storage: a.storage, run: RUN_2 });
+    finisci(seconda!, () => 'pari');
+    const f = seconda!.stato();
+    expect(f.record).toBe(10);
+    expect(f.fase === 'finita' && f.riepilogo.nuovoRecord).toBe(false);
+  });
+
+  it('esito con la linea di pos/; analisi mancante se i numeri non coincidono o il file non si legge', async () => {
+    const prova = async (posizione: typeof dati.posizione) => {
+      const { gioco } = await avvia({ dati: { posizione } });
+      expect(gioco!.rispondi('boh' as ClasseValuta)).toBe(false);
+      gioco!.rispondi('pari');
+      expect(gioco!.rispondi('pari')).toBe(false);
+      await gioco!.salvata();
+      const s = gioco!.stato();
+      return s.fase === 'esito' ? s.esito.analisi : 'no';
+    };
+    expect(await prova(dati.posizione)).toMatchObject({ linea: ['g1f3'], apertura: 'prova' });
+    expect(await prova(async (k) => record({ ...perChiave.get(k)!, depth: 40 }))).toBeNull();
+    expect(await prova(async () => null as never)).toBeNull();
+    expect(await prova(async () => { throw new Error('rete'); })).toBeNull();
+  });
+
+  it('uscita e ripresa a metà; «nuova» ricomincia', async () => {
+    const deposito = depositoFinto();
+    const { a, gioco } = await avvia({ deposito });
+    const viste: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      viste.push(domanda(gioco!).id);
+      gioco!.rispondi(domanda(gioco!).voce.classe);
+      gioco!.avanti();
+    }
+    const quinta = domanda(gioco!).id;
+    expect(inCorso(deposito, 'valuta')).toEqual({ risposte: 4, totale: 10 });
+
+    const ripresa = await avviaValuta({ file, dati, storage: a.storage, run: RUN_2, deposito });
+    expect(ripresa!.stato()).toMatchObject({ numero: 5, totale: 10, punti: 4 });
+    expect(domanda(ripresa!).id).toBe(quinta);
+    const resto = finisci(ripresa!);
+    await ripresa!.salvata();
+    expect(new Set([...viste, ...resto]).size).toBe(10);
+    expect(a.runs).toHaveLength(1);
+    expect(a.runs[0]!.id).toBe(RUN_1);
+    expect(deposito.voci.size).toBe(0);
+
+    await avvia({ deposito });
+    const nuova = await avviaValuta({ file, dati, storage: a.storage, run: RUN_2, deposito, nuova: true });
+    expect(nuova!.stato()).toMatchObject({ numero: 1, punti: 0 });
+  });
+
+  it('posizione sparita dai dati o bozza rovinata: si va avanti', async () => {
+    const deposito = depositoFinto();
+    const { gioco } = await avvia({ deposito });
+    const prima = domanda(gioco!).id;
+    const ridotto = { formatVersion: 1, posizioni: voci.filter((v) => v.key !== prima) };
+    const ripresa = await avviaValuta({ file: ridotto, dati, storage: archivioFinto().storage, run: RUN_2, deposito });
+    expect(ripresa!.stato()).toMatchObject({ numero: 1, totale: 9 });
+    deposito.setItem('gioco-in-corso:valuta', '{rotto');
+    const nuova = await avviaValuta({ file, dati, storage: archivioFinto().storage, run: RUN_2, deposito });
+    expect(nuova!.stato()).toMatchObject({ numero: 1, totale: 10 });
+  });
+
+  it('scritture fallite: avviso, e il risultato si salva la volta dopo', async () => {
+    const deposito = depositoFinto();
+    const { a, gioco } = await avvia({ deposito });
+    a.guasti.risposte = true;
+    a.guasti.runs = true;
+    gioco!.rispondi('pari');
+    await gioco!.salvata();
+    expect(gioco!.stato().avviso).toBe('risposta');
+    gioco!.avanti();
+    finisci(gioco!);
+    await gioco!.salvata();
+    expect(a.runs).toHaveLength(0);
+    a.guasti.runs = false;
+    const dopo = await avviaValuta({ file, dati, storage: a.storage, run: RUN_2, deposito });
+    expect(a.runs.map((r) => r.id)).toEqual([RUN_1]);
+    expect(dopo!.stato()).toMatchObject({ fase: 'domanda', numero: 1, record: a.runs[0]!.score });
+  });
+
+  it('voci rovinate scartate; senza voci usabili non si comincia', async () => {
+    const v = voci[0]!;
+    const rotte = [
+      null, { ...v, depth: VALUTA.profonditaMin - 1 }, { ...v, cp: 60 }, { ...v, classe: 'nero' }, { ...v, key: 'non una posizione' },
+      { ...v, src: '' },
+    ] as VoceValuta[];
+    const { gioco } = await avvia({ file: { formatVersion: 1, posizioni: rotte } });
+    expect(gioco).toBeNull();
+    const una = await avvia({ file: { formatVersion: 1, posizioni: [...rotte, voci[1]!] } });
+    expect(una.gioco!.stato()).toMatchObject({ totale: 1 });
+  });
+});

@@ -2,26 +2,11 @@
 // forma pubblicata (solo mosse, due rating e risultato: nessun nome, link o identificativo dell'archivio).
 import { createHash } from 'node:crypto';
 import { Chess } from 'chess.js';
+import type { FileElo, PartitaElo } from '../../src/core/model/types';
 import { ELO } from '../../src/core/params';
 
-export type Risultato = '1-0' | '0-1' | '1/2-1/2';
-
-/** Partita come sta nel file pubblicato. `id` è ricavato dal contenuto (non è l'identificativo di Lichess). */
-export interface PartitaElo {
-  id: string;
-  w: number;
-  b: number;
-  r: Risultato;
-  /** Mosse in notazione UCI, separate da spazio. */
-  uci: string;
-}
-export interface FileElo {
-  formatVersion: number;
-  src: string;
-  cadenza: string;
-  mese: string;
-  partite: PartitaElo[];
-}
+export type { FileElo, PartitaElo };
+export type Risultato = PartitaElo['r'];
 
 /** Partita che ha passato i filtri. `giocatori` sono impronte, usate solo in memoria per non ripetere una persona. */
 export interface Candidata {

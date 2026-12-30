@@ -666,6 +666,44 @@ export interface Backup {
   sha256: string;
 }
 
+// ---- Minigiochi: file di `public/data/giochi/` (SPEC_HUB 4) ------------------------------------
+export const CLASSI_VALUTA = ['bianco', 'pari', 'nero'] as const;
+export type ClasseValuta = (typeof CLASSI_VALUTA)[number];
+export const DIFFICOLTA_VALUTA = ['facile', 'media', 'difficile'] as const;
+export interface VoceValuta {
+  /** `positionKey`: la stessa della posizione in `pos/`. */
+  key: string;
+  /** Prima linea, centipedoni dal punto di vista del Bianco, come in `pos/`. */
+  cp: number;
+  depth: number;
+  /** `Evaluation.src` della posizione. */
+  src: string;
+  classe: ClasseValuta;
+  difficolta: (typeof DIFFICOLTA_VALUTA)[number];
+}
+/** `giochi/valuta.json.gz` */
+export interface FileValuta {
+  formatVersion: number;
+  posizioni: VoceValuta[];
+}
+/** Partita di «Indovina l'Elo». `id` è ricavato dal contenuto (non è l'identificativo dell'archivio). */
+export interface PartitaElo {
+  id: string;
+  w: number;
+  b: number;
+  r: '1-0' | '0-1' | '1/2-1/2';
+  /** Mosse in notazione UCI, separate da spazio. */
+  uci: string;
+}
+/** `giochi/elo.json.gz` */
+export interface FileElo {
+  formatVersion: number;
+  src: string;
+  cadenza: string;
+  mese: string;
+  partite: PartitaElo[];
+}
+
 // ---- 3.15 Manifest -----------------------------------------------------------------------------
 export interface ManifestFile {
   path: string;

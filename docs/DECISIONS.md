@@ -1454,3 +1454,11 @@ L'utente vuole una modalità di competizione online sulle aperture, senza fine f
 - Primo caricamento misurato a mano: 72 KB (pagina, JS, CSS, tre caratteri, italiano, un maestro). **Da fare:** `scripts/build-size.mjs` non conta ancora i `.woff2` (non toccato: `scripts/` era in lavorazione).
 - Grafico della partita alto 44 px (non 42), per l'area di tocco.
 - Coordinate della scacchiera: con il testo ingrandito si fermano a `3vw`, per non coprire i pezzi.
+
+## 2026-12-30 — puzzle-dev: H12, prima parte (logica di Valuta ed Elo) — DA RIVEDERE
+- **Formato di `giochi/valuta.json.gz` per H08** (tipo `FileValuta` in `core/model/types`): `{ formatVersion: 1, posizioni: [{ key, cp, depth, src, classe, difficolta }] }`. `key` = `positionKey` di `pos/`; `cp` = prima linea, dal punto di vista del Bianco, uguale a `pos/`; `depth` e `src` = quelli di `eval` in `pos/`; `classe` = `bianco`, `pari`, `nero`; `difficolta` = `facile`, `media`, `difficile`.
+- Difficoltà: si confronta il segno del conto dei pezzi (`MATERIAL_VALUES`) con la classe. `facile` = il conto dice la classe (per `pari`: pezzi pari); `media` = pezzi pari ma vantaggio; `difficile` = il conto dice altro (per `pari`: pezzi non pari; per `bianco` o `nero`: conto a favore dell'altro).
+- Valuta ha tre classi (SPEC_HUB 4.1). L'app scarta le voci che non tornano con le soglie e mostra la linea solo se `pos/` ha gli stessi `cp`, `depth`, `src`.
+- Partita da 10: 3+3+3 più una classe a caso, ordinate dalle facili. Punti = sole risposte esatte.
+- Elo: punti 2 (`giusta`), 1 (`vicina`), 0. Il valore vero è la media dei due punteggi, arrotondata; oltre 2400 (6 partite su 360) si giudica contro 2400. Cinque partite di cinque fasce diverse.
+- Record: punteggio più alto tra i `Run` con `game` = `cat` = `valuta` o `elo`. Si salva solo la partita finita; quella a metà sta nel deposito `gioco-in-corso:<gioco>`.
