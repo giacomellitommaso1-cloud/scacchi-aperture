@@ -2,7 +2,7 @@
 // Regola n.1: nessun testo proprio; la spiegazione viene da `core/explain` ed esiste solo se i fatti sono verificati.
 import { applicaUci, materiale, positionKey } from '../core/chess';
 import { ANALISI_NON_DISPONIBILE, spiegaConfutazione } from '../core/explain';
-import { fattiConfutazione, type IngressoConfutazione } from '../core/explain/confutazione';
+import { analisiDaP, fattiConfutazione, type IngressoConfutazione } from '../core/explain/confutazione';
 import type { Lexicon } from '../core/explain';
 import type { Evaluation, Explanation, Level } from '../core/model/types';
 import { ERROR_MIN_ADVANTAGE_CP, LIVE_ENGINE, MAX_PV_PLIES, MIN_EVAL_DEPTH, SOUND_LOSS_CP } from '../core/params';
@@ -74,7 +74,7 @@ function mossaGrave(x: IngressoConfutazione, fenDopo: string): boolean {
   // La perdita è nota solo se l'analisi salvata di P permette il confronto (stesse condizioni di `fattiConfutazione`).
   const e = x.recordP?.eval;
   const nota = usableEval(e, MIN_EVAL_DEPTH) && lineScore(e.pvs[0]) !== undefined && e.pvs[0]!.moves[0] !== undefined
-    && (!x.dalVivo || e.pvs.some((l) => l.moves[0] === x.uci));
+    && (analisiDaP(x.p, x.uci, e) !== undefined || (!x.dalVivo && !e.pvs.some((l) => l.moves[0] === x.uci)));
   return !nota && povScore(lineScore(migliore)!, sideToMove(positionKey(fenDopo))) >= ERROR_MIN_ADVANTAGE_CP;
 }
 
@@ -87,9 +87,10 @@ export async function calcolaConfutazione(r: RichiestaConfutazione): Promise<Con
     const q = positionKey(fenDopo);
     const [insieme, record] = await Promise.all([prova(() => r.dati.confutazioni(p)), prova(() => r.dati.posizione(p))]);
 
-    // Prima la confutazione preparata (`conf/`), poi l'analisi già salvata della posizione dopo l'errore, infine il motore.
+    // Se l'analisi di P ha già la linea di questa mossa vale quella (una sola fonte per linea, numero e giudizio).
+    // Altrimenti la confutazione preparata (`conf/`), poi l'analisi già salvata della posizione dopo l'errore, infine il motore.
     const salvata = (x: Evaluation | undefined): x is Evaluation => usableEval(x, MIN_EVAL_DEPTH) && x.pvs[0]!.moves.length > 0;
-    let valutazione: Evaluation | undefined = insieme?.byMove[r.uci];
+    let valutazione: Evaluation | undefined = analisiDaP(p, r.uci, record?.eval) ?? insieme?.byMove[r.uci];
     if (!salvata(valutazione)) valutazione = (await prova(() => r.dati.posizione(q)))?.eval;
     const precalcolata = salvata(valutazione);
     if (!precalcolata) {

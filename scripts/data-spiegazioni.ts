@@ -28,7 +28,7 @@ import type { FornitoreLivello } from './lib/repertori';
 import { jsonStabile, scriviSicuro } from './lib/segreti';
 import { aperturePerPosizione, chiaviDellAlbero, mosseDellAlbero, record, spiegaMossa } from './lib/spiegazioni';
 import { RADICE } from './lib/token';
-import { leggiFileValutazioni, scriviFileValutazioni, valutazioniVuote } from './lib/valutazioni';
+import { aggiungiFonte, leggiFileValutazioni, scriviFileValutazioni, valutazioniVuote } from './lib/valutazioni';
 
 const PUBBLICI = join(RADICE, 'public', 'data');
 const ordina = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
@@ -115,12 +115,12 @@ async function main(): Promise<void> {
       e = da?.evals.get(k);
       if (da && e) {
         mosse.evals.set(k, e);
-        mosse.fonti[e.src] ??= valutazioni.fonti[e.src] ?? da.fonti[e.src]!;
+        aggiungiFonte(mosse.fonti, da.fonti[e.src]!);
         copiate++;
       }
     }
     if (!usableEval(e)) { senzaFiglio.add(k); continue; }
-    valutazioni.fonti[e.src] ??= mosse.fonti[e.src]!;
+    if (valutazioni.evals.get(k) !== e) aggiungiFonte(valutazioni.fonti, mosse.fonti[e.src]!);
     aggiungiStats(k);
     const gia = records.get(k);
     if (gia) gia.eval = ridotta(e);
@@ -152,7 +152,7 @@ async function main(): Promise<void> {
       for (const { chiave } of voci) {
         const e = mosse.evals.get(chiave);
         if (!usableEval(e)) continue;
-        valutazioni.fonti[e.src] ??= mosse.fonti[e.src]!;
+        aggiungiFonte(valutazioni.fonti, mosse.fonti[e.src]!);
         aggiungiStats(chiave);
         records.set(chiave, { ...(records.get(chiave) ?? perChiave(chiave)), eval: ridotta(e) });
       }

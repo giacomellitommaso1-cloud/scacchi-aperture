@@ -13,12 +13,34 @@ interface PropsInterruttore {
   etichetta: string;
   descrizione?: string;
   disabilitato?: boolean;
+  /** `riquadro`: casella con spunta e nome, da mettere in una griglia `.interruttori` (DESIGN_V3 3.6). */
+  forma?: 'riga' | 'riquadro';
 }
 
 /** Riga intera toccabile (>= 56 px): testo a sinistra, interruttore 52x32 a destra con «Attivo» / «Spento». */
-export function Interruttore({ acceso, onCambia, etichetta, descrizione, disabilitato }: PropsInterruttore) {
+export function Interruttore({ acceso, onCambia, etichetta, descrizione, disabilitato, forma = 'riga' }: PropsInterruttore) {
   const idDesc = useId();
   const idNome = useId();
+  if (forma === 'riquadro') {
+    return (
+      <button
+        type="button"
+        role="switch"
+        class="interruttore-riquadro"
+        aria-checked={acceso}
+        aria-labelledby={idNome}
+        aria-describedby={descrizione ? idDesc : undefined}
+        aria-disabled={disabilitato ? 'true' : undefined}
+        onClick={() => { if (!disabilitato) onCambia(!acceso); }}
+      >
+        <span class="interruttore-casella" aria-hidden="true">{acceso && <Icona nome="spunta" dimensione={16} />}</span>
+        <span class="interruttore-testo">
+          <span id={idNome}>{etichetta}</span>
+          {descrizione && <span class="scheda-desc" id={idDesc}>{descrizione}</span>}
+        </span>
+      </button>
+    );
+  }
   return (
     <button
       type="button"

@@ -2,15 +2,15 @@
 [hidden] { display: none !important; }
 
 /* Pulsanti (4.5) */
-.pulsante-secondario { border: 1.5px solid var(--colore-bordo-controlli); background: transparent; color: var(--colore-testo); }
+.pulsante-secondario { min-height: 52px; border: 1.5px solid var(--colore-bordo-forte); background: var(--colore-superficie); color: var(--colore-testo); }
+.pulsante-largo { width: 100%; min-height: 58px; }
 .pulsante-pericolo { border: 1.5px solid var(--colore-errore); background: transparent; color: var(--colore-errore); }
 .pulsante-spento { cursor: not-allowed; }
-.pulsante-primario.pulsante-spento { background: var(--colore-bordo); color: var(--colore-testo-secondario); box-shadow: none; }
+.pulsante-primario.pulsante-spento { background: var(--colore-primario-tenue); color: var(--colore-testo-secondario); box-shadow: none; }
 .pulsante-secondario.pulsante-spento, .pulsante-pericolo.pulsante-spento { border-color: var(--colore-bordo); color: var(--colore-testo-secondario); }
 .pulsante-testuale.pulsante-spento { color: var(--colore-testo-secondario); }
 .pulsante:not(.pulsante-spento):active { box-shadow: inset 0 0 0 100px var(--colore-velo-premuto); }
 .pulsante-primario:not(.pulsante-spento):active { box-shadow: inset 0 0 0 100px rgb(0 0 0 / 14%); }
-.pulsante-testuale:not(.pulsante-spento):active { text-decoration: underline; }
 @media (hover: hover) {
   .pulsante-secondario:not(.pulsante-spento):hover, .pulsante-pericolo:not(.pulsante-spento):hover { background: var(--colore-primario-tenue); }
   .pulsante:not(.pulsante-spento) { cursor: pointer; }
@@ -19,8 +19,8 @@
 .pulsante-icona {
   display: inline-grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   padding: 0;
   border: 0;
   border-radius: var(--raggio-pulsante);
@@ -111,11 +111,11 @@ button.scheda-link { width: 100%; font: inherit; font-weight: 600; text-align: l
   position: relative;
   display: grid;
   grid-template-columns: repeat(var(--n), minmax(0, 1fr));
-  min-height: 44px;
+  min-height: 48px;
   padding: 0;
   border-radius: var(--raggio-pulsante);
   background: var(--colore-superficie);
-  box-shadow: inset 0 0 0 1.5px var(--colore-bordo-controlli);
+  box-shadow: inset 0 0 0 1.5px var(--colore-bordo-forte);
 }
 .segmentato-attivo {
   position: absolute;
@@ -124,20 +124,18 @@ button.scheda-link { width: 100%; font: inherit; font-weight: 600; text-align: l
   width: calc(100% / var(--n));
   transform: translateX(calc(var(--i) * 100%));
   border-radius: var(--raggio-pulsante);
-  background: var(--colore-primario-tenue);
-  /* Un solo bordo da 2 px: la parte attiva copre il bordo grigio del contenitore */
-  box-shadow: inset 0 0 0 2px var(--colore-primario);
+  background: var(--colore-primario);
   transition: transform var(--durata-media) var(--curva-esce);
 }
 .segmentato-parte {
   position: relative;
   min-width: 0;
-  min-height: 44px;
+  min-height: 48px;
   padding: 0 var(--spazio-2);
   border: 0;
   border-radius: var(--raggio-pulsante);
   background: none;
-  color: var(--colore-testo);
+  color: var(--colore-su-primario);
   font: 600 1rem/1.25 var(--font);
   /* Nell'istante prima che il gruppo passi in colonna il testo non deve allargare la pagina. */
   overflow-x: clip;
@@ -152,8 +150,8 @@ button.scheda-link { width: 100%; font: inherit; font-weight: 600; text-align: l
 .segmentato[data-colonna] .segmentato-attivo { inset-block: 0 auto; width: 100%; height: calc(100% / var(--n)); transform: none; translate: 0 calc(var(--i) * 100%); transition-property: translate; }
 /* Solo se non basta nemmeno una riga intera (testo enorme) la voce va a capo. */
 .segmentato[data-colonna] .segmentato-testo { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
-.segmentato-parte[aria-checked='false'] { color: var(--colore-testo-secondario); font-weight: 500; }
-.segmentato-parte:focus-visible { outline-offset: 0; }
+.segmentato-parte[aria-checked='false'] { color: var(--colore-testo); font-weight: 500; }
+.segmentato-parte:focus-visible { outline-offset: 2px; }
 @media (hover: hover) { .segmentato-parte[aria-checked='false']:hover { background: var(--colore-velo-hover); } }
 
 /* Stepper (4.12) */
@@ -162,11 +160,10 @@ button.scheda-link { width: 100%; font: inherit; font-weight: 600; text-align: l
 .stepper-valore { min-width: 56px; text-align: center; font-size: 1.125rem; line-height: 1.5rem; font-weight: 600; }
 
 /* Caricamento (3.12): scheletri */
-.scheletro { display: flex; flex-direction: column; gap: var(--spazio-3); padding: var(--spazio-4); border: 1px solid var(--colore-bordo); border-radius: var(--raggio-scheda); background: var(--colore-superficie); }
-.scheletro-blocco { display: block; height: 20px; border-radius: var(--raggio-pulsante); background: var(--colore-bordo); animation: pulsa 1.5s ease-in-out infinite; }
-@keyframes pulsa { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
-:root[data-movimento='ridotto'] .scheletro-blocco { animation: none; }
-@media (prefers-reduced-motion: reduce) { .scheletro-blocco { animation: none; } }
+/* Nulla per 300 ms (DESIGN_V3 3.13): un caricamento breve non lampeggia. */
+.scheletro { animation: compare 0s 300ms backwards; display: flex; flex-direction: column; gap: var(--spazio-3); padding: var(--spazio-4); border: 1px solid var(--colore-bordo); border-radius: var(--raggio-scheda); background: var(--colore-superficie); }
+.scheletro-blocco { display: block; height: 20px; border-radius: var(--raggio-pulsante); background: var(--colore-primario-tenue); }
+@keyframes compare { from { visibility: hidden; } }
 
 /* Errore e «non disponibile» (3.12) */
 .stato-errore {
@@ -395,7 +392,7 @@ button.scheda-link { width: 100%; font: inherit; font-weight: 600; text-align: l
 .comprimibile-corpo { padding: 0 0 var(--spazio-4); }
 
 /* Sovrapposti: dialogo, foglio inferiore (4.12) */
-.velo { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: var(--spazio-4); background: rgb(10 14 20 / 55%); animation: dissolvi var(--durata-media) var(--curva-esce); }
+.velo { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: var(--spazio-4); background: var(--colore-velo); animation: dissolvi var(--durata-media) var(--curva-esce); }
 .dialogo, .foglio {
   box-sizing: border-box;
   width: 100%;
@@ -488,3 +485,47 @@ html:has(.velo) { overscroll-behavior-y: none; }
 /* Avviso «Anteprima» accanto alla scacchiera (Posizione, Scheda apertura, Repertorio). */
 .anteprima-segno { flex: none; padding: 0 var(--spazio-2); border: 1.5px dashed var(--colore-primario); border-radius: var(--raggio-pillola); font-size: 0.875rem; line-height: 1.5rem; font-weight: 700; }
 .anteprima-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spazio-2); }
+
+/* DESIGN_V3: aggiunte ai componenti */
+.pulsante:not(.pulsante-spento):active { transform: scale(0.98); }
+:root[data-movimento='ridotto'] .pulsante:active, :root[data-movimento='ridotto'] .pulsante-icona:active { transform: none; }
+.scheda-valore { flex: none; max-width: 50%; color: var(--colore-testo-secondario); font-weight: 400; text-align: right; overflow-wrap: break-word; }
+.scheletro-scacchiera { width: 100%; height: auto; max-width: 400px; aspect-ratio: 1; }
+.stato-vuoto > .maestro-volto { max-width: 100%; }
+
+/* Foglio: doppia riga sopra, ombra solo nel chiaro */
+.foglio { border-top: 4px double var(--colore-bordo-forte); box-shadow: var(--ombra-foglio); }
+.foglio-testata-libera { margin-top: 0; padding: 0 var(--margine-pagina); }
+.foglio-testata-libera ~ .foglio-corpo { gap: var(--spazio-4); padding: var(--spazio-3) var(--margine-pagina) var(--spazio-5); }
+.foglio-maniglia-bassa { min-height: var(--spazio-4); }
+.foglio-maniglia-bassa .pannello-barretta { display: none; }
+/* Spiegazione: primo livello al massimo 60% dello schermo, secondo fino a 64 px dal bordo. */
+.foglio:has(.spiega-testo) { max-height: 60dvh; }
+.foglio:has(.spiega-fondo) { height: calc(100dvh - 64px); max-height: calc(100dvh - 64px); }
+.foglio:has(.spiega-testo) .spiega-testo { flex: 0 0 auto; }
+
+/* Interruttore a riquadro: due colonne, 72 px */
+.interruttori { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr)); gap: var(--spazio-3); }
+.interruttore-riquadro { display: flex; align-items: center; gap: var(--spazio-3); min-width: 0; min-height: 72px; padding: var(--spazio-2) var(--spazio-3); border: 2px solid var(--colore-primario); border-radius: var(--raggio-scheda); background: var(--colore-superficie); color: var(--colore-testo); font: 600 1rem/1.4 var(--font); text-align: left; cursor: pointer; }
+.interruttore-riquadro[aria-checked='false'] { border: 2px dashed var(--colore-bordo-controlli); }
+.interruttore-riquadro[aria-disabled='true'] { cursor: not-allowed; }
+.interruttore-casella { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border: 1.5px solid var(--colore-bordo-forte); }
+.interruttore-riquadro[aria-checked='true'] .interruttore-casella { border-color: var(--colore-primario); background: var(--colore-primario); color: var(--colore-su-primario); }
+
+/* Barra di valutazione sottile */
+.barra-val-sottile .barra-val-pista { border: 1.5px solid var(--colore-bordo-forte); border-radius: 0; }
+.barra-val-sottile.barra-val-verticale { --pista: 12px; }
+.barra-val-sottile.barra-val-orizzontale { --pista: 16px; }
+.barra-val-sottile .barra-val-numero { font-family: var(--font-numeri); }
+.barra-val-manca { color: var(--colore-testo-secondario); }
+
+/* Striscia delle mosse */
+.striscia { position: relative; display: flex; gap: var(--spazio-1); min-width: 0; margin: 0; padding: var(--spazio-1); list-style: none; overflow-x: auto; }
+.striscia li { display: flex; align-items: center; flex: none; gap: var(--spazio-1); }
+.striscia-numero { font: 400 0.8rem / 1 var(--font-numeri); color: var(--colore-testo-secondario); }
+.striscia-mossa { display: inline-flex; align-items: center; justify-content: center; gap: 2px; box-sizing: border-box; min-width: 62px; min-height: 44px; padding: 0 var(--spazio-2); border: 0; border-radius: var(--raggio-pulsante); background: none; color: var(--colore-testo); font: 600 1rem/1.4 var(--font); }
+button.striscia-mossa { cursor: pointer; }
+.striscia-mossa[aria-current] { background: var(--colore-primario); color: var(--colore-su-primario); }
+.striscia-giudizio { color: var(--colore-errore); }
+.striscia-avviso { color: var(--colore-avviso); }
+.striscia-mossa[aria-current] .striscia-giudizio { color: inherit; }

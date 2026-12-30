@@ -257,7 +257,6 @@ export function Posizione({ apertura, indice }: { apertura: Opening; indice: Voc
             orientamento={orientamento}
             ultimaMossa={anteprima.attiva ? undefined : ultima?.uci}
             bloccata={anteprima.attiva}
-            stile={imp.stile}
             suoni={imp.suoni}
             volume={imp.volume}
             onMossa={(m) => { gioca(m.uci); return true; }}

@@ -381,10 +381,10 @@ test.describe('scacchiera', () => {
   test('nessuno scorrimento orizzontale con tutti gli stili, chiaro e scuro', async ({ page }) => {
     for (const tema of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: tema, reducedMotion: 'reduce' });
-      for (const stile of ['prato', 'classico', 'contrasto']) {
-        await page.goto(`${PAGINA}&stile=${stile}&fen=${ARROCCO}`);
+      for (const colori of ['registro', 'circolo', 'legno', 'contrasto']) {
+        await page.goto(`${PAGINA}&colori=${colori}&fen=${ARROCCO}`);
         await expect(page.locator('cg-board piece').first()).toBeVisible();
-        if (stile === 'prato') {
+        if (colori === 'registro') {
           await tocca(page, 'e1');
           await tocca(page, 'g1');
           await tocca(page, 'e8');
@@ -658,8 +658,7 @@ test.describe('scacchiera', () => {
     await apri(page, '&segni=1&lato=nero');
     const asta = page.locator('.segno-freccia[data-tipo="giusta"] .segno-asta');
     // e2 con il nero in basso: colonna 7-4=3, riga 1 -> centro (3.5, 1.5)
-    await expect(asta).toHaveAttribute('x1', '3.5');
-    await expect(asta).toHaveAttribute('y1', '1.5');
+    await expect(asta).toHaveAttribute('d', /^M3\.5 1\.5L/);
   });
 
   test('frecce con movimento ridotto: compaiono subito, senza animazione', async ({ page }) => {
@@ -806,8 +805,11 @@ test.describe('scacchiera', () => {
     const scacco = page.locator('cg-board square.check');
     await expect(scacco).toHaveCount(1);
     await expect(scacco).toHaveClass(/scura/); // e1 è una casa scura
-    const fondo = await scacco.evaluate((e) => getComputedStyle(e).backgroundImage);
-    expect(fondo).toContain('255, 90, 77');
+    const fondo = () => scacco.evaluate((e) => getComputedStyle(e).backgroundImage);
+    expect(await fondo()).toContain('192, 57, 43');
+    // In Contrasto la casa scura è davvero scura: l'alone diventa più chiaro.
+    await page.evaluate(() => document.documentElement.setAttribute('data-colori', 'contrasto'));
+    expect(await fondo()).toContain('255, 90, 77');
   });
 
   test('dopo un trascinamento e dopo un\'animazione i pezzi restano 32', async ({ page }) => {

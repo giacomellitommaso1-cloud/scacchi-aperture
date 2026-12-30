@@ -96,7 +96,7 @@ function ChipLinea({ s, notazione, onLinea }: { s: Extract<Segmento, { tipo: 'li
 // Segni che non devono finire da soli a capo dopo un chip.
 const PUNTEGGIATURA = /^[.,;:!?)»]+/;
 
-function Testo({ paragrafi, notazione, onLinea }: { paragrafi: Paragrafo[]; notazione: Notazione; onLinea?: Props['onLinea'] }) {
+export function Testo({ paragrafi, notazione, onLinea }: { paragrafi: Paragrafo[]; notazione: Notazione; onLinea?: Props['onLinea'] }) {
   return (
     <>
       {paragrafi.map((p, i) => (

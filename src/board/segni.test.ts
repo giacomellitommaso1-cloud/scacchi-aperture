@@ -21,9 +21,29 @@ describe('geometria delle frecce', () => {
     expect(Math.abs(g.b1[0] - g.b2[0])).toBeCloseTo(0.36, 5);
   });
 
-  it('freccia di cavallo (diagonale lunga) ha una lunghezza positiva', () => {
+  it('il salto del cavallo è a L: prima il tratto lungo, la punta segue il corto', () => {
     const g = geometriaFreccia('g1', 'f3', true)!;
-    expect(g.lunghezza).toBeGreaterThan(0.5);
+    expect(g.gomito).toEqual([g.x1, g.y2]);
+    expect(g.ya).toBe(g.y2);
+    expect(g.xa).toBeGreaterThan(g.x2);
+    expect(g.lunghezza).toBeCloseTo(2 + 1 - 0.3, 5);
+    expect(geometriaFreccia('g1', 'e2', true)!.gomito).toEqual([4.5, 7.5]);
+    expect(geometriaFreccia('e2', 'e4', true)!.gomito).toBeNull();
+  });
+
+  it('la freccia del maestro è più spessa, con il bordo bianco pieno', () => {
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    disegnaSegni(s, [{ da: 'g1', a: 'f3', tipo: 'maestro' }], [], true, new Set(), false);
+    const asta = s.querySelector('.segno-asta')!;
+    const bordo = s.querySelector('.segno-contorno')!;
+    expect(Number(asta.getAttribute('stroke-width'))).toBeGreaterThan(SPESSORE_FRECCIA);
+    expect(asta.getAttribute('stroke')).toBe('#C0291D');
+    expect(asta.getAttribute('stroke-dasharray')).toBeNull();
+    expect(bordo.getAttribute('stroke')).toBe('#fff');
+    expect(bordo.getAttribute('stroke-opacity')).toBe('1');
+    expect(Number(bordo.getAttribute('stroke-width'))).toBeGreaterThan(Number(asta.getAttribute('stroke-width')));
+    expect(s.querySelector('.segno-punta')!.getAttribute('stroke')).toBe('#fff');
+    expect(asta.getAttribute('d')!.match(/L/g)).toHaveLength(2);
   });
 
   it('case non valide o uguali: nessuna freccia', () => {

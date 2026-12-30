@@ -64,7 +64,7 @@ test.describe('impostazioni', () => {
     await expect(radio(page, 'Colore da studiare', 'Bianco')).toHaveAttribute('aria-checked', 'true');
     await expect(radio(page, 'Notazione delle mosse', 'Simboli')).toHaveAttribute('aria-checked', 'true');
     await expect(radio(page, 'Tema', 'Automatico')).toHaveAttribute('aria-checked', 'true');
-    await expect(page.getByRole('radio', { name: 'Prato' })).toBeChecked();
+    await expect(page.getByRole('radio', { name: 'Registro' })).toBeChecked();
     await expect(page.getByRole('switch', { name: 'Suoni' })).toHaveAttribute('aria-checked', 'true');
     await expect(page.getByText('È una proposta: puoi sempre fare di più o di meno.')).toBeVisible();
     await senzaScorrimento(page);
@@ -79,7 +79,8 @@ test.describe('impostazioni', () => {
     await expect(page.getByTestId('impo-esempio').locator('.pezzo-icona')).toHaveCount(0);
     await radio(page, 'Tema', 'Scuro').click();
     await expect(page.locator('html')).toHaveAttribute('data-tema', 'scuro');
-    await page.getByRole('radio', { name: 'Classico' }).check({ force: true });
+    await page.getByRole('radio', { name: 'Legno' }).check({ force: true });
+    await expect(page.locator('html')).toHaveAttribute('data-colori', 'legno');
     await radio(page, 'Spiegazione predefinita', 'Approfondita').click();
     await radio(page, 'Colore da studiare', 'Nero').click();
     await page.getByRole('switch', { name: 'Riduci animazioni' }).click();
@@ -92,7 +93,7 @@ test.describe('impostazioni', () => {
     await page.getByRole('button', { name: 'Diminuisci: Ripassi al giorno' }).click();
     await expect(page.getByText('Salvato', { exact: true })).toBeVisible();
     await expect.poll(() => profilo(page)).toMatchObject({
-      notation: 'lettere', theme: 'scuro', boardStyle: 'classico', explanation: 'approfondita', color: 'b', reducedMotion: true,
+      notation: 'lettere', theme: 'scuro', prefs: { colori: 'legno' }, explanation: 'approfondita', color: 'b', reducedMotion: true,
       sound: { enabled: true }, plan: { dailyNew: 6, dailyReviews: 90 },
     });
 
@@ -101,7 +102,8 @@ test.describe('impostazioni', () => {
     await expect(page.locator('html')).toHaveAttribute('data-tema', 'scuro');
     await expect(radio(page, 'Notazione delle mosse', 'Lettere')).toHaveAttribute('aria-checked', 'true');
     await expect(radio(page, 'Tema', 'Scuro')).toHaveAttribute('aria-checked', 'true');
-    await expect(page.getByRole('radio', { name: 'Classico' })).toBeChecked();
+    await expect(page.getByRole('radio', { name: 'Legno' })).toBeChecked();
+    await expect(page.locator('html')).toHaveAttribute('data-colori', 'legno');
     await expect(radio(page, 'Spiegazione predefinita', 'Approfondita')).toHaveAttribute('aria-checked', 'true');
     await expect(radio(page, 'Colore da studiare', 'Nero')).toHaveAttribute('aria-checked', 'true');
     await expect(page.getByRole('switch', { name: 'Riduci animazioni' })).toHaveAttribute('aria-checked', 'true');

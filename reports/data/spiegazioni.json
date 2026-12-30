@@ -1,14 +1,239 @@
 {
   "dati": {
     "analisiNonDisponibile": 0,
-    "byte": 11179875,
+    "byte": 11180146,
     "coach": {
-      "cadute": [],
-      "pubblicate": 331
+      "cadute": [
+        {
+          "file": "b1-french-defense-e2e4.json",
+          "mossa": "e7e6",
+          "motivo": "regola 1: «tu» per una mossa dell'avversario — Se il Bianco gioca  , la tua mossa è  , che va a sfidare il pedone in e4  .",
+          "n": 0,
+          "pos": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -"
+        },
+        {
+          "file": "b1-french-defense-e2e4.json",
+          "mossa": "d7d5",
+          "motivo": "regola 1: «tu» per una mossa dell'avversario — Se il Bianco gioca  , la tua mossa è  : riprendi, e il materiale torna uguale  .",
+          "n": 2,
+          "pos": "rnbqkbnr/pppp1ppp/4p3/8/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq -"
+        },
+        {
+          "file": "b1-french-defense-e2e4.json",
+          "mossa": "b8c6",
+          "motivo": "regola 1: «tu» per una mossa dell'avversario — Se il Bianco gioca  , la tua mossa è    .",
+          "n": 6,
+          "pos": "rnbqkbnr/ppp2ppp/8/3p4/3P4/5N2/PPP2PPP/RNBQKB1R b KQkq -"
+        },
+        {
+          "file": "b2-indian-defense-d2d4.json",
+          "mossa": "g8f6",
+          "motivo": "regola 1: «tu» per una mossa dell'avversario — Se il Bianco gioca  , la tua mossa è  : un bel pedone al centro  .",
+          "n": 1,
+          "pos": "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq -"
+        },
+        {
+          "file": "b2-indian-defense-d2d4.json",
+          "mossa": "d7d5",
+          "motivo": "regola 1: «tu» per una mossa dell'avversario — Se il Bianco gioca  , la tua mossa è  : il pedone in d4 viene subito sfidato  .",
+          "n": 3,
+          "pos": "rnbqkb1r/pppppppp/5n2/8/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq -"
+        },
+        {
+          "file": "b2-indian-defense-d2d4.json",
+          "mossa": "b8c6",
+          "motivo": "regola 1: «tu» per una mossa dell'avversario — Se il Bianco gioca  , la tua mossa è  : lasciando g7, il pedone fa strada all'alfiere in f8  .",
+          "n": 9,
+          "pos": "rnb1kb1r/pp2pppp/1q3n2/2pp4/3P1B2/2P1P3/PPQ2PPP/RN2KBNR b KQkq -"
+        },
+        {
+          "file": "b2-indian-defense-d2d4.json",
+          "mossa": "g7g6",
+          "motivo": "regola 1: «tu» per una mossa dell'avversario — Se il Bianco gioca  , la tua mossa è  , e tra re e torre non resta nessun pezzo  .; regola 1: «tu» per una mossa dell'avversario — In quel caso la tua mossa è    .",
+          "n": 11,
+          "pos": "r1b1kb1r/pp2pppp/1qn2n2/2pp4/3P1B2/2P1PN2/PPQ2PPP/RN2KB1R b KQkq -"
+        },
+        {
+          "file": "b2-king-s-pawn-game-e2e4.json",
+          "mossa": "e7e5",
+          "motivo": "regola 1: «tu» per una mossa dell'avversario — Se il Bianco gioca  , la tua mossa è  , che difende il pedone  .",
+          "n": 1,
+          "pos": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -"
+        },
+        {
+          "file": "b2-king-s-pawn-game-e2e4.json",
+          "mossa": "g8f6",
+          "motivo": "regola 1: «tu» per una mossa dell'avversario — Se il Bianco gioca  , la tua mossa è    .",
+          "n": 5,
+          "pos": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq -"
+        },
+        {
+          "file": "b2-king-s-pawn-game-e2e4.json",
+          "mossa": "d7d5",
+          "motivo": "regola 1: «tu» per una mossa dell'avversario — Se il Bianco gioca  , la tua mossa è  , con il cavallo che va sull'alfiere  .",
+          "n": 7,
+          "pos": "r1bqkb1r/pppp1ppp/2n2n2/4p1N1/2B1P3/8/PPPP1PPP/RNBQK2R b KQkq -"
+        },
+        {
+          "file": "b2-king-s-pawn-game-e2e4.json",
+          "mossa": "c6a5",
+          "motivo": "regola 1: «tu» per una mossa dell'avversario — Se il Bianco gioca  , la tua mossa è    .",
+          "n": 9,
+          "pos": "r1bqkb1r/ppp2ppp/2n2n2/3Pp1N1/2B5/8/PPPP1PPP/RNBQK2R b KQkq -"
+        },
+        {
+          "file": "b2-king-s-pawn-game-e2e4.json",
+          "mossa": "c7c6",
+          "motivo": "regola 1: «tu» per una mossa dell'avversario — Se il Bianco gioca  , la tua mossa è  : riprendi il pedone   .; regola 1: «tu» per una mossa dell'avversario — Se il Bianco gioca  , la tua mossa è  : riprendi il pedone e torni ad attaccare l'alfiere   .",
+          "n": 11,
+          "pos": "r1bqkb1r/ppp2ppp/5n2/nB1Pp1N1/8/8/PPPP1PPP/RNBQK2R b KQkq -"
+        },
+        {
+          "file": "b2-king-s-pawn-game-e2e4.json",
+          "mossa": "b7c6",
+          "motivo": "regola 1: «tu» per una mossa dell'avversario — Se il Bianco gioca  , la tua mossa è  , e il cavallo in g5 è sotto attacco  .",
+          "n": 13,
+          "pos": "r1bqkb1r/pp3ppp/2P2n2/nB2p1N1/8/8/PPPP1PPP/RNBQK2R b KQkq -"
+        },
+        {
+          "file": "b2-king-s-pawn-game-e2e4.json",
+          "mossa": "h7h6",
+          "motivo": "regola 1: «tu» per una mossa dell'avversario — Se il Bianco gioca  , la tua mossa è  : il pedone va subito addosso al cavallo  .",
+          "n": 15,
+          "pos": "r1bqkb1r/p4ppp/2p2n2/n3p1N1/B7/8/PPPP1PPP/RNBQK2R b KQkq -"
+        },
+        {
+          "file": "b2-king-s-pawn-game-e2e4.json",
+          "mossa": "e5e4",
+          "motivo": "regola 1: «tu» per una mossa dell'avversario — Se il Bianco gioca  , la tua mossa è  , che colpisce insieme l'alfiere in a4 e il cavallo in e5  .",
+          "n": 17,
+          "pos": "r1bqkb1r/p4pp1/2p2n1p/n3p3/B7/5N2/PPPP1PPP/RNBQK2R b KQkq -"
+        },
+        {
+          "file": "b2-king-s-pawn-game-e2e4.json",
+          "mossa": "d8d4",
+          "motivo": "regola 1: «tu» per una mossa dell'avversario — Se il Bianco gioca  , la tua mossa è   e vinci un pezzo  .",
+          "n": 19,
+          "pos": "r1bqkb1r/p4pp1/2p2n1p/n3N3/B3p3/8/PPPP1PPP/RNBQK2R b KQkq -"
+        },
+        {
+          "file": "b2-queen-s-pawn-game-d2d4.json",
+          "mossa": "d7d5",
+          "motivo": "regola 1: «tu» per una mossa dell'avversario — Se il Bianco gioca  , la tua mossa è  : subito una sfida al pedone in d4  .",
+          "n": 0,
+          "pos": "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq -"
+        },
+        {
+          "file": "b2-queen-s-pawn-game-d2d4.json",
+          "mossa": "c7c5",
+          "motivo": "regola 1: «tu» per una mossa dell'avversario — Se il Bianco gioca  , la tua mossa è  : fuori il cavallo  .",
+          "n": 2,
+          "pos": "rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq -"
+        },
+        {
+          "file": "b2-queen-s-pawn-game-d2d4.json",
+          "mossa": "g8f6",
+          "motivo": "regola 1: «tu» per una mossa dell'avversario — Se il Bianco gioca  , la tua mossa è  , con la donna che punta subito il pedone in b2  .",
+          "n": 4,
+          "pos": "rnbqkbnr/pp2pppp/8/2pp4/3P1B2/4P3/PPP2PPP/RN1QKBNR b KQkq -"
+        },
+        {
+          "file": "b2-sicilian-defense-e2e4.json",
+          "mossa": "c7c5",
+          "motivo": "regola 1: «tu» per una mossa dell'avversario — Se il Bianco gioca  , la tua mossa è  , che controlla la casa e5  .",
+          "n": 0,
+          "pos": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -"
+        },
+        {
+          "file": "b2-sicilian-defense-e2e4.json",
+          "mossa": "d7d6",
+          "motivo": "regola 1: «tu» per una mossa dell'avversario — Se il Bianco gioca  , la tua mossa è  , che attacca il pedone in e4  .",
+          "n": 2,
+          "pos": "rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq -"
+        },
+        {
+          "file": "b2-sicilian-defense-e2e4.json",
+          "mossa": "a7a6",
+          "motivo": "regola 1: «tu» per una mossa dell'avversario — Se il Bianco gioca  , la tua mossa è    .",
+          "n": 8,
+          "pos": "rnbqkb1r/pp3ppp/3ppn2/2p5/2B1P3/2NP1N2/PPP2PPP/R1BQK2R b KQkq -"
+        },
+        {
+          "file": "w2-queen-s-pawn-game-accelerated-london-system.json",
+          "mossa": "e2e3",
+          "motivo": "regola 1: «tu» per una mossa dell'avversario — Se il Nero gioca  , la tua mossa è    .",
+          "n": 1,
+          "pos": "r1bqkbnr/ppp1pppp/2n5/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR w KQkq -"
+        },
+        {
+          "file": "w2-queen-s-pawn-game-accelerated-london-system.json",
+          "mossa": "b1d2",
+          "motivo": "regola 1: «tu» per una mossa dell'avversario — Se il Nero gioca  , la tua mossa è    .",
+          "n": 3,
+          "pos": "r1bqkb1r/ppp1pppp/2n2n2/3p4/3P1B2/4P3/PPP2PPP/RN1QKBNR w KQkq -"
+        },
+        {
+          "file": "w2-queen-s-pawn-game-accelerated-london-system.json",
+          "mossa": "a2a3",
+          "motivo": "regola 1: «tu» per una mossa dell'avversario — Se il Nero gioca  , la tua mossa è  , che sfida il pedone in d5  .; regola 1: «tu» per una mossa dell'avversario — Se il Nero gioca  , la tua mossa è  , all'assalto del pedone in d5  .",
+          "n": 5,
+          "pos": "r2qkb1r/ppp1pppp/2n2n2/3p1b2/3P1B2/4P3/PPPN1PPP/R2QKBNR w KQkq -"
+        },
+        {
+          "file": "w2-queen-s-pawn-game-accelerated-london-system.json",
+          "mossa": "c2c4",
+          "motivo": "regola 1: «tu» per una mossa dell'avversario — Se il Nero gioca  , la tua mossa è  : alfiere per alfiere  .",
+          "n": 7,
+          "pos": "r2qkb1r/ppp2ppp/2n1pn2/3p1b2/3P1B2/P3P3/1PPN1PPP/R2QKBNR w KQkq -"
+        },
+        {
+          "file": "w2-three-knights-opening.json",
+          "mossa": "b1c3",
+          "motivo": "regola 1: «tu» per una mossa dell'avversario — Se il Nero gioca  , la tua mossa è  , che apre il gioco  .",
+          "n": 0,
+          "pos": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq -"
+        },
+        {
+          "file": "w2-three-knights-opening.json",
+          "mossa": "d2d4",
+          "motivo": "regola 1: «tu» per una mossa dell'avversario — Se il Nero gioca  , la tua mossa è    .",
+          "n": 2,
+          "pos": "r1bqkb1r/pppp1ppp/2n2n2/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R w KQkq -"
+        },
+        {
+          "file": "w2-three-knights-opening.json",
+          "mossa": "f3d4",
+          "motivo": "regola 1: linea che comincia con una mossa avversaria senza «Se il Nero gioca» — Se il Nero gioca  , una possibile continuazione è     .",
+          "n": 4,
+          "pos": "r1bqkb1r/pppp1ppp/2n2n2/8/3pP3/2N2N2/PPP2PPP/R1BQKB1R w KQkq -"
+        },
+        {
+          "file": "w2-three-knights-opening.json",
+          "mossa": "d1d4",
+          "motivo": "regola 1: «tu» per una mossa dell'avversario — Se il Nero gioca  , la tua mossa è  : lasciando f2, il pedone apre una strada alla donna  .",
+          "n": 6,
+          "pos": "r1bqkb1r/pppp1ppp/5n2/8/3nP3/2N5/PPP2PPP/R1BQKB1R w KQkq -"
+        },
+        {
+          "file": "w2-three-knights-opening.json",
+          "mossa": "f2f3",
+          "motivo": "regola 1: «tu» per una mossa dell'avversario — Se il Nero gioca  , la tua mossa è  : fuori l'alfiere  .",
+          "n": 8,
+          "pos": "r1bqkb1r/ppp2ppp/3p1n2/8/3QP3/2N5/PPP2PPP/R1B1KB1R w KQkq -"
+        },
+        {
+          "file": "w2-three-knights-opening.json",
+          "mossa": "c1f4",
+          "motivo": "regola 1: «tu» per una mossa dell'avversario — Se il Nero gioca  , la tua mossa è    .",
+          "n": 9,
+          "pos": "r1bqk2r/ppp1bppp/3p1n2/8/3QP3/2N2P2/PPP3PP/R1B1KB1R w KQkq -"
+        }
+      ],
+      "pubblicate": 299
     },
     "conFattoMateriale": 42,
-    "conStatistiche": 12508,
-    "conValutazione": 42681,
+    "conStatistiche": 12507,
+    "conValutazione": 42676,
     "esplora": {
       "livelliConStatistiche": [
         1,
@@ -525,7 +750,7 @@
           "senzaValutazione": false
         }
       ],
-      "posizioniDopoLeMosseMostrate": 49230,
+      "posizioniDopoLeMosseMostrate": 49222,
       "posizioniLineeConNome": 7983,
       "primeSenzaValore": [
         {
@@ -729,7 +954,7 @@
           "pos": "rnbqk2r/pp2bppp/4pn2/2pp4/2PP1B2/4PN2/PP1N1PPP/R2QKB1R b KQkq -"
         }
       ],
-      "senzaValutazione": 9578,
+      "senzaValutazione": 9575,
       "unPassoFuori": 11614
     },
     "frasiRifiutateDallaVerifica": 10,
@@ -744,10 +969,10 @@
       "mossa": 4441
     },
     "pianiConSpiegazione": 22,
-    "posizioni": 42682,
+    "posizioni": 42677,
     "quotaDisponibili": 1,
     "secchi": 256,
-    "secchioMassimo": 62714,
+    "secchioMassimo": 62731,
     "spiegazioni": 4522
   },
   "fonti": [

@@ -1417,3 +1417,14 @@ L'utente vuole una modalità di competizione online sulle aperture, senza fine f
 - Avviso del backup: archivio per archivio; profilo e repertori non contano (nascono da soli).
 - Le bozze delle gare sono un elenco: una non salvata non si sovrascrive.
 - Primi passi: si scarta l'esercizio se uno degli scacchi lascia il pezzo in presa. Prova su 500 semi; 10.000 con `SEMI_COMPLETI=1`.
+
+## 2026-12-30 — frontend-dev: H20 e H21 — DA RIVEDERE
+- Senza scelta salvata i colori sono Registro. `boardStyle`: classico → Legno, contrasto → Contrasto, prato → Registro; il campo resta nel profilo, la scelta nuova va in `prefs.colori`. Chi aveva Classico vede il cambio una volta sola, appena letto il profilo.
+- Impostazioni mostra le quattro raccolte al posto dei tre stili (in attesa di H25).
+- Il disegno non aspetta il file della lingua: i testi arrivano da un segnale.
+- Pallini, casa sotto il dito e scacco chiari su casa scura solo in Contrasto: nelle altre raccolte le case scure sono chiare.
+- Il grafico della partita è un `slider` da tastiera (non `role="img"`, che non si può comandare).
+- `colori.css` ripete il blocco scuro (scelto e di sistema): un test li confronta. Lo script dei caratteri è `src/app/caratteri/genera.mjs`.
+
+## 2026-12-30 — L'utente su Primi passi
+«I testi vanno bene dai, però ci metterei più enfasi.» Contenuto approvato; si riscrive il tono, più vivace, con le stesse regole e gli stessi limiti di lunghezza. Fatto questo i testi passano ad approvati senza una seconda lettura; l'utente li vedrà nell'app.

@@ -56,15 +56,15 @@ test.describe('galleria dei componenti', () => {
   test('tema scuro e chiaro cambiano i colori e il colore della barra del browser', async ({ page }) => {
     await apri(page);
     const sfondo = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(await sfondo()).toBe('rgb(247, 245, 240)');
+    expect(await sfondo()).toBe('rgb(243, 246, 250)');
     await page.getByRole('radio', { name: 'Scuro', exact: true }).click();
-    expect(await sfondo()).toBe('rgb(20, 24, 31)');
+    expect(await sfondo()).toBe('rgb(14, 25, 41)');
     // Tema scelto a mano: tutti i meta theme-color senza `media`, con il colore del tema.
     const barra = () => page.evaluate(() => [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => [m.getAttribute('media'), m.getAttribute('content')]));
-    expect(await barra()).toEqual([[null, '#14181F'], [null, '#14181F']]);
+    expect(await barra()).toEqual([[null, '#0e1929'], [null, '#0e1929']]);
     await page.getByRole('radio', { name: 'Chiaro', exact: true }).click();
-    expect(await sfondo()).toBe('rgb(247, 245, 240)');
-    expect(await barra()).toEqual([[null, '#2F6B4F'], [null, '#2F6B4F']]);
+    expect(await sfondo()).toBe('rgb(243, 246, 250)');
+    expect(await barra()).toEqual([[null, '#f3f6fa'], [null, '#f3f6fa']]);
   });
 
   test('segmentato: frecce della tastiera cambiano scelta e fuoco', async ({ page }) => {
@@ -159,7 +159,7 @@ test.describe('galleria dei componenti', () => {
     await apri(page);
     await expect(page.getByRole('alert')).toContainText('Non riesco ad aprire questi dati');
     await expect(page.getByRole('button', { name: 'Riprova' })).toBeVisible();
-    await expect(page.getByRole('status', { name: 'Caricamento in corso' })).toBeVisible();
+    await expect(page.getByRole('status', { name: 'Carico…' })).toBeVisible();
   });
 
   test('pannello in modo Approfondita: «Alternative» e «Linee concrete» di prova', async ({ page }) => {
@@ -173,15 +173,14 @@ test.describe('galleria dei componenti', () => {
     await expect(p.getByRole('heading', { name: 'Alternative' })).toHaveCount(0);
   });
 
-  test('segmentato selezionato: un solo bordo da 2 px', async ({ page }) => {
+  test('segmentato selezionato: la voce scelta è piena e alta quanto il contenitore', async ({ page }) => {
     await apri(page);
     const attivo = page.locator('.segmentato').first().locator('.segmentato-attivo');
     const [forma, contenitore] = await Promise.all([
-      attivo.evaluate((e) => ({ ombra: getComputedStyle(e).boxShadow, r: e.getBoundingClientRect().toJSON() })),
+      attivo.evaluate((e) => ({ fondo: getComputedStyle(e).backgroundColor, r: e.getBoundingClientRect().toJSON() })),
       page.locator('.segmentato').first().evaluate((e) => e.getBoundingClientRect().toJSON()),
     ]);
-    expect(forma.ombra).toMatch(/inset/);
-    expect(forma.ombra).toMatch(/ 2px$| 2px /);
+    expect(forma.fondo).toBe('rgb(21, 58, 112)'); // --colore-primario di Registro chiaro
     expect(forma.r.top).toBeCloseTo(contenitore.top, 0); // copre il bordo del contenitore
     expect(forma.r.height).toBeCloseTo(contenitore.height, 0);
   });

@@ -42,9 +42,32 @@ function prefissoTranquillo(fen: string, pv: readonly string[], massimo: number)
   return [];
 }
 
+/**
+ * Una sola fonte per numero, giudizio e testo: se l'analisi salvata di P ha già la linea della mia mossa `uci`, è quella che
+ * vale come analisi della posizione dopo (la linea senza la mia mossa, stesso punteggio e profondità). Due analisi diverse
+ * possono giudicare la mossa in due modi. `undefined`: P non la contiene, o la linea finisce con la mia mossa.
+ */
+export function analisiDaP(p: string, uci: string, evalP: Evaluation | undefined): Evaluation | undefined {
+  if (!usableEval(evalP, MIN_EVAL_DEPTH)) return undefined;
+  const l = findLine(evalP, uci);
+  if (!l || l.moves.length < 2 || lineScore(l) === undefined) return undefined;
+  const { moves, ...punti } = l;
+  if (typeof punti.mate === 'number' && (punti.mate > 0 ? 'w' : 'b') === sideToMove(p)) {
+    // Il matto è mio: dopo la mia mossa ne manca una in meno.
+    punti.mate -= Math.sign(punti.mate);
+    if (punti.mate === 0) return undefined;
+  }
+  return {
+    src: evalP.src, depth: evalP.depth, ...(evalP.nodes !== undefined ? { nodes: evalP.nodes } : {}), ...(evalP.knodes !== undefined ? { knodes: evalP.knodes } : {}),
+    multipv: 1, pvs: [{ ...punti, moves: moves.slice(1) }],
+  };
+}
+
 export function fattiConfutazione(x: IngressoConfutazione): { fatti: FattiSpiegazione; data: ExplainData; src: string[] } {
-  const { p, uci, valutazioneQ } = x;
-  const dalVivo = x.dalVivo === true;
+  const { p, uci } = x;
+  const daP = analisiDaP(p, uci, x.recordP?.eval);
+  const valutazioneQ = daP ?? x.valutazioneQ;
+  const dalVivo = !daP && x.dalVivo === true;
   const q = positionKey(applicaUci(`${p} 0 1`, uci));
   const fenQ = `${q} 0 1`;
   const mio = sideToMove(p);
@@ -110,11 +133,10 @@ export function fattiConfutazione(x: IngressoConfutazione): { fatti: FattiSpiega
   const prima = salvata?.pvs[0]?.moves[0];
   if (salvata && prima !== undefined && prima !== uci) {
     src.add(salvata.src);
-    const stessa = salvata.pvs.some((l) => l.moves[0] === uci);
-    // Dal vivo si confronta solo dentro l'analisi di P (SPEC 3.10.3).
-    if (!dalVivo || stessa) {
-      const dopo = findLine(salvata, uci) ?? (dalVivo ? undefined : pv);
-      const punti = dopo ? lineScore(dopo) : undefined;
+    // Si confronta con la linea che si mostra: quella di P (`daP`), oppure la sola analisi della posizione dopo. Se P giudica
+    // la mossa ma la sua linea non si può mostrare, o dal vivo senza la mossa in P (SPEC 3.10.3), non si dà nessun numero.
+    if (daP || (!dalVivo && !salvata.pvs.some((l) => l.moves[0] === uci))) {
+      const punti = lineScore(pv);
       if (punti !== undefined) {
         const perdita = Math.floor(povScore(lineScore(salvata.pvs[0])!, mio) - povScore(punti, mio));
         if (perdita >= MIN_TOLERANCE_CP) fatti.perdita = { type: 'perdita', pos: p, uci, minCp: perdita };
@@ -142,5 +164,5 @@ export function fattiConfutazione(x: IngressoConfutazione): { fatti: FattiSpiega
 /** La spiegazione, solo se i fatti la sostengono. */
 export function spiegaConfutazione(x: IngressoConfutazione, lexicon: Lexicon): RisultatoSpiegazione {
   const { fatti, data, src } = fattiConfutazione(x);
-  return generaSpiegazione('confutazione', fatti, { pos: x.p, move: x.uci, data, lexicon, src, modo: x.dalVivo === true ? 'dal-vivo' : 'salvata' });
+  return generaSpiegazione('confutazione', fatti, { pos: x.p, move: x.uci, data, lexicon, src, modo: data.dalVivo === true ? 'dal-vivo' : 'salvata' });
 }

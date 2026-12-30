@@ -60,9 +60,11 @@ if (!soloCache) {
     }
   }
 }
-const L = `--livelli=${livelli.join(',')}`;
+// `popTot` (in openings.json.gz) viene dalle frequenze: dopo uno scaricamento va rifatto con quelle nuove.
+if (!soloCache) passo('data-aperture', '--solo-cache');
 const calo = argv.includes('--accetta-calo') ? ['--accetta-calo'] : [];
-passo('data-repertori', L, '--pubblica', ...calo);
+// Gli alberi uniti, l'indice e le fasce extra si riscrivono solo con tutti i livelli: `--livelli` vale per gli scaricamenti.
+passo('data-repertori', '--pubblica', ...calo);
 // I piani si riscrivono per intero: anche i livelli già pubblicati, o le loro schede sparirebbero (in --elenco: quelli di ora).
 // Con --solo-cache i conteggi dei Maestri mancanti non si possono scaricare: il rifiuto (uscita 3) lascia le schede di prima.
 // Con la rete un rifiuto è un errore e ferma la corsa.

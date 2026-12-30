@@ -2,8 +2,7 @@
 // Ogni modifica vale subito (il segnale cambia e gli effetti si applicano) e si salva senza attendere; la coda
 // fa partire una scrittura alla volta. Niente interfaccia qui: la schermata è in `src/screens/Impostazioni.tsx`.
 import { signal } from '@preact/signals';
-import type { StileScacchiera } from '../board/tipi';
-import { DAILY_NEW, DAILY_REVIEWS, MAX_MOVES, TETTO, TOLERANCE_CP } from '../core/params';
+import { DAILY_NEW, DAILY_REVIEWS, MAX_MOVES, PREFERENZE, TETTO, TOLERANCE_CP } from '../core/params';
 import type { Adjustable } from '../core/params';
 import type { Color, ExplanationDepth, Notation, Profile } from '../core/model/types';
 import { nuoveMassime } from '../core/srs/plan';
@@ -11,8 +10,9 @@ import type { Storage } from '../storage';
 import { apriStorage } from './archivio';
 import { CHIAVE_ENTRAMBI, codaScritture, scelteEffettive, segnaEntrambi } from './primo-avvio';
 import type { SceltaColore } from './primo-avvio';
-import { impostaTema } from './tema';
-import type { Tema } from './tema';
+import { caricaLingua, CHIAVE_LINGUA, linguaSalvata, type Lingua } from '../testi';
+import { CHIAVE_COLORI, coloriCorrenti, impostaColori, impostaTema, RACCOLTE } from './tema';
+import type { Colori, Tema } from './tema';
 
 export type Minuti = (typeof TETTO.minuti)[number];
 
@@ -20,7 +20,10 @@ export interface Impostazioni {
   colore: SceltaColore;
   notazione: Notation;
   tema: Tema;
-  stile: StileScacchiera;
+  /** Raccolta di colori: interfaccia e scacchiera (`prefs.colori`). */
+  colori: Colori;
+  /** Lingua dei testi (`prefs.lingua`). */
+  lingua: Lingua;
   spiegazione: ExplanationDepth;
   suoni: boolean;
   /** Da 0 a 1. */
@@ -35,13 +38,18 @@ export interface Impostazioni {
   maxMosse: number;
 }
 
-export const STILI: readonly StileScacchiera[] = ['prato', 'classico', 'contrasto'];
+/** Raccolta di colori di un profilo. Chi aveva scelto uno stile di scacchiera (`boardStyle`) lo ritrova nella raccolta corrispondente. */
+export function coloriDaProfilo(p: Profile | undefined): Colori {
+  const scelta = RACCOLTE.find((c) => c === p?.prefs?.['colori']);
+  if (scelta) return scelta;
+  return p?.boardStyle === 'classico' ? 'legno' : p?.boardStyle === 'contrasto' ? 'contrasto' : PREFERENZE.colori.predefinito;
+}
 export const VOLUME_PREDEFINITO = 0.5;
 
 /** Valori predefiniti dell'app, senza profilo. */
 export function predefinite(): Impostazioni {
   return {
-    colore: scelteEffettive(undefined).colore, notazione: 'simboli', tema: 'automatico', stile: 'prato', spiegazione: 'base',
+    colore: scelteEffettive(undefined).colore, notazione: 'simboli', tema: 'automatico', colori: PREFERENZE.colori.predefinito, lingua: PREFERENZE.lingua.predefinito, spiegazione: 'base',
     suoni: true, volume: VOLUME_PREDEFINITO, riduciAnimazioni: false,
     minuti: TETTO.predefinito, nuoveAlGiorno: nuoveMassime(TETTO.predefinito), ripassiAlGiorno: DAILY_REVIEWS.default,
     tolleranzaCp: TOLERANCE_CP.default, maxMosse: MAX_MOVES.default,
@@ -89,7 +97,8 @@ export function daProfilo(p: Profile | undefined, entrambi = false): Impostazion
     colore: p?.color ?? (entrambi ? 'entrambi' : eff.colore),
     notazione: p?.notation ?? d.notazione,
     tema: p?.theme === 'sistema' ? 'automatico' : p?.theme ?? d.tema,
-    stile: STILI.find((s) => s === p?.boardStyle) ?? d.stile,
+    colori: coloriDaProfilo(p),
+    lingua: PREFERENZE.lingua.valori.find((l) => l === p?.prefs?.['lingua']) ?? d.lingua,
     spiegazione: p?.explanation ?? d.spiegazione,
     suoni: p?.sound?.enabled ?? d.suoni,
     volume: p?.sound?.volume ?? d.volume,
@@ -115,7 +124,9 @@ export function applicaAlProfilo(attuale: Profile | undefined, patch: Partial<Im
   if (patch.colore === 'entrambi') delete n['color']; else if (patch.colore !== undefined) n['color'] = patch.colore satisfies Color;
   if (patch.notazione !== undefined) n['notation'] = patch.notazione;
   if (patch.tema !== undefined) n['theme'] = patch.tema === 'automatico' ? 'sistema' : patch.tema;
-  if (patch.stile !== undefined) n['boardStyle'] = patch.stile;
+  // Le preferenze si aggiornano una a una: le chiavi che questa versione non conosce restano. `boardStyle` non si tocca più.
+  if (patch.colori !== undefined) n['prefs'] = { ...sotto('prefs'), colori: patch.colori };
+  if (patch.lingua !== undefined) n['prefs'] = { ...sotto('prefs'), lingua: patch.lingua };
   if (patch.spiegazione !== undefined) n['explanation'] = patch.spiegazione;
   if (patch.suoni !== undefined || patch.volume !== undefined) {
     const s = sotto('sound');
@@ -151,13 +162,17 @@ export function senzaAvanzate(attuale: Profile | undefined): CampiProfilo & { cr
 // ---- Stato dell'app ----------------------------------------------------------------------------
 
 /** Lo stato attuale. Il tema salvato sul dispositivo evita il lampo del tema sbagliato prima che il profilo sia letto. */
-export const impostazioni = signal<Impostazioni>({ ...predefinite(), tema: temaSalvato() });
+export const impostazioni = signal<Impostazioni>({ ...predefinite(), tema: temaSalvato(), colori: coloriCorrenti.value, lingua: linguaSalvata() });
 
 /** Vero quando il profilo è stato letto (la schermata mostra i valori veri). */
 export const impostazioniPronte = signal(false);
 
 function applica(i: Impostazioni): void {
   impostaTema(i.tema);
+  impostaColori(i.colori);
+  scriviLocale(CHIAVE_COLORI, i.colori);
+  scriviLocale(CHIAVE_LINGUA, i.lingua);
+  void caricaLingua(i.lingua);
   scriviLocale(CHIAVE_TEMA, i.tema);
   if (i.riduciAnimazioni) document.documentElement.dataset['movimento'] = 'ridotto';
   else delete document.documentElement.dataset['movimento'];
@@ -185,7 +200,7 @@ export async function caricaImpostazioni(storage?: Pick<Storage, 'profile'>): Pr
   impostazioniPronte.value = true;
   // Si applica solo ciò che è cambiato: tema e movimento erano già stati applicati all'avvio.
   const ora = impostazioni.value;
-  if (ora.tema !== prima.tema || ora.riduciAnimazioni !== prima.riduciAnimazioni) applica(ora);
+  if (ora.tema !== prima.tema || ora.colori !== prima.colori || ora.lingua !== prima.lingua || ora.riduciAnimazioni !== prima.riduciAnimazioni) applica(ora);
 }
 
 /** Applica il profilo come stato (dopo un'importazione di backup). */

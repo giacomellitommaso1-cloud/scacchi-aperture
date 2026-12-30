@@ -1,0 +1,387 @@
+/* Colori delle quattro raccolte, chiaro e scuro (DESIGN_V3 1.1 e 1.2). Il resto del CSS usa solo queste variabili.
+   <html data-colori="registro|circolo|legno|contrasto" data-tema="chiaro|scuro">: senza `data-tema` (o con «automatico»)
+   si segue il sistema, senza `data-colori` vale Registro. `data-colori` su un altro elemento serve alle anteprime.
+   Il blocco scuro «di sistema» ripete quello scuro scelto a mano: un test controlla che restino uguali. */
+/* registro chiaro */
+:root,
+[data-colori='registro'] {
+  --colore-sfondo: #f3f6fa;
+  --colore-superficie: #ffffff;
+  --colore-testo: #0e2240;
+  --colore-testo-secondario: #43556f;
+  --colore-bordo: #bcc9da;
+  --colore-bordo-forte: #0e2240;
+  --colore-bordo-controlli: #6b7d99;
+  --colore-primario: #153a70;
+  --colore-su-primario: #ffffff;
+  --colore-primario-tenue: #e3eaf4;
+  --colore-errore: #a92a1f;
+  --colore-giusto: #17663f;
+  --colore-avviso: #855600;
+  --colore-ritratto: #dbe6f3;
+  --colore-velo: rgb(14 34 64 / 40%);
+  --colore-velo-hover: rgb(14 34 64 / 4%);
+  --colore-velo-premuto: rgb(14 34 64 / 8%);
+  --casella-chiara: #ffffff;
+  --casella-scura: #cdd7e4;
+  --tratteggio: #8b9db6;
+  --trama: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 90 90%27%3E%3Cpattern id=%27t%27 width=%279%27 height=%279%27 patternUnits=%27userSpaceOnUse%27%3E%3Cpath d=%27M-1 1l2-2M0 9l9-9M8 10l2-2%27 stroke=%27%238b9db6%27 stroke-width=%271%27 stroke-opacity=%27.75%27/%3E%3C/pattern%3E%3Cpath fill=%27url(%23t)%27 d=%27M45 0h45v45h-45zM0 45h45v45h-45z%27/%3E%3C/svg%3E");
+  --coord-su-chiara: #0e2240;
+  --coord-su-scura: #0e2240;
+  --ultima-mossa: rgb(47 111 212 / 30%);
+  --ombra-foglio: 0 -8px 30px rgb(0 0 0 / 20%);
+  --ombra-2: 0 8px 24px rgb(0 0 0 / 18%);
+  color-scheme: light;
+}
+/* circolo chiaro */
+[data-colori='circolo'] {
+  --colore-sfondo: #f6f3e8;
+  --colore-superficie: #fffdf6;
+  --colore-testo: #15281f;
+  --colore-testo-secondario: #46584d;
+  --colore-bordo: #cbc7ae;
+  --colore-bordo-forte: #15281f;
+  --colore-bordo-controlli: #6c7862;
+  --colore-primario: #1e5239;
+  --colore-su-primario: #ffffff;
+  --colore-primario-tenue: #e6ead9;
+  --colore-errore: #a3271c;
+  --colore-giusto: #17663f;
+  --colore-avviso: #7f5200;
+  --colore-ritratto: #dde6d5;
+  --colore-velo: rgb(21 40 31 / 40%);
+  --colore-velo-hover: rgb(21 40 31 / 4%);
+  --colore-velo-premuto: rgb(21 40 31 / 8%);
+  --casella-chiara: #f6eed6;
+  --casella-scura: #8fae8b;
+  --tratteggio: transparent;
+  --trama: none;
+  --coord-su-chiara: #15281f;
+  --coord-su-scura: #15281f;
+  --ultima-mossa: rgb(242 201 76 / 50%);
+  --ombra-foglio: 0 -8px 30px rgb(0 0 0 / 20%);
+  --ombra-2: 0 8px 24px rgb(0 0 0 / 18%);
+  color-scheme: light;
+}
+/* legno chiaro */
+[data-colori='legno'] {
+  --colore-sfondo: #f7f1e7;
+  --colore-superficie: #fffaf2;
+  --colore-testo: #2e1e10;
+  --colore-testo-secondario: #654f3a;
+  --colore-bordo: #d6c4a8;
+  --colore-bordo-forte: #2e1e10;
+  --colore-bordo-controlli: #8a7154;
+  --colore-primario: #6b3f16;
+  --colore-su-primario: #ffffff;
+  --colore-primario-tenue: #efe3cd;
+  --colore-errore: #a3271c;
+  --colore-giusto: #1f6130;
+  --colore-avviso: #7a4f00;
+  --colore-ritratto: #eadcc2;
+  --colore-velo: rgb(46 30 16 / 40%);
+  --colore-velo-hover: rgb(46 30 16 / 4%);
+  --colore-velo-premuto: rgb(46 30 16 / 8%);
+  --casella-chiara: #f0d9b5;
+  --casella-scura: #b58863;
+  --tratteggio: transparent;
+  --trama: none;
+  --coord-su-chiara: #2e1e10;
+  --coord-su-scura: #1a130d;
+  --ultima-mossa: rgb(155 199 0 / 41%);
+  --ombra-foglio: 0 -8px 30px rgb(0 0 0 / 20%);
+  --ombra-2: 0 8px 24px rgb(0 0 0 / 18%);
+  color-scheme: light;
+}
+/* contrasto chiaro */
+[data-colori='contrasto'] {
+  --colore-sfondo: #ffffff;
+  --colore-superficie: #ffffff;
+  --colore-testo: #000000;
+  --colore-testo-secondario: #1f1f1f;
+  --colore-bordo: #555555;
+  --colore-bordo-forte: #000000;
+  --colore-bordo-controlli: #000000;
+  --colore-primario: #00306b;
+  --colore-su-primario: #ffffff;
+  --colore-primario-tenue: #dbe6ff;
+  --colore-errore: #8c0000;
+  --colore-giusto: #00521f;
+  --colore-avviso: #5c3b00;
+  --colore-ritratto: #e6e6e6;
+  --colore-velo: rgb(0 0 0 / 40%);
+  --colore-velo-hover: rgb(0 0 0 / 4%);
+  --colore-velo-premuto: rgb(0 0 0 / 8%);
+  --casella-chiara: #f4f1e8;
+  --casella-scura: #3e4a5c;
+  --tratteggio: transparent;
+  --trama: none;
+  --coord-su-chiara: #000000;
+  --coord-su-scura: #ffffff;
+  --ultima-mossa: rgb(255 213 0 / 55%);
+  --ombra-foglio: 0 -8px 30px rgb(0 0 0 / 20%);
+  --ombra-2: 0 8px 24px rgb(0 0 0 / 18%);
+  color-scheme: light;
+}
+/* registro scuro, scelto */
+:root[data-tema='scuro'],
+:root[data-tema='scuro'] [data-colori='registro'],
+:root[data-tema='scuro'][data-colori='registro'],
+:root[data-tema='scuro'] [data-colori='registro'] {
+  --colore-sfondo: #0e1929;
+  --colore-superficie: #152540;
+  --colore-testo: #e9eff8;
+  --colore-testo-secondario: #a8b9d2;
+  --colore-bordo: #34496a;
+  --colore-bordo-forte: #c3d2e8;
+  --colore-bordo-controlli: #7088ad;
+  --colore-primario: #a9c8f7;
+  --colore-su-primario: #0e1929;
+  --colore-primario-tenue: #1d3150;
+  --colore-errore: #ff9e92;
+  --colore-giusto: #85d6ad;
+  --colore-avviso: #f2be5c;
+  --colore-ritratto: #2b4468;
+  --colore-velo: rgb(0 0 0 / 55%);
+  --colore-velo-hover: rgb(233 239 248 / 4%);
+  --colore-velo-premuto: rgb(233 239 248 / 8%);
+  --casella-chiara: #dce4ee;
+  --casella-scura: #a9b8cd;
+  --tratteggio: #62769a;
+  --trama: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 90 90%27%3E%3Cpattern id=%27t%27 width=%279%27 height=%279%27 patternUnits=%27userSpaceOnUse%27%3E%3Cpath d=%27M-1 1l2-2M0 9l9-9M8 10l2-2%27 stroke=%27%2362769a%27 stroke-width=%271%27 stroke-opacity=%27.75%27/%3E%3C/pattern%3E%3Cpath fill=%27url(%23t)%27 d=%27M45 0h45v45h-45zM0 45h45v45h-45z%27/%3E%3C/svg%3E");
+  --coord-su-chiara: #0e2240;
+  --coord-su-scura: #0e2240;
+  --ultima-mossa: rgb(47 111 212 / 30%);
+  --ombra-foglio: none;
+  --ombra-2: none;
+  color-scheme: dark;
+}
+/* circolo scuro, scelto */
+:root[data-tema='scuro'][data-colori='circolo'],
+:root[data-tema='scuro'] [data-colori='circolo'] {
+  --colore-sfondo: #101a14;
+  --colore-superficie: #18261d;
+  --colore-testo: #ecf1e6;
+  --colore-testo-secondario: #acbfb0;
+  --colore-bordo: #33493b;
+  --colore-bordo-forte: #cbd9c9;
+  --colore-bordo-controlli: #6f8a77;
+  --colore-primario: #a6d8b4;
+  --colore-su-primario: #101a14;
+  --colore-primario-tenue: #223527;
+  --colore-errore: #ff9e92;
+  --colore-giusto: #85d6ad;
+  --colore-avviso: #f2be5c;
+  --colore-ritratto: #304a3a;
+  --colore-velo: rgb(0 0 0 / 55%);
+  --colore-velo-hover: rgb(236 241 230 / 4%);
+  --colore-velo-premuto: rgb(236 241 230 / 8%);
+  --casella-chiara: #e6ddc2;
+  --casella-scura: #84a281;
+  --tratteggio: transparent;
+  --trama: none;
+  --coord-su-chiara: #101a14;
+  --coord-su-scura: #101a14;
+  --ultima-mossa: rgb(242 201 76 / 50%);
+  --ombra-foglio: none;
+  --ombra-2: none;
+  color-scheme: dark;
+}
+/* legno scuro, scelto */
+:root[data-tema='scuro'][data-colori='legno'],
+:root[data-tema='scuro'] [data-colori='legno'] {
+  --colore-sfondo: #1a130d;
+  --colore-superficie: #261c13;
+  --colore-testo: #f3e9da;
+  --colore-testo-secondario: #c9b59a;
+  --colore-bordo: #4a3a29;
+  --colore-bordo-forte: #dccbb0;
+  --colore-bordo-controlli: #8f7658;
+  --colore-primario: #e8bd84;
+  --colore-su-primario: #1a130d;
+  --colore-primario-tenue: #35281a;
+  --colore-errore: #ff9e92;
+  --colore-giusto: #93d69c;
+  --colore-avviso: #f2be5c;
+  --colore-ritratto: #4d3a27;
+  --colore-velo: rgb(0 0 0 / 55%);
+  --colore-velo-hover: rgb(243 233 218 / 4%);
+  --colore-velo-premuto: rgb(243 233 218 / 8%);
+  --casella-chiara: #dfc8a2;
+  --casella-scura: #ab805d;
+  --tratteggio: transparent;
+  --trama: none;
+  --coord-su-chiara: #1a130d;
+  --coord-su-scura: #1a130d;
+  --ultima-mossa: rgb(155 199 0 / 41%);
+  --ombra-foglio: none;
+  --ombra-2: none;
+  color-scheme: dark;
+}
+/* contrasto scuro, scelto */
+:root[data-tema='scuro'][data-colori='contrasto'],
+:root[data-tema='scuro'] [data-colori='contrasto'] {
+  --colore-sfondo: #000000;
+  --colore-superficie: #000000;
+  --colore-testo: #ffffff;
+  --colore-testo-secondario: #e6e6e6;
+  --colore-bordo: #aaaaaa;
+  --colore-bordo-forte: #ffffff;
+  --colore-bordo-controlli: #ffffff;
+  --colore-primario: #ffd84d;
+  --colore-su-primario: #000000;
+  --colore-primario-tenue: #33300f;
+  --colore-errore: #ffb0a6;
+  --colore-giusto: #8cf0b4;
+  --colore-avviso: #ffd08a;
+  --colore-ritratto: #333333;
+  --colore-velo: rgb(0 0 0 / 55%);
+  --colore-velo-hover: rgb(255 255 255 / 4%);
+  --colore-velo-premuto: rgb(255 255 255 / 8%);
+  --casella-chiara: #f4f1e8;
+  --casella-scura: #3e4a5c;
+  --tratteggio: transparent;
+  --trama: none;
+  --coord-su-chiara: #000000;
+  --coord-su-scura: #ffffff;
+  --ultima-mossa: rgb(255 213 0 / 55%);
+  --ombra-foglio: none;
+  --ombra-2: none;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  /* registro scuro, di sistema */
+  :root:not([data-tema='chiaro']),
+  :root:not([data-tema='chiaro']) [data-colori='registro'],
+  :root:not([data-tema='chiaro'])[data-colori='registro'],
+  :root:not([data-tema='chiaro']) [data-colori='registro'] {
+    --colore-sfondo: #0e1929;
+    --colore-superficie: #152540;
+    --colore-testo: #e9eff8;
+    --colore-testo-secondario: #a8b9d2;
+    --colore-bordo: #34496a;
+    --colore-bordo-forte: #c3d2e8;
+    --colore-bordo-controlli: #7088ad;
+    --colore-primario: #a9c8f7;
+    --colore-su-primario: #0e1929;
+    --colore-primario-tenue: #1d3150;
+    --colore-errore: #ff9e92;
+    --colore-giusto: #85d6ad;
+    --colore-avviso: #f2be5c;
+    --colore-ritratto: #2b4468;
+    --colore-velo: rgb(0 0 0 / 55%);
+    --colore-velo-hover: rgb(233 239 248 / 4%);
+    --colore-velo-premuto: rgb(233 239 248 / 8%);
+    --casella-chiara: #dce4ee;
+    --casella-scura: #a9b8cd;
+    --tratteggio: #62769a;
+    --trama: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 90 90%27%3E%3Cpattern id=%27t%27 width=%279%27 height=%279%27 patternUnits=%27userSpaceOnUse%27%3E%3Cpath d=%27M-1 1l2-2M0 9l9-9M8 10l2-2%27 stroke=%27%2362769a%27 stroke-width=%271%27 stroke-opacity=%27.75%27/%3E%3C/pattern%3E%3Cpath fill=%27url(%23t)%27 d=%27M45 0h45v45h-45zM0 45h45v45h-45z%27/%3E%3C/svg%3E");
+    --coord-su-chiara: #0e2240;
+    --coord-su-scura: #0e2240;
+    --ultima-mossa: rgb(47 111 212 / 30%);
+    --ombra-foglio: none;
+    --ombra-2: none;
+    color-scheme: dark;
+  }
+  /* circolo scuro, di sistema */
+  :root:not([data-tema='chiaro'])[data-colori='circolo'],
+  :root:not([data-tema='chiaro']) [data-colori='circolo'] {
+    --colore-sfondo: #101a14;
+    --colore-superficie: #18261d;
+    --colore-testo: #ecf1e6;
+    --colore-testo-secondario: #acbfb0;
+    --colore-bordo: #33493b;
+    --colore-bordo-forte: #cbd9c9;
+    --colore-bordo-controlli: #6f8a77;
+    --colore-primario: #a6d8b4;
+    --colore-su-primario: #101a14;
+    --colore-primario-tenue: #223527;
+    --colore-errore: #ff9e92;
+    --colore-giusto: #85d6ad;
+    --colore-avviso: #f2be5c;
+    --colore-ritratto: #304a3a;
+    --colore-velo: rgb(0 0 0 / 55%);
+    --colore-velo-hover: rgb(236 241 230 / 4%);
+    --colore-velo-premuto: rgb(236 241 230 / 8%);
+    --casella-chiara: #e6ddc2;
+    --casella-scura: #84a281;
+    --tratteggio: transparent;
+    --trama: none;
+    --coord-su-chiara: #101a14;
+    --coord-su-scura: #101a14;
+    --ultima-mossa: rgb(242 201 76 / 50%);
+    --ombra-foglio: none;
+    --ombra-2: none;
+    color-scheme: dark;
+  }
+  /* legno scuro, di sistema */
+  :root:not([data-tema='chiaro'])[data-colori='legno'],
+  :root:not([data-tema='chiaro']) [data-colori='legno'] {
+    --colore-sfondo: #1a130d;
+    --colore-superficie: #261c13;
+    --colore-testo: #f3e9da;
+    --colore-testo-secondario: #c9b59a;
+    --colore-bordo: #4a3a29;
+    --colore-bordo-forte: #dccbb0;
+    --colore-bordo-controlli: #8f7658;
+    --colore-primario: #e8bd84;
+    --colore-su-primario: #1a130d;
+    --colore-primario-tenue: #35281a;
+    --colore-errore: #ff9e92;
+    --colore-giusto: #93d69c;
+    --colore-avviso: #f2be5c;
+    --colore-ritratto: #4d3a27;
+    --colore-velo: rgb(0 0 0 / 55%);
+    --colore-velo-hover: rgb(243 233 218 / 4%);
+    --colore-velo-premuto: rgb(243 233 218 / 8%);
+    --casella-chiara: #dfc8a2;
+    --casella-scura: #ab805d;
+    --tratteggio: transparent;
+    --trama: none;
+    --coord-su-chiara: #1a130d;
+    --coord-su-scura: #1a130d;
+    --ultima-mossa: rgb(155 199 0 / 41%);
+    --ombra-foglio: none;
+    --ombra-2: none;
+    color-scheme: dark;
+  }
+  /* contrasto scuro, di sistema */
+  :root:not([data-tema='chiaro'])[data-colori='contrasto'],
+  :root:not([data-tema='chiaro']) [data-colori='contrasto'] {
+    --colore-sfondo: #000000;
+    --colore-superficie: #000000;
+    --colore-testo: #ffffff;
+    --colore-testo-secondario: #e6e6e6;
+    --colore-bordo: #aaaaaa;
+    --colore-bordo-forte: #ffffff;
+    --colore-bordo-controlli: #ffffff;
+    --colore-primario: #ffd84d;
+    --colore-su-primario: #000000;
+    --colore-primario-tenue: #33300f;
+    --colore-errore: #ffb0a6;
+    --colore-giusto: #8cf0b4;
+    --colore-avviso: #ffd08a;
+    --colore-ritratto: #333333;
+    --colore-velo: rgb(0 0 0 / 55%);
+    --colore-velo-hover: rgb(255 255 255 / 4%);
+    --colore-velo-premuto: rgb(255 255 255 / 8%);
+    --casella-chiara: #f4f1e8;
+    --casella-scura: #3e4a5c;
+    --tratteggio: transparent;
+    --trama: none;
+    --coord-su-chiara: #000000;
+    --coord-su-scura: #ffffff;
+    --ultima-mossa: rgb(255 213 0 / 55%);
+    --ombra-foglio: none;
+    --ombra-2: none;
+    color-scheme: dark;
+  }
+}
+
+/* Ruoli uguali per tutte le raccolte: si ricalcolano dove cambiano i colori. */
+:root,
+[data-colori] {
+  --colore-focus: var(--colore-primario);
+  --colore-info: var(--colore-primario);
+  --colore-bordo-attiva: var(--colore-primario);
+}

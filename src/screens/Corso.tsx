@@ -317,7 +317,6 @@ function ScacchieraFerma({ fen, mossa, lato }: { fen: string; mossa: string | un
         orientamento={lato === 'w' ? 'bianco' : 'nero'}
         bloccata
         tastiera={false}
-        stile={imp.stile}
         latoMassimo={latoMassimo}
         etichetta={`Posizione dell'esempio, ${lato === 'w' ? 'bianco' : 'nero'} in basso`}
       />
@@ -396,7 +395,6 @@ function PassoEsempio({ lezione, indice, esempio, testa, indietro, etichetta, on
           ultimaMossa={mossa ?? undefined}
           orientamento={lato}
           bloccata={mossa !== null}
-          stile={imp.stile}
           suoni={imp.suoni}
           volume={imp.volume}
           onMossa={(m) => gioca(m.uci)}

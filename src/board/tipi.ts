@@ -1,7 +1,7 @@
 import type { MossaUtente, Orientamento, TipoSuono } from './logica';
 
 /** Tipo di segno: giusta/suggerita (verde, piena), confutazione o errore (rossa, tratteggiata), alternativa (blu, puntinata). */
-export type TipoSegno = 'giusta' | 'errore' | 'alternativa';
+export type TipoSegno = 'giusta' | 'errore' | 'alternativa' | 'maestro';
 
 /** Freccia da disegnare. La scacchiera non sceglie mai le frecce: arrivano da chi la usa, dai dati. */
 export interface FrecciaScacchiera {
@@ -30,8 +30,6 @@ export type EsitoLinea = 'finita' | 'interrotta' | 'illegale';
 
 export type { TipoSuono };
 
-export type StileScacchiera = 'prato' | 'classico' | 'contrasto';
-
 /** Interfaccia della scacchiera per i moduli futuri. */
 export interface ProprietaScacchiera {
   /** Posizione da mostrare (FEN completa). */
@@ -47,8 +45,6 @@ export interface ProprietaScacchiera {
    * Non è una mossa dell'utente: non chiama `onMossa`. Si riattiva cambiando valore.
    */
   mossaDaMostrare?: string;
-  /** Aspetto delle caselle. Predefinito: `prato`. */
-  stile?: StileScacchiera;
   /**
    * Chiamata quando l'utente gioca una mossa legale (già con la promozione scelta).
    * Se restituisce `false` la mossa è rifiutata e la scacchiera torna alla `fen` ricevuta.

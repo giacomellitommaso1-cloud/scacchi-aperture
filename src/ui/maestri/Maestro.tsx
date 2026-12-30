@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { caricaMaestro } from './carica';
 import type { Disegno, Espressione, IdMaestro } from './tipi';
+import '../hub.css';
 
 interface Props {
   chi: IdMaestro;

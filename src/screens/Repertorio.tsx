@@ -313,7 +313,6 @@ function Cima({ albero, c, children }: { albero: Base; c: Contenuto; children?: 
         <Miniatura
           fen={mosseDi(linea).at(-1)!.fen}
           orientamento={lato}
-          stile={impostazioni.value.stile}
           etichetta={`Posizione dopo le mosse di partenza, ${lato} in basso`}
         />
       )}
@@ -677,7 +676,6 @@ function Obiettivo({ albero, aperture }: { albero: Base; aperture: readonly Open
             orientamento={albero.color === 'b' ? 'nero' : 'bianco'}
             bloccata
             tastiera={false}
-            stile={imp.stile}
             latoMassimo={400}
             etichetta={`Posizione del repertorio, ${albero.color === 'b' ? 'nero' : 'bianco'} in basso`}
           />

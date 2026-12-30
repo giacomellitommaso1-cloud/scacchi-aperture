@@ -1,7 +1,12 @@
+import { ICONE_HUB, type NomeIconaHub } from './icone/hub';
 import { ICONE, type NomeIcona } from './icone';
 
+export type NomeSegno = NomeIcona | NomeIconaHub;
+
+const TUTTE: Record<NomeSegno, string> = { ...ICONE, ...ICONE_HUB };
+
 interface Props {
-  nome: NomeIcona;
+  nome: NomeSegno;
   /** Icona piena (voce attiva): riempimento tenue dentro il contorno. */
   piena?: boolean;
   dimensione?: number;
@@ -17,12 +22,12 @@ export function Icona({ nome, piena = false, dimensione = 24 }: Props) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      stroke-width="2"
+      stroke-width="2.1"
       stroke-linecap="round"
       stroke-linejoin="round"
       aria-hidden="true"
       focusable="false"
-      dangerouslySetInnerHTML={{ __html: ICONE[nome] }}
+      dangerouslySetInnerHTML={{ __html: TUTTE[nome] }}
     />
   );
 }

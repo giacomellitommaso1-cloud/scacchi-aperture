@@ -43,8 +43,8 @@ test.describe('PWA e offline', () => {
     expect(dim).toEqual(expect.arrayContaining(['192x192', '512x512']));
     const voci = (m.icons as { sizes: string; purpose: string }[]).map((i) => `${i.sizes}/${i.purpose}`).sort();
     expect(voci).toEqual(['192x192/any', '192x192/maskable', '512x512/any', '512x512/maskable']);
-    expect(m.background_color.toLowerCase()).toBe('#f7f5f0');
-    expect(m.theme_color.toLowerCase()).toBe('#2f6b4f');
+    expect(m.background_color.toLowerCase()).toBe('#f3f6fa');
+    expect(m.theme_color.toLowerCase()).toBe('#f3f6fa');
     for (const i of m.icons as { src: string }[]) {
       const r = await request.get(i.src);
       expect(r.status(), i.src).toBe(200);

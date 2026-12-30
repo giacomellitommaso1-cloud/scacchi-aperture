@@ -92,6 +92,8 @@ export interface OpzioniClient {
 export interface OpzioniFlusso {
   /** Offset in byte da cui riprendere (`Range: bytes=N-`). */
   range?: number;
+  /** Ultimo byte chiesto, compreso (`Range: bytes=N-M`); vale solo con `range`. */
+  rangeFine?: number;
   /** Etag della versione che si sta leggendo (`If-Range`): se il file è cambiato il server manda il file intero (200). */
   ifRange?: string;
 }
@@ -288,7 +290,7 @@ export class ClientHttp {
   }
 
   private async conTentativi<T>(u: URL, url: string, flusso: boolean, elabora: (res: Response, ctl: AbortController, stato: { fermo: boolean }) => Promise<T>, opzioni: OpzioniFlusso = {}): Promise<T> {
-    const extra: Record<string, string> | undefined = opzioni.range === undefined ? undefined : { range: `bytes=${opzioni.range}-`, ...(opzioni.ifRange ? { 'if-range': opzioni.ifRange } : {}) };
+    const extra: Record<string, string> | undefined = opzioni.range === undefined ? undefined : { range: `bytes=${opzioni.range}-${opzioni.rangeFine ?? ''}`, ...(opzioni.ifRange ? { 'if-range': opzioni.ifRange } : {}) };
     const conToken = this.haToken(u);
     let attesa = this.attesa429;
     let ultimoErrore = '';

@@ -120,6 +120,20 @@
       "uso": "Icone dell'interfaccia.",
       "licenza": "ISC (alcune icone derivate da Feather: MIT)",
       "link": "https://github.com/lucide-icons/lucide"
+    },
+    {
+      "id": "tinos",
+      "nome": "Carattere Tinos (The Tinos Project Authors)",
+      "uso": "I titoli. Ridotto alle lettere che servono all'app.",
+      "licenza": "SIL Open Font License 1.1 (testo nel file icons/LICENSE-OFL.txt dell'app)",
+      "link": "https://github.com/googlefonts/tinos"
+    },
+    {
+      "id": "jetbrains-mono",
+      "nome": "Carattere JetBrains Mono (The JetBrains Mono Project Authors)",
+      "uso": "I numeri. Ridotto alle lettere che servono all'app.",
+      "licenza": "SIL Open Font License 1.1 (testo nel file icons/LICENSE-OFL.txt dell'app)",
+      "link": "https://github.com/JetBrains/JetBrainsMono"
     }
   ]
 }

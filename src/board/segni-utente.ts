@@ -12,7 +12,7 @@ export type ColoreUtente = 'verde' | 'rosso' | 'blu' | 'giallo';
 export const COLORI_UTENTE: Record<ColoreUtente, string> = { verde: '#1C8A24', rosso: '#B8231C', blu: '#1C63D5', giallo: '#E68F00' };
 
 // Misure in caselle.
-const ASTA = 0.11;
+const ASTA = 0.14;
 const PUNTA_LUNGA = 0.31;
 const PUNTA_LARGA = 0.37;
 /** La freccia parte fuori dal centro (il pezzo si vede) e la punta lo supera di poco. */

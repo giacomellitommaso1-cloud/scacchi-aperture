@@ -522,7 +522,7 @@ function Scelta({ albero, info, i, largo, stato, azioni }: PropsScelta) {
   }
   return (
     <div class="alb-scelta alb-compatta">
-      <Miniatura fen={m.fen} orientamento={lato} stile={imp.stile} etichetta={etichetta} />
+      <Miniatura fen={m.fen} orientamento={lato} etichetta={etichetta} />
       <div class="alb-scelta-fianco">
         {riga}
         <div class="alb-azioni">
@@ -570,7 +570,6 @@ function Spiegata({ albero, m, chiave, chiavePrima, latoMassimo }: { albero: Alb
           ultimaMossa={anteprima.attiva ? undefined : m.uci}
           bloccata
           tastiera={false}
-          stile={imp.stile}
           latoMassimo={latoMassimo}
           etichetta={`Scacchiera, ${lato} in basso`}
         />

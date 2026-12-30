@@ -290,7 +290,6 @@ function Anteprima({ apertura, onApri }: { apertura: Opening; onApri: () => void
         fen={mosseDi(apertura.uci).at(-1)?.fen ?? FEN_INIZIALE}
         bloccata
         tastiera={false}
-        stile={imp.stile}
         latoMassimo={360}
         etichetta={`Posizione dell'apertura ${nomeDi(apertura)}`}
       />
@@ -351,7 +350,6 @@ function Scheda({ apertura }: { apertura: Opening }) {
           frecce={evidenza?.frecce}
           bloccata
           tastiera={false}
-          stile={imp.stile}
           latoMassimo={480}
           etichetta={`Posizione dell'apertura ${nomeDi(apertura)}, bianco in basso`}
         />

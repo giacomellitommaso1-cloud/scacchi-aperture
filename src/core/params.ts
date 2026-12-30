@@ -376,6 +376,10 @@ export const VALUTA = {
 export const ELO = {
   cadenza: 'rapid', fette: 12, fettaBytes: 10_000_000, scaricoMaxBytes: 200_000_000,
   differenzaMax: 100, variazioneMax: 20, mosseMin: 20, mosseMax: 60,
+  /** Archivio letto (mese fisso, per la ripetibilità), seme della scelta, numero massimo di fette comprese quelle di riserva. */
+  mese: '2026-11', seme: 'elo-1', fetteMax: 19,
+  /** Fine per tempo con più di questi secondi sull'orologio di chi doveva muovere: partita lasciata a metà, si scarta. */
+  tempoResiduoMaxS: 60,
   fasceDa: [800, 1000, 1200, 1400, 1600, 1800, 2000, 2200], perFascia: 40,
   cursore: { min: 400, max: 2400, passo: 50 }, giustaEntro: 100, vicinaEntro: 250, domande: 5,
 } as const;

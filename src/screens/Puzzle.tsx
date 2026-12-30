@@ -548,7 +548,6 @@ export function GiocoPuzzle({ puzzle, numero, totale, onRegistra, onProssimo, no
           fen={fen}
           orientamento={iniziale.lato === 'w' ? 'bianco' : 'nero'}
           bloccata={bloccata}
-          stile={imp.stile}
           suoni={imp.suoni}
           volume={imp.volume}
           mossaDaMostrare={mossaMostrata}

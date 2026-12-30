@@ -1,4 +1,5 @@
 import { render } from 'preact';
+import { caricaLingua, linguaSalvata } from '../testi';
 import { avviaIndietro } from '../ui/indietro';
 import { proteggiTocchiRipetuti } from '../ui/tocco-ripetuto';
 import { App } from './App';
@@ -10,6 +11,9 @@ import { avviaPwa } from './pwa';
 import { avviaTema } from './tema';
 
 const radice = document.getElementById('app')!;
+
+// La lingua scelta si scarica subito e da sola, senza far aspettare il primo disegno: i testi arrivano da un segnale.
+void caricaLingua(linguaSalvata());
 
 // Pagine di sviluppo (es. `?dev=scacchiera`): attive solo con `npm run dev` o con VITE_DEV_PAGES=1 in fase di build
 // (la usano i test e2e). Nella build di produzione questo ramo sparisce, pagina compresa.
@@ -35,6 +39,12 @@ if (paginaDev === 'scacchiera') {
     render(<PaginaComponenti />, radice);
     performance.mark('app-pronta');
   });
+} else if (paginaDev === 'galleria') {
+  avviaTema();
+  void import('./dev/PaginaGalleria').then(({ PaginaGalleria, preparaGalleria }) => preparaGalleria().then(() => {
+    render(<PaginaGalleria />, radice);
+    performance.mark('app-pronta');
+  }));
 } else {
   // Prima di disegnare: la voce di cronologia rimasta da una ricarica con un foglio aperto si lascia subito. Gli effetti di
   // App partono dopo il primo disegno (tardi, su un telefono carico) e un «Indietro» premuto nel frattempo andrebbe perso.

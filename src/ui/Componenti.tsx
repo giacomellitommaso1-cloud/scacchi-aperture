@@ -2,8 +2,8 @@
 // Gli stili stanno in `componenti.css` e usano solo i token di `app/stili.css`. Tutto è usabile da tastiera, con aree di tocco >= 44 px.
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
-import { Icona } from './Icona';
-import type { NomeIcona } from './icone';
+import { testo } from '../testi';
+import { Icona, type NomeSegno as NomeIcona } from './Icona';
 
 // ---- Pulsanti (4.5) ---------------------------------------------------------------------------
 
@@ -15,6 +15,8 @@ interface PropsPulsante {
   /** Mentre lavora: l'etichetta cambia (es. «Salvo...») e il pulsante non cambia larghezza. */
   inCorso?: boolean;
   disabilitato?: boolean;
+  /** A tutta riga e più alto (il pulsante di Oggi). */
+  largo?: boolean;
   /** Motivo (sempre leggibile vicino al pulsante disabilitato): collegato con aria-describedby. */
   idMotivo?: string;
   href?: string;
@@ -31,9 +33,9 @@ interface PropsPulsante {
 }
 
 /** Pulsante o collegamento con l'aspetto di un pulsante. Disabilitato = `aria-disabled` (resta nell'ordine del Tab), il clic non fa nulla. */
-export function Pulsante({ variante = 'secondario', icona, inCorso, disabilitato, idMotivo, href, tipo = 'button', onClick, class: extra, children, ...resto }: PropsPulsante) {
+export function Pulsante({ variante = 'secondario', icona, inCorso, disabilitato, largo, idMotivo, href, tipo = 'button', onClick, class: extra, children, ...resto }: PropsPulsante) {
   const spento = !!disabilitato || !!inCorso;
-  const classe = `pulsante pulsante-${variante}${spento ? ' pulsante-spento' : ''}${extra ? ` ${extra}` : ''}`;
+  const classe = `pulsante pulsante-${variante}${largo ? ' pulsante-largo' : ''}${spento ? ' pulsante-spento' : ''}${extra ? ` ${extra}` : ''}`;
   const dentro = (
     <>
       {icona && <Icona nome={icona} dimensione={20} />}
@@ -75,7 +77,7 @@ interface PropsPulsanteIcona {
   class?: string;
 }
 
-/** Pulsante con la sola icona: 44x44 px, nome accessibile e suggerimento. */
+/** Pulsante con la sola icona: 48x48 px, nome accessibile e suggerimento. */
 export function PulsanteIcona({ icona, etichetta, onClick, disabilitato, premuto, class: extra }: PropsPulsanteIcona) {
   return (
     <button
@@ -121,12 +123,14 @@ interface PropsSchedaLink {
   icona?: NomeIcona;
   href?: string;
   onClick?: () => void;
+  /** Valore attuale, al posto della freccia (voce di elenco, DESIGN_V3 3.6). */
+  valore?: string;
   /** Scheda «selezionata»: bordo 2 px, fondo tenue e spunta. Se c'è, la scheda è un'opzione da scegliere. */
   selezionata?: boolean;
 }
 
 /** Scheda toccabile intera (>= 56 px): collegamento, oppure pulsante se si sceglie tra più opzioni. */
-export function SchedaLink({ titolo, descrizione, icona, href, onClick, selezionata }: PropsSchedaLink) {
+export function SchedaLink({ titolo, descrizione, icona, href, onClick, selezionata, valore }: PropsSchedaLink) {
   const contenuto = (
     <>
       {icona && <span class="scheda-icona"><Icona nome={icona} /></span>}
@@ -134,7 +138,7 @@ export function SchedaLink({ titolo, descrizione, icona, href, onClick, selezion
         <span class="scheda-nome">{titolo}</span>
         {descrizione && <span class="scheda-desc">{descrizione}</span>}
       </span>
-      {selezionata ? <Icona nome="spunta" /> : <Icona nome="freccia" dimensione={20} />}
+      {selezionata ? <Icona nome="spunta" /> : valore !== undefined ? <span class="scheda-valore">{valore}</span> : <Icona nome="freccia" dimensione={20} />}
     </>
   );
   const classe = `scheda-link${selezionata ? ' scheda-selezionata' : ''}`;
@@ -322,9 +326,10 @@ export function Stepper({ valore, min, max, passo = 1, onCambia, etichetta, form
 // ---- Stati trasversali (3.12) -----------------------------------------------------------------
 
 /** Scheletri per liste e schede: blocchi con pulsazione lenta (ferma con movimento ridotto). Nessuno spinner a schermo intero. */
-export function StatoCaricamento({ righe = 3, etichetta = 'Caricamento in corso' }: { righe?: number; etichetta?: string }) {
+export function StatoCaricamento({ righe = 3, etichetta = testo('stato.caricamento'), scacchiera = false }: { righe?: number; etichetta?: string; scacchiera?: boolean }) {
   return (
     <div class="scheletro" role="status" aria-label={etichetta} aria-busy="true">
+      {scacchiera && <span class="scheletro-blocco scheletro-scacchiera" />}
       {Array.from({ length: righe }, (_, i) => (
         <span key={i} class="scheletro-blocco" style={{ width: i === righe - 1 ? '60%' : '100%' }} />
       ))}
@@ -337,17 +342,19 @@ interface PropsErrore {
   onRiprova?: () => void;
   /** Collegamento «Torna a Oggi» (predefinito `#/oggi`); `null` lo toglie. */
   tornaA?: string | null;
+  /** Il file manca e non c'è rete. */
+  senzaRete?: boolean;
 }
 
-/** Errore: icona di avviso, frase chiara, «Riprova» e «Torna a Oggi». Mai codici tecnici. */
-export function StatoErrore({ frase = 'Non riesco ad aprire questi dati. Riprova.', onRiprova, tornaA = '#/oggi' }: PropsErrore) {
+/** Errore: icona, frase chiara, «Riprova» e «Torna a Oggi». Mai codici tecnici. */
+export function StatoErrore({ senzaRete = false, frase = testo(senzaRete ? 'stato.senzaRete' : 'stato.errore'), onRiprova, tornaA = '#/oggi' }: PropsErrore) {
   return (
     <section class="stato-errore" role="alert">
-      <Icona nome="avviso" dimensione={32} />
+      <Icona nome={senzaRete ? 'senzaRete' : 'errore'} dimensione={32} />
       <p>{frase}</p>
       <div class="stato-azioni">
-        {onRiprova && <Pulsante variante="secondario" onClick={onRiprova}>Riprova</Pulsante>}
-        {tornaA !== null && <Pulsante variante="testuale" href={tornaA}>Torna a Oggi</Pulsante>}
+        {onRiprova && <Pulsante variante="secondario" onClick={onRiprova}>{testo('comune.riprova')}</Pulsante>}
+        {tornaA !== null && <Pulsante variante="testuale" href={tornaA}>{testo('comune.tornaOggi')}</Pulsante>}
       </div>
     </section>
   );

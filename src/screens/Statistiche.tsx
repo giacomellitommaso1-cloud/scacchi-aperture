@@ -120,7 +120,7 @@ function Errori({ errori }: { errori: readonly ErroreFrequente[] }) {
           const lato = e.color === 'w' ? 'bianco' : 'nero';
           return (
             <li key={e.cardId} data-testid="stat-errore">
-              <Miniatura fen={fen} orientamento={lato} stile={impostazioni.value.stile} etichetta={`Posizione dell’errore, ${lato} in basso`} />
+              <Miniatura fen={fen} orientamento={lato} etichetta={`Posizione dell’errore, ${lato} in basso`} />
               <div class="stat-errore-testo">
                 <p>Hai giocato <Mossa fen={fen} uci={e.giocata} notazione={notazione} />, nel repertorio c’è <Mossa fen={fen} uci={e.giusta} notazione={notazione} />.</p>
                 <p class="pro-nota">{e.volte === 1 ? '1 errore' : `${e.volte} errori`} in questa posizione</p>

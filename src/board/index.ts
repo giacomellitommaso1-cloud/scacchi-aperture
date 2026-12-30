@@ -9,7 +9,6 @@ export type {
   FrecciaScacchiera,
   LineaScacchiera,
   ProprietaScacchiera,
-  StileScacchiera,
   TipoSegno,
   TipoSuono,
 } from './tipi';

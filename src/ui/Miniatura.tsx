@@ -4,8 +4,6 @@ import './miniatura.css';
 interface Props {
   fen: string;
   orientamento: 'bianco' | 'nero';
-  /** Stile della scacchiera delle Impostazioni. */
-  stile: string;
   etichetta: string;
 }
 
@@ -22,9 +20,9 @@ export function pezziDaFen(fen: string, orientamento: 'bianco' | 'nero'): { pezz
   });
 }
 
-export function Miniatura({ fen, orientamento, stile, etichetta }: Props) {
+export function Miniatura({ fen, orientamento, etichetta }: Props) {
   return (
-    <span class="miniatura-posizione" data-stile={stile} role="img" aria-label={etichetta}>
+    <span class="miniatura-posizione" role="img" aria-label={etichetta}>
       {pezziDaFen(fen, orientamento).map((p) => (
         <i key={`${p.riga}${p.colonna}`} data-pezzo={p.pezzo} style={`top:${p.riga * 12.5}%;left:${p.colonna * 12.5}%`} />
       ))}

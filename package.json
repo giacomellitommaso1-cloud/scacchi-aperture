@@ -29,6 +29,7 @@
     "data:pesi": "tsx scripts/data-pesi.ts",
     "data:corso-valutazioni": "tsx scripts/data-corso-valutazioni.ts",
     "data:bundle": "tsx scripts/data-bundle.ts",
+    "data:elo": "NODE_USE_ENV_PROXY=1 nice -n 10 tsx scripts/data-elo.ts",
     "data:puzzle": "NODE_USE_ENV_PROXY=1 tsx scripts/data-puzzle.ts",
     "data:puzzle-generale": "NODE_USE_ENV_PROXY=1 tsx scripts/data-puzzle-generale.ts",
     "data:maestri": "NODE_USE_ENV_PROXY=1 nice -n 10 tsx scripts/data-maestri.ts",
@@ -36,12 +37,15 @@
     "postbuild": "node scripts/build-size.mjs"
   },
   "devDependencies": {
+    "@fontsource/jetbrains-mono": "~6.0.1",
+    "@fontsource/tinos": "~6.0.1",
     "@lhci/cli": "~0.17.0",
     "@playwright/test": "1.63.0",
     "@preact/preset-vite": "~2.10.6",
     "@types/node": "~22.20.8",
     "fake-indexeddb": "~6.2.9",
     "happy-dom": "~21.0.4",
+    "subset-font": "~2.10.0",
     "tsx": "~4.23.16",
     "typescript": "~6.0.2",
     "vite": "~8.4.0",

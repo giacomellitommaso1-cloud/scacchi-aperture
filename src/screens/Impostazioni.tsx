@@ -4,13 +4,14 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { version } from '../../package.json';
-import { cambia, impostazioni, impostazioniPronte, ripristinaAvanzate, STILI } from '../app/impostazioni';
+import { cambia, impostazioni, impostazioniPronte, ripristinaAvanzate } from '../app/impostazioni';
 import { statoOffline } from '../app/pwa';
 import type { Impostazioni as Imp } from '../app/impostazioni';
-import type { StileScacchiera } from '../board/tipi';
 import { DAILY_NEW, DAILY_REVIEWS, MAX_MOVES, TETTO, TOLERANCE_CP } from '../core/params';
 import { Pulsante, Scheda, SchedaLink, Segmentato, Stepper } from '../ui/Componenti';
 import { Comprimibile, Interruttore } from '../ui/Controlli';
+import { AnteprimaColori, SchedaAnteprima } from '../ui/SchedaAnteprima';
+import { RACCOLTE, type Colori } from '../app/tema';
 import { MossaSan } from '../ui/MossaSan';
 import { descriviSan } from '../ui/notazione';
 import { FoglioInferiore } from '../ui/Sovrapposti';
@@ -82,7 +83,7 @@ function SezioneNotazione({ i }: { i: Imp }) {
   );
 }
 
-const NOMI_STILE: Record<StileScacchiera, string> = { prato: 'Prato', classico: 'Classico', contrasto: 'Alto contrasto' };
+const NOMI_COLORI: Record<Colori, string> = { registro: 'Registro', circolo: 'Circolo', legno: 'Legno', contrasto: 'Contrasto' };
 
 function SezioneAspetto({ i }: { i: Imp }) {
   return (
@@ -95,15 +96,13 @@ function SezioneAspetto({ i }: { i: Imp }) {
           opzioni={[{ valore: 'chiaro', etichetta: 'Chiaro' }, { valore: 'scuro', etichetta: 'Scuro' }, { valore: 'automatico', etichetta: 'Automatico' }]}
         />
       </Riga>
-      <div class="impo-riga impo-riga-colonna" role="radiogroup" aria-label="Stile della scacchiera">
-        <span class="impo-riga-nome" aria-hidden="true">Stile della scacchiera</span>
+      <div class="impo-riga impo-riga-colonna" role="radiogroup" aria-label="Colori">
+        <span class="impo-riga-nome" aria-hidden="true">Colori</span>
         <div class="impo-stili">
-          {STILI.map((s) => (
-            <label key={s} class={`impo-stile${i.stile === s ? ' impo-stile-scelto' : ''}`}>
-              <input type="radio" class="scheda-scelta-input" name="impo-stile" checked={i.stile === s} onChange={() => { void salva({ stile: s }); }} />
-              <span class="miniatura" data-stile={s} aria-hidden="true"><i /><i /><i /><i /></span>
-              <span class="impo-stile-nome">{NOMI_STILE[s]}</span>
-            </label>
+          {RACCOLTE.map((c) => (
+            <SchedaAnteprima key={c} nome={NOMI_COLORI[c]} gruppo="impo-colori" scelta={i.colori === c} onScegli={() => { void salva({ colori: c }); }}>
+              <AnteprimaColori colori={c} />
+            </SchedaAnteprima>
           ))}
         </div>
       </div>

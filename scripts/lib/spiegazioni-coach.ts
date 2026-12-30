@@ -30,7 +30,14 @@ const VIETATE = /\bpian[oi]\b|\bidea\b|\bprepar\p{L}*|\bvuole\b|\bvogliono\b|\bd
 /** Introduce una mossa del repertorio: la linea che segue la contiene. */
 const TUA = /(?:\btua (?:mossa|risposta)(?: ora| dopo)? è(?: lo scambio)?|\b[Tt]u (?:rispondi|giochi|fermi lo scacco)(?: con)?) \[\[l:([^:\]]+):([^\]]+)\]\]/gu;
 
-export function controllaRegole(x: Explanation, repertorio: Colore): string[] {
+/** La percentuale della mossa del fatto sulla somma di tutte le partite della posizione (l'app non ha livelli). */
+function nellaSomma(f: Extract<Fact, { type: 'frequenza' }>, data: Pick<ExplainData, 'position'>): number {
+  const s = statisticheDi(data.position(f.pos), 'tutti');
+  const m = s?.moves.find((y) => y.uci === f.uci);
+  return s && m && s.games > 0 ? (m.games / s.games) * 100 : 0;
+}
+
+export function controllaRegole(x: Explanation, repertorio: Colore, data?: Pick<ExplainData, 'position'>): string[] {
   const errori: string[] = [];
   for (const testo of [x.base, x.deep]) {
     for (const frase of frasi(testo)) {
@@ -54,7 +61,8 @@ export function controllaRegole(x: Explanation, repertorio: Colore): string[] {
 
       const vietata = VIETATE.exec(pulita);
       if (vietata) err(2, `«${vietata[0]}»`);
-      if (/di solito|solitamente/iu.test(pulita) && !fatti.some((f) => f.type === 'frequenza' && f.percent > 50)) err(2, '«di solito» senza una frequenza sopra il 50%');
+      const maggioranza = (f: Fact): boolean => f.type === 'frequenza' && f.percent > 50 && (data === undefined || nellaSomma(f, data) > 50);
+      if (/di solito|solitamente/iu.test(pulita) && !fatti.some(maggioranza)) err(2, '«di solito» senza una frequenza sopra il 50% nella fascia e in tutte le partite');
       if (/(?:mossa|scelta) giusta/iu.test(pulita) && !fatti.some((f) => f.type === 'migliore')) err(2, '«mossa giusta» senza il fatto «migliore»');
 
       if (/analisi/iu.test(pulita) && linee.some((l) => l.mosse.length > 1) && !/una possibile continuazione/iu.test(pulita)) err(3, '«analisi» per una linea di più mosse');
@@ -128,7 +136,7 @@ export function motiviCoach(v: VoceCoach, data: ExplainData, lessico: Lexicon, c
   return [
     ...verifyExplanation(v.x, data, lessico).issues.map((e) => `${e.path}: ${e.reason}`),
     ...controllaEffetti(v.x),
-    ...controllaRegole(v.x, v.repertorio),
+    ...controllaRegole(v.x, v.repertorio, data),
     ...controllaPosto(v.x, data),
     ...(FASCIA_UTENTE.test(`${v.x.base} ${v.x.deep}`) ? ['«tua fascia» o «tuo livello»: l\'app non ha livelli'] : []),
     ...fontiNelTesto(v.x).map((w) => `nome di fonte nel testo: ${w}`),

@@ -1008,7 +1008,6 @@ function Gioco({ pronto, parametri, modo, uscita, esci }: PropsGioco) {
           bloccata={tavola.bloccata}
           frecce={tavola.frecce}
           cerchi={tavola.cerchi}
-          stile={imp.stile}
           suoni={imp.suoni}
           volume={imp.volume}
           latoMassimo={lato}

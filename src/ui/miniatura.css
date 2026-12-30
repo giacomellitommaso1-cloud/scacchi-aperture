@@ -1,16 +1,13 @@
-/* Miniatura di una posizione. Colori delle caselle come la scacchiera (board/scacchiera.css). */
+/* Miniatura di una posizione. Caselle della raccolta di colori attiva (app/colori.css). */
 .miniatura-posizione {
-  --chiara: #EEEED2;
-  --scura: #5A7D49;
   position: relative;
   display: block;
   flex: none;
   width: 112px;
   aspect-ratio: 1;
-  background: repeating-conic-gradient(var(--scura) 0 25%, var(--chiara) 0 50%) 0 0 / 25% 25%;
+  background: repeating-conic-gradient(var(--casella-scura) 0 25%, var(--casella-chiara) 0 50%) 0 0 / 25% 25%;
+  box-shadow: 0 0 0 1px var(--colore-bordo);
 }
-.miniatura-posizione[data-stile='classico'] { --chiara: #EBD9B4; --scura: #946540; }
-.miniatura-posizione[data-stile='contrasto'] { --chiara: #F4F1E8; --scura: #3E4A5C; }
 .miniatura-posizione i { position: absolute; width: 12.5%; height: 12.5%; background-size: 100% 100%; }
 .miniatura-posizione i[data-pezzo='wP'] { background-image: url(../board/pezzi/cburnett/wP.svg?no-inline); }
 .miniatura-posizione i[data-pezzo='wN'] { background-image: url(../board/pezzi/cburnett/wN.svg?no-inline); }

@@ -829,7 +829,6 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
   function applica(nuove: ProprietaScacchiera) {
     const vecchie = p;
     p = nuove;
-    esterno.dataset.stile = p.stile ?? 'prato';
     esterno.dataset.bloccata = p.bloccata ? 'si' : 'no';
     esterno.dataset.orientamento = p.orientamento ?? 'bianco';
     esterno.dataset.disegna = p.modoDisegna ? 'si' : 'no';

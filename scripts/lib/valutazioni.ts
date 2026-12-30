@@ -4,6 +4,7 @@
 // Regola n.1: ogni valutazione ha fonte e profondità; ogni linea è rigiocata con chess.js prima di essere salvata.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { Chess } from 'chess.js';
 import { FORMAT_VERSION, registryFrom, validateEvaluation, validateSourceRef } from '../../src/core/model';
@@ -30,6 +31,16 @@ const priorita = (e: Evaluation): number => {
   const n = nomeFonte(e.src);
   return n === undefined ? NOMI_FONTE.length : NOMI_FONTE.indexOf(n);
 };
+
+/**
+ * Aggiunge al registro `fonti` i metadati della fonte di un'analisi copiata da un altro file. Stesso id con altri metadati
+ * (un altro passaggio sull'archivio, altri parametri del motore) = errore: non si etichetta un'analisi con quelli di un'altra.
+ */
+export function aggiungiFonte(fonti: Record<string, SourceRef>, fonte: SourceRef): void {
+  const gia = fonti[fonte.id];
+  if (gia && !isDeepStrictEqual(gia, fonte)) throw new Error(`Fonte "${fonte.id}": due passaggi con metadati diversi (${gia.retrievedAt} e ${fonte.retrievedAt}); i file di valutazioni non si possono mescolare`);
+  fonti[fonte.id] = fonte;
+}
 
 // ---- Posizioni e linee --------------------------------------------------------------------------
 export const fenCompleta = (chiave: string): string => fenDaChiave(chiave);
@@ -214,8 +225,11 @@ function leggiEvalGrezze(riga: string): EvalGrezza[] | null {
  * `multipv` è il numero di linee che restano.
  */
 export function senzaDoppioni(pvs: readonly PvLine[]): PvLine[] {
+  return unaPerMossa(pvs, (p) => p.moves[0]!);
+}
+function unaPerMossa<T>(linee: readonly T[], prima: (l: T) => string): T[] {
   const viste = new Set<string>();
-  return pvs.filter((p) => !viste.has(p.moves[0]!) && viste.add(p.moves[0]!) !== undefined);
+  return linee.filter((l) => !viste.has(prima(l)) && viste.add(prima(l)) !== undefined);
 }
 
 /**
@@ -319,7 +333,9 @@ export class FiltroArchivio {
     }
     let legali: number | undefined;
     const assai = (e: EvalGrezza): boolean => e.pvs.length >= MIN_PVS_MY_POSITION || e.pvs.length >= (legali ??= mosseLegali(k));
-    const profonde = grezze.filter((e) => e.depth >= this.minDepth && e.depth <= MAX_EVAL_DEPTH);
+    // I doppioni si tolgono prima di confrontare: `[a,a,b]` conta due linee, non tre.
+    const profonde = grezze.filter((e) => e.depth >= this.minDepth && e.depth <= MAX_EVAL_DEPTH)
+      .map((e) => ({ ...e, pvs: unaPerMossa(e.pvs, (p) => p.line.trim().split(' ')[0]!) }));
     stat.oltreProfondita += grezze.filter((e) => e.depth > MAX_EVAL_DEPTH).length;
     stat.valutazioniProfonde += profonde.length;
     if (profonde.length === 0) {

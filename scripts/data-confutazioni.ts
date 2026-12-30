@@ -13,14 +13,14 @@ import { MIN_EVAL_DEPTH } from '../src/core/params';
 import { usableEval } from '../src/core/repertoire';
 import { leggiFontiNote } from './lib/bundle';
 import { controllaCalo } from './lib/calo';
-import { altreFasce, dopo, entroTolleranza, mieScelte, mosseDiverse, perConf, perditaDaSalvare, perditaDi, sopraSoglia } from './lib/confutazioni';
+import { altreFasce, analisiDopo, dopo, entroTolleranza, mieScelte, mosseDiverse, perConf, perditaDaSalvare, perditaDi, sopraSoglia } from './lib/confutazioni';
 import type { MiaScelta } from './lib/confutazioni';
 import { leggiAlberiPerFascia } from './lib/dati-pubblicati';
 import { registraFonte, scriviRiepilogo } from './lib/fonti';
 import { jsonStabile, scriviSicuro } from './lib/segreti';
 import { calcolaMancanti } from './lib/motore-mancanti';
 import { RADICE } from './lib/token';
-import { leggiFileValutazioni, scriviFileValutazioni, valutazioniVuote } from './lib/valutazioni';
+import { aggiungiFonte, leggiFileValutazioni, scriviFileValutazioni, valutazioniVuote } from './lib/valutazioni';
 import type { VoceInsieme } from './lib/valutazioni';
 
 const PUBBLICI = join(RADICE, 'public', 'data');
@@ -69,7 +69,7 @@ async function main(): Promise<void> {
     const e = figli.evals.get(q);
     if (nota(q) || !usableEval(e, MIN_EVAL_DEPTH)) continue;
     proprie.evals.set(q, e);
-    proprie.fonti[e.src] ??= principale.fonti[e.src] ?? figli.fonti[e.src]!;
+    aggiungiFonte(proprie.fonti, figli.fonti[e.src]!);
     copiate++;
   }
   const mancanti: VoceInsieme[] = [...servono].filter(([q]) => !nota(q))
@@ -120,11 +120,12 @@ async function main(): Promise<void> {
     const diverse = mosseDiverse(rec, s);
     for (const w of diverse) {
       const q = dopo(s.p, w.uci);
-      const e = nota(q);
+      const e = analisiDopo(s.p, w.uci, rec?.eval, nota(q));
       const id = `${s.level}|${s.p}|${w.uci}`;
       if (!sopraSoglia(w) || contate.has(id)) continue;
       contate.add(id);
       c.partiteAltre += w.partite;
+      if (e === null) { c.senzaSpiegazione++; continue; }
       if (!e) { c.senzaAnalisi++; continue; }
       if (!perditaDaSalvare(perditaDi(s.p, w.uci, rec?.eval, e))) { c.piccole++; continue; }
       if (!salva(s, w.uci, e)) { c.senzaSpiegazione++; continue; }
@@ -139,7 +140,7 @@ async function main(): Promise<void> {
     const rec = record.get(s.p);
     for (const w of mosseDiverse(rec, s)) {
       if (!sopraSoglia(w) || insiemi.get(s.p)?.has(w.uci)) continue;
-      const e = nota(dopo(s.p, w.uci));
+      const e = analisiDopo(s.p, w.uci, rec?.eval, nota(dopo(s.p, w.uci)));
       if (e && perditaDaSalvare(perditaDi(s.p, w.uci, rec?.eval, e))) salva(s, w.uci, e);
     }
   }

@@ -4,15 +4,18 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#2F6B4F" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#14181F" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f3f6fa" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0e1929" media="(prefers-color-scheme: dark)" />
     <link rel="apple-touch-icon" href="/scacchi-aperture/icons/apple-touch-icon.png" />
     <link rel="icon" type="image/svg+xml" href="/scacchi-aperture/favicon.svg" />
     <script>
-      // Tema scelto, applicato prima del primo disegno (evita il lampo del tema sbagliato). Vedi src/app/tema.ts.
+      // Tema e colori scelti, applicati prima del primo disegno (niente lampo). Vedi src/app/tema.ts.
       try {
+        var d = document.documentElement.dataset;
         var t = localStorage.getItem('scacchi-aperture:tema');
-        if (t === 'chiaro' || t === 'scuro' || t === 'automatico') document.documentElement.dataset.tema = t;
+        var c = localStorage.getItem('scacchi-aperture:colori');
+        if (t === 'chiaro' || t === 'scuro' || t === 'automatico') d.tema = t;
+        if (c === 'registro' || c === 'circolo' || c === 'legno' || c === 'contrasto') d.colori = c;
       } catch (e) {}
     </script>
     <title>Scacchi Aperture</title>

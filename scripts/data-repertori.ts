@@ -2,6 +2,7 @@
 // Non fa richieste: legge frequenze (cache dell'explorer e checkpoint, con lo stesso lettore di data:grafo) e valutazioni già note.
 // Gli alberi si costruiscono solo con `buildTree` di core/repertoire. Dove un dato manca l'albero resta incompleto, con il motivo:
 // nel file entrano solo gli alberi completi (tutte le metriche, nessun pendente). Niente riempitivi.
+// --pubblica vale solo con tutti i livelli: con meno, rep/<id>, indice e alberi extra resterebbero quelli vecchi.
 // Uso: npx tsx scripts/data-repertori.ts [--livelli=2,3] [--uscita=CARTELLA] [--valutazioni=CARTELLA] [--pubblica [--accetta-calo]]
 // Con --pubblica: errore, senza scrivere niente, se manca il supplemento di un livello già pubblicato o se alberi completi o proposte
 // calano rispetto al pubblicato; --accetta-calo lo consente.
@@ -43,6 +44,7 @@ async function main(): Promise<void> {
   if (accettaCalo && !pubblica) throw new Error('--accetta-calo vale solo con --pubblica');
   const richiesti = (val('livelli') ?? '1,2,3,4,5').split(',').map(Number);
   if (richiesti.some((x) => ![1, 2, 3, 4, 5].includes(x)) || new Set(richiesti).size !== richiesti.length) throw new Error('--livelli: servono livelli da 1 a 5 senza ripetizioni');
+  if (pubblica && richiesti.length !== LIVELLI_TUTTI.length) throw new Error('--pubblica vuole tutti i livelli: con --livelli parziale rep/<id>, indice e alberi extra resterebbero vecchi (per una prova: senza --pubblica)');
   if (pubblica && val('uscita') !== undefined) throw new Error('--pubblica e --uscita non vanno insieme');
   if (val('uscita') !== undefined) controllaUscita(val('uscita')!, RADICE);
   const uscita = pubblica ? join(RADICE, 'public', 'data', 'rep') : val('uscita') ?? join(RADICE, '.cache', 'repertori');
@@ -113,8 +115,9 @@ async function main(): Promise<void> {
     extraPerLivello.push({ level: l, trees: pronti });
     for (const tree of [...file.trees, ...pronti]) diFascia.push({ level: l, tree });
     fornitori.set(l, fornitore);
-    const sup = pubblica ? costruisciSupplemento(l, fornitore.usate, fornitore.checkpoint) : undefined;
     scritture.push(() => {
+      // Si costruisce qui: anche la popolarità sommata (più sotto) chiede posizioni, che devono entrare nel supplemento.
+      const sup = pubblica ? costruisciSupplemento(l, fornitore.usate, fornitore.checkpoint) : undefined;
       if (scrivi) scriviSicuro(percorso, buf, { controllo: testo });
       else rmSync(percorso, { force: true }); // calo accettato fino a zero alberi: il file vecchio non resta
       if (sup) {

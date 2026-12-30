@@ -11,7 +11,7 @@ describe('impostazioni: profilo <-> valori', () => {
   it('senza profilo valgono i predefiniti (colore da scelteEffettive)', () => {
     const d = daProfilo(undefined);
     expect(d).toEqual(predefinite());
-    expect(d).toMatchObject({ spiegazione: 'base', minuti: 10, colore: 'w', notazione: 'simboli', tema: 'automatico', stile: 'prato', suoni: true, nuoveAlGiorno: 5, ripassiAlGiorno: 100, tolleranzaCp: 30, maxMosse: 20 });
+    expect(d).toMatchObject({ spiegazione: 'base', minuti: 10, colore: 'w', notazione: 'simboli', tema: 'automatico', colori: 'registro', lingua: 'it', suoni: true, nuoveAlGiorno: 5, ripassiAlGiorno: 100, tolleranzaCp: 30, maxMosse: 20 });
   });
   it('«entrambi» solo se il colore è vuoto e il segno del dispositivo c\'è', () => {
     expect(daProfilo(base, true).colore).toBe('entrambi');
@@ -36,12 +36,20 @@ describe('impostazioni: profilo <-> valori', () => {
   });
   it('valori fuori intervallo o stile sconosciuto tornano entro i limiti o al predefinito', () => {
     const d = daProfilo({ ...base, boardStyle: 'strano', plan: { dailyNew: 99 }, advanced: { toleranceCp: 1, maxMoves: 99 } });
-    expect(d).toMatchObject({ stile: 'prato', nuoveAlGiorno: 30, tolleranzaCp: 10, maxMosse: 20 });
+    expect(d).toMatchObject({ colori: 'registro', nuoveAlGiorno: 30, tolleranzaCp: 10, maxMosse: 20 });
+  });
+  it('il vecchio stile della scacchiera diventa la raccolta corrispondente, finché non se ne sceglie una', () => {
+    expect([undefined, 'prato', 'classico', 'contrasto', 'altro'].map((boardStyle) => daProfilo({ ...base, ...(boardStyle && { boardStyle }) }).colori))
+      .toEqual(['registro', 'registro', 'legno', 'contrasto', 'registro']);
+    expect(daProfilo({ ...base, boardStyle: 'classico', prefs: { colori: 'circolo' } }).colori).toBe('circolo');
+    const p = applicaAlProfilo({ ...base, boardStyle: 'classico', prefs: { voce: 'accesa', futura: 'x' } }, { colori: 'contrasto', lingua: 'en' }) as Profile;
+    expect(p).toMatchObject({ boardStyle: 'classico', prefs: { voce: 'accesa', futura: 'x', colori: 'contrasto', lingua: 'en' } });
+    expect(validateProfile({ ...base, ...p })).toEqual([]);
   });
   it('ogni modifica produce un profilo valido e non perde gli altri campi', () => {
     let p: Profile = { ...base, color: 'w' };
     const passi = [
-      { notazione: 'lettere' }, { tema: 'scuro' }, { stile: 'contrasto' }, { spiegazione: 'approfondita' }, { suoni: false }, { volume: 0.35 },
+      { notazione: 'lettere' }, { tema: 'scuro' }, { colori: 'circolo' }, { spiegazione: 'approfondita' }, { suoni: false }, { volume: 0.35 },
       { riduciAnimazioni: true }, { nuoveAlGiorno: 12 }, { ripassiAlGiorno: 150 }, { tolleranzaCp: 35 }, { maxMosse: 12 }, { colore: 'b' }, { minuti: 20 },
     ] as const;
     for (const patch of passi) {
@@ -49,7 +57,7 @@ describe('impostazioni: profilo <-> valori', () => {
       expect(validateProfile(p), JSON.stringify(patch)).toEqual([]);
     }
     expect(p).toMatchObject({
-      color: 'b', notation: 'lettere', theme: 'scuro', boardStyle: 'contrasto', explanation: 'approfondita',
+      color: 'b', notation: 'lettere', theme: 'scuro', prefs: { colori: 'circolo' }, explanation: 'approfondita',
       sound: { enabled: false, volume: 0.35 }, reducedMotion: true, plan: { minutes: 20, dailyNew: 8, dailyReviews: 150 }, advanced: { toleranceCp: 35, maxMoves: 12 },
     });
     expect(daProfilo(p)).toMatchObject({ minuti: 20, colore: 'b', volume: 0.35, suoni: false, tolleranzaCp: 35 });

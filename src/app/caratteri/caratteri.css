@@ -1,0 +1,5 @@
+/* Caratteri ridotti (DESIGN_V3 2, licenza OFL-1.1): li ricrea `node src/app/caratteri/genera.mjs`. Il testo usa il carattere
+   del telefono; `swap`: si legge subito anche mentre il file arriva. */
+@font-face { font-family: Titoli; font-weight: 700; font-display: swap; src: url('./titoli-700.woff2') format('woff2'); }
+@font-face { font-family: Numeri; font-weight: 700; font-display: swap; src: url('./numeri-700.woff2') format('woff2'); }
+@font-face { font-family: Numeri; font-weight: 400; font-display: swap; src: url('./numeri-400.woff2') format('woff2'); }

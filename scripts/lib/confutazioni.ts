@@ -2,6 +2,7 @@
 // partite coprono. Funzioni pure: niente file, niente rete. Regola n.1: tutto viene dagli alberi e dalle statistiche pubblicate
 // e dalle analisi del motore; nessuna mossa scritta a mano.
 import { applicaUci, positionKey } from '../../src/core/chess';
+import { analisiDaP } from '../../src/core/explain/confutazione';
 import type { Color, Evaluation, Level, PositionRecord, RepertoireTree } from '../../src/core/model';
 import { MAX_PV_PLIES, MIN_EVAL_DEPTH, MIN_TOLERANCE_CP, TOLERANCE_CP, WRONG_MOVE_MIN_FREQ } from '../../src/core/params';
 import { candidatesWithinTolerance, findLine, lineScore, povScore, sideToMove, usableEval } from '../../src/core/repertoire';
@@ -66,6 +67,15 @@ export function perditaDi(p: string, w: string, evalP: Evaluation | undefined, e
   const prima = lineScore(evalP.pvs[0]);
   const poi = lineScore(findLine(evalP, w) ?? evalQ.pvs[0]);
   return prima === undefined || poi === undefined ? undefined : povScore(prima, mover) - povScore(poi, mover);
+}
+/**
+ * L'analisi della posizione dopo `w` da salvare e mostrare: la linea di `w` nell'analisi di P se c'è, altrimenti `evalQ`.
+ * `null` = P giudica `w` ma la sua linea finisce lì: nessuna analisi sola può dare insieme giudizio e linea, la voce si scarta.
+ */
+export function analisiDopo(p: string, w: string, evalP: Evaluation | undefined, evalQ: Evaluation | undefined): Evaluation | null | undefined {
+  const daP = analisiDaP(p, w, evalP);
+  if (daP) return daP;
+  return usableEval(evalP, MIN_EVAL_DEPTH) && findLine(evalP, w) ? null : evalQ;
 }
 export const perditaDaSalvare = (perdita: number | undefined): boolean => perdita !== undefined && perdita > MIN_TOLERANCE_CP;
 

@@ -1,6 +1,6 @@
 // Lettore zstd in streaming, a righe, con arresto anticipato e conteggio dei byte (SPEC 4.1).
 import { Readable } from 'node:stream';
-import { createZstdDecompress } from 'node:zlib';
+import { createZstdDecompress, zstdDecompressSync } from 'node:zlib';
 
 const MAGIA_SALTABILE = 0x184d2a50; // frame "saltabile" (mascherato con 0xFFFFFFF0), usato da pzstd
 
@@ -269,4 +269,35 @@ export async function* righeZstd(fonte: FonteByte, stato: StatoLettura = nuovoSt
     await contati.return(undefined); // e la fonte
     if (fonte instanceof Readable) fonte.destroy();
   }
+}
+
+/** Un frame pzstd trovato dentro un pezzo di archivio letto dal centro. */
+export interface FramePzstd {
+  /** Byte, nel pezzo, in cui comincia il marcatore (frame saltabile) e in cui finisce il frame compresso. */
+  da: number;
+  a: number;
+  testo: Buffer;
+}
+
+const MARCATORE_PZSTD = Buffer.from([0x50, 0x2a, 0x4d, 0x18, 0x04, 0x00, 0x00, 0x00]);
+const MAGIA_ZSTD = 0xfd2fb528;
+
+/**
+ * Blocchi interi e consecutivi di un pezzo di archivio pzstd letto a partire da un punto qualsiasi (richiesta `Range`): si cerca il primo
+ * marcatore seguito da un frame zstd che ci sta per intero, poi si prosegue di blocco in blocco fino a dove il pezzo è tagliato.
+ * Restituisce un elenco vuoto se nessun blocco ci sta. Un blocco compresso rovinato dà un errore.
+ */
+export function frameInteri(pezzo: Buffer): FramePzstd[] {
+  const out: FramePzstd[] = [];
+  const intero = (i: number): number | undefined => {
+    if (i + 16 > pezzo.length || pezzo.compare(MARCATORE_PZSTD, 0, 8, i, i + 8) !== 0 || pezzo.readUInt32LE(i + 12) !== MAGIA_ZSTD) return undefined;
+    const fine = i + 12 + pezzo.readUInt32LE(i + 8);
+    return fine <= pezzo.length ? fine : undefined;
+  };
+  let i = pezzo.indexOf(MARCATORE_PZSTD);
+  while (i >= 0 && intero(i) === undefined) i = pezzo.indexOf(MARCATORE_PZSTD, i + 1);
+  for (let fine = i < 0 ? undefined : intero(i); fine !== undefined; i = fine, fine = intero(i)) {
+    out.push({ da: i, a: fine, testo: zstdDecompressSync(pezzo.subarray(i + 12, fine)) });
+  }
+  return out;
 }

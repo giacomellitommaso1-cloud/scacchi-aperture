@@ -1,13 +1,13 @@
 // Pagina di prova della scacchiera: SOLO sviluppo e test e2e (vedi main.tsx). Non è nella build di produzione.
-// Indirizzo: /scacchi-aperture/?dev=scacchiera  (facoltativi: &fen=<FEN con _ al posto degli spazi>&lato=nero&stile=classico)
+// Indirizzo: /scacchi-aperture/?dev=scacchiera  (facoltativi: &fen=<FEN con _ al posto degli spazi>&lato=nero&colori=legno)
 import { useState } from 'preact/hooks';
 import { Scacchiera } from '../../ui/Scacchiera';
-import type { CerchioScacchiera, EsitoLinea, FrecciaScacchiera, MossaUtente, Orientamento, StileScacchiera } from '../../board';
+import type { CerchioScacchiera, EsitoLinea, FrecciaScacchiera, MossaUtente, Orientamento } from '../../board';
 import { latoAlTratto } from '../../board/logica';
+import { coloriCorrenti, impostaColori, RACCOLTE, type Colori } from '../tema';
 
 const INIZIALE = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-const STILI: StileScacchiera[] = ['prato', 'classico', 'contrasto'];
-const NOMI_STILI: Record<StileScacchiera, string> = { prato: 'Prato', classico: 'Classico', contrasto: 'Alto contrasto' };
+const NOMI_COLORI: Record<Colori, string> = { registro: 'Registro', circolo: 'Circolo', legno: 'Legno', contrasto: 'Contrasto' };
 
 const SECONDARIO = { border: '1.5px solid var(--colore-bordo-controlli)', background: 'transparent', color: 'var(--colore-testo)' };
 
@@ -15,8 +15,9 @@ function leggi() {
   const q = new URLSearchParams(window.location.search);
   const fen = (q.get('fen') ?? INIZIALE).replace(/_/g, ' ');
   const lato: Orientamento = q.get('lato') === 'nero' ? 'nero' : 'bianco';
-  const stile = (STILI as string[]).includes(q.get('stile') ?? '') ? (q.get('stile') as StileScacchiera) : 'prato';
-  return { fen, lato, stile };
+  const colori = RACCOLTE.find((c) => c === q.get('colori'));
+  if (colori) impostaColori(colori);
+  return { fen, lato };
 }
 
 // Segni di prova (solo sviluppo): dalla posizione iniziale.
@@ -36,7 +37,6 @@ export function PaginaScacchiera() {
   const iniziale = leggi();
   const [fen, setFen] = useState(iniziale.fen);
   const [lato, setLato] = useState<Orientamento>(iniziale.lato);
-  const [stile, setStile] = useState<StileScacchiera>(iniziale.stile);
   const [bloccata, setBloccata] = useState(() => new URLSearchParams(window.location.search).get('bloccata') === '1');
   const [mossa, setMossa] = useState<MossaUtente | null>(null);
   const [mostra, setMostra] = useState<string | undefined>(undefined);
@@ -59,7 +59,6 @@ export function PaginaScacchiera() {
         orientamento={lato}
         bloccata={bloccata}
         modoDisegna={disegna}
-        stile={stile}
         ultimaMossa={mossa?.uci}
         mossaDaMostrare={mostra}
         frecce={segni ? FRECCE_PROVA : undefined}
@@ -166,10 +165,10 @@ export function PaginaScacchiera() {
             Suoni
           </label>
           <label style={{ display: 'inline-flex', gap: '8px', alignItems: 'center' }}>
-            Stile
-            <select value={stile} onChange={(e) => setStile(e.currentTarget.value as StileScacchiera)} style={{ minHeight: '44px' }}>
-              {STILI.map((s) => (
-                <option key={s} value={s}>{NOMI_STILI[s]}</option>
+            Colori
+            <select value={coloriCorrenti.value} onChange={(e) => impostaColori(e.currentTarget.value as Colori)} style={{ minHeight: '44px' }}>
+              {RACCOLTE.map((s) => (
+                <option key={s} value={s}>{NOMI_COLORI[s]}</option>
               ))}
             </select>
           </label>

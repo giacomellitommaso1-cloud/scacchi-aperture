@@ -2,6 +2,7 @@
 // Dialogo e foglio intrappolano il fuoco (Tab non esce), si chiudono con Esc o con il tasto Indietro, rimettono il fuoco dov'era e fermano lo scorrimento dello sfondo.
 import type { ComponentChildren } from 'preact';
 import { useEffect, useId, useLayoutEffect, useRef } from 'preact/hooks';
+import { testo } from '../testi';
 import { Pulsante, PulsanteIcona } from './Componenti';
 import { apriStrato } from './indietro';
 import { inCima, mettiInPila, togliDallaPila } from './pila';
@@ -232,12 +233,15 @@ interface PropsFoglio {
   titolo: string;
   onChiudi: () => void;
   children: ComponentChildren;
+  /** Al posto del titolo visibile (es. il ritratto del maestro); il titolo resta come nome per i lettori di schermo. */
+  testa?: ComponentChildren;
+  etichettaChiudi?: string;
 }
 
 /** Trascinamento verso il basso oltre questa distanza (px) chiude il foglio. */
 const SOGLIA_TRASCINAMENTO = 80;
 
-function FoglioAperto({ titolo, onChiudi, children }: Omit<PropsFoglio, 'aperto'>) {
+function FoglioAperto({ titolo, onChiudi, children, testa, etichettaChiudi }: Omit<PropsFoglio, 'aperto'>) {
   const radice = useRef<HTMLDivElement>(null);
   const idTitolo = useId();
   const partenza = useRef<number | null>(null);
@@ -252,7 +256,7 @@ function FoglioAperto({ titolo, onChiudi, children }: Omit<PropsFoglio, 'aperto'
     <div class="velo velo-foglio" {...velo}>
       <div ref={radice} class="foglio" role="dialog" aria-modal="true" aria-labelledby={idTitolo} tabIndex={-1}>
         <div
-          class="foglio-maniglia"
+          class={`foglio-maniglia${testa ? ' foglio-maniglia-bassa' : ''}`}
           aria-hidden="true"
           onPointerDown={(e) => { partenza.current = e.clientY; (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); }}
           onPointerMove={(e) => { if (partenza.current !== null) sposta(e.clientY - partenza.current); }}
@@ -265,9 +269,10 @@ function FoglioAperto({ titolo, onChiudi, children }: Omit<PropsFoglio, 'aperto'
         >
           <span class="pannello-barretta" />
         </div>
-        <header class="foglio-testata">
-          <h2 class="foglio-titolo" id={idTitolo}>{titolo}</h2>
-          <PulsanteIcona icona="chiudi" etichetta="Chiudi" class="foglio-chiudi" onClick={onChiudi} />
+        <header class={`foglio-testata${testa ? ' foglio-testata-libera' : ''}`}>
+          {testa}
+          <h2 class={testa ? 'solo-lettori' : 'foglio-titolo'} id={idTitolo}>{titolo}</h2>
+          <PulsanteIcona icona="chiudi" etichetta={etichettaChiudi ?? testo('comune.chiudi')} class="foglio-chiudi" onClick={onChiudi} />
         </header>
         <div ref={corpo} class="foglio-corpo" role="group" aria-labelledby={idTitolo}>{children}</div>
       </div>

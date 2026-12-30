@@ -136,9 +136,9 @@ test.describe('guscio', () => {
     await page.goto(BASE);
     await page.waitForFunction(() => document.documentElement.dataset.tema === 'automatico');
     const sfondo = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    await expect.poll(sfondo).toBe('rgb(20, 24, 31)');
+    await expect.poll(sfondo).toBe('rgb(14, 25, 41)');
     await page.emulateMedia({ colorScheme: 'light' });
-    await expect.poll(sfondo).toBe('rgb(247, 245, 240)');
+    await expect.poll(sfondo).toBe('rgb(243, 246, 250)');
   });
 
   test('tema forzato prevale sul sistema; il tema automatico lascia i theme-color del sistema', async ({ page }) => {
@@ -148,16 +148,16 @@ test.describe('guscio', () => {
     // `avviaTema()` gira in un effetto passivo e rimette «automatico»: si aspetta, poi si forza il tema.
     await page.waitForFunction(() => document.documentElement.dataset.tema === 'automatico');
     await page.evaluate(() => document.documentElement.setAttribute('data-tema', 'scuro'));
-    await expect.poll(sfondo).toBe('rgb(20, 24, 31)');
+    await expect.poll(sfondo).toBe('rgb(14, 25, 41)');
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.evaluate(() => document.documentElement.setAttribute('data-tema', 'chiaro'));
-    await expect.poll(sfondo).toBe('rgb(247, 245, 240)');
+    await expect.poll(sfondo).toBe('rgb(243, 246, 250)');
     await page.evaluate(() => document.documentElement.setAttribute('data-tema', 'automatico'));
-    await expect.poll(sfondo).toBe('rgb(20, 24, 31)');
+    await expect.poll(sfondo).toBe('rgb(14, 25, 41)');
     // Il tema automatico lascia ogni meta con il proprio `media` e il proprio colore (la scelta manuale si prova nella galleria).
     expect(await page.evaluate(() => [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => [m.getAttribute('media'), m.getAttribute('content')]))).toEqual([
-      ['(prefers-color-scheme: light)', '#2F6B4F'],
-      ['(prefers-color-scheme: dark)', '#14181F'],
+      ['(prefers-color-scheme: light)', '#f3f6fa'],
+      ['(prefers-color-scheme: dark)', '#0e1929'],
     ]);
   });
 });

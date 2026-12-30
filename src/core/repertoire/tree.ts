@@ -230,15 +230,31 @@ export async function buildTree(o: BuildTreeOptions, dati: TreeDataProvider): Pr
       if (o.key !== undefined && !sullaLineaPrima) {
         for (const pv of e.pvs) {
           const u = pv.moves[0];
-          if (u !== undefined && !nomiDopo.has(u)) nomiDopo.set(u, await dati.nomi(positionKey(applicaUci(p.fen, u))));
+          if (u === undefined || nomiDopo.has(u)) continue;
+          nomiDopo.set(u, await dati.nomi(positionKey(applicaUci(p.fen, u))));
         }
       }
-      const scelta = chooseMyMove({
-        myColor: o.color, evalP: e, opponentError: errore, toleranceCp,
+      // Le analisi delle posizioni dopo una mossa si leggono solo se la scelta le chiede (V2-018): poi si sceglie di nuovo.
+      const lineeDopo = new Map<string, readonly string[] | undefined>();
+      const daLeggere = new Set<string>();
+      const scegli = () => chooseMyMove({
+        myColor: o.color, evalP: e, fen: p.fen, opponentError: errore, toleranceCp,
         ...(o.userChoices?.[n.key] !== undefined ? { userChoice: o.userChoices[n.key]! } : {}),
         ...(sullaLineaPrima ? { keyLineNext: keyLine[n.ply]! } : {}),
-        ...(o.key !== undefined && !sullaLineaPrima ? { identityKey: o.key, namesAfter: (u: string) => nomiDopo.get(u) ?? [] } : {}),
+        ...(o.key !== undefined && !sullaLineaPrima ? { identityKey: o.key, namesAfter: (u: string) => nomiDopo.get(u) ?? [], lineAfter: (u: string) => {
+          if (!lineeDopo.has(u)) daLeggere.add(u);
+          return lineeDopo.get(u);
+        } } : {}),
       });
+      let scelta = scegli();
+      while (daLeggere.size > 0) {
+        for (const u of daLeggere) {
+          const dopo = await dati.valutazione(positionKey(applicaUci(p.fen, u)));
+          lineeDopo.set(u, usableEval(dopo, MIN_EVAL_DEPTH) ? dopo.pvs[0]!.moves : undefined);
+        }
+        daLeggere.clear();
+        scelta = scegli();
+      }
       if (!scelta.ok) { n.leaf = scelta.leaf; p.mancaDato = true; mieSenzaMossa++; continue; }
       p.candidati = scelta.candidates.map((c) => c.uci);
       n.my = { uci: scelta.uci, rule: scelta.rule };

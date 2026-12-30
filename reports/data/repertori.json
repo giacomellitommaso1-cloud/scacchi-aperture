@@ -2048,7 +2048,7 @@
             "motivo": "mossa-fuori-tolleranza (mossa g8f6, semimossa 2)",
             "nodi": 35,
             "pendenti": {
-              "frequenze": 1,
+              "frequenze": 0,
               "valutazioni": 0
             },
             "popolaritaChiave": 0.030648,
@@ -2160,7 +2160,7 @@
             "motivo": "mossa-fuori-tolleranza (mossa h7h5, semimossa 2)",
             "nodi": 35,
             "pendenti": {
-              "frequenze": 1,
+              "frequenze": 0,
               "valutazioni": 0
             },
             "popolaritaChiave": 0.00268,
@@ -2230,7 +2230,7 @@
             "motivo": "mossa-fuori-tolleranza (mossa g7g6, semimossa 2)",
             "nodi": 35,
             "pendenti": {
-              "frequenze": 1,
+              "frequenze": 0,
               "valutazioni": 0
             },
             "popolaritaChiave": 0.01115,
@@ -2244,7 +2244,7 @@
             "motivo": "mossa-fuori-tolleranza (mossa b8c6, semimossa 2)",
             "nodi": 35,
             "pendenti": {
-              "frequenze": 1,
+              "frequenze": 0,
               "valutazioni": 0
             },
             "popolaritaChiave": 0.018398,
@@ -2258,7 +2258,7 @@
             "motivo": "mossa-fuori-tolleranza (mossa b7b6, semimossa 2)",
             "nodi": 35,
             "pendenti": {
-              "frequenze": 1,
+              "frequenze": 0,
               "valutazioni": 0
             },
             "popolaritaChiave": 0.007207,
@@ -2328,7 +2328,7 @@
             "motivo": "mossa-fuori-tolleranza (mossa d7d5, semimossa 2)",
             "nodi": 35,
             "pendenti": {
-              "frequenze": 1,
+              "frequenze": 0,
               "valutazioni": 0
             },
             "popolaritaChiave": 0.095762,
@@ -2370,7 +2370,7 @@
             "motivo": "mossa-fuori-tolleranza (mossa a7a5, semimossa 2)",
             "nodi": 35,
             "pendenti": {
-              "frequenze": 1,
+              "frequenze": 0,
               "valutazioni": 0
             },
             "popolaritaChiave": 0.003236,
@@ -2547,9 +2547,9 @@
           }
         ],
         "file": {
-          "byte": 54491,
+          "byte": 54480,
           "percorso": "public/data/rep/1.json.gz",
-          "sha256": "b8f4d284c00beb14b831b299a7fb8f9b50ecdcef5c802b7d9f0227c52d70f6c0"
+          "sha256": "c1a4bd29f791ff0bb91060cd6d1ad4604b0e173dcbde5e16be41cdb4f7258ff1"
         },
         "fonteDerivata": {
           "id": "repertori-l1",
@@ -17614,7 +17614,7 @@
           "solidita": -9
         }
       ],
-      "byte": 754532,
+      "byte": 754508,
       "fasceExtraNonPronte": [],
       "massimo": 59459,
       "proposte": [

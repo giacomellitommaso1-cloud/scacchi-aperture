@@ -290,7 +290,7 @@ Lettura: l'estensione della linea principale aggiunge **al massimo 10 posizioni 
 In una posizione `P` in cui muovo io, i **candidati** sono le linee dell'analisi MultiPV di `P` con perdita <= `toleranceCp` rispetto alla migliore. Regola deterministica, nell'ordine:
 1. **Punizione**: se l'ultima mossa dell'avversario è un errore (perdita > `soundLossCp`), gioco la **migliore** del motore, sempre.
 2. **Scelta dell'utente**: se l'utente ha scelto una mossa in `P` ed è tra i candidati, gioco quella.
-3. **Identità dell'apertura**: se il repertorio ha una chiave d'apertura (sezione 3.6.4) e un candidato porta a una posizione il cui nome in `chess-openings` contiene la chiave, gioco quello (se sono più d'uno, regola 4 tra loro).
+3. **Identità dell'apertura**: se il repertorio ha una chiave d'apertura (sezione 3.6.4) e un candidato porta a una posizione il cui nome in `chess-openings` contiene la chiave, gioco quello (se sono più d'uno, regola 4 tra loro). Non vale per un candidato la cui linea cede un pedone o più mentre quella della migliore non cede niente (saldo dopo una mia mossa entro 7 semimosse; lo devono dire sia le linee di `P` sia, dove c'è, l'analisi della posizione che segue la mossa): si passa al successivo della stessa identità, altrimenti alla migliore; salvo «Gambit» nel nome della chiave o della posizione ottenuta (V2-018).
 4. **Migliore del motore** (prima linea della MultiPV). Parità impossibile: le linee sono già ordinate.
 
 La tolleranza dell'utente cambia quali mosse può scegliere con "Cambia mossa"; la mossa predefinita resta la migliore salvo le regole 2-3. Se la nuova mossa porta fuori dai dati disponibili, la linea finisce con "dati non disponibili".

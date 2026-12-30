@@ -34,7 +34,7 @@ const vere = leggiSpiegazioniCoach(CARTELLA).map((v) => ({ dove: `${v.file}#${v.
 describe('spiegazioni del coach: i dati veri', () => {
   it('ci sono spiegazioni da controllare', () => expect(vere.length).toBeGreaterThanOrEqual(76));
   it('rispettano le regole di scrittura 1, 2 e 3', () => {
-    expect(vere.flatMap(({ dove, x, repertorio }) => controllaRegole(x, repertorio).map((e) => `${dove}: ${e}`))).toEqual([]);
+    expect(vere.flatMap(({ dove, x, repertorio }) => controllaRegole(x, repertorio, dati).map((e) => `${dove}: ${e}`))).toEqual([]);
   });
   it('passano verifyExplanation e controllaEffetti', { timeout: 180_000 }, () => {
     const scarti = vere.flatMap(({ dove, x }) => [
@@ -70,6 +70,13 @@ describe('spiegazioni del coach: gli esempi rotti sono rifiutati', () => {
   it('regola 2: «di solito» sopra il 50% passa', () => {
     const fatto: Fact = { type: 'frequenza', pos: 'x', level: 2, uci: 'c1f4', percent: 60, top: true };
     expect(regole('Di solito si fa così [[f:1]].', [fatto])).toEqual([]);
+  });
+  it('regola 2: «di solito» serve sopra il 50% anche nella somma di tutte le partite', () => {
+    const fatto: Fact = { type: 'frequenza', pos: 'x', level: 2, uci: 'c1f4', percent: 60, top: true };
+    const conta = (games: number, mia: number) => ({ src: 'prova', games, white: games, draws: 0, black: 0, otherGames: games - mia, moves: [{ uci: 'c1f4', games: mia, white: mia, draws: 0, black: 0 }] });
+    const controlla = (altraFascia: number) => controllaRegole(rotta('Di solito si fa così [[f:1]].', [fatto]), 'b', { position: () => ({ key: 'x', stats: { 2: conta(100, 60), 3: conta(900, altraFascia) } }) });
+    expect(controlla(600)).toEqual([]);
+    expect(controlla(300).join()).toContain('regola 2'); // 360 su 1000
   });
   it('regola 3', () => {
     expect(regole('L\'analisi continua con [[l:Q:c1f4 c7c5]].')).toContain('regola 3');

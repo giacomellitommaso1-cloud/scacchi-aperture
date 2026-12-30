@@ -110,8 +110,8 @@ export default defineConfig({
         scope: BASE,
         id: BASE,
         display: 'standalone',
-        background_color: '#F7F5F0',
-        theme_color: '#2F6B4F',
+        background_color: '#f3f6fa',
+        theme_color: '#f3f6fa',
         icons: [
           { src: `${BASE}icons/icona-192.png`, sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: `${BASE}icons/icona-512.png`, sizes: '512x512', type: 'image/png', purpose: 'any' },
@@ -121,7 +121,7 @@ export default defineConfig({
       },
       workbox: {
         // App, motore leggero (js + wasm + licenza) e tutti i dati di public/data. Il motore completo non va mai in precache.
-        globPatterns: ['**/*.{js,css,html,svg,png,wasm,json,gz,txt}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,wasm,json,gz,txt,woff2}'],
         globIgnores: ['engine/full/**'],
         maximumFileSizeToCacheInBytes: LIMITE_CACHE,
         navigateFallback: `${BASE}index.html`,
