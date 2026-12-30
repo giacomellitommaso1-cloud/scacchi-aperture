@@ -1,3 +1,4 @@
+import { positionKey } from '../core/chess';
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
@@ -192,9 +193,13 @@ describe('sfida', () => {
   it('mossa fuori tolleranza = sbagliata; mazzo vuoto = finita subito', async () => {
     const s = await archivio();
     const carte = (await mazzo(s)).carte;
+    let chiesta = '';
     const c = sfida(s, carte, {
-      dati: { posizione: async () => ({ eval: { src: 's', depth: 20, multipv: 2, pvs: [{ moves: ['h2h4'], cp: 500 }, { moves: ['g2g4'], cp: 400 }] } }) as never, confutazioni: async () => null },
+      // Solo la posizione della domanda è analizzata: per quella dopo la mossa non ci sono dati.
+      dati: { posizione: async (k) => (k !== chiesta ? null : { eval: { src: 's', depth: 20, multipv: 2, pvs: [{ moves: ['h2h4'], cp: 500 }, { moves: ['g2g4'], cp: 400 }] } }) as never, confutazioni: async () => null },
     });
+    const x = c.stato();
+    chiesta = x.fase === 'domanda' ? positionKey(x.domanda.fen) : '';
     await c.rispondi('a2a3');
     expect(c.stato()).toMatchObject({ fase: 'esito', attesaMs: 1500, esito: { risultato: 'sbagliata' } });
     expect(sfida(s, []).stato()).toMatchObject({ fase: 'finita', riepilogo: { motivo: 'contenuti' } });

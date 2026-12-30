@@ -230,8 +230,12 @@ function scacco(c: Caso, t: Testa): Esercizio | null {
   for (const q of arrivi(s, da)) {
     const dopo = spostato(s, da, q);
     if (!daScacco(dopo)) continue;
+    const risposta = caricaPosizione(fenDi(dopo).replace(' w ', ' b '));
     // Niente matti: il matto è la tappa dopo.
-    if (caricaPosizione(fenDi(dopo).replace(' w ', ' b ')).isCheckmate()) return null;
+    if (risposta.isCheckmate()) return null;
+    // Niente scacchi che regalano il pezzo: il Nero ha solo il re, quindi se lo può prendere non c'è compenso. Le risposte
+    // sono TUTTI gli scacchi: con uno solo così si scarta l'esercizio.
+    if (risposta.moves({ verbose: true }).some((m) => m.to === q)) return null;
     soluzioni.push([da + q]);
   }
   if (!soluzioni.length) return null;

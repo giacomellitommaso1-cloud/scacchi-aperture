@@ -2,6 +2,7 @@
 import { applicaUci, caricaPosizione } from '../chess';
 import type { Color, Evaluation, GuessQuestion, PvLine } from '../model/types';
 import { GUESS } from '../params';
+import { mattoAFavore } from '../srs/giudizio';
 import { findLine, lineScore, povScore, sideToMove, usableEval } from '../repertoire/score';
 
 export type EsitoIndovina = 'giusta' | 'equivalente' | 'sbagliata' | 'senza-analisi';
@@ -83,10 +84,12 @@ export function giudicaIndovina(o: { fen: string; uci: string; partita: string; 
   const vintaSenzaMatto = R.mate === undefined && p >= GUESS.decisiveCp;
   if (tua) {
     const u = voto(tua);
-    if (u >= soglia || (vintaSenzaMatto && u >= GUESS.decisiveCp)) return esito('equivalente');
+    // Un matto più lungo di quello della partita vince lo stesso.
+    if (u >= soglia || mattoAFavore(u) || (vintaSenzaMatto && u >= GUESS.decisiveCp)) return esito('equivalente');
     return esito(contraddette ? 'senza-analisi' : 'sbagliata');
   }
   if (contraddette) return esito('senza-analisi');
   // Non calcolata: per le linee multiple vale al massimo quanto l'ultima.
-  return esito(z < soglia && !(vintaSenzaMatto && z >= GUESS.decisiveCp) ? 'sbagliata' : 'senza-analisi');
+  // Se l'ultima linea è ancora un matto a favore, la mossa non calcolata può esserlo anch'essa.
+  return esito(z < soglia && !mattoAFavore(z) && !(vintaSenzaMatto && z >= GUESS.decisiveCp) ? 'sbagliata' : 'senza-analisi');
 }

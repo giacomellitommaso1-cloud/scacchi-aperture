@@ -132,24 +132,37 @@ export interface ImportPreview {
   /** Record (cancellati logici esclusi) che verranno scritti / che ci sono ora e verranno sostituiti. */
   incoming: StoreCounts;
   current: StoreCounts;
-  /** Ultimo ripasso nel file e sul dispositivo (ISO), se ce ne sono. */
+  /** Ultimo momento di studio nel file e sul dispositivo (ISO: ripassi, puzzle, risposte, gare, lezioni, partite), se c'è. */
   incomingLastReview?: string;
   currentLastReview?: string;
-  /** Vero se sul dispositivo ci sono ripassi più recenti di tutti quelli del file: l'import li perderebbe. */
+  /** Vero se in almeno un archivio con date il dispositivo ha qualcosa di più recente del file: l'import lo perderebbe. */
   losesNewerReviews: boolean;
 }
 const countOf = (s: BackupStores): StoreCounts => Object.fromEntries(BACKUP_STORES.map((n) => [n, (s[n] as { deleted?: boolean }[]).filter((r) => !r.deleted).length])) as StoreCounts;
-const lastTs = (s: BackupStores) => s.reviews.reduce<string | undefined>((m, r) => (m === undefined || r.ts > m ? r.ts : m), undefined);
+/** Le date di ciò che l'utente ha fatto, archivio per archivio. Profilo e repertori no: si creano da soli al primo avvio. */
+const MOMENTI: readonly ((s: BackupStores) => readonly (string | undefined)[])[] = [
+  (s) => s.reviews.map((r) => r.ts),
+  (s) => s.puzzleAttempts.filter((r) => !r.deleted).map((r) => r.ts),
+  (s) => s.answers.map((r) => r.ts),
+  (s) => s.runs.map((r) => r.ts),
+  (s) => s.courseProgress.filter((r) => !r.deleted).map((r) => r.completedAt ?? r.updatedAt),
+  (s) => s.games.filter((r) => !r.deleted).map((r) => r.createdAt),
+  (s) => s.mistakes.filter((r) => !r.deleted).map((r) => r.last_review ?? r.createdAt),
+];
+const ultimoDi = (date: readonly (string | undefined)[]): string | undefined =>
+  date.reduce<string | undefined>((m, d) => (d !== undefined && (m === undefined || Date.parse(d) > Date.parse(m)) ? d : m), undefined);
 
 /** Passo 5: cosa verrà sostituito. Non scrive nulla. */
 export async function previewImport(storage: Storage, backup: Backup): Promise<ImportPreview> {
   const cur = await storage.backupIO.snapshot();
-  const inL = lastTs(backup.stores), curL = lastTs(cur);
+  const nelFile = MOMENTI.map((f) => ultimoDi(f(backup.stores))), qui = MOMENTI.map((f) => ultimoDi(f(cur)));
+  const inL = ultimoDi(nelFile), curL = ultimoDi(qui);
   return {
     exportedAt: backup.exportedAt, appVersion: backup.app.version, sameDevice: backup.deviceId === storage.deviceId,
     incoming: countOf(backup.stores), current: countOf(cur),
     ...(inL ? { incomingLastReview: inL } : {}), ...(curL ? { currentLastReview: curL } : {}),
-    losesNewerReviews: curL !== undefined && (inL === undefined || curL > inL),
+    // Archivio per archivio: un puzzle recente nel file non copre i ripassi più recenti che ci sono qui.
+    losesNewerReviews: qui.some((q, i) => q !== undefined && (nelFile[i] === undefined || Date.parse(q) > Date.parse(nelFile[i]!))),
   };
 }
 

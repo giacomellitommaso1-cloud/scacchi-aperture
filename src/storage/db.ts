@@ -6,6 +6,7 @@ import { BACKUP_STORES, STORE_VALIDATORS, validateAnswer, validateCard, validate
 import type { Errors } from '../core/model';
 import type { Backup, Card, CourseProgress, ExtraAnswer, GameAnalysis, ImportedGame, Meta, Mistake, Profile, PuzzleAttempt, RepertoireRecord, Review, Run, UserBase } from '../core/model/types';
 import { localDay } from '../core/srs/day';
+import { perStoria, prossimoOrdine } from '../core/srs/ordine';
 import { StorageError, invalidData, isStorageError, toStorageError } from './errors';
 import { DB_NAME, MIGRATIONS } from './migrations';
 import type { Migration, UpgradeTx } from './migrations';
@@ -218,7 +219,7 @@ export async function openStorage(o: OpenOptions = {}): Promise<Storage> {
   function userStore<T extends UserBase>(
     name: string, validate: (v: unknown) => Errors, idOf: (r: T) => string,
     /** Aggiunge i campi che scrive `storage` (il giorno locale), guardando il record precedente. */
-    completa: (nuovo: T, vecchio: T | undefined) => T = (nuovo) => nuovo,
+    completa: (nuovo: T, vecchio: T | undefined, altri: () => Promise<T[]>) => T | Promise<T> = (nuovo) => nuovo,
   ): UserStore<T> {
     return {
       get: (id) => guard(async () => (await db.get(name, id)) as T | undefined),
@@ -229,7 +230,10 @@ export async function openStorage(o: OpenOptions = {}): Promise<Storage> {
         const probe = rec as unknown as T;
         const old = (await tx.store.get(idOf(probe))) as T | undefined;
         const createdAt = old?.createdAt ?? rec.createdAt ?? t;
-        const full = completa({ ...rec, createdAt, updatedAt: nonPrima(t, createdAt), deleted: rec.deleted ?? false } as T, old);
+        const full = await completa(
+          { ...rec, createdAt, updatedAt: nonPrima(t, createdAt), deleted: rec.deleted ?? false } as T, old,
+          () => tx.store.getAll() as Promise<T[]>,
+        );
         const errs = validate(full);
         if (errs.length) { tx.abort(); await tx.done.catch(() => undefined); throw invalidData(name, errs); }
         tx.done.catch(() => undefined); // se `put` rifiuta, anche `done` rifiuta: l'errore arriva da `put`
@@ -249,8 +253,13 @@ export async function openStorage(o: OpenOptions = {}): Promise<Storage> {
     };
   }
 
+  const conOrdine = <T extends { ts: string; ordine?: number }>(r: T, precedenti: readonly T[]): T => {
+    const ordine = prossimoOrdine(precedenti, r.ts);
+    return ordine === undefined ? r : { ...r, ordine };
+  };
   const finishReview = (r: Omit<Review, 'id' | 'deviceId'> & Partial<Pick<Review, 'id'>>, deviceId: string): Review => {
-    const full: Review = conGiorno({ ...r, id: r.id ?? newId(), deviceId });
+    const { ordine: _passato, ...resto } = r;
+    const full: Review = conGiorno({ ...resto, id: r.id ?? newId(), deviceId });
     check('reviews', validateReview(full));
     return full;
   };
@@ -447,10 +456,11 @@ export async function openStorage(o: OpenOptions = {}): Promise<Storage> {
     repertoires: userStore<RepertoireRecord>('repertoires', validateRepertoireRecord, (r) => r.id),
     cards: userStore<Card>('cards', validateCard, (r) => r.id),
     // Un tentativo già salvato senza giorno (versione 1) resta senza.
-    puzzleAttempts: userStore<PuzzleAttempt>('puzzleAttempts', validatePuzzleAttempt, (r) => r.id, (n, v) => {
-      if (!v) return conGiorno(n);
-      const { day: _passato, ...resto } = n;
-      return v.day === undefined ? resto : { ...resto, day: v.day };
+    puzzleAttempts: userStore<PuzzleAttempt>('puzzleAttempts', validatePuzzleAttempt, (r) => r.id, async (n, v, altri) => {
+      // `day` e `ordine` li scrive solo `storage`, alla nascita del record.
+      const { day: _passato, ordine: _ordine, ...resto } = n;
+      if (v) return { ...resto, ...(v.day === undefined ? {} : { day: v.day }), ...(v.ordine === undefined ? {} : { ordine: v.ordine }) };
+      return conOrdine(conGiorno(resto as PuzzleAttempt), await altri());
     }),
     courseProgress: userStore<CourseProgress>('courseProgress', validateCourseProgress, (r) => r.lessonId, (n, v) => {
       const { completedDay: _passato, ...resto } = n;
@@ -467,7 +477,7 @@ export async function openStorage(o: OpenOptions = {}): Promise<Storage> {
       list: (f) => guard(async () => {
         const all = (f?.cardId ? await db.getAllFromIndex('reviews', 'cardId', f.cardId) : await db.getAllFromIndex('reviews', 'ts')) as Review[];
         const out = f?.since ? all.filter((r) => r.ts >= f.since!) : all;
-        return out.sort((a, b) => (a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : 0));
+        return out.sort(perStoria);
       }),
       count: () => guard(() => db.count('reviews')),
     },
@@ -534,12 +544,14 @@ export async function openStorage(o: OpenOptions = {}): Promise<Storage> {
       const full = { ...card, createdAt, updatedAt: nonPrima(t, createdAt), deleted: card.deleted ?? false } as Card;
       const errs = validateCard(full);
       if (errs.length) { tx.abort(); await tx.done.catch(() => undefined); throw invalidData('cards', errs); }
+      let salvato = rev;
       try {
+        salvato = conOrdine(rev, (await tx.objectStore('reviews').index('cardId').getAll(rev.cardId)) as Review[]);
         await tx.objectStore('cards').put(full);
-        await tx.objectStore('reviews').add(rev);
+        await tx.objectStore('reviews').add(salvato);
       } catch (e) { try { tx.abort(); } catch { /* già chiusa */ } await tx.done.catch(() => undefined); throw e; }
       await tx.done;
-      return { card: full, review: rev };
+      return { card: full, review: salvato };
     }),
     meta: {
       get: () => guard(readMeta),

@@ -205,3 +205,30 @@ describe('promemoria del backup', () => {
     expect(await backupReminderDue(s, new Date('2026-12-25T10:00:00Z'), 'Europe/Rome', BACKUP_REMINDER_DAYS)).toBe(true);
   });
 });
+
+describe('avviso «perderesti dati più recenti»: tutti gli archivi con date', () => {
+  const DOPO = '2026-12-19T09:00:00.000Z';
+  const casi: [string, (s: Storage) => Promise<unknown>][] = [
+    ['puzzle', (s) => s.puzzleAttempts.put({ id: uuid(), puzzleId: 'p', ts: DOPO, solved: true, firstTry: true, ms: 1 })],
+    ['risposte', (s) => s.answers.add({ ts: DOPO, kind: 'gara', run: uuid(), item: `r:w:${KEY}`, answerUci: 'e2e4', result: 'giusta', ms: 1 })],
+    ['gare', (s) => s.runs.add({ id: uuid(), ts: DOPO, game: 'errore', cat: 'errore:0k3', score: 1, total: 1, ms: 1, end: 'errore' })],
+    ['lezioni', (s) => s.courseProgress.put({ lessonId: 'primi-1', state: 'completata', completedAt: DOPO })],
+    ['partite', (s) => s.games.put({ id: 'lichess:abcd1234', source: 'lichess', moves: ['e2e4'], result: '*', myColor: 'w', createdAt: DOPO, updatedAt: DOPO, deleted: false })],
+  ];
+  it.each(casi)('%s più recenti sul dispositivo', async (_nome, aggiungi) => {
+    const a = await fresh(); await fill(a);
+    const { backup } = await exportBackup(a, { now: NOW, app: APP });
+    expect((await previewImport(a, backup)).losesNewerReviews).toBe(false);
+    await aggiungi(a);
+    const pv = await previewImport(a, backup);
+    expect(pv.losesNewerReviews).toBe(true);
+    expect(pv.currentLastReview).toBe(DOPO);
+  });
+  it('un archivio più recente nel file non copre i ripassi più recenti sul dispositivo', async () => {
+    const a = await fresh(); await fill(a, `w:${KEY}`, '2026-12-01T09:00:00Z');
+    await a.puzzleAttempts.put({ id: uuid(), puzzleId: 'p', ts: DOPO, solved: true, firstTry: true, ms: 1 });
+    const { backup } = await exportBackup(a, { now: NOW, app: APP });
+    const b = await fresh(); await fill(b, `b:${KEY}`, '2026-12-10T09:00:00Z');
+    expect((await previewImport(b, backup)).losesNewerReviews).toBe(true);
+  });
+});

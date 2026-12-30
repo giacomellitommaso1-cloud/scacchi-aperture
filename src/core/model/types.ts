@@ -484,6 +484,8 @@ export interface Review {
   deviceId: string;
   /** Giorno locale "AAAA-MM-GG" al momento della risposta: lo scrive `storage`. Assente nei record della versione 1. */
   day?: string;
+  /** Posto nella storia della scheda quando le date non bastano (orologio tornato indietro): lo scrive `storage`. */
+  ordine?: number;
 }
 export interface PuzzleAttempt extends UserBase {
   id: string;
@@ -500,6 +502,8 @@ export interface PuzzleAttempt extends UserBase {
   score?: { r: number; rd: number; vol: number };
   /** Giorno locale del tentativo: lo scrive `storage`. Assente nei record della versione 1. */
   day?: string;
+  /** Come `Review.ordine`, sulla storia di tutti i tentativi. */
+  ordine?: number;
 }
 export interface CourseProgress extends UserBase {
   lessonId: string;

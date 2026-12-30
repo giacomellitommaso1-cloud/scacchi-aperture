@@ -4,6 +4,7 @@ import { ERROR_MAP } from '../core/params';
 import { giornoPrima, localDay } from '../core/srs/day';
 import { indicizza } from './indice';
 import type { AlberoLinee } from '../core/srs/linee';
+import { perStoria } from '../core/srs/ordine';
 
 export type PeriodoMappa = 'ultimi' | 'sempre';
 
@@ -63,7 +64,7 @@ export function calcolaMappaErrori(o: OpzioniMappa): MappaErrori {
   const viste = new Set<string>();
   const perCard = new Map<string, Review[]>();
   let risposte = 0;
-  for (const r of [...o.reviews].sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts))) {
+  for (const r of [...o.reviews].sort(perStoria)) {
     const p = indice.get(r.cardId);
     const quando = Date.parse(r.ts);
     if (!p || !valide.has(r.cardId) || (o.colore && p.color !== o.colore) || !Number.isFinite(quando)) continue;

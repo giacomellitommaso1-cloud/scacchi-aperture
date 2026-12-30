@@ -2,11 +2,12 @@
 import { provvisorio, punteggioIniziale } from '../core/punteggio';
 import type { Punteggio } from '../core/punteggio';
 import type { ExtraAnswer, PuzzleAttempt } from '../core/model';
+import { perStoria } from '../core/srs/ordine';
 
 export type Fase = 'apertura' | 'mediogioco' | 'finale';
 export const faseDaiTemi = (temi: readonly string[]): Fase => (temi.includes('opening') ? 'apertura' : temi.includes('endgame') ? 'finale' : 'mediogioco');
 
-const perTempo = (a: PuzzleAttempt, b: PuzzleAttempt): number => Date.parse(a.ts) - Date.parse(b.ts) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+const perTempo = (a: PuzzleAttempt, b: PuzzleAttempt): number => perStoria(a, b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
 /** Solo i tentativi che hanno dato punteggio, dal più vecchio. I tentativi v1 non ne hanno. */
 export function tentativiConPunteggio(tentativi: readonly PuzzleAttempt[]): (PuzzleAttempt & { score: Punteggio })[] {

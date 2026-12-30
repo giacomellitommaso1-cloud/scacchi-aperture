@@ -1,3 +1,4 @@
+import { registraTentativo } from './serie';
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { readFileSync } from 'node:fs';
@@ -124,6 +125,33 @@ describe('sessione con punteggio', () => {
     expect(storia).toHaveLength(2);
     expect(storia[0]!.punteggio - storia[0]!.variazione).toBe(1600);
     expect(storia[1]!.punteggio).toBeGreaterThan(storia[0]!.punteggio);
+  });
+});
+
+describe('orologio stato nel futuro e poi corretto', () => {
+  it('i tentativi di dopo hanno data e giorno veri, contano per oggi e restano in ordine', async () => {
+    const st = await apri();
+    const gioca = async (id: string, quando: string, giusta = true) => {
+      const s = (await creaSessione(st, puzzle(id), { conPunteggio: true, now: () => new Date(quando) }))!;
+      if (!giusta) return void (await s.soluzione());
+      await s.gioca('a7a8q');
+      await s.gioca('a8f8');
+    };
+    await gioca('futuro', '2027-06-01T12:00:00Z');
+    await gioca('aaa', '2026-06-01T12:00:00Z', false);
+    await gioca('bbb', '2026-06-01T12:01:00Z');
+    const tutti = await st.puzzleAttempts.list();
+    const storia = storiaPunteggio(tutti);
+    expect(storia.map((p) => [p.ts, p.risolto])).toEqual([
+      ['2027-06-01T12:00:00.000Z', true], ['2026-06-01T12:00:00.000Z', false], ['2026-06-01T12:01:00.000Z', true],
+    ]);
+    expect(tutti.filter((t) => t.day === '2026-06-01')).toHaveLength(2);
+    // Il punteggio di partenza di ognuno è quello del precedente nella storia, non quello del record «futuro».
+    expect(storia[2]!.punteggio - storia[2]!.variazione).toBe(storia[1]!.punteggio);
+    expect(punteggioAttuale(tutti).r).toBe(tutti.find((t) => t.puzzleId === 'bbb')!.score!.r);
+    // Rifatto e risolto senza punteggio (serie): esce da quelli da rivedere.
+    await registraTentativo(st, { puzzleId: 'aaa', solved: true, firstTry: true, ms: 1 }, new Date('2026-06-01T12:02:00Z'));
+    expect(daRivedere(await st.puzzleAttempts.list())).toEqual([]);
   });
 });
 

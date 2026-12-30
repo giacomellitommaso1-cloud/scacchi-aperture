@@ -67,6 +67,22 @@ describe.each(CASI)('giudicaConDati, $colore', ({ colore, fen, attesa, seconda, 
     expect(g(fuori, { eval: stretta, dopo: [dopo(-500, 17)] }, 50)).toBe('senza-analisi');
     expect(g(seconda, { eval: { ...stretta, depth: 18 } })).toBe('equivalente');
   });
+  it('tra due matti a mio favore non c’è errore, per quanto più lungo', () => {
+    const lungo = val(colore, [[attesa, { mate: 3 }], [seconda, { mate: 5 }], [terza, { mate: 9 }]]);
+    expect(g(seconda, { eval: lungo })).toBe('equivalente');
+    expect(g(terza, { eval: lungo })).toBe('equivalente');
+    // Non calcolata con l'ultima linea ancora matto: le linee non provano nulla.
+    expect(g(fuori, { eval: lungo })).toBe('senza-analisi');
+    expect(g(fuori, { eval: lungo, dopo: [val(colore, [[risposta, { mate: 20 }]])] })).toBe('equivalente');
+    // Il matto perso resta provato dall'analisi dopo la mossa.
+    expect(g(fuori, { eval: lungo, dopo: [dopo(900)] })).toBe('sbagliata');
+  });
+  it('le linee dicono errore ma l’analisi dopo la mossa dice buona: non provato', () => {
+    expect(g(fuori, { eval: stretta, dopo: [dopo(40)] })).toBe('senza-analisi');
+    expect(g(fuori, { eval: stretta, dopo: [dopo(40), dopo(-200)] })).toBe('senza-analisi');
+    expect(g(fuori, { eval: stretta, dopo: [dopo(-10)] })).toBe('sbagliata');
+    expect(g(fuori, { eval: stretta, dopo: [dopo(40, 17)] })).toBe('sbagliata');
+  });
   it('matti nelle linee e dopo la mossa', () => {
     const matto = val(colore, [[attesa, { mate: 3 }], [seconda, { mate: 3 }], [terza, 800]]);
     expect(g(seconda, { eval: matto })).toBe('equivalente');
@@ -143,5 +159,13 @@ describe('giudicaDaDati', () => {
     expect(await g('a2a3', fonti({ p: stretta, dopo: male }))).toBe('sbagliata');
     expect(await g('a2a3', fonti({ p: stretta, dopo: male, rotto: true }))).toBe('sbagliata');
     expect(await g('a2a3', fonti({ p: stretta, rotto: true }))).toBe('senza-analisi');
+  });
+  it('mossa non calcolata data per errore dalle linee: si guarda comunque dopo la mossa', async () => {
+    const larga = val('w', [['e2e4', 40], ['d2d4', -200]]);
+    expect(await g('a2a3', fonti({ p: larga, conf: val('w', [['e7e5', 30]]) }))).toBe('senza-analisi');
+    expect(await g('a2a3', fonti({ p: larga, dopo: val('w', [['e7e5', 30]]) }))).toBe('senza-analisi');
+    expect(await g('a2a3', fonti({ p: larga }))).toBe('sbagliata');
+    expect(await g('d2d4', fonti({ p: larga }))).toBe('sbagliata');
+    expect(letture).toEqual(['pos']);
   });
 });

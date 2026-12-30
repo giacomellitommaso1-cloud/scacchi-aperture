@@ -48,9 +48,14 @@ export interface PartitaGara {
   rival?: number;
 }
 export type RunNuovo = Omit<Run, 'day' | 'deviceId'>;
-/** Dove tenere il punteggio parziale, se l'app viene chiusa a metà (`bozzaIn`, `recuperaGara`). Un posto solo. */
+/**
+ * Dove tenere i punteggi non ancora salvati (app chiusa a metà, scrittura fallita): `bozzaIn`, `recuperaGara`. Una bozza per
+ * gara: quella di una gara non tocca le altre.
+ */
 export interface BozzaGara {
+  /** La più vecchia. */
   leggi(): RunNuovo | null;
+  tutte(): RunNuovo[];
   salva(run: RunNuovo): void;
   /** Toglie la bozza solo se è quella di `id`. */
   togli(id: string): void;
@@ -63,7 +68,8 @@ export type StatoSfida = { restanteMs: number | null } & (
    */
   | { fase: 'esito'; esito: EsitoSfida; attesaMs: number; ultima?: true; avviso?: string }
   | { fase: 'pausa' }
-  | { fase: 'finita'; riepilogo: RiepilogoSfida }
+  /** `avviso`: il risultato della gara (o l'ultima risposta) non è stato salvato; può arrivare con uno stato successivo. */
+  | { fase: 'finita'; riepilogo: RiepilogoSfida; avviso?: string }
 );
 
 export interface OpzioniSfida {
@@ -145,6 +151,8 @@ export function creaSfida(o: OpzioniSfida): Sfida {
   let domanda!: Domanda;
   let esito: EsitoSfida | null = null;
   let avviso: string | undefined;
+  /** Il `Run` non si è salvato: resta fino alla fine. */
+  let avvisoGara: string | undefined;
   let motivo: RiepilogoSfida['motivo'] | null = null;
   let occupata = false;
   /** Tempo speso quando è uscita la domanda. */
@@ -161,7 +169,10 @@ export function creaSfida(o: OpzioniSfida): Sfida {
   };
   const vista = (): StatoSfida => {
     const restanteMs = crono.restanteMs;
-    if (crono.fase === 'finita') return { fase: 'finita', restanteMs, riepilogo: riepilogo() };
+    if (crono.fase === 'finita') {
+      const a = avvisoGara ?? avviso;
+      return { fase: 'finita', restanteMs, riepilogo: riepilogo(), ...(a ? { avviso: a } : {}) };
+    }
     if (crono.fase === 'pausa') return { fase: 'pausa', restanteMs };
     if (crono.fase === 'esito' && esito) {
       const attesaMs = esito.risultato === 'sbagliata' ? CHALLENGE.wrongMs : CHALLENGE.rightMs;
@@ -191,7 +202,11 @@ export function creaSfida(o: OpzioniSfida): Sfida {
     o.bozza?.salva(run);
     salvataggio = o.storage.runs.add(run).then(
       () => o.bozza?.togli(run.id),
-      (x: unknown) => { avviso = x instanceof Error && x.name === 'StorageError' ? x.message : 'Risultato non salvato.'; },
+      (x: unknown) => {
+        avvisoGara = x instanceof Error && x.name === 'StorageError' ? x.message : 'Risultato non salvato.';
+        // La schermata può essere già sullo stato finale.
+        emetti();
+      },
     );
   };
   /** La gara è finita; il motivo già deciso (errore, terza senza analisi) non cambia. */

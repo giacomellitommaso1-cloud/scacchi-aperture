@@ -191,7 +191,13 @@ describe('backup della versione 1 con una mossa cambiata', () => {
     const dopo = (await s.backupIO.snapshot()) as unknown as Record<string, Record<string, unknown>[]>;
     const per = (a: Record<string, unknown>[]) => [...a].sort((x, y) => String(x['id'] ?? x['lessonId']).localeCompare(String(y['id'] ?? y['lessonId'])));
     for (const name of ['cards', 'reviews', 'puzzleAttempts', 'courseProgress']) expect(per(dopo[name]!)).toEqual(per(v1[name]!));
-    for (const name of ['profile', 'repertoires']) expect(dopo[name]).toHaveLength(v1[name]!.length);
+    // Profilo e repertori cambiano forma: si confronta campo per campo (via `level` e `proposalId`, entra `treeId`).
+    const senza = (o: Record<string, unknown>, ...campi: string[]) => Object.fromEntries(Object.entries(o).filter(([k]) => !campi.includes(k)));
+    const profilo = v1['profile']!.map((p) => senza(p, 'level'));
+    expect(profilo).toEqual([expect.objectContaining({ color: 'w', notation: 'simboli', plan: { dailyNew: 15, dailyReviews: 100 }, explanation: 'base' })]);
+    expect(dopo['profile']).toEqual(profilo);
+    expect(v1['repertoires']![0]!['choices']).toHaveLength(2);
+    expect(per(dopo['repertoires']!)).toEqual(per(v1['repertoires']!.map((r) => ({ ...senza(r, 'level', 'proposalId'), treeId: 'w-king-s-knight-opening' }))));
     expect(dopo['runs']).toEqual([]);
   });
 });

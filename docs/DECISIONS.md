@@ -1407,3 +1407,13 @@ L'utente vuole una modalità di competizione online sulle aperture, senza fine f
 - Senza nessuna risposta non si salva il `Run`. App chiusa a metà: bozza in un deposito passato dalla schermata, recuperata con `recuperaGara`.
 - Codice apertura: ultime 3 cifre in base 36 di FNV-1a dell'id. Parametro nuovo `GARE.versione`; campo `seq` nell'indice dei repertori.
 - Il campione della sequenza è provato solo su V8 (nell'ambiente c'è solo Chromium).
+
+## 2026-12-30 — trainer-dev: difetti della revisione sulla logica nuova — DA RIVEDERE
+- Date sempre vere: se l'orologio torna indietro l'ordine della storia lo tiene il campo `ordine` (ripassi da `recordReview`, tentativi dei puzzle), scritto da `storage` solo per questo caso nei ripassi. Un'app senza il campo rifiuta quel backup.
+- L'intervallo dei ripassi (schede ed esercizi dagli errori) continua a non andare a ritroso: dopo un orologio nel futuro la scadenza resta lontana.
+- Tra due matti a mio favore non c'è errore. Linee che dicono errore e analisi dopo la mossa che dice buona (57 mosse su 32.955 con soglia 30, 8 su 18.900 con 50; 0,16% e 0,03% del giocato): `senza-analisi`.
+- «Fatto per oggi»: chiuso lo studio, la riga dei puzzle sale fino a 5 risposte.
+- Campione delle gare provato in Node e Chromium (`tests/e2e/sequenza.spec.ts`). **Limite:** Firefox e Safari non si possono provare qui; un controllo sul sorgente vieta funzioni approssimate, `localeCompare` e ordinamenti impliciti. La frequenza delle risposte passa da un numero con la virgola (moltiplicazione e divisione, uguali per standard) prima dell'arrotondamento.
+- Avviso del backup: archivio per archivio; profilo e repertori non contano (nascono da soli).
+- Le bozze delle gare sono un elenco: una non salvata non si sovrascrive.
+- Primi passi: si scarta l'esercizio se uno degli scacchi lascia il pezzo in presa. Prova su 500 semi; 10.000 con `SEMI_COMPLETI=1`.

@@ -114,6 +114,8 @@ function verifica(e: Esercizio): void {
     const danno = tutte.filter((m) => sottoScacco(gioca(b, m), false));
     ok(danno.every((m) => m.da === da), 'scacco di un altro pezzo');
     ok(danno.every((m) => !matto(gioca(b, m))), 'matto');
+    ok(b.filter((p) => p !== null && !bianco(p)).length === 1, 'il Nero ha solo il re');
+    ok(danno.every((m) => legali(gioca(b, m), false).every((r) => r.a !== m.a)), 'il pezzo resta in presa');
     attese = danno.map((m) => [uci(m)]);
   } else if (e.tipo === 'cattura') {
     const prese = tutte.filter((m) => m.presa);
@@ -143,13 +145,16 @@ function verifica(e: Esercizio): void {
 const TAPPE: TappaGenerata[] = [1, 2, 3, 4, 5];
 const PEZZI: Record<TappaGenerata, string> = { 1: 'br', 2: 'n', 3: 'kq', 4: 'p', 5: 'bnqr' };
 
+// 500 semi di norma; tutti i 10.000 solo a richiesta (durano circa due minuti): SEMI_COMPLETI=1 npx vitest run src/course
+const SEMI = process.env['SEMI_COMPLETI'] ? PRIMI_PASSI.semiDiProva : 500;
+
 describe('generatore di Primi passi', () => {
-  it.each(TAPPE)('tappa %i: 10.000 semi, uguali al calcolo separato, senza ripetizioni ravvicinate', (tappa) => {
+  it.each(TAPPE)(`tappa %i: ${SEMI} semi, uguali al calcolo separato, senza ripetizioni ravvicinate`, (tappa) => {
     let recenti: string[] = [];
     const posizioni = new Set<string>();
     const tipi = new Set<string>();
     const pezzi = new Set<string>();
-    for (let seme = 0; seme < PRIMI_PASSI.semiDiProva; seme++) {
+    for (let seme = 0; seme < SEMI; seme++) {
       const tre = eserciziTappa(tappa, seme, recenti);
       expect(tre.length).toBe(PRIMI_PASSI.eserciziPerTappa);
       for (const e of tre) {
@@ -163,7 +168,7 @@ describe('generatore di Primi passi', () => {
         pezzi.add(e.pezzo);
       }
     }
-    expect(posizioni.size).toBeGreaterThan(PRIMI_PASSI.semiDiProva);
+    expect(posizioni.size).toBeGreaterThan(SEMI);
     expect([...pezzi].sort().join('')).toBe(PEZZI[tappa]);
     expect([...tipi].sort()).toEqual(tappa === 5 ? ['scacco'] : ['case', 'cattura', 'porta']);
   }, 600_000);

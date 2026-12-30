@@ -6,49 +6,19 @@ import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { casuale32, intero, mescola, pesato } from '../core/caso';
 import { validateRun } from '../core/model';
-import type { AlberoUnito, IndiceRepertori, Level } from '../core/model/types';
+import type { AlberoUnito, IndiceRepertori } from '../core/model/types';
 import { GARE } from '../core/params';
 import { createFsrsScheduler } from '../core/srs';
-import { alberoFinto } from '../core/srs/alberi-finti';
 import { openStorage } from '../storage';
 import type { Storage } from '../storage';
+import { CAMPIONE_CASO, CAMPIONE_SEQUENZA, ITALIANA, SCOZZESE, sigla, unico } from './campione';
 import { aperturePredefinite, avviaGara, bozzaIn, categoria, preparaGara, recuperaGara } from './gara';
 import type { OpzioniGara } from './gara';
 import { codiceApertura, domandeDisponibili, sequenza } from './sequenza';
 import type { Sfida } from './sfida';
 import { creaBotta } from './turni';
 
-/** Albero unico finto: il giro di un nodo è quello della prima linea che ci passa. */
-function unico(nome: string, linee: readonly (readonly [Level, string])[], color: 'w' | 'b' = 'w'): AlberoUnito {
-  const t = alberoFinto(nome, linee.map((l) => l[1]), color);
-  const giro = t.nodes.map(() => 5 as Level);
-  for (const [g, testo] of linee) {
-    let cur = 0;
-    giro[0] = Math.min(giro[0]!, g) as Level;
-    for (const uci of testo.split(' ')) {
-      cur = t.nodes.findIndex((n) => n.parent === cur && n.via === uci);
-      giro[cur] = Math.min(giro[cur]!, g) as Level;
-    }
-  }
-  return {
-    id: nome, color, bands: [1], params: {}, metrics: { solidityCp: 0, popularity: 1, positions: [] },
-    nodes: t.nodes.map((n, i) => ({ ...n, giro: giro[i]!, fasce: [giro[i]!] })),
-  } as unknown as AlberoUnito;
-}
-
-const ITALIANA = unico('aa', [
-  [1, 'e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 d2d3 f8c5 c2c3 d7d6 b1d2'],
-  [1, 'e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d4'],
-  [2, 'e2e4 e7e5 g1f3 d7d6 d2d4 e5d4 f3d4 g8f6 b1c3'],
-  [3, 'e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4'],
-]);
-/** Stessa posizione dopo 2...Cc6 con un'altra mossa. */
-const SCOZZESE = unico('bb', [[1, 'e2e4 e7e5 g1f3 b8c6 d2d4 e5d4 f3d4']]);
-
 const tutte = (alberi: AlberoUnito[], seme: string) => [...sequenza(alberi, seme)];
-const sigla = (c: { linea: number; giro: number; alberoId: string; mosse: string[]; uci: string }) =>
-  `${c.linea} ${c.alberoId} g${c.giro} ${c.mosse.join(' ')} > ${c.uci}`;
-
 /** A ogni domanda il giro non supera quello permesso, se ne restavano di permessi nella stessa apertura. */
 function giriInOrdine(alberi: AlberoUnito[], seme: string): void {
   const carte = tutte(alberi, seme);
@@ -67,13 +37,7 @@ function giriInOrdine(alberi: AlberoUnito[], seme: string): void {
 describe('caso', () => {
   it('stesso seme, stessi numeri (campione salvato); estrazioni nei limiti', () => {
     const g = casuale32(1);
-    expect([g(), g(), g()]).toMatchInlineSnapshot(`
-      [
-        2693262067,
-        11749833,
-        2265367787,
-      ]
-    `);
+    expect([g(), g(), g()]).toEqual(CAMPIONE_CASO);
     const h = casuale32(7);
     for (let i = 0; i < 200; i++) expect(intero(h, 3)).toBeLessThan(3);
     for (let i = 0; i < 200; i++) expect(pesato([1, 1_000_000], h)).toBeGreaterThanOrEqual(0);
@@ -81,26 +45,25 @@ describe('caso', () => {
   });
 });
 
+// Nell'ambiente c'è un solo motore di browser (Chromium, prova e2e): l'uguaglianza altrove si affida alle regole di qui.
+describe('solo operazioni uguali su ogni motore', () => {
+  it.each(['../core/caso.ts', 'sequenza.ts'])('%s: niente localeCompare, ordinamenti impliciti o funzioni approssimate', (file) => {
+    const codice = readFileSync(join(__dirname, file), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+    expect(codice).not.toMatch(/localeCompare|\bIntl\b|\bDate\b|parseFloat|\*\*/);
+    // Di `Math` solo ciò che dà lo stesso risultato ovunque.
+    expect(codice).not.toMatch(/Math\.(?!(imul|floor|round|min|max)\b)/);
+    expect(codice).not.toMatch(/\.(sort|toSorted)\(\s*\)/);
+    expect(codice).not.toMatch(/(?<![\w.])\d*\.\d+/);
+    // Ogni divisione è chiusa in un arrotondamento all'intero.
+    for (const riga of codice.split('\n')) if (/[\w)\]] \/ [\w(]/.test(riga)) expect(riga).toContain('Math.floor(');
+  });
+});
+
 describe('sequenza', () => {
   it('stesso seme, stessa sequenza (campione salvato); l\'ordine delle aperture non conta', () => {
     const a = tutte([ITALIANA, SCOZZESE], 'campione').map(sigla);
     expect(tutte([SCOZZESE, ITALIANA], 'campione').map(sigla)).toEqual(a);
-    expect(a).toMatchInlineSnapshot(`
-      [
-        "1 bb g1 e2e4 e7e5 g1f3 b8c6 > d2d4",
-        "1 bb g1 e2e4 e7e5 g1f3 b8c6 d2d4 e5d4 > f3d4",
-        "2 aa g1 e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 > c2c3",
-        "2 aa g1 e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 > d2d4",
-        "3 aa g1 e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 > d2d3",
-        "3 aa g1 e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 d2d3 f8c5 > c2c3",
-        "3 aa g1 e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 d2d3 f8c5 c2c3 d7d6 > b1d2",
-        "4 aa g2 e2e4 e7e5 g1f3 d7d6 > d2d4",
-        "4 aa g2 e2e4 e7e5 g1f3 d7d6 d2d4 e5d4 > f3d4",
-        "4 aa g2 e2e4 e7e5 g1f3 d7d6 d2d4 e5d4 f3d4 g8f6 > b1c3",
-        "5 aa g3 e2e4 c7c5 g1f3 d7d6 > d2d4",
-        "5 aa g3 e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 > f3d4",
-      ]
-    `);
+    expect(a).toEqual(CAMPIONE_SEQUENZA);
     expect(new Set(Array.from({ length: 30 }, (_, i) => tutte([ITALIANA, SCOZZESE], `s${i}`).map(sigla).join()) ).size).toBeGreaterThan(1);
   });
   it('tutte le domande una volta sola, mai le mie prime due mosse, giri in ordine', () => {
@@ -285,6 +248,43 @@ describe('fino all\'errore', () => {
     await c.salvata();
     expect(bozza.leggi()).toBeNull();
     expect(await s.runs.count()).toBe(1);
+  });
+});
+
+describe('salvataggio della gara fallito', () => {
+  const rotto = (s: Storage) => ({ answers: s.answers, runs: { add: async (): Promise<never> => { throw new Error('disco pieno'); } } });
+  it('l’avviso arriva anche sullo stato finale, con un nuovo giro agli iscritti', async () => {
+    const s = await archivio();
+    const c = gara(s, { storage: rotto(s) });
+    await rispondi(c);
+    const visti: unknown[] = [];
+    c.iscrivi((x) => visti.push(x.fase === 'finita' ? x.avviso : x.fase));
+    c.chiudi();
+    expect(visti).toEqual([undefined]);
+    await c.salvata();
+    expect(visti).toEqual([undefined, 'Risultato non salvato.']);
+    expect(c.stato()).toMatchObject({ fase: 'finita', avviso: 'Risultato non salvato.' });
+  });
+  it('la gara dopo non sovrascrive la bozza non salvata: si recuperano entrambe', async () => {
+    const s = await archivio();
+    const bozza = bozzaIn(deposito());
+    const [prima, seconda] = [crypto.randomUUID(), crypto.randomUUID()];
+    for (const run of [prima, seconda]) {
+      const c = gara(s, { bozza, run, storage: rotto(s) });
+      await rispondi(c);
+      c.chiudi();
+      await c.salvata();
+    }
+    expect(bozza.tutte().map((r) => r.id)).toEqual([prima, seconda]);
+    // Anche una gara salvata bene toglie solo la sua.
+    const c = gara(s, { bozza });
+    await rispondi(c, 'a2a3');
+    await c.salvata();
+    expect(bozza.tutte().map((r) => r.id)).toEqual([prima, seconda]);
+    await recuperaGara(s, bozza);
+    expect((await s.runs.list()).map((r) => r.id)).toEqual(expect.arrayContaining([prima, seconda]));
+    expect(await s.runs.count()).toBe(3);
+    expect(bozza.leggi()).toBeNull();
   });
 });
 

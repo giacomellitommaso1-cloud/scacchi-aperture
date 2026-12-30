@@ -51,8 +51,22 @@ describe('quantità fissate e righe', () => {
       finito: false, righe: [{ voce: 'ripassi', totale: 2, fatti: 1, finita: false }, { voce: 'puzzle', totale: 3, fatti: 3, finita: true }],
     });
     expect(righeProgramma(memo, { ripassi: 2, novita: 0, puzzle: 3 }).finito).toBe(true);
-    // Coda svuotata (repertorio cambiato): la riga non resta impossibile.
-    expect(righeProgramma(memo, { ripassi: 0, novita: 0, puzzle: 3 }, { ripassi: 0, novita: 0 }).finito).toBe(true);
+  });
+  it('coda svuotata (repertorio tolto, tetto esaurito): la riga non resta impossibile, i puzzle salgono fino a 5 risposte', () => {
+    const memo = { giorno: 'g', ripassi: 2, novita: 0, puzzle: 3 };
+    const vuota = { ripassi: 0, novita: 0 };
+    expect(righeProgramma(memo, { ripassi: 0, novita: 0, puzzle: 3 }, vuota)).toEqual({
+      finito: false, righe: [{ voce: 'ripassi', totale: 2, fatti: 0, finita: true }, { voce: 'puzzle', totale: 5, fatti: 3, finita: false }],
+    });
+    expect(righeProgramma(memo, { ripassi: 0, novita: 0, puzzle: 5 }, vuota).finito).toBe(true);
+    expect(righeProgramma(memo, { ripassi: 1, novita: 0, puzzle: 4 }, vuota).finito).toBe(true);
+    // Senza riga di puzzle nel programma fissato: compare.
+    expect(righeProgramma({ giorno: 'g', ripassi: 6, novita: 0, puzzle: 0 }, { ripassi: 4, novita: 0, puzzle: 0 }, vuota).righe[1])
+      .toEqual({ voce: 'puzzle', totale: 1, fatti: 0, finita: false });
+  });
+  it('finché c\'è da ripassare i puzzle restano quelli fissati', () => {
+    const memo = { giorno: 'g', ripassi: 5, novita: 0, puzzle: 3 };
+    expect(righeProgramma(memo, { ripassi: 0, novita: 0, puzzle: 0 }, { ripassi: 5, novita: 0 }).righe[1]!.totale).toBe(3);
   });
 });
 

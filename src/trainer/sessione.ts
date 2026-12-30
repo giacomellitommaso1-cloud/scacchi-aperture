@@ -613,17 +613,17 @@ export function creaSessione(o: OpzioniSessione): SessioneAllenamento {
           const alPrimo = momento === 'finale' ? g?.lavoro?.alPrimoGiro.has(passo.cardId) === true : primo && !sbagliate.has(passo.cardId);
           voto = gradeFor({ correct: giusta, firstTry: alPrimo, hintUsed: conAiuto });
           const base = scheda && !scheda.deleted && scheda.uci === attesaUci ? { ...scheda, suspended: false } : scheduler.newCard(passo.cardId, attesaUci, t);
-          // Orologio del dispositivo tornato indietro: il ripasso viene comunque dopo il precedente (date sempre crescenti).
-          const precedente = Math.max(...[ultimo?.ts, base.last_review].map((d) => (d ? Date.parse(d) : 0)));
-          const quando = new Date(Math.max(t.getTime(), precedente + 1));
+          // Orologio tornato indietro: il calcolo dell'intervallo non va a ritroso (`last_review`), ma la data salvata è
+          // quella vera, altrimenti il ripasso non conterebbe per oggi. L'ordine della storia lo tiene `storage`.
+          const quando = new Date(Math.max(t.getTime(), base.last_review ? Date.parse(base.last_review) + 1 : 0));
           const esito = scheduler.review(base, voto, quando);
           // Il primo ripasso è al più tardi il giorno dopo il primo voto (stabilità e resto restano di ts-fsrs).
-          const domani = endOfLocalDay(quando, o.timeZone);
-          const primoGiorno = !storia[0] || stessoGiorno(storia[0].ts, quando, o.timeZone);
+          const domani = endOfLocalDay(t, o.timeZone);
+          const primoGiorno = !storia[0] || stessoGiorno(storia[0].ts, t, o.timeZone);
           const card = primoGiorno && Date.parse(esito.card.due) > domani.getTime() ? { ...esito.card, due: domani.toISOString() } : esito.card;
           const ms = Math.max(0, Math.round(opz.ms ?? t.getTime() - chiesta));
           await o.storage.recordReview(card, {
-            cardId: passo.cardId, ts: quando.toISOString(), rating: GRADE_RATING[voto], answerUci: uci, correct: giusta, hintUsed: conAiuto,
+            cardId: passo.cardId, ts: t.toISOString(), rating: GRADE_RATING[voto], answerUci: uci, correct: giusta, hintUsed: conAiuto,
             ms: Number.isFinite(ms) ? ms : 0,
             // Da non contare tra gli errori: `alternativa` (buona mossa fuori repertorio) e `nonGiudicata` (dati non letti).
             log: { ...esito.log, ...(buona ? { alternativa: 1 } : {}), ...(incerta ? { nonGiudicata: 1 } : {}), ...(dimenticata ? { passaggio: 1 } : {}) },

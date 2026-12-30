@@ -63,38 +63,50 @@ export function avviaGara(o: OpzioniGara): Sfida {
 }
 
 const CHIAVE_BOZZA = 'gara-in-corso';
-/** La bozza in un deposito come `localStorage`, passato da chi chiama. Se è pieno o vietato si va avanti senza. */
+/** Le bozze in un deposito come `localStorage`, passato da chi chiama. Se è pieno o vietato si va avanti senza. */
 export function bozzaIn(deposito: Pick<globalThis.Storage, 'getItem' | 'setItem' | 'removeItem'>): BozzaGara {
-  const leggi = (): RunNuovo | null => {
+  const tutte = (): RunNuovo[] => {
     try {
-      return JSON.parse(deposito.getItem(CHIAVE_BOZZA) ?? 'null') as RunNuovo | null;
+      const v = JSON.parse(deposito.getItem(CHIAVE_BOZZA) ?? '[]') as RunNuovo | RunNuovo[] | null;
+      // La prima forma teneva un record solo.
+      return (Array.isArray(v) ? v : [v]).filter((r): r is RunNuovo => typeof r?.id === 'string');
     } catch {
-      return null;
+      return [];
     }
   };
+  const scrivi = (bozze: RunNuovo[]): void => {
+    if (bozze.length === 0) deposito.removeItem(CHIAVE_BOZZA);
+    else deposito.setItem(CHIAVE_BOZZA, JSON.stringify(bozze));
+  };
   return {
-    leggi,
+    leggi: () => tutte()[0] ?? null,
+    tutte,
     salva(run) {
-      try { deposito.setItem(CHIAVE_BOZZA, JSON.stringify(run)); } catch { /* senza bozza */ }
+      const bozze = tutte();
+      const i = bozze.findIndex((r) => r.id === run.id);
+      if (i < 0) bozze.push(run);
+      else bozze[i] = run;
+      try { scrivi(bozze); } catch { /* senza bozza */ }
     },
     togli(id) {
-      try { if (leggi()?.id === id) deposito.removeItem(CHIAVE_BOZZA); } catch { /* resta: il `Run` c'è già */ }
+      try { scrivi(tutte().filter((r) => r.id !== id)); } catch { /* resta: il `Run` c'è già */ }
     },
   };
 }
 
 /**
- * Da chiamare all'avvio della Palestra, prima di una nuova gara: se l'app è stata chiusa a metà, salva il `Run` con i punti
- * fatti. Restituisce il record salvato ora, altrimenti `null`.
+ * Da chiamare all'avvio della Palestra: salva il `Run` delle gare rimaste in bozza (app chiusa a metà, scrittura fallita).
+ * Restituisce l'ultimo record salvato ora, altrimenti `null`. Ciò che non si riesce a scrivere resta per la prossima volta.
  */
 export async function recuperaGara(archivio: { runs: Pick<Storage['runs'], 'add' | 'list'> }, bozza: BozzaGara): Promise<Run | null> {
-  const run = bozza.leggi();
-  if (!run) return null;
-  try {
-    const salvato = (await archivio.runs.list()).some((r) => r.id === run.id) ? null : await archivio.runs.add(run);
-    bozza.togli(run.id);
-    return salvato;
-  } catch {
-    return null; // la bozza resta per la prossima volta
+  let ultimo: Run | null = null;
+  for (const run of bozza.tutte()) {
+    try {
+      if (!(await archivio.runs.list()).some((r) => r.id === run.id)) ultimo = await archivio.runs.add(run);
+      bozza.togli(run.id);
+    } catch {
+      // resta in bozza
+    }
   }
+  return ultimo;
 }

@@ -115,7 +115,8 @@ export function validateReview(v: unknown, p = 'review'): Errors {
   const e: Errors = [];
   const o = obj(v, p, e);
   if (!o) return e;
-  only(o, p, e, ['id', 'cardId', 'ts', 'rating', 'answerUci', 'correct', 'hintUsed', 'ms', 'log', 'deviceId', 'day']);
+  only(o, p, e, ['id', 'cardId', 'ts', 'rating', 'answerUci', 'correct', 'hintUsed', 'ms', 'log', 'deviceId', 'day', 'ordine']);
+  fInt(o, p, 'ordine', e, 1, undefined, true);
   fUuid(o, p, 'id', e);
   fMatch(o, p, 'cardId', e, (s) => /^[wb]:/.test(s) && isKey(s.slice(2)), '"<colore>:<chiave di posizione>"');
   fDay(o, p, 'day', fIso(o, p, 'ts', e), e);
@@ -133,7 +134,8 @@ export function validatePuzzleAttempt(v: unknown, p = 'puzzleAttempt'): Errors {
   const e: Errors = [];
   const o = obj(v, p, e);
   if (!o) return e;
-  only(o, p, e, ['id', ...BASE, 'puzzleId', 'ts', 'solved', 'firstTry', 'ms', 'themes', 'puzzleRating', 'score', 'day']);
+  only(o, p, e, ['id', ...BASE, 'puzzleId', 'ts', 'solved', 'firstTry', 'ms', 'themes', 'puzzleRating', 'score', 'day', 'ordine']);
+  fInt(o, p, 'ordine', e, 1, undefined, true);
   fInt(o, p, 'puzzleRating', e, 0, 4000, true);
   fArr(o, p, 'themes', e, true)?.forEach((x, i) => { if (typeof x !== 'string' || x === '') add(e, idx(at(p, 'themes'), i), 'deve essere un testo non vuoto'); });
   const sc = fObj(o, p, 'score', e, true);

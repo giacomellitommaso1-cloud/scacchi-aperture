@@ -72,14 +72,19 @@ export interface RigaProgramma { voce: VoceProgramma; totale: number; fatti: num
 
 /**
  * Le righe da mostrare (una riga vuota non compare). Ripassi e novità sono finiti anche se in coda non resta più nulla
- * (repertorio cambiato a metà giornata): nessuna riga resta impossibile.
+ * (repertorio cambiato a metà giornata, tetto esaurito): nessuna riga resta impossibile. Se così le risposte sono meno di
+ * quelle che fanno valere il giorno, la riga dei puzzle sale fino a coprirle.
  */
 export function righeProgramma(memo: MemoProgramma, fatti: Quantita, inCoda?: { ripassi: number; novita: number }): {
   righe: RigaProgramma[]; finito: boolean;
 } {
-  const righe = (['ripassi', 'novita', 'puzzle'] as const).filter((v) => memo[v] > 0).map((voce) => {
-    const n = Math.min(fatti[voce], memo[voce]);
-    return { voce, totale: memo[voce], fatti: n, finita: n === memo[voce] || (voce !== 'puzzle' && inCoda?.[voce] === 0) };
-  });
+  const riga = (voce: VoceProgramma, totale: number): RigaProgramma => {
+    const n = Math.min(fatti[voce], totale);
+    return { voce, totale, fatti: n, finita: n === totale || (voce !== 'puzzle' && inCoda?.[voce] === 0) };
+  };
+  const studio = (['ripassi', 'novita'] as const).filter((v) => memo[v] > 0).map((v) => riga(v, memo[v]));
+  // Solo a studio chiuso: finché c'è da ripassare, le risposte mancanti possono ancora arrivare da lì.
+  const puzzle = studio.every((r) => r.finita) ? Math.max(memo.puzzle, SERIE.risposte - fatti.ripassi - fatti.novita) : memo.puzzle;
+  const righe = puzzle > 0 ? [...studio, riga('puzzle', puzzle)] : studio;
   return { righe, finito: righe.every((r) => r.finita) };
 }

@@ -702,8 +702,8 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [ ] H10
 - [ ] H11
 - [ ] H12
-- [x] H13 (resta, insieme a H12: scartare gli scacchi che lasciano il pezzo in presa; prova sui 10.000 semi solo a richiesta, 500 di norma, perché allunga i test di 2 minuti)
-- [ ] H14
+- [x] H13
+- [~] H14 (solo Primi passi: i saluti sono in `src/testi`)
 - [ ] H15
 - [~] H20
 - [~] H21
@@ -734,5 +734,6 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [ ] H46
 - [ ] H47
 
+- [ ] V2-033 Scheda ripassata con l'orologio avanti: la scadenza resta lontana. Se l'ultimo ripasso è nel futuro, la scheda si considera da ripassare — responsabile: trainer-dev
 - [ ] V2-015 Collaudo completo, controlli finali e pull request — dipende da: tutti i precedenti
 - [ ] V2-016 Nuove idee per l'utente in `docs/IDEE.md` — responsabile: director — dipende da: V2-015

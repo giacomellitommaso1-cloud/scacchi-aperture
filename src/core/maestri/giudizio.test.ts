@@ -119,3 +119,19 @@ describe('matto, promozione e arrocco', () => {
     expect(giudicaIndovina({ fen, uci: 'd8h4', partita: 'b8c6', domanda: domanda([]) }).risultato).toBe('equivalente');
   });
 });
+
+describe('tra due matti a mio favore non c’è errore', () => {
+  const lunghi = domanda([{ moves: ['e2e4'], mate: 3 }, { moves: ['d2d4'], mate: 5 }, { moves: ['g1f3'], mate: 9 }]);
+  it('mossa calcolata con un matto più lungo: equivalente', () => {
+    expect(giudica(lunghi, 'd2d4', 'e2e4').risultato).toBe('equivalente');
+    expect(giudica(lunghi, 'g1f3', 'e2e4').risultato).toBe('equivalente');
+  });
+  it('mossa non calcolata con l’ultima linea ancora matto: senza analisi', () => {
+    expect(giudica(lunghi, 'a2a3', 'e2e4').risultato).toBe('senza-analisi');
+  });
+  it('lo stesso con il Nero', () => {
+    const d = domanda([{ moves: ['e7e5'], mate: -3 }, { moves: ['c7c5'], mate: -7 }]);
+    expect(giudica(d, 'c7c5', 'e7e5', NERO).risultato).toBe('equivalente');
+    expect(giudica(d, 'a7a6', 'e7e5', NERO).risultato).toBe('senza-analisi');
+  });
+});

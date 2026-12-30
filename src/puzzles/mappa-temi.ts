@@ -3,6 +3,7 @@ import type { PuzzleAttempt } from '../core/model';
 import { COURSE_THEMES, ERROR_MAP } from '../core/params';
 import { giornoPrima, localDay } from '../core/srs/day';
 import type { LettorePuzzle } from './lettore';
+import { perStoria } from '../core/srs/ordine';
 
 export interface VoceTema {
   tema: string;
@@ -14,7 +15,7 @@ export interface VoceTema {
 /** Il primo tentativo di ogni puzzle. */
 function primi(tentativi: readonly PuzzleAttempt[]): PuzzleAttempt[] {
   const m = new Map<string, PuzzleAttempt>();
-  for (const t of tentativi.filter((x) => !x.deleted).sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts))) {
+  for (const t of tentativi.filter((x) => !x.deleted).sort(perStoria)) {
     if (!m.has(t.puzzleId)) m.set(t.puzzleId, t);
   }
   return [...m.values()];

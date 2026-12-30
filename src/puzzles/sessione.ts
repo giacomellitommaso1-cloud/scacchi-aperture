@@ -5,7 +5,7 @@ import type { Color, Puzzle, PuzzleAttempt } from '../core/model';
 import type { Storage } from '../storage';
 import { giocaPuzzle, iniziaPuzzle, soluzioneDaMostrare } from './risoluzione';
 import type { Risposta, StatoPuzzle } from './risoluzione';
-import { punteggioAttuale, puzzleVistiInSfida, tentativiConPunteggio } from './storia';
+import { punteggioAttuale, puzzleVistiInSfida } from './storia';
 
 export interface Variazione {
   /** Arrotondati, come si mostrano. */
@@ -68,7 +68,6 @@ export async function creaSessione(archivio: Pick<Storage, 'puzzleAttempts' | 'p
     // Ricontrollo: un'altra scheda del browser può averlo già registrato.
     const punta = conPunteggio && !tutti.some((t) => t.puzzleId === puzzle.id);
     const adesso = now();
-    let ts = adesso.getTime();
     let score: PuzzleAttempt['score'];
     let v: Variazione | null = null;
     if (punta) {
@@ -76,14 +75,12 @@ export async function creaSessione(archivio: Pick<Storage, 'puzzleAttempts' | 'p
       const prima = punteggioAttuale(tutti, partenza);
       score = aggiornaPunteggio({ r: prima.r, rd: prima.rd, vol: prima.vol }, [{ r: puzzle.rating, rd: puzzle.rd, esito: risolto ? 1 : 0 }]);
       v = { prima: Math.round(prima.r), dopo: Math.round(score.r), delta: Math.round(score.r) - Math.round(prima.r), provvisorio: provvisorio(score) };
-      // L'ordine della storia è quello del tempo: regge anche se l'orologio del dispositivo torna indietro.
-      const ultimo = tentativiConPunteggio(tutti).at(-1);
-      if (ultimo) ts = Math.max(ts, Date.parse(ultimo.ts) + 1);
     }
     await archivio.puzzleAttempts.put({
       id: crypto.randomUUID(),
       puzzleId: puzzle.id,
-      ts: new Date(ts).toISOString(),
+      // La data è quella vera: se l'orologio torna indietro l'ordine della storia lo tiene `storage` (`ordine`).
+      ts: adesso.toISOString(),
       solved: risolto,
       firstTry: risolto,
       ms: Math.max(0, Math.round(adesso.getTime() - inizio)),

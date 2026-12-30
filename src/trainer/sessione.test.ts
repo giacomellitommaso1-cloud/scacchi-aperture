@@ -531,7 +531,27 @@ conRipassi('mezzanotte, orologio indietro, «Fermati qui»', () => {
     expect(in_(s, 'giusta').voto).toBe('hard');
   });
 
-  it('orologio indietro: date sempre crescenti e backup ancora importabile', async () => {
+  it('orologio stato nel futuro e corretto: i ripassi di dopo hanno data e giorno veri, in fila dopo quello futuro', async () => {
+    const storage = await nuovo();
+    orologio = new Date('2027-03-10T09:00:00Z'); // un anno avanti
+    const futura = await sessione(storage, { dailyReviews: 1 });
+    await giusta(futura);
+    orologio = new Date('2026-03-10T09:00:00Z');
+    const oggi = await preparaPiano({ storage, alberi: [albero()], now: now(), timeZone: 'UTC' });
+    for (const ora of ['09:00:00', '09:05:00']) {
+      orologio = new Date(`2026-03-10T${ora}Z`);
+      const s = creaSessione({ storage, alberi: [albero()], oggi: { ...oggi, piano: { reviews: [ROOT], news: [], overflowReviews: [], overflowNews: [] } }, modo: 'ripassa', dati: fintiDati(), motore: null, timeZone: 'UTC', now });
+      await s.rispondi('e2e4');
+    }
+    const r = await storage.reviews.list({ cardId: ROOT });
+    const nuovi = r.slice(-2);
+    expect(nuovi.map((x) => [x.ts, x.day, x.ordine !== undefined])).toEqual([
+      ['2026-03-10T09:00:00.000Z', '2026-03-10', true], ['2026-03-10T09:05:00.000Z', '2026-03-10', true],
+    ]);
+    expect(nuovi[1]!.ordine).toBe(nuovi[0]!.ordine! + 1);
+  });
+
+  it('orologio indietro: la data resta quella vera, l’ordine della storia si tiene e il backup si importa', async () => {
     const storage = await nuovo();
     const s = await sessione(storage, { dailyReviews: 1 });
     domanda(s);
@@ -542,7 +562,8 @@ conRipassi('mezzanotte, orologio indietro, «Fermati qui»', () => {
     expect(in_(s, 'giusta').voto).toBe('hard');
     const r = await storage.reviews.list({ cardId: ROOT });
     expect(r.map((x) => x.rating)).toEqual([1, 2]);
-    expect(Date.parse(r[1]!.ts)).toBeGreaterThan(Date.parse(r[0]!.ts));
+    expect(r[1]!.ts).toBe('2026-03-01T09:00:00.000Z');
+    expect(r.map((x) => x.ordine)).toEqual([undefined, 1]);
 
     const { text } = await exportBackup(storage, { now: now(), app: { version: '1', dataVersion: 'finto' }, timeZone: 'UTC' });
     const altro = await nuovo();
