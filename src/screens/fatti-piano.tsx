@@ -11,6 +11,7 @@ import { Chip } from '../ui/Componenti';
 import { MossaSan } from '../ui/MossaSan';
 import { etichettaMosse, type Notazione } from '../ui/notazione';
 import { fenDaChiave } from '../ui/spiegazioni';
+import { linguaAttiva, testo } from '../testi';
 import './fatti-piano.css';
 
 export type FattiDelPiano = Pick<PlanRecord, 'key' | 'mainLine' | 'castling' | 'pieceSquares' | 'pawnPushes' | 'structure'> & {
@@ -34,7 +35,7 @@ export interface Voce {
 
 type PerColore<T> = Record<Color, T[]>;
 const COLORI: readonly Color[] = ['w', 'b'];
-const NOME: Record<Color, string> = { w: 'Bianco', b: 'Nero' };
+const NOME: Record<Color, string> = { get w() { return testo('colore.bianco'); }, get b() { return testo('colore.nero'); } };
 
 /** Case di arrivo più frequenti di cavalli e alfieri, per colore. Un record senza colore non si mostra: non si indovina. */
 export function casePezzi(pieceSquares: FattiDelPiano['pieceSquares']): PerColore<Voce> {
@@ -67,7 +68,7 @@ export function spinte(pawnPushes: FattiDelPiano['pawnPushes']): PerColore<Voce>
 }
 
 const elencoCase = (case_: string[]): string =>
-  case_.length > 1 ? `${case_.slice(0, -1).join(', ')} o ${case_.at(-1)}` : case_[0] ?? '';
+  case_.length > 1 ? testo('fatti.o', { prima: case_.slice(0, -1).join(', '), ultima: case_.at(-1)! }) : case_[0] ?? '';
 /** Due alfieri sono diversi per forza solo se stanno su case di colore diverso. */
 const coloreCasa = (casa: string): number => (casa.charCodeAt(0) + Number(casa[1])) % 2;
 
@@ -75,19 +76,19 @@ const coloreCasa = (casa: string): number => (casa.charCodeAt(0) + Number(casa[1
 // si dice quanti pezzi si muovono né che accada insieme (perciò «o» tra le case).
 function frasePezzi(voci: Voce[], colore: Color): string | null {
   const parti: string[] = [];
-  for (const [p, nome] of [['N', 'i cavalli'], ['B', 'gli alfieri']] as const) {
+  for (const [p, nome] of [['N', testo('fatti.cavalli')], ['B', testo('fatti.alfieri')]] as const) {
     const case_ = voci.filter((v) => v.san[0] === p).map((v) => v.san.slice(1));
     if (case_.length === 0) continue;
-    parti.push(`${nome}${parti.length === 0 ? ` del ${NOME[colore]} vanno più spesso` : ''} in ${elencoCase(case_)}`);
+    parti.push(testo(parti.length === 0 ? 'fatti.vanno' : 'fatti.in', { pezzi: nome, colore: NOME[colore], case: elencoCase(case_) }));
   }
-  return parti.length > 0 ? parti.join(' e ') : null;
+  return parti.length > 0 ? parti.join(testo('fatti.e')) : null;
 }
 
 /** Le stesse case dei riquadri, a parole: nessuna intenzione né consiglio. Senza case non c'è frase. */
 export function riassunto(pezzi: PerColore<Voce>): string | null {
   const [prima, seconda] = COLORI.map((c) => frasePezzi(pezzi[c], c)).filter((f) => f !== null);
   if (prima === undefined) return null;
-  const inizio = `Nelle linee più giocate, ${prima}.`;
+  const inizio = testo('fatti.inizio', { frase: prima });
   return seconda === undefined ? inizio : `${inizio} ${seconda[0]!.toUpperCase()}${seconda.slice(1)}.`;
 }
 
@@ -112,15 +113,15 @@ export function righeStruttura(piano: Pick<FattiDelPiano, 'key' | 'mainLine' | '
   const righe: RigaStruttura[] = [];
   const colonne = (l: string[]) => l.join(', ');
   if (s.openFiles.length > 0) {
-    righe.push({ id: 'aperte', nome: 'Colonne aperte', valore: colonne(s.openFiles), spiegazione: 'Colonne senza pedoni.' });
+    righe.push({ id: 'aperte', nome: testo('fatti.aperte'), valore: colonne(s.openFiles), spiegazione: testo('fatti.aperteNota') });
   }
   const semi = COLORI.map((c) => ({ c, l: s.halfOpenFiles.filter((x) => x.startsWith(`${c}:`)).map((x) => x.slice(2)) })).filter((x) => x.l.length > 0);
   if (semi.length > 0) {
     righe.push({
       id: 'semiaperte',
-      nome: 'Colonne semiaperte',
-      valore: semi.map(({ c, l }) => `per il ${NOME[c]}: ${colonne(l)}`).join('; '),
-      spiegazione: 'Il colore indicato non ha pedoni su quella colonna, l’avversario sì.',
+      nome: testo('fatti.semiaperte'),
+      valore: semi.map(({ c, l }) => testo('fatti.per', { colore: NOME[c], elenco: colonne(l) })).join('; '),
+      spiegazione: testo('fatti.semiaperteNota'),
     });
   }
   if (s.isolated.length + s.doubled.length + s.passed.length === 0) return righe;
@@ -133,9 +134,9 @@ export function righeStruttura(piano: Pick<FattiDelPiano, 'key' | 'mainLine' | '
     return l.length > 0 ? `${NOME[c]} ${l.join(', ')}` : '';
   }).filter(Boolean).join('; ');
   for (const [id, nome, case_, spiegazione] of [
-    ['isolati', 'Pedoni isolati', s.isolated, 'Senza pedoni dello stesso colore sulle colonne vicine.'],
-    ['doppiati', 'Pedoni doppiati', s.doubled, 'Due o più pedoni dello stesso colore sulla stessa colonna.'],
-    ['passati', 'Pedoni passati', s.passed, 'Nessun pedone avversario davanti, sulla stessa colonna o su quelle vicine.'],
+    ['isolati', testo('fatti.isolati'), s.isolated, testo('fatti.isolatiNota')],
+    ['doppiati', testo('fatti.doppiati'), s.doubled, testo('fatti.doppiatiNota')],
+    ['passati', testo('fatti.passati'), s.passed, testo('fatti.passatiNota')],
   ] as const) {
     const valore = perColore(case_);
     if (valore) righe.push({ id, nome, valore, spiegazione });
@@ -145,8 +146,8 @@ export function righeStruttura(piano: Pick<FattiDelPiano, 'key' | 'mainLine' | '
 
 /** La quota a parole, senza percentuali: vale solo sui rami che arrivano in fondo, che possono essere pochi. */
 export function quotaAParole(q: number): string {
-  return q >= 0.95 ? 'quasi sempre' : q >= 0.7 ? 'molto spesso' : q > 0.5 ? 'più di una volta su due'
-    : q >= 0.3 ? 'a volte' : q >= 0.05 ? 'di rado' : 'quasi mai';
+  return testo(q >= 0.95 ? 'fatti.quasiSempre' : q >= 0.7 ? 'fatti.moltoSpesso' : q > 0.5 ? 'fatti.piuDiMeta'
+    : q >= 0.3 ? 'fatti.aVolte' : q >= 0.05 ? 'fatti.diRado' : 'fatti.quasiMai');
 }
 
 interface Props {
@@ -170,7 +171,7 @@ function PerColori({ voci, nessuna, notazione, evidenza, onEvidenzia }: { voci: 
               <li key={v.id}>
                 <Chip
                   selezionato={evidenza?.id === v.id}
-                  etichetta={`${NOME[c]}: ${etichettaMosse([v.san], notazione)}. Mostra sulla scacchiera`}
+                  etichetta={testo('fatti.mostra', { colore: NOME[c], mossa: etichettaMosse([v.san], notazione) })}
                   onClick={() => onEvidenzia(evidenza?.id === v.id ? null : v.evidenza)}
                 >
                   <MossaSan san={v.san} notazione={notazione} />
@@ -197,7 +198,7 @@ function Gruppo({ id, titolo, nota, children }: { id: string; titolo: string; no
 export function FattiPiano({ piano, notazione, evidenza, onEvidenzia }: Props) {
   const pezzi = useMemo(() => casePezzi(piano.pieceSquares), [piano]);
   const pedoni = useMemo(() => spinte(piano.pawnPushes), [piano]);
-  const struttura = useMemo(() => righeStruttura(piano), [piano]);
+  const struttura = useMemo(() => righeStruttura(piano), [piano, linguaAttiva.value]);
   const comuni = { notazione, evidenza, onEvidenzia };
   // Senza copertura (dati vecchi) o con una copertura troppo piccola la quota dell'arrocco non si mostra.
   const coperte = piano.castlingReach;
@@ -206,36 +207,36 @@ export function FattiPiano({ piano, notazione, evidenza, onEvidenzia }: Props) {
   const frase = riassunto(pezzi);
   return (
     <section class="fatti-piano" aria-labelledby="fatti-piano-t" data-testid="piano-fatti">
-      <h2 id="fatti-piano-t">Nelle partite dei maestri, dopo questa apertura</h2>
+      <h2 id="fatti-piano-t">{testo('fatti.titolo')}</h2>
       {frase && <p data-testid="piano-riassunto">{frase}</p>}
 
       {arrocco === null ? (
-        <p data-testid="piano-senza-arrocco">Arrocco: dato non disponibile</p>
+        <p data-testid="piano-senza-arrocco">{testo('fatti.senzaArrocco')}</p>
       ) : (
-        <Gruppo id="arrocco" titolo="Arrocco" nota={`Nelle linee più giocate, dopo altre ${PLANS.maxPlies / 2} mosse per parte il re è già arroccato:`}>
+        <Gruppo id="arrocco" titolo={testo('fatti.arrocco')} nota={testo('fatti.arroccoNota', { n: PLANS.maxPlies / 2 })}>
           <ul class="fatti-elenco">
             {COLORI.map((c) => <li key={c}>{NOME[c]}: {quotaAParole(arrocco[c])}</li>)}
           </ul>
           {/* Per difetto: è un limite inferiore («almeno»). Il margine assorbe l'errore dei decimali (0,29 × 100). */}
-          <p class="fatti-nota">Il dato si basa su linee che coprono almeno {Math.floor(coperte! * 100 + 1e-9)} partite su 100.</p>
+          <p class="fatti-nota">{testo('fatti.copertura', { n: Math.floor(coperte! * 100 + 1e-9) })}</p>
         </Gruppo>
       )}
 
       {pieno(pezzi) && (
-        <Gruppo id="pezzi" titolo="Cavalli e alfieri" nota="Le case dove arrivano tra le linee più giocate. Tocca una voce per vederla sulla scacchiera.">
-          {forseStessoPezzo(pezzi) && <p class="fatti-nota">Due case possono essere dello stesso pezzo, in momenti diversi.</p>}
-          <PerColori voci={pezzi} nessuna="nessuna casa abbastanza frequente" {...comuni} />
+        <Gruppo id="pezzi" titolo={testo('fatti.pezzi')} nota={testo('fatti.pezziNota')}>
+          {forseStessoPezzo(pezzi) && <p class="fatti-nota">{testo('fatti.stessoPezzo')}</p>}
+          <PerColori voci={pezzi} nessuna={testo('fatti.nessunaCasa')} {...comuni} />
         </Gruppo>
       )}
 
       {pieno(pedoni) && (
-        <Gruppo id="pedoni" titolo="Spinte e catture di pedone" nota="Le mosse di pedone che prendono o attaccano un pedone, tra le linee più giocate. Arrivano più avanti nella partita: una freccia può partire da una casa ora vuota.">
-          <PerColori voci={pedoni} nessuna="nessuna mossa di pedone abbastanza frequente" {...comuni} />
+        <Gruppo id="pedoni" titolo={testo('fatti.pedoni')} nota={testo('fatti.pedoniNota')}>
+          <PerColori voci={pedoni} nessuna={testo('fatti.nessunPedone')} {...comuni} />
         </Gruppo>
       )}
 
       {struttura.length > 0 && (
-        <Gruppo id="struttura" titolo={piano.mainLine.length > 0 ? 'Pedoni alla fine della linea più giocata' : 'Pedoni in questa posizione'}>
+        <Gruppo id="struttura" titolo={testo(piano.mainLine.length > 0 ? 'fatti.strutturaFine' : 'fatti.strutturaQui')}>
           <dl class="fatti-struttura">
             {struttura.map((r) => (
               <div key={r.id}>

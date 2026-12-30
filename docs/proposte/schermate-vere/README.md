@@ -42,3 +42,11 @@ Sul PC, con la spiegazione aperta:
 Sul PC:
 
 ![Allenamento sul PC](allenamento-pc.png)
+
+## Scheda di un'apertura e posizione
+
+![Posizione sul telefono](posizione-telefono.png)
+
+Sul PC, con le linee da imparare:
+
+![Scheda sul PC](scheda-pc.png)

@@ -13,11 +13,15 @@ import { useDoppioTocco } from '../ui/doppio-tocco';
 import { ElencoMosse } from '../ui/ElencoMosse';
 import { Icona } from '../ui/Icona';
 import { Miniatura } from '../ui/Miniatura';
-import { PannelloSpiegazioni } from '../ui/PannelloSpiegazioni';
 import { Scacchiera } from '../ui/Scacchiera';
 import { StatoVuoto } from '../ui/StatoVuoto';
 import { AggiungiRepertorio } from './AggiungiRepertorio';
-import { clicSemplice, fraseErrore, MosseCompatte, mosseDi, nomeDi, passaggio, tornaSu, useTitolo } from './esplora-comune';
+import { clicSemplice, fraseErrore, MosseCompatte, mosseDi, passaggio, tornaSu, useTitolo } from './esplora-comune';
+import { Linee } from './Linee';
+import { famiglieItaliane, Nome, nomeMostrato, testoNome } from './nomi-aperture';
+import { alberoPerApertura, leggiScelti, type Scelto } from './repertorio-dati';
+import { Spiega, Testata } from './scheda-comune';
+import { apriStorage } from '../app/motore-completo';
 import { FattiPiano, type Evidenza } from './fatti-piano';
 import { cercaAperture, FEN_INIZIALE, PASSO_ELENCO, preparaIndice, raggruppa } from './esplora-ricerca';
 import type { VoceIndice } from './esplora-ricerca';
@@ -28,6 +32,7 @@ import './esplora.css';
 // Stato dell'elenco: vive fuori dai componenti, così si ritrova tornando indietro.
 const memoria = { ricerca: '', mostrate: PASSO_ELENCO, scorrimento: 0, aperta: null as string | null, scelta: null as string | null, espansi: new Set<string>() };
 let indiceLetto: VoceIndice[] | null = null;
+let apertureLette: readonly Opening[] = [];
 
 interface Sotto { id: string | null; posizione: boolean }
 function sottoPagina(): Sotto {
@@ -56,7 +61,7 @@ export function Esplora() {
     if (indiceLetto) return;
     let vivo = true;
     dati().aperture().then(
-      (a) => { indiceLetto = preparaIndice(a); if (vivo) setIndice(indiceLetto); },
+      (a) => { apertureLette = a; indiceLetto = preparaIndice(a); if (vivo) setIndice(indiceLetto); },
       (e: Error) => { if (vivo) setErrore(e); },
     );
     return () => { vivo = false; };
@@ -77,7 +82,9 @@ export function Esplora() {
   if (sotto.id === null) return <Elenco indice={indice} />;
   const apertura = indice.find((v) => v.apertura.id === sotto.id)?.apertura;
   if (!apertura) return <NonTrovata />;
-  return sotto.posizione ? <Posizione key={apertura.id} apertura={apertura} indice={indice} /> : <Scheda key={apertura.id} apertura={apertura} />;
+  return sotto.posizione
+    ? <Posizione key={apertura.id} apertura={apertura} indice={indice} aperture={apertureLette} />
+    : <Scheda key={apertura.id} apertura={apertura} aperture={apertureLette} famiglie={famiglieItaliane(apertureLette)} />;
 }
 
 // ---- Elenco ---------------------------------------------------------------------------------------
@@ -209,7 +216,7 @@ function Elenco({ indice }: { indice: VoceIndice[] }) {
                         type="button"
                         class="pulsante pulsante-testuale espl-linee"
                         aria-expanded={espanso}
-                        aria-label={`${quante}: ${nomeDi(a)}`}
+                        aria-label={`${quante}: ${testoNome(nomeDiA(a))}`}
                         onClick={(e: MouseEvent) => espandi(e, a.id)}
                       >
                         {quante}
@@ -217,7 +224,7 @@ function Elenco({ indice }: { indice: VoceIndice[] }) {
                       </button>
                     )}
                     {espanso && (
-                      <ul class="espl-elenco espl-sottoelenco" aria-label={testo('esplora.altreLinee', { nome: nomeDi(a) })}>
+                      <ul class="espl-elenco espl-sottoelenco" aria-label={testo('esplora.altreLinee', { nome: testoNome(nomeDiA(a)) })}>
                         {varianti.map((b) => <li key={b.id}>{voce(b, true)}</li>)}
                       </ul>
                     )}
@@ -238,13 +245,15 @@ function Elenco({ indice }: { indice: VoceIndice[] }) {
   );
 }
 
-/** Nome italiano e, se diverso, l'originale sotto; senza traduzione, o in inglese, solo l'originale. */
+const nomeDiA = (a: Opening) => nomeMostrato(a, famiglieItaliane(apertureLette));
+
+/** Il nome e, se diverso, l'originale sotto. */
 function Nomi({ apertura: a }: { apertura: Opening }) {
-  if (!a.nameIt || linguaAttiva.value === 'en') return <span class="espl-nome" lang="en">{a.name}</span>;
+  const n = nomeDiA(a);
   return (
     <>
-      <span class="espl-nome">{a.nameIt}</span>
-      {a.nameIt !== a.name && <span class="espl-originale" lang="en">{a.name}</span>}
+      <span class="espl-nome" lang={n.inglese || linguaAttiva.value === 'en' ? 'en' : undefined}>{n.inglese ? n.nome : <Nome n={n} />}</span>
+      {n.originale && <span class="espl-originale" lang="en">{n.originale}</span>}
     </>
   );
 }
@@ -268,7 +277,7 @@ function Anteprima({ apertura, onApri }: { apertura: Opening; onApri: () => void
         bloccata
         tastiera={false}
         latoMassimo={360}
-        etichetta={testo('esplora.posizioneDi', { nome: nomeDi(apertura) })}
+        etichetta={testo('esplora.posizioneDi', { nome: testoNome(nomeDiA(apertura)) })}
       />
       <Pulsante variante="primario" href={`#/esplora/${apertura.id}`} onClick={(e) => { if (clicSemplice(e)) onApri(); }} data-testid="espl-apri">{testo('esplora.apri')}</Pulsante>
     </aside>
@@ -279,22 +288,43 @@ function Anteprima({ apertura, onApri }: { apertura: Opening; onApri: () => void
 
 type Piano = { stato: 'carico' } | { stato: 'pronto'; piano: PlanRecord | null } | { stato: 'errore'; errore: Error };
 
-function Scheda({ apertura }: { apertura: Opening }) {
+/** Il repertorio scelto che contiene davvero questa apertura, se c'è. */
+function useRepertorioDi(apertura: Opening) {
+  const [letto, setLetto] = useState<{ scelto: Scelto; scelti: Scelto[] } | null>(null);
+  const [giro, setGiro] = useState(0);
+  useEffect(() => {
+    let vivo = true;
+    // Senza archivio o file le linee non compaiono: la schermata Aperture dice il perché.
+    (async () => {
+      const scelti = await leggiScelti(await apriStorage(), dati());
+      const albero = alberoPerApertura(scelti.flatMap((s) => (s.albero ? [s.albero] : [])), apertura);
+      const scelto = scelti.find((s) => s.albero === albero);
+      if (vivo) setLetto(albero && scelto ? { scelto, scelti } : null);
+    })().catch(() => undefined);
+    return () => { vivo = false; };
+  }, [giro]);
+  return { repertorio: letto, rileggi: () => setGiro((g) => g + 1) };
+}
+
+function Scheda({ apertura, aperture, famiglie }: { apertura: Opening; aperture: readonly Opening[]; famiglie: ReadonlyMap<string, string> }) {
   const mosse = mosseDi(apertura.uci);
   const [corrente, setCorrente] = useState(mosse.length - 1);
   const [piano, setPiano] = useState<Piano>({ stato: 'carico' });
   const [tentativo, setTentativo] = useState(0);
+  const [aperto, setAperto] = useState(false);
   const [evidenza, setEvidenza] = useState<Evidenza | null>(null);
   const imp = impostazioni.value;
   const anteprima = useAnteprimaLinea(mosse[corrente]?.fen ?? FEN_INIZIALE);
   const scacchiera = useRef<HTMLDivElement>(null);
+  const { repertorio, rileggi } = useRepertorioDi(apertura);
+  const nome = nomeMostrato(apertura, famiglie);
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
     // Si segna nella cronologia che sotto questa pagina c'è l'elenco (vedi `tornaAllElenco`).
     if (passaggio.daElenco === apertura.id) window.history.replaceState({ daElenco: true }, '');
     passaggio.daElenco = null;
   }, []);
-  useTitolo(nomeDi(apertura));
+  useTitolo(testoNome(nome));
 
   useEffect(() => {
     let vivo = true;
@@ -306,19 +336,22 @@ function Scheda({ apertura }: { apertura: Opening }) {
     return () => { vivo = false; };
   }, [tentativo]);
 
+  const inVista = () => scacchiera.current?.scrollIntoView?.({ block: 'nearest' });
+  const record = piano.stato === 'pronto' ? piano.piano : null;
+
   return (
     <div class="espl-scheda">
-      <header class="espl-scheda-testa">
-        <a class="pulsante pulsante-testuale espl-indietro" href="#/esplora" onClick={(e) => tornaSu(e, 'daElenco', '#/esplora')}>
-          <Icona nome="freccia" dimensione={20} />
-          Elenco
-        </a>
-        <h1 id="titolo-pagina" tabIndex={-1} lang={apertura.nameIt ? undefined : 'en'}>{nomeDi(apertura)}</h1>
-        <p class="espl-sottotitolo">
-          <span class="espl-eco" title="Codice ECO">{apertura.eco}</span>
-          {apertura.nameIt && apertura.nameIt !== apertura.name && <span class="espl-originale" lang="en">{apertura.name}</span>}
-        </p>
-      </header>
+      <Testata
+        class="espl-scheda-testa"
+        indietro={{ href: '#/esplora', nome: testo('scheda.tornaElenco'), onClick: (e) => tornaSu(e, 'daElenco', '#/esplora') }}
+        titolo={<Nome n={nome} />}
+        sotto={(
+          <p class="espl-sottotitolo">
+            <span class="espl-eco" title={testo('scheda.eco')}>{apertura.eco}</span>
+            {nome.originale && <span class="barra-originale" lang="en">{nome.originale}</span>}
+          </p>
+        )}
+      />
 
       <div class="espl-scheda-scacchiera" ref={scacchiera}>
         <Scacchiera
@@ -328,24 +361,24 @@ function Scheda({ apertura }: { apertura: Opening }) {
           bloccata
           tastiera={false}
           latoMassimo={480}
-          etichetta={`Posizione dell'apertura ${nomeDi(apertura)}, bianco in basso`}
+          etichetta={testo('scheda.posizione', { nome: testoNome(nome) })}
         />
       </div>
 
       <div class="espl-scheda-azioni">
         {anteprima.attiva && (
           <div class="anteprima-barra">
-            <span class="anteprima-segno" role="status">Anteprima</span>
-            <Pulsante onClick={() => { anteprima.ripristina(); document.querySelector<HTMLElement>('[data-testid="espl-esplora"]')?.focus({ preventScroll: true }); }} data-testid="espl-ripristina">Ripristina</Pulsante>
+            <span class="anteprima-segno" role="status">{testo('aperture.anteprima')}</span>
+            <Pulsante onClick={() => { anteprima.ripristina(); document.querySelector<HTMLElement>('[data-testid="espl-esplora"]')?.focus({ preventScroll: true }); }} data-testid="espl-ripristina">{testo('scheda.ripristina')}</Pulsante>
           </div>
         )}
-        <Pulsante variante="primario" href={`#/esplora/${apertura.id}/posizione`} onClick={(e) => { if (clicSemplice(e)) passaggio.daScheda = apertura.id; }} data-testid="espl-esplora">Esplora le mosse</Pulsante>
-        <AggiungiRepertorio candidate={[apertura]} />
+        {/* Un solo pulsante pieno: con le linee è «Impara questa linea». */}
+        <Pulsante variante={repertorio ? 'secondario' : 'primario'} href={`#/esplora/${apertura.id}/posizione`} onClick={(e) => { if (clicSemplice(e)) passaggio.daScheda = apertura.id; }} data-testid="espl-esplora">{testo('scheda.esplora')}</Pulsante>
+        <AggiungiRepertorio candidate={[apertura]} onCambia={rileggi} />
       </div>
 
       <div class="espl-scheda-corpo">
-        <section aria-labelledby="espl-mosse-t">
-          <h2 id="espl-mosse-t" class="espl-titolo-gruppo">Mosse</h2>
+        <section aria-label={testo('posizione.mosse')}>
           <ElencoMosse
             mosse={mosse.map((m) => m.san)}
             notazione={imp.notazione}
@@ -353,40 +386,36 @@ function Scheda({ apertura }: { apertura: Opening }) {
             onScegli={(i) => { anteprima.ripristina(); setEvidenza(null); setCorrente(i); }}
           />
         </section>
-        <div data-testid="espl-piano">
-          {piano.stato === 'pronto' && piano.piano ? (
-            <>
-              <PannelloSpiegazioni
-                titolo="Obiettivo e piani"
-                spiegazione={piano.piano.explanation}
-                contestoColore={null}
-                notazione={imp.notazione}
-                modoIniziale={imp.spiegazione}
-                forma="colonna"
-                scorciatoie
-                onLinea={(l) => { setEvidenza(null); scacchiera.current?.scrollIntoView?.({ block: 'nearest' }); anteprima.mostra(l); }}
-                lineaAttiva={anteprima.attiva}
-                onRipristina={anteprima.ripristina}
-              />
-              <FattiPiano
-                piano={piano.piano}
-                notazione={imp.notazione}
-                evidenza={evidenza}
-                onEvidenzia={(e) => {
-                  // Le case si riferiscono alla posizione dell'apertura: si torna a quella.
-                  anteprima.ripristina();
-                  setCorrente(mosse.length - 1);
-                  setEvidenza(e);
-                  if (e) scacchiera.current?.scrollIntoView?.({ block: 'nearest' });
-                }}
-              />
-            </>
-          ) : (
-            <section aria-labelledby="espl-piano-t">
-              <h2 id="espl-piano-t" class="espl-titolo-gruppo">Obiettivo e piani</h2>
+        {repertorio && <Linee scelto={repertorio.scelto} scelti={repertorio.scelti} aperture={aperture} inizio={apertura.uci} />}
+        <div class="espl-piano" data-testid="espl-piano">
+          <Pulsante aria-expanded={aperto} onClick={() => setAperto(!aperto)} data-testid="espl-apri-piano">{testo('aperture.piani')}</Pulsante>
+          {piano.stato === 'errore' && <StatoErrore frase={fraseErrore(piano.errore)} tornaA={null} onRiprova={() => setTentativo(tentativo + 1)} />}
+          {aperto && piano.stato !== 'errore' && (
+            <section aria-label={testo('aperture.piani')}>
               {piano.stato === 'carico' && <StatoCaricamento />}
-              {piano.stato === 'pronto' && <StatoNonDisponibile testo="Scheda non ancora disponibile per questa apertura" />}
-              {piano.stato === 'errore' && <StatoErrore frase={fraseErrore(piano.errore)} tornaA={null} onRiprova={() => setTentativo(tentativo + 1)} />}
+              {piano.stato === 'pronto' && !record && <StatoNonDisponibile testo={testo('aperture.pianiAssenti')} />}
+              {record && (
+                <>
+                  <Spiega
+                    spiegazione={record.explanation}
+                    colore={null}
+                    tasti
+                    onLinea={(l) => { setEvidenza(null); inVista(); anteprima.mostra(l); }}
+                  />
+                  <FattiPiano
+                    piano={record}
+                    notazione={imp.notazione}
+                    evidenza={evidenza}
+                    onEvidenzia={(e) => {
+                      // Le case si riferiscono alla posizione dell'apertura: si torna a quella.
+                      anteprima.ripristina();
+                      setCorrente(mosse.length - 1);
+                      setEvidenza(e);
+                      if (e) inVista();
+                    }}
+                  />
+                </>
+              )}
             </section>
           )}
         </div>

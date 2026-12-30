@@ -27,44 +27,46 @@ test('«Indietro» e «Avanti» ripetuti in Posizione', async ({ page }) => {
   await page.locator('.espl-voce').first().click();
   await page.locator('a[href$="/posizione"]').first().click();
   await expect(page.getByTestId('posizione')).toHaveAttribute('data-pronta', 'si');
-  const linea = page.getByTestId('pos-linea').locator('.espl-mossa');
-  const mosse = await linea.count();
+  const linea = page.getByTestId('pos-linea');
+  const giocate = async () => Number(await linea.getAttribute('data-i'));
+  const mosse = await giocate();
   // Prima avanti finché la linea ha almeno due mosse da ripercorrere.
   for (let n = mosse; n < 2; n++) {
+    await page.getByTestId('pos-mosse').click();
     await page.locator('.pos-mossa').first().click();
-    await expect(linea).toHaveCount(n + 1);
+    await expect(linea).toHaveAttribute('data-i', String(n + 1));
     await page.waitForTimeout(800);
   }
-  const tutte = await linea.count();
+  const tutte = await giocate();
   const indietro = await centroDi(page.getByTestId('pos-indietro'));
   await tocca(page, indietro);
   await tocca(page, indietro);
-  await expect(linea).toHaveCount(tutte - 2);
+  await expect(linea).toHaveAttribute('data-i', String(tutte - 2));
   await page.waitForTimeout(800);
   const avanti = await centroDi(page.getByTestId('pos-avanti'));
   await tocca(page, avanti);
   await tocca(page, avanti);
-  await expect(linea).toHaveCount(tutte);
+  await expect(linea).toHaveAttribute('data-i', String(tutte));
 });
 
-test('carte delle mosse toccate in fila; un comando diverso arrivato al loro posto no', async ({ page }) => {
+test('mossa scelta nel foglio: il secondo tocco non preme ciò che compare sotto; nemmeno un comando nuovo', async ({ page }) => {
   await page.goto(`${BASE}#/esplora/`);
   await page.locator('.espl-voce').first().click();
   await page.locator('a[href$="/posizione"]').first().click();
   await expect(page.getByTestId('posizione')).toHaveAttribute('data-pronta', 'si');
-  const linea = page.getByTestId('pos-linea').locator('.espl-mossa');
-  const n = await linea.count();
+  const linea = page.getByTestId('pos-linea');
+  const n = Number(await linea.getAttribute('data-i'));
+  await page.getByTestId('pos-mosse').click();
   const carta = page.locator('.pos-mossa').first();
   const p = await centroDi(carta);
+  await tocca(page, p);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.touchscreen.tap(p.x, p.y);
-  await expect(linea).toHaveCount(n + 1);
-  await expect(carta).toBeVisible();
-  const q = await centroDi(carta);
-  expect(Math.hypot(q.x - p.x, q.y - p.y)).toBeLessThanOrEqual(48);
-  await tocca(page, q);
-  await expect(linea).toHaveCount(n + 2);
+  await expect(linea).toHaveAttribute('data-i', String(n + 1));
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await page.waitForTimeout(800);
+  await page.getByTestId('pos-mosse').click();
   const r = await centroDi(carta);
   await tocca(page, r);
   await page.evaluate(({ x, y }) => {

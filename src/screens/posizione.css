@@ -1,40 +1,45 @@
-/* Schermata Posizione (DESIGN 3.5 e «Layout generale della scacchiera»). Solo token di app/stili.css.
-   Telefono e tablet verticale: una colonna (barra, scacchiera, controlli, mosse, spiegazione). */
-.pos { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'testa' 'tavola' 'controlli' 'corpo'; gap: var(--spazio-2); align-items: start; }
+/* Schermata Posizione (DESIGN_V3 4.0 e 4.7). Solo token di app/stili.css.
+   Telefono e tablet verticale: una colonna (barra, scacchiera, mosse e maestro, fila in fondo). */
+.pos { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'testa' 'tavola' 'corpo' 'fila'; gap: var(--spazio-2); align-items: start; }
 .pos-testa { grid-area: testa; min-width: 0; }
-.pos-testa h1 { margin: 0; font-size: 1.375rem; line-height: 1.75rem; overflow-wrap: anywhere; }
-.pos-torna .icona { transform: rotate(180deg); }
-.pos-ora { font-size: 0.875rem; line-height: 1.25rem; color: var(--colore-testo-secondario); overflow-wrap: anywhere; }
-.pos-tavola { grid-area: tavola; display: flex; flex-direction: column; gap: var(--spazio-2); min-width: 0; }
-.pos-scacchiera { min-width: 0; width: 100%; }
-.pos-controlli { grid-area: controlli; display: flex; flex-wrap: wrap; gap: var(--spazio-2); }
-.pos-controlli .pulsante { flex: 1 1 auto; min-width: max-content; padding-inline: var(--spazio-2); border: 1.5px solid var(--colore-bordo-controlli); background: var(--colore-superficie); color: var(--colore-testo); }
-.pos-controlli .anteprima-ripristina { background: var(--colore-primario-tenue); border-color: var(--colore-primario); }
-.pos-controlli .anteprima-segno { align-self: center; font-size: 0.75rem; padding-inline: var(--spazio-1); }
-/* Con l'anteprima ci sono quattro cose in riga: ognuna larga quanto il suo testo, che resta dentro il pulsante anche a 360. */
-.pos-controlli .anteprima-segno ~ .pulsante { flex: 1 1 auto; font-size: 0.875rem; padding-inline: var(--spazio-1); }
-.pos .stato-errore { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: var(--spazio-2); padding: var(--spazio-2) var(--spazio-3); }
-.pos .stato-errore > .icona { display: none; }
-.pos-controlli .pulsante-spento { border-style: dashed; color: var(--colore-testo-secondario); cursor: default; }
-.pos-corpo { grid-area: corpo; display: flex; flex-direction: column; gap: var(--spazio-4); min-width: 0; }
-.pos-linea { min-height: 20px; font-size: 0.875rem; line-height: 1.25rem; color: var(--colore-testo-secondario); }
-.pos-dati { display: flex; flex-direction: column; gap: inherit; min-width: 0; }
+.pos-numero { display: inline-block; min-width: 3.2em; text-align: right; font: 700 1.25rem / 1.2 var(--font-numeri); }
+.pos-testa .barra-destra { align-items: center; }
+.pos-tavola { grid-area: tavola; display: flex; gap: var(--spazio-1); min-width: 0; }
+.pos-val-barra { display: flex; flex: none; width: 14px; }
+.pos-val-barra .barra-val-verticale { width: 14px; min-height: 0; }
+.pos-scacchiera { flex: 1; min-width: 0; }
+.pos-corpo { grid-area: corpo; display: flex; flex-direction: column; gap: var(--spazio-3); min-width: 0; }
+/* Altezza fissa: con o senza mosse ciò che sta sotto non si sposta. */
+.pos-linea { min-height: 48px; min-width: 0; color: var(--colore-testo-secondario); }
+.pos-linea > p { margin: 0; line-height: 48px; }
+.pos-linea .striscia { color: var(--colore-testo); }
+.pos-ora, .pos-nota { margin: 0; font-size: var(--t-piccolo); line-height: 1.35; color: var(--colore-testo-secondario); overflow-wrap: anywhere; }
+.pos-attesa { min-height: 8rem; }
 .pos-attesa > .scheletro { animation: pos-compari 0s 200ms both; }
 @keyframes pos-compari { from { visibility: hidden; } to { visibility: visible; } }
-.pos-avviso { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spazio-2); margin-top: var(--spazio-2); font-size: 0.875rem; line-height: 1.25rem; }
-.pos-giocate { min-width: 0; }
-.pos-giocate-testa { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: var(--spazio-2); margin-bottom: var(--spazio-2); }
-.pos-giocate .espl-titolo-gruppo { margin: 0; }
-.pos-fascia { font-size: 0.875rem; line-height: 1.25rem; color: var(--colore-testo-secondario); }
-.pos-corpo .pannello-colonna { max-height: none; position: static; }
+.pos .stato-errore { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: var(--spazio-2); padding: var(--spazio-2) var(--spazio-3); }
+.pos .stato-errore > .icona { display: none; }
 
-.pos-altre { min-height: 44px; }
-.pos-mosse { display: flex; flex-direction: column; gap: var(--spazio-2); }
+/* La fila resta in vista, sopra il menù, e sempre nello stesso punto anche mentre i dati arrivano. */
+@media (orientation: portrait) and (max-width: 899px) {
+  .pos { min-height: calc(100dvh - var(--altezza-barra) - var(--area-sicura-sotto) - 2 * var(--spazio-4)); grid-template-rows: auto auto 1fr auto; }
+}
+.pos .pos-controlli { grid-area: fila; position: sticky; bottom: calc(var(--altezza-barra) + var(--area-sicura-sotto)); z-index: 2; flex-wrap: wrap; padding-block: var(--spazio-2); background: var(--colore-sfondo); }
+.pos-controlli .pulsante { flex: 1 1 5rem; width: auto; min-width: max-content; margin: 0; }
+.pos-controlli .pos-avanti { margin-left: auto; }
+.pos-controlli .anteprima-segno { font-size: var(--t-piccolo); }
+
+.pos-giocate { display: flex; flex-direction: column; gap: var(--spazio-2); min-width: 0; }
+.pos-giocate-testa { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: var(--spazio-2); }
+.pos-giocate h2 { margin: 0; font-size: var(--t-base); line-height: 1.4; }
+.pos-avviso { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spazio-2); font-size: var(--t-piccolo); line-height: 1.35; }
+.pos-altre { min-height: 44px; align-self: flex-start; }
+.pos-mosse { display: flex; flex-direction: column; gap: var(--spazio-2); margin: 0; padding: 0; list-style: none; }
 .pos-mossa { display: grid; grid-template-columns: minmax(64px, auto) minmax(32px, 1fr) minmax(48px, auto) minmax(56px, auto); align-items: center; gap: var(--spazio-2); width: 100%; min-height: 48px; padding: var(--spazio-1) var(--spazio-3); border: 1px solid var(--colore-bordo); border-radius: var(--raggio-pulsante); background: var(--colore-superficie); color: var(--colore-testo); font: 400 0.875rem/1.25rem var(--font); text-align: left; cursor: pointer; }
 .pos-mossa:active { background: var(--colore-velo-premuto); }
 @media (hover: hover) { .pos-mossa:hover { background: var(--colore-primario-tenue); } }
 .pos-mossa-san { font-size: 1rem; line-height: 1.5rem; font-weight: 600; white-space: nowrap; }
-.pos-barra { height: 8px; border-radius: var(--raggio-pillola); background: var(--colore-bordo); overflow: hidden; }
+.pos-barra { height: 8px; background: var(--colore-bordo); overflow: hidden; }
 .pos-barra span { display: block; height: 100%; background: var(--colore-primario); }
 .pos-quota { text-align: right; font-weight: 600; }
 .pos-poche { font-weight: 400; color: var(--colore-testo-secondario); }
@@ -42,27 +47,11 @@
 .pos-pallino { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--colore-bordo-controlli); background: #ffffff; }
 .pos-pallino-nero { background: #3b4252; }
 .pos-pallino-pari { background: linear-gradient(90deg, #ffffff 50%, #3b4252 50%); }
-
-/* Telefono: barra delle mosse a scorrimento, scacchiera a filo. Il collegamento alla scheda è la sola freccia, accanto
-   al titolo (il testo resta per i lettori di schermo), così sotto la scacchiera si vedono le mosse. */
+/* Con il testo molto grande la mossa va su due righe invece di uscire. */
 @media (max-width: 599px) {
-  .pos-testa { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; column-gap: var(--spazio-2); }
-  .pos-testa .pos-torna { grid-column: 1; grid-row: 1; width: 44px; padding: 0; margin: 0; }
-  .pos-torna-testo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .pos-testa h1 { grid-column: 2; grid-row: 1; font-size: 1.25rem; line-height: 1.5rem; }
-  /* Spazi stretti: a 360x740 mossa, percentuale e valutazione si leggono senza scorrere. */
-  .pos { gap: var(--spazio-1); }
-  .pos-corpo { gap: var(--spazio-1); }
-  .pos-dati { gap: var(--spazio-3); }
-  .pos-giocate-testa { margin-bottom: 0; }
-  .pos-scacchiera { margin-inline: calc(var(--spazio-4) * -1); width: calc(100% + 2 * var(--spazio-4)); }
-  .pos-mosse { flex-direction: row; overflow-x: auto; overscroll-behavior-x: contain; padding: var(--spazio-1); margin-inline: calc(var(--spazio-1) * -1); }
-  .pos-mosse li { flex: none; }
-  .pos-mossa { grid-template-columns: auto auto; grid-template-areas: 'san san' 'barra barra' 'quota val'; justify-content: space-between; gap: 2px var(--spazio-2); width: 100%; min-width: 88px; padding: var(--spazio-1) var(--spazio-2); }
-  .pos-mossa-san { grid-area: san; justify-self: center; }
-  .pos-barra { grid-area: barra; height: 4px; }
-  .pos-quota { grid-area: quota; }
-  .pos-val { grid-area: val; }
+  .pos-mossa { display: flex; flex-wrap: wrap; }
+  .pos-mossa .pos-barra { flex: 1 1 4rem; }
+  .contenuto:has(> .pos) { padding-inline: var(--spazio-2); }
 }
 @media (max-width: 599px) and (orientation: portrait) {
   .contenuto:has(> .pos) { padding-top: var(--spazio-1); }
@@ -70,24 +59,24 @@
 
 /* Tablet in verticale: l'ordine del telefono, scacchiera fino a 640 px al centro. */
 @media (min-width: 600px) and (max-width: 1023px) and (orientation: portrait) {
-  .contenuto > .pos { max-width: 640px; }
+  .contenuto > .pos { max-width: 640px; margin-inline: auto; }
 }
 
-/* PC e tablet in orizzontale: barra verticale, scacchiera a sinistra, mosse e spiegazione a destra (almeno 320 px).
+/* PC e tablet in orizzontale: scacchiera a sinistra, tutto il resto a destra (almeno 320 px).
    Quando manca spazio si restringe prima la scacchiera. */
 @media (min-width: 1024px) and (min-height: 501px), (min-width: 900px) and (orientation: landscape) and (min-height: 501px) {
   .contenuto > .pos { max-width: 1136px; }
   .pos {
-    grid-template-columns: minmax(0, clamp(360px, calc(100dvh - 200px), 692px)) minmax(320px, 1fr);
-    grid-template-rows: auto auto auto 1fr;
-    grid-template-areas: 'testa testa' 'tavola corpo' 'controlli corpo' '. corpo';
+    grid-template-columns: minmax(0, clamp(360px, calc(100dvh - 80px), 746px)) minmax(320px, 1fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas: 'tavola testa' 'tavola corpo' 'tavola fila';
     column-gap: var(--spazio-5);
   }
-  .pos-tavola { flex-direction: row; }
-  .pos-controlli { padding-left: 52px; }
+  .pos-tavola { align-self: start; position: sticky; top: var(--spazio-4); }
+  .pos .pos-controlli { align-self: end; bottom: 0; }
 }
 
-/* Telefono orizzontale: scacchiera a sinistra, colonna a destra (almeno 280 px) che scorre da sola, controlli in fondo;
+/* Telefono orizzontale: scacchiera a sinistra, colonna a destra (almeno 280 px) che scorre da sola, fila in fondo;
    la pagina non scorre. */
 @media (orientation: landscape) and (max-height: 500px) {
   .contenuto:has(> .pos) { padding-block: var(--margine-orizzontale); padding-inline: var(--spazio-4); }
@@ -95,15 +84,14 @@
   .pos {
     height: calc(100dvh - 2 * var(--margine-orizzontale));
     min-height: 18rem;
-    grid-template-columns: min(calc(100dvh - 2 * var(--margine-orizzontale) + 36px), calc(100vw - var(--larghezza-laterale) - 3 * var(--spazio-4) - 280px)) minmax(0, 1fr);
+    grid-template-columns: min(calc(100dvh - 2 * var(--margine-orizzontale) + 18px), calc(100vw - var(--larghezza-laterale) - 3 * var(--spazio-4) - 280px)) minmax(0, 1fr);
     grid-template-rows: auto minmax(4rem, 1fr) auto;
-    grid-template-areas: 'tavola testa' 'tavola corpo' 'tavola controlli';
+    grid-template-areas: 'tavola testa' 'tavola corpo' 'tavola fila';
     column-gap: var(--spazio-4);
   }
-  .pos-tavola { flex-direction: row; gap: var(--spazio-1); }
-  .pos-tavola .barra-val-verticale { --pista: 12px; width: 32px; min-height: 0; font-size: 0.75rem; }
-  .pos-testa { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--spazio-3); }
+  .pos-testa { min-height: 0; }
   .pos-testa h1 { font-size: 1.125rem; line-height: 1.5rem; }
   .pos-corpo { align-self: stretch; min-height: 0; overflow-y: auto; gap: var(--spazio-2); }
   .pos-corpo > * { flex: none; }
+  .pos .pos-controlli { position: static; padding-block: 0; }
 }

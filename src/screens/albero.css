@@ -1,7 +1,8 @@
 /* Albero delle linee (DESIGN 3.6). Solo token di app/stili.css. Telefono: scacchiera piccola ancorata in alto. */
 .alb { display: flex; flex-direction: column; gap: var(--spazio-3); min-width: 0; overflow-wrap: anywhere; }
 .alb h1, .alb h2, .alb p { margin: 0; }
-.alb-cima { display: flex; flex-direction: column; align-items: flex-start; gap: var(--spazio-2); }
+.alb-intro { display: flex; flex-direction: column; gap: var(--spazio-2); min-width: 0; }
+.alb-intro:empty { display: none; }
 .alb-nota { font-size: 0.875rem; line-height: 1.25rem; color: var(--colore-testo-secondario); }
 /* Collegamento dentro una frase: l'area di tocco è di 48 px. */
 .alb-nota a { display: inline-flex; align-items: center; min-height: 48px; }
@@ -25,6 +26,7 @@
 /* Oltre il sesto rientro non si stringe più: a 360 px il testo deve restare leggibile. */
 .alb-albero ul ul ul ul ul ul ul { margin-left: 0; padding-left: 0; border-left: 0; }
 .alb-voce { min-width: 0; outline: none; }
+.alb-riga { content-visibility: auto; contain-intrinsic-size: auto 48px; }
 .alb-riga { display: flex; align-items: flex-start; min-height: 44px; border-radius: 8px; cursor: pointer; scroll-margin-top: min(45vh, 260px); scroll-margin-bottom: calc(var(--altezza-barra) + var(--spazio-4)); }
 .alb-voce[aria-selected='true'] > .alb-riga { box-shadow: inset 0 0 0 2px var(--colore-primario); }
 .alb-voce:focus-visible > .alb-riga { outline: 3px solid var(--colore-primario); outline-offset: 1px; }
@@ -57,9 +59,9 @@
 @media (min-width: 900px) and (min-height: 501px) {
   .contenuto > .alb { max-width: 1040px; }
   .alb { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); align-items: start; }
-  .alb-cima { grid-column: 1 / -1; }
-  .alb-lato { grid-column: 2; grid-row: 2; top: var(--spazio-3); max-height: calc(100vh - 2 * var(--spazio-3)); overflow-y: auto; border-bottom: 0; }
-  .alb-elenco { grid-column: 1; grid-row: 2; }
+  .alb-cima, .alb-intro { grid-column: 1 / -1; }
+  .alb-lato { grid-column: 2; grid-row: 3; top: var(--spazio-3); max-height: calc(100vh - 2 * var(--spazio-3)); overflow-y: auto; border-bottom: 0; }
+  .alb-elenco { grid-column: 1; grid-row: 3; }
   .alb-riga { scroll-margin-block: var(--spazio-4); }
 }
 /* Telefono: l'intestazione dell'app è fissa in alto, la scacchiera si ancora sotto, intera. */
@@ -70,7 +72,7 @@
 /* Telefono in orizzontale: posizione a sinistra, albero a destra. */
 @media (orientation: landscape) and (max-height: 500px) {
   .alb { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); align-items: start; }
-  .alb-cima { grid-column: 1 / -1; }
+  .alb-cima, .alb-intro { grid-column: 1 / -1; }
   .alb-lato { top: var(--spazio-2); border-bottom: 0; }
   .alb-compatta { flex-direction: column; flex-wrap: nowrap; max-height: calc(100vh - 2 * var(--spazio-2)); }
   .alb-scelta-fianco { flex: none; }

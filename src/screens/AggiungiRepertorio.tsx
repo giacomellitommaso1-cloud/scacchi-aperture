@@ -17,9 +17,11 @@ interface Props {
   candidate: readonly Opening[];
   /** In «Posizione»: il pulsante compare solo se la posizione mostrata è di quel repertorio. */
   posizione?: PosizioneVista;
+  /** Dopo un salvataggio: chi mostra i progressi li rilegge. */
+  onCambia?: () => void;
 }
 
-export function AggiungiRepertorio({ candidate, posizione }: Props) {
+export function AggiungiRepertorio({ candidate, posizione, onCambia }: Props) {
   const [stato, setStato] = useState<Stato | null>(null);
   const [chiedi, setChiedi] = useState<AlberoUnito | null>(null);
   const [lavoro, setLavoro] = useState<string | null>(null);
@@ -67,6 +69,7 @@ export function AggiungiRepertorio({ candidate, posizione }: Props) {
       });
       fuoco.current = albero.id;
       setStato({ ...stato, scelti });
+      onCambia?.();
       mostraToast(testo('aperture.aggiunta', { colore: colore(albero) }));
     } catch {
       // Qualcosa può essere stato salvato lo stesso: si mostra quello che c'è davvero.

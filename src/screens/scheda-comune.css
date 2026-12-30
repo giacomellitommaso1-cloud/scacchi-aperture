@@ -1,0 +1,26 @@
+/* Barra di scheda, posizione e albero; linee (DESIGN_V3 4.7). Solo token di app/stili.css. */
+.barra-centro .barra-originale, .barra-centro .barra-nota { font-size: var(--t-piccolo); line-height: 1.35; color: var(--colore-testo-secondario); }
+.barra-pagina .rep-indietro { align-self: center; }
+.barra-pagina .rep-indietro .icona { transform: none; }
+.frase-testo .all-tu { display: block; font-size: var(--t-piccolo); font-weight: 400; color: var(--colore-testo-secondario); }
+
+/* Stesso segno del pannello di prima (`.pannello-corpo`), senza la sua impaginazione. */
+.pannello-corpo.spiega-blocco { display: block; padding: 0; overflow: visible; }
+.pannello-corpo.spiega-blocco > * { max-width: 100%; }
+.spiega-blocco .spiega-colonna { margin-top: var(--spazio-3); }
+
+.linee { display: flex; flex-direction: column; gap: var(--spazio-3); min-width: 0; }
+.linee h2 { margin: 0; font-size: var(--t-barra); line-height: 1.25; }
+.linee-avviso { font-size: var(--t-piccolo); line-height: 1.35; font-weight: 600; }
+.linee-elenco { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--colore-bordo-forte); }
+.linee-elenco > li { border-bottom: 1px solid var(--colore-bordo); content-visibility: auto; contain-intrinsic-size: auto 60px; }
+.linea-voce { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spazio-1) var(--spazio-3); width: 100%; min-height: 60px; padding: var(--spazio-2) var(--spazio-1); border: 0; background: none; color: var(--colore-testo); font: inherit; text-align: left; cursor: pointer; }
+.linea-voce:focus-visible { outline-offset: -3px; }
+.linea-voce[aria-expanded='true'] { box-shadow: inset 3px 0 0 var(--colore-primario); padding-left: var(--spazio-3); }
+.linea-nome { flex: 1 1 9rem; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.linea-quanto { display: inline-flex; align-items: center; gap: var(--spazio-2); margin-left: auto; font-family: var(--font-numeri); color: var(--colore-testo-secondario); }
+.linea-segno { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border: 1.5px solid var(--colore-bordo-controlli); color: var(--colore-giusto); }
+.linea-segno-inCorso { background: linear-gradient(90deg, var(--colore-primario) 50%, transparent 50%); }
+.linea-segno .icona { stroke-width: 3.5; }
+.linea-dettaglio { display: flex; flex-direction: column; gap: var(--spazio-2); padding: var(--spazio-1) var(--spazio-3) var(--spazio-3); box-shadow: inset 3px 0 0 var(--colore-primario); }
+.linea-dettaglio p { margin: 0; font-size: var(--t-piccolo); line-height: 1.35; color: var(--colore-testo-secondario); }

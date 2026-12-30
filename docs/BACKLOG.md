@@ -721,7 +721,7 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [x] H24 (rivista; manca collaudo)
 - [~] H25 (compreso il comando «maestro sopra / sotto», che oggi non c'è da nessuna parte)
 - [x] H26 (rivista; manca collaudo; prova e2e dell'avviso `studio()` e dei progressi non a zero)
-- [~] H27 (la scheda in `Esplora.tsx:314-409` ha testi solo in italiano: chiavi `aperture.piani`, `aperture.pianiAssenti`, `aperture.anteprima` già pronte; prova in inglese)
+- [~] H27 (fatta; resta il collegamento con Allenamento: `modo=gioca`, `linea=<id>`; poi revisione e collaudo)
 - [x] H28 (rivista e corretta; manca collaudo; prove da stabilizzare: «mossa cambiata» di Oggi su tablet e PC, «tutte le linee ferme» su tablet)
 - [ ] H29
 - [x] H30 (rivista e corretta; manca collaudo; prove dei puzzle in `tocco-e-scorrimento.spec.ts` da aggiornare dopo H28)

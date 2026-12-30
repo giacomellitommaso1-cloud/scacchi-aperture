@@ -40,13 +40,12 @@
 
 /* Scheda apertura */
 .espl-scheda { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--spazio-3); align-items: start; }
-.espl-scheda-testa h1 { margin: 0; overflow-wrap: anywhere; }
-.espl-indietro .icona { transform: rotate(180deg); }
-.espl-sottotitolo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spazio-2); margin: var(--spazio-1) 0 0; }
+.espl-scheda-testa h1 { overflow-wrap: anywhere; }
+.barra-centro .espl-sottotitolo { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--spazio-2); margin: 0; }
+.espl-piano { display: flex; flex-direction: column; gap: var(--spazio-3); min-width: 0; }
 .espl-scheda-scacchiera { min-width: 0; }
 .espl-scheda-azioni { display: flex; flex-direction: column; gap: var(--spazio-2); }
 .espl-scheda-corpo { display: flex; flex-direction: column; gap: var(--spazio-4); min-width: 0; }
-.espl-titolo-gruppo { margin: 0 0 var(--spazio-2); font-size: 0.75rem; line-height: 1rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--colore-testo-secondario); }
 
 @media (min-width: 600px) and (max-width: 899px) and (min-height: 501px) {
   .espl-scheda-scacchiera, .espl-scheda-azioni { width: 100%; max-width: 480px; }
@@ -74,12 +73,14 @@
     row-gap: var(--spazio-2);
   }
   .espl-scheda-scacchiera { grid-column: 1; grid-row: 1 / -1; }
-  .espl-scheda-testa { grid-column: 2; grid-row: 1; display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--spazio-3); }
-  .espl-scheda-testa h1 { font-size: 1.25rem; line-height: 1.5rem; }
-  .espl-scheda-testa .espl-indietro { min-height: 44px; }
-  .espl-sottotitolo { margin: 0; }
+  .espl-scheda-testa { grid-column: 2; grid-row: 1; min-height: 0; }
   .espl-scheda-corpo { grid-column: 2; grid-row: 2; align-self: stretch; min-height: 0; overflow-y: auto; }
-  .espl-scheda-corpo .pannello-colonna { max-height: none; }
   .espl-scheda-corpo > * { flex: none; }
   .espl-scheda-azioni { grid-column: 2; grid-row: 3; }
+}
+
+/* Tablet in verticale: una colonna al centro, sotto il titolo. */
+@media (min-width: 600px) and (max-width: 899px) and (orientation: portrait) {
+  .contenuto > .espl-scheda { max-width: 640px; margin-inline: auto; }
+  .espl-scheda-scacchiera, .espl-scheda-azioni { width: 100%; max-width: 480px; margin-inline: auto; }
 }

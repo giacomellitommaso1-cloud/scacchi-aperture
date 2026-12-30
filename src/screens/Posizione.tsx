@@ -1,35 +1,42 @@
-// Schermata Posizione di Esplora (DESIGN 3.5; V1-040). Mosse più giocate, valutazione e spiegazione vengono da
+// Schermata Posizione di Esplora (DESIGN_V3 4.7; V1-040, H27). Mosse più giocate, valutazione e spiegazione vengono da
 // `public/data/pos` (SPEC 3.5); se un dato manca si dice, non si riempie. Nessun testo scacchistico qui.
-import { computed } from '@preact/signals';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { filtroPartite, partiteContate } from '../app/filtro-partite';
 import { impostazioni } from '../app/impostazioni';
+import { apriStorage } from '../app/motore-completo';
+import { caricaPosizione, positionKey } from '../core/chess';
+import type { Opening, PositionRecord } from '../core/model/types';
 import { statisticheDi } from '../core/statistiche-fasce';
-import { FiltroPartite } from '../ui/FiltroPartite';
-import { positionKey } from '../core/chess';
-import type { ExplanationDepth, Opening, PositionRecord } from '../core/model/types';
 import { dati } from '../data';
+import { testo } from '../testi';
+import { idScheda } from '../trainer';
 import { useAnteprimaLinea } from '../ui/anteprima';
 import { Approfondimento } from '../ui/Approfondimento';
 import { BarraValutazione } from '../ui/BarraValutazione';
 import { Pulsante, StatoCaricamento, StatoErrore, StatoNonDisponibile } from '../ui/Componenti';
+import { ElencoMosse } from '../ui/ElencoMosse';
+import { FiltroPartite } from '../ui/FiltroPartite';
+import { FraseMaestro } from '../ui/FraseMaestro';
 import { Icona } from '../ui/Icona';
 import { MossaSan } from '../ui/MossaSan';
 import { descriviSan, etichettaMosse, type Notazione } from '../ui/notazione';
-import { PannelloSpiegazioni } from '../ui/PannelloSpiegazioni';
 import { pannelloAperto } from '../ui/pila';
 import { Scacchiera } from '../ui/Scacchiera';
+import { FoglioInferiore } from '../ui/Sovrapposti';
+import { erroreLieve } from '../ui/spiegazioni';
 import { etichettaValutazione, testoValutazione, type DatoValutazione } from '../ui/valutazione';
 import { AggiungiRepertorio } from './AggiungiRepertorio';
-import { fraseErrore, MosseCompatte, mosseDi, nomeDi, passaggio, tornaSu, useTitolo } from './esplora-comune';
+import { hashAllenamento } from './allenamento-dati';
+import { fraseErrore, mosseDi, passaggio, tornaSu, useTitolo } from './esplora-comune';
 import { FEN_INIZIALE, type VoceIndice } from './esplora-ricerca';
+import { famiglieItaliane, Nome, nomeMostrato, testoNome } from './nomi-aperture';
 import {
   alternative, datoValutazione, lineeConcrete, righeMosse, testoPercento, valutazioneMossa,
   type RigaMossa,
 } from './posizione-dati';
-import { erroreLieve } from '../ui/spiegazioni';
+import { alberiPerPosizione, leggiScelti, studio, type PosizioneVista } from './repertorio-dati';
+import { Spiega, Testata } from './scheda-comune';
 import './posizione.css';
-import { TELEFONO_ORIZZONTALE } from '../ui/orizzontale';
 
 /** Linea giocata dalla posizione iniziale e punto in cui si è (`i` mosse fatte). Sta nella cronologia: resta ricaricando e tornando indietro. */
 interface Percorso { mosse: string[]; i: number }
@@ -47,10 +54,6 @@ function percorsoIniziale(apertura: Opening): Percorso {
   return { mosse: [...apertura.uci], i: apertura.uci.length };
 }
 
-/** Scelta Base/Approfondita fatta qui: resta mentre si cambia posizione, finché non la si cambia nelle Impostazioni. */
-let modoScelto: ExplanationDepth | null = null;
-computed(() => impostazioni.value.spiegazione).subscribe(() => { modoScelto = null; });
-
 function useMedia(query: string): boolean {
   const [si, setSi] = useState(() => window.matchMedia(query).matches);
   useEffect(() => {
@@ -63,13 +66,40 @@ function useMedia(query: string): boolean {
   return si;
 }
 
-/** Mosse mostrate subito su tablet e PC, così la spiegazione non finisce in fondo alla pagina. */
+/** Mosse mostrate subito nella colonna del PC, così il resto non finisce in fondo. */
 const MOSSE_IN_COLONNA = 6;
 
-/** Barra verticale accanto alla scacchiera: due colonne (PC, tablet largo) e telefono in orizzontale. Stesse query di `posizione.css`. */
-const DUE_COLONNE = `(min-width: 900px), ${TELEFONO_ORIZZONTALE}`;
+/** Sul PC le mosse stanno nella colonna di destra; altrove dietro «Mosse». Stessa soglia in `posizione.css`. */
+const COLONNA = '(min-width: 1024px) and (min-height: 501px)';
 
-export function Posizione({ apertura, indice }: { apertura: Opening; indice: VoceIndice[] }) {
+/** Dove si allena la posizione mostrata: solo se un repertorio scelto la contiene. */
+function useAllena(posizione: PosizioneVista, candidate: readonly Opening[]) {
+  const [letto, setLetto] = useState<{ scelti: Awaited<ReturnType<typeof leggiScelti>>; schede: Map<string, string> } | null>(null);
+  const [giro, setGiro] = useState(0);
+  useEffect(() => {
+    let vivo = true;
+    (async () => {
+      const storage = await apriStorage();
+      const [scelti, schede] = await Promise.all([leggiScelti(storage, dati()), storage.cards.list()]);
+      if (vivo) setLetto({ scelti, schede: new Map(schede.filter((c) => !c.deleted).map((c) => [c.id, c.uci])) });
+    })().catch(() => undefined);
+    return () => { vivo = false; };
+  }, [giro]);
+  const alberi = useMemo(() => (letto ? studio(letto.scelti).alberi : []), [letto]);
+  let indirizzo: string | null = null;
+  const albero = alberiPerPosizione(alberi, posizione, candidate)[0];
+  const scelto = albero && letto!.scelti.find((s) => s.albero?.id === albero.id);
+  if (albero && scelto) {
+    const id = idScheda(albero.color, posizione.key);
+    const mia = letto!.schede.get(id);
+    // Una posizione sola si allena solo se l'ho già studiata; altrimenti la sessione del repertorio.
+    const sola = mia !== undefined && albero.nodes.some((n) => n.key === posizione.key && n.my?.uci === mia);
+    indirizzo = hashAllenamento({ repertorio: scelto.record.id, ...(sola ? { scheda: id } : {}) });
+  }
+  return { indirizzo, rileggi: () => setGiro((g) => g + 1) };
+}
+
+export function Posizione({ apertura, indice, aperture }: { apertura: Opening; indice: VoceIndice[]; aperture: readonly Opening[] }) {
   const [percorso, setPercorso] = useState(() => percorsoIniziale(apertura));
   const [girata, setGirata] = useState(false);
   // Record già letti (`null` = nessuna analisi): una posizione già letta si disegna subito, senza scheletro né salti.
@@ -82,14 +112,12 @@ export function Posizione({ apertura, indice }: { apertura: Opening; indice: Voc
   const imp = impostazioni.value;
   const filtro = filtroPartite.value;
   const notazione = imp.notazione;
-  const verticale = useMedia(DUE_COLONNE);
-  const telefono = useMedia('(max-width: 599px)'); // lì l'elenco scorre di lato e si mostra intero
+  const inColonna = useMedia(COLONNA);
+  const [foglioMosse, setFoglioMosse] = useState(false);
   const [espanso, setEspanso] = useState<string | null>(null); // posizione in cui si è chiesto di vedere tutte le mosse
   const tavola = useRef<HTMLDivElement>(null);
   const titoloMosse = useRef<HTMLHeadingElement>(null);
   const rimettiFuoco = useRef(false);
-  const datiRef = useRef<HTMLDivElement>(null);
-  const altezzaDati = useRef(0);
 
   const { mosse, i } = percorso;
   const giocate = mosseDi(mosse);
@@ -100,12 +128,15 @@ export function Posizione({ apertura, indice }: { apertura: Opening; indice: Voc
   const chiavePrima = ultima ? positionKey(fenPrima) : null;
   const per = `${chiavePrima ?? ''}>${chiave}`;
 
+  const famiglie = famiglieItaliane(aperture);
+  const nome = nomeMostrato(apertura, famiglie);
+
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
     if (passaggio.daScheda === apertura.id) window.history.replaceState({ daScheda: true }, '');
     passaggio.daScheda = null;
   }, []);
-  useTitolo(nomeDi(apertura));
+  useTitolo(testoNome(nome));
   useEffect(() => {
     window.history.replaceState({ ...(window.history.state as StatoCronologia | null), posizione: percorso }, '');
   }, [percorso]);
@@ -154,16 +185,15 @@ export function Posizione({ apertura, indice }: { apertura: Opening; indice: Voc
 
   const fallite = dopo?.per === per ? dopo.fallite : null;
 
-  // Il pulsante della mossa scelta sparisce con l'elenco: il fuoco passa al nuovo elenco.
+  // Nella colonna il pulsante della mossa scelta sparisce con l'elenco: il fuoco passa al nuovo elenco.
   useLayoutEffect(() => {
-    if (inMemoria && datiRef.current) altezzaDati.current = datiRef.current.offsetHeight;
     if (!pronta || !rimettiFuoco.current) return;
     rimettiFuoco.current = false;
     (document.querySelector<HTMLElement>('.pos-mossa') ?? titoloMosse.current)?.focus({ preventScroll: true });
   });
 
   const anteprima = useAnteprimaLinea(fen);
-  // Chiudendo un'anteprima o la promozione si torna alla voce precedente della cronologia, che ha il percorso di prima.
+  // Chiudendo un'anteprima, un foglio o la promozione si torna alla voce precedente della cronologia, che ha il percorso di prima.
   const percorsoOra = useRef(percorso);
   percorsoOra.current = percorso;
   useEffect(() => {
@@ -176,7 +206,7 @@ export function Posizione({ apertura, indice }: { apertura: Opening; indice: Voc
   }, []);
   const ripristina = () => {
     anteprima.ripristina();
-    // «Ripristina» sparisce: il fuoco passa a «Indietro».
+    // «Ripristina» sparisce: il fuoco passa a «Mossa precedente».
     document.querySelector<HTMLElement>('[data-testid="pos-indietro"]')?.focus({ preventScroll: true });
   };
 
@@ -184,21 +214,24 @@ export function Posizione({ apertura, indice }: { apertura: Opening; indice: Voc
     anteprima.ripristina();
     setPercorso(nuovo);
   };
-  // Con un'anteprima aperta «Indietro» esce prima da lì, senza togliere una mossa.
+  // Con un'anteprima aperta «indietro» esce prima da lì, senza togliere una mossa.
   const indietro = () => {
     if (anteprima.attiva) anteprima.ripristina();
     else if (i > 0) vaiA({ mosse, i: i - 1 });
   };
   const avanti = () => { if (i < mosse.length) vaiA({ mosse, i: i + 1 }); };
   const gioca = (uci: string) => {
-    // La stessa mossa di prima tiene il seguito della linea, così «Avanti» funziona ancora.
+    // La stessa mossa di prima tiene il seguito della linea, così «avanti» funziona ancora.
     vaiA(mosse[i] === uci ? { mosse, i: i + 1 } : { mosse: [...mosse.slice(0, i), uci], i: i + 1 });
   };
+  const inVista = () => tavola.current?.scrollIntoView?.({ block: 'nearest' });
   const giocaDaElenco = (uci: string) => {
-    rimettiFuoco.current = true;
+    if (inColonna) rimettiFuoco.current = true;
+    setFoglioMosse(false);
     gioca(uci);
-    tavola.current?.scrollIntoView?.({ block: 'nearest' });
+    inVista();
   };
+  const mostraLinea = (l: { fen: string; mosse: string[] }) => { setFoglioMosse(false); inVista(); anteprima.mostra(l); };
 
   // Tastiera (DESIGN 7): frecce avanti e indietro, F gira.
   const comandi = useRef({ indietro, avanti, esci: anteprima.ripristina });
@@ -228,27 +261,89 @@ export function Posizione({ apertura, indice }: { apertura: Opening; indice: Voc
     }
     return null;
   }, [giocate, i, perChiave]);
+  const nomeOra = attuale ? nomeMostrato(attuale, famiglie) : null;
+
+  const candidate = attuale ? [attuale, apertura] : [apertura];
+  const posizione: PosizioneVista = { key: chiave, turno: fen.split(' ')[1] === 'b' ? 'b' : 'w', iniziale: i === 0 };
+  const allena = useAllena(posizione, candidate);
 
   const valutazione = datoValutazione(qui?.eval?.pvs[0]);
   const spiegazione = (ultima ? prima?.explanations?.[ultima.uci] : undefined) ?? null;
   const altre = ultima ? alternative(fenPrima, prima?.eval, ultima.uci) : [];
   const linee = lineeConcrete(fen, qui?.eval);
   const niente = inMemoria && !stats && !qui?.eval && !spiegazione;
+  const finita = useMemo(() => caricaPosizione(fen).moves().length === 0, [fen]);
   const orientamento = girata ? 'nero' : 'bianco';
-  const tutte = telefono || espanso === per || righe.length <= MOSSE_IN_COLONNA;
+  const colore = testo(girata ? 'colore.nero' : 'colore.bianco').toLowerCase();
+  const tutte = !inColonna || espanso === per || righe.length <= MOSSE_IN_COLONNA;
+  const erroreAvversario = spiegazione?.type === 'errore-avversario' && !erroreLieve(spiegazione);
+  const sanFatte = giocate.map((m) => m.san);
+
+  const elenco = inMemoria && !niente && (
+    <section class="pos-giocate" aria-labelledby="pos-giocate-t">
+      <div class="pos-giocate-testa">
+        <h2 id="pos-giocate-t" ref={titoloMosse} tabIndex={-1}>{testo('posizione.giocate')}</h2>
+        <FiltroPartite />
+      </div>
+      {filtro === 'tutti' && stats && partiteContate(stats.fasce) && <p class="pos-nota">{partiteContate(stats.fasce)}</p>}
+      {righe.length > 0 ? (
+        <ul class="pos-mosse" key={per}>
+          {(tutte ? righe : righe.slice(0, MOSSE_IN_COLONNA)).map((r) => (
+            <li key={r.uci}>
+              <Mossa
+                riga={r}
+                notazione={notazione}
+                // Se la posizione seguente non si legge non si mostra la riserva: «—».
+                valutazione={lette.has(chiaviDopo.get(r.uci)!) ? valutazioneMossa(lette.get(chiaviDopo.get(r.uci)!)?.eval, qui?.eval, r.uci) : null}
+                mancante={lette.has(chiaviDopo.get(r.uci)!) ? null : fallite?.has(r.uci) ? 'errore' : 'attesa'}
+                onClick={() => giocaDaElenco(r.uci)}
+              />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <StatoNonDisponibile testo={testo(finita ? 'posizione.nessunaMossa' : 'posizione.senzaMosse')} />
+      )}
+      {fallite && fallite.size > 0 && (
+        <div class="pos-avviso" role="alert" data-testid="pos-avviso">
+          <p>{testo('posizione.avviso')}</p>
+          <Pulsante onClick={() => { setDopo(null); setTentativoDopo(tentativoDopo + 1); titoloMosse.current?.focus({ preventScroll: true }); }}>
+            {testo('comune.riprova')}
+          </Pulsante>
+        </div>
+      )}
+      {!tutte && (
+        <Pulsante variante="testuale" class="pos-altre" onClick={() => setEspanso(per)} data-testid="pos-altre">
+          {testo('posizione.altre', { n: righe.length - MOSSE_IN_COLONNA })}
+        </Pulsante>
+      )}
+      {righe.length > 0 && <p class="pos-nota">{testo('posizione.punteggio')}</p>}
+      <Approfondimento alternative={[]} linee={linee} notazione={notazione} onLinea={mostraLinea} />
+    </section>
+  );
 
   return (
     <div class="pos" data-testid="posizione" data-pronta={pronta ? 'si' : 'no'}>
-      <header class="pos-testa">
-        <a class="pulsante pulsante-testuale pos-torna" href={`#/esplora/${apertura.id}`} onClick={(e) => tornaSu(e, 'daScheda', `#/esplora/${apertura.id}`)}>
-          <Icona nome="freccia" dimensione={20} />
-          <span class="pos-torna-testo">Torna alla scheda</span>
-        </a>
-        <h1 id="titolo-pagina" tabIndex={-1} lang={apertura.nameIt ? undefined : 'en'}>{nomeDi(apertura)}</h1>
-      </header>
+      <Testata
+        class="pos-testa"
+        indietro={{ href: `#/esplora/${apertura.id}`, nome: testo('scheda.tornaScheda'), onClick: (e) => tornaSu(e, 'daScheda', `#/esplora/${apertura.id}`) }}
+        titolo={<Nome n={nome} />}
+        destra={(
+          <>
+            {/* Il numero è anche nel nome della barra: qui è solo da vedere. */}
+            <span class="pos-numero" aria-hidden="true">{valutazione ? testoValutazione(valutazione) : ''}</span>
+            <button type="button" class="pulsante-icona" aria-label={testo('comune.giraScacchiera')} title={testo('comune.giraScacchiera')} aria-pressed={girata} onClick={() => setGirata(!girata)} data-testid="pos-gira">
+              <Icona nome="gira" />
+            </button>
+          </>
+        )}
+      />
 
       <div class="pos-tavola" ref={tavola}>
-        <BarraValutazione valutazione={valutazione} direzione={verticale ? 'verticale' : 'orizzontale'} girata={girata} />
+        {/* Il posto della barra c'è sempre: la scacchiera non cambia misura quando arriva il dato. */}
+        <div class="pos-val-barra">
+          {valutazione && <BarraValutazione valutazione={valutazione} direzione="verticale" girata={girata} sottile numero={false} />}
+        </div>
         <div class="pos-scacchiera">
           <Scacchiera
             fen={anteprima.attiva ? anteprima.proprieta.fen : fen}
@@ -260,108 +355,71 @@ export function Posizione({ apertura, indice }: { apertura: Opening; indice: Voc
             suoni={imp.suoni}
             volume={imp.volume}
             onMossa={(m) => { gioca(m.uci); return true; }}
-            etichetta={`Scacchiera, ${orientamento} in basso`}
+            etichetta={testo('scacchiera.nome', { colore })}
           />
         </div>
       </div>
 
-      <div class="pos-controlli">
-        {anteprima.attiva && <span class="anteprima-segno" data-testid="pos-in-anteprima">Anteprima</span>}
-        {anteprima.attiva && <Pulsante key="ripristina" class="anteprima-ripristina" onClick={ripristina} data-testid="pos-ripristina">Ripristina</Pulsante>}
-        <Pulsante key="indietro" class="pos-indietro" onClick={indietro} disabilitato={i === 0 && !anteprima.attiva} data-testid="pos-indietro">Indietro</Pulsante>
-        {!anteprima.attiva && <Pulsante key="avanti" class="pos-avanti" onClick={avanti} disabilitato={i >= mosse.length} data-testid="pos-avanti">Avanti</Pulsante>}
-        <Pulsante key="gira" onClick={() => setGirata(!girata)} aria-pressed={girata} data-testid="pos-gira">Gira</Pulsante>
-      </div>
-
       <div class="pos-corpo">
-        {/* Qui e non in testata: comparendo non sposta la scacchiera. */}
-        {attuale && nomeDi(attuale) !== nomeDi(apertura) && (
-          <p class="pos-ora" data-testid="pos-ora">Ora: <span lang={attuale.nameIt ? undefined : 'en'}>{nomeDi(attuale)}</span></p>
-        )}
-        <p class="pos-linea" data-testid="pos-linea">
-          {i === 0 ? 'Posizione di partenza' : <MosseCompatte uci={mosse.slice(0, i)} notazione={notazione} />}
-        </p>
-        <p class="solo-lettori" role="status">{anteprima.attiva ? 'Anteprima di una linea' : ultima ? `Dopo ${descriviSan(ultima.san)}` : 'Posizione di partenza'}</p>
-
-        {/* In attesa si tiene il posto (niente salti) e lo scheletro compare solo se la lettura è lenta. */}
-        {!pronta && <div class="pos-attesa" style={{ minHeight: `${altezzaDati.current}px` }}><StatoCaricamento /></div>}
         {errore && <StatoErrore frase={fraseErrore(errore)} tornaA={null} onRiprova={() => { setFallita(null); setTentativo(tentativo + 1); }} />}
-        {niente && <StatoNonDisponibile testo="Analisi non disponibile per questa posizione. Puoi muovere i pezzi lo stesso o tornare indietro." />}
-
-        {inMemoria && !niente && (
-          <div class="pos-dati" ref={datiRef}>
-            <section class="pos-giocate" aria-labelledby="pos-giocate-t">
-              <div class="pos-giocate-testa">
-                <h2 id="pos-giocate-t" class="espl-titolo-gruppo" ref={titoloMosse} tabIndex={-1}>Mosse più giocate</h2>
-                <FiltroPartite />
-              </div>
-              {filtro === 'tutti' && stats && partiteContate(stats.fasce) && <p class="pos-nota">{partiteContate(stats.fasce)}</p>}
-              {righe.length > 0 ? (
-                <ul class="pos-mosse" key={per}>
-                  {(tutte ? righe : righe.slice(0, MOSSE_IN_COLONNA)).map((r) => (
-                    <li key={r.uci}>
-                      <Mossa
-                        riga={r}
-                        notazione={notazione}
-                        // Se la posizione seguente non si legge non si mostra la riserva: «—».
-                        valutazione={lette.has(chiaviDopo.get(r.uci)!) ? valutazioneMossa(lette.get(chiaviDopo.get(r.uci)!)?.eval, qui?.eval, r.uci) : null}
-                        mancante={lette.has(chiaviDopo.get(r.uci)!) ? null : fallite?.has(r.uci) ? 'errore' : 'attesa'}
-                        onClick={() => giocaDaElenco(r.uci)}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <StatoNonDisponibile testo="Analisi non disponibile: per questa posizione non ci sono dati sulle mosse giocate in queste partite." />
-              )}
-              {fallite && fallite.size > 0 && (
-                <div class="pos-avviso" role="alert" data-testid="pos-avviso">
-                  <p>Non sono riuscito a caricare tutte le valutazioni delle mosse.</p>
-                  <Pulsante
-                    onClick={() => { setDopo(null); setTentativoDopo(tentativoDopo + 1); titoloMosse.current?.focus({ preventScroll: true }); }}
-                  >
-                    Riprova
-                  </Pulsante>
-                </div>
-              )}
-              {!tutte && (
-                <Pulsante variante="testuale" class="pos-altre" onClick={() => setEspanso(per)} data-testid="pos-altre">
-                  Mostra altre {righe.length - MOSSE_IN_COLONNA} mosse
-                </Pulsante>
-              )}
-              <p class="pos-nota">Il punteggio può essere diverso da quello di altri siti.</p>
-            </section>
-            {(spiegazione || qui?.eval) && (
-              <PannelloSpiegazioni
-                titolo={spiegazione?.type === 'errore-avversario' ? (erroreLieve(spiegazione) ? 'Spiegazione' : 'Perché non funziona') : ultima ? 'Perché questa mossa' : 'Spiegazione'}
-                spiegazione={spiegazione}
-                contestoColore={null}
-                conValutazione={valutazione !== null}
-                notazione={notazione}
-                modoIniziale={modoScelto ?? imp.spiegazione}
-                onModo={(m) => { modoScelto = m; }}
-                forma="colonna"
-                scorciatoie
-                onLinea={(l) => { tavola.current?.scrollIntoView?.({ block: 'nearest' }); anteprima.mostra(l); }}
-                lineaAttiva={anteprima.attiva}
-                onRipristina={anteprima.ripristina}
-                approfondimento={altre.length + linee.length > 0 ? (
-                  <Approfondimento
-                    alternative={altre}
-                    linee={linee}
-                    notazione={notazione}
-                    onLinea={(l) => { tavola.current?.scrollIntoView?.({ block: 'nearest' }); anteprima.mostra(l); }}
-                  />
-                ) : undefined}
-              />
-            )}
-          </div>
+        <div class="pos-linea" data-testid="pos-linea" data-i={i}>
+          {mosse.length === 0
+            ? <p>{testo('posizione.partenza')}</p>
+            : <ElencoMosse forma="striscia" mosse={sanFatte} notazione={notazione} corrente={i - 1} onScegli={(k) => vaiA({ mosse, i: k + 1 })} />}
+        </div>
+        <p class="solo-lettori" role="status">{anteprima.attiva ? testo('posizione.anteprimaLinea') : ultima ? testo('posizione.dopo', { mossa: descriviSan(ultima.san) }) : testo('posizione.partenza')}</p>
+        {/* Qui e non in testata: comparendo non sposta la scacchiera. */}
+        {nomeOra && testoNome(nomeOra) !== testoNome(nome) && (
+          <p class="pos-ora" data-testid="pos-ora">{testo('posizione.ora')} <Nome n={nomeOra} /></p>
         )}
-        <AggiungiRepertorio
-          candidate={attuale ? [attuale, apertura] : [apertura]}
-          posizione={{ key: chiave, turno: fen.split(' ')[1] === 'b' ? 'b' : 'w', iniziale: i === 0 }}
-        />
+
+        {!pronta && <div class="pos-attesa"><StatoCaricamento /></div>}
+        {niente && <FraseMaestro chi={imp.maestro} espressione="riflette" frase={testo(finita ? 'posizione.nessunaMossa' : 'posizione.senzaAnalisi')} />}
+        {inMemoria && !niente && (
+          <Spiega
+            // Cambiando posizione il testo aperto si chiude: parlava della mossa di prima.
+            key={per}
+            spiegazione={spiegazione}
+            colore={null}
+            espressione={erroreAvversario ? 'avverte' : 'spiega'}
+            errore={erroreAvversario}
+            tasti
+            onLinea={mostraLinea}
+            approfondimento={altre.length + linee.length > 0
+              ? (mostra) => <Approfondimento alternative={altre} linee={linee} notazione={notazione} onLinea={mostra} />
+              : undefined}
+          />
+        )}
+        {inMemoria && !niente && !valutazione && <p class="pos-nota" data-testid="pos-senza-analisi">{testo('stato.analisiMancante')}</p>}
+        {inColonna && elenco}
+        <AggiungiRepertorio candidate={candidate} posizione={posizione} onCambia={allena.rileggi} />
       </div>
+
+      <div class="fila pos-controlli">
+        <button type="button" key="indietro" class={`pulsante-icona pos-indietro${i === 0 && !anteprima.attiva ? ' pulsante-spento' : ''}`} aria-label={testo('comune.mossaPrecedente')} title={testo('comune.mossaPrecedente')} aria-disabled={i === 0 && !anteprima.attiva ? 'true' : undefined} onClick={indietro} data-testid="pos-indietro">
+          <Icona nome="indietro" />
+        </button>
+        {anteprima.attiva ? (
+          <>
+            <span class="anteprima-segno" data-testid="pos-in-anteprima">{testo('aperture.anteprima')}</span>
+            <Pulsante key="ripristina" variante="primario" onClick={ripristina} data-testid="pos-ripristina">{testo('scheda.ripristina')}</Pulsante>
+          </>
+        ) : (
+          <>
+            {!inColonna && elenco && (
+              <Pulsante key="mosse" variante={allena.indirizzo ? 'secondario' : 'primario'} aria-expanded={foglioMosse} onClick={() => setFoglioMosse(true)} data-testid="pos-mosse">{testo('posizione.mosse')}</Pulsante>
+            )}
+            {allena.indirizzo && <Pulsante key="allena" variante="primario" href={allena.indirizzo} data-testid="pos-allena">{testo('posizione.allena')}</Pulsante>}
+            <button type="button" key="avanti" class={`pulsante-icona pos-avanti${i >= mosse.length ? ' pulsante-spento' : ''}`} aria-label={testo('comune.mossaSuccessiva')} title={testo('comune.mossaSuccessiva')} aria-disabled={i >= mosse.length ? 'true' : undefined} onClick={avanti} data-testid="pos-avanti">
+              <Icona nome="avanti" />
+            </button>
+          </>
+        )}
+      </div>
+
+      <FoglioInferiore aperto={foglioMosse && !inColonna} titolo={testo('posizione.mosse')} onChiudi={() => setFoglioMosse(false)}>
+        {elenco}
+      </FoglioInferiore>
     </div>
   );
 }
@@ -383,11 +441,11 @@ interface PropsMossa {
 }
 
 function Mossa({ riga, notazione, valutazione, mancante, onClick }: PropsMossa) {
-  const quota = riga.percento === null ? 'Poche partite' : testoPercento(riga.percento);
+  const quota = riga.percento === null ? testo('posizione.poche') : testoPercento(riga.percento);
   const nome = [
     etichettaMosse([riga.san], notazione),
-    riga.percento === null ? quota : `${quota} delle partite`,
-    !valutazione && mancante ? (mancante === 'errore' ? 'valutazione non caricata' : 'valutazione in caricamento') : etichettaValutazione(valutazione),
+    riga.percento === null ? quota : testo('posizione.quota', { p: quota }),
+    !valutazione && mancante ? testo(mancante === 'errore' ? 'posizione.valGuasta' : 'posizione.valAttesa') : etichettaValutazione(valutazione),
   ].join(', ');
   return (
     <button type="button" class="pos-mossa" data-uci={riga.uci} data-stesso-comando="mossa" aria-label={nome} onClick={onClick}>

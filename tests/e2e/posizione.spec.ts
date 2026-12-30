@@ -6,7 +6,7 @@ import { expect, test, type Page } from './csp';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 
 const BASE = '/scacchi-aperture/';
-interface Apertura { id: string; name: string; nameIt?: string; key: string; uci: string[] }
+interface Apertura { id: string; name: string; nameIt?: string; family: string; key: string; uci: string[] }
 interface Record_ { key: string; stats?: Record<string, { games: number; moves: { uci: string; games: number }[] }>; eval?: { pvs: { moves: string[] }[] }; explanations?: Record<string, unknown> }
 // I dati si rigenerano: tutto ciò che il test si aspetta si ricava dagli stessi file che l'app legge.
 const leggi = <T>(file: string): T => JSON.parse(gunzipSync(readFileSync(`public/data/${file}`)).toString()) as T;
@@ -42,7 +42,11 @@ async function togliDati(page: Page) {
     await route.fulfill({ json: { ...file, records: file.records.filter((r) => !TOLTE.has(r.key)) } });
   });
 }
-const nome = (a: Apertura) => a.nameIt ?? a.name;
+/** La regola dei nomi (V2-034): senza nome italiano della variante, famiglia italiana e variante originale. */
+function nome(a: { name: string; nameIt?: string; family: string }): string {
+  const famiglia = APERTURE.find((b) => b.nameIt && b.name === b.family && b.family === a.family)?.nameIt;
+  return a.nameIt ?? (famiglia ? `${famiglia}: ${a.name.slice(a.family.length).replace(/^[:,]\s*/, '')}` : a.name);
+}
 const indirizzo = (a: Apertura) => `${BASE}#/esplora/${a.id}/posizione`;
 
 test.use({ serviceWorkers: 'block' });
@@ -64,7 +68,32 @@ const senzaScorrimento = async (page: Page) =>
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
 const scacchiera = (page: Page) => page.getByTestId('scacchiera');
 const mosse = (page: Page) => page.locator('.pos-mossa');
-const linea = (page: Page) => page.getByTestId('pos-linea').locator('.espl-mossa');
+/** La striscia mostra tutta la linea: quante mosse sono giocate lo dice `data-i`. */
+const linea = (page: Page) => page.getByTestId('pos-linea');
+/** Sotto i 1024 px le mosse stanno dietro «Mosse»; sul PC sono nella colonna. */
+async function apriMosse(page: Page) {
+  const bottone = page.getByTestId('pos-mosse');
+  if ((await bottone.count()) > 0 && (await page.getByRole('dialog').count()) === 0) await bottone.click();
+}
+async function primaMossa(page: Page) {
+  await apriMosse(page);
+  await mosse(page).first().click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+}
+async function chiudiMosse(page: Page) {
+  if ((await page.getByRole('dialog').count()) === 0) return;
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+}
+/** Il testo aperto da «Di più» (foglio, o colonna sul PC); con `fondo`, anche «Approfondisci». */
+async function diPiu(page: Page, fondo = false) {
+  const testo = page.locator('.spiega-testo');
+  if ((await testo.count()) === 0) await page.getByRole('button', { name: 'Di più' }).click();
+  await expect(testo).toBeVisible();
+  const oltre = page.getByRole('button', { name: 'Approfondisci' });
+  if (fondo && (await oltre.count()) > 0) await oltre.click();
+  return testo;
+}
 async function apriPosizione(page: Page, a: Apertura) {
   await page.goto(indirizzo(a));
   // Cambiando solo l'indirizzo la schermata di prima resta finché non arriva la nuova: si aspetta il suo titolo.
@@ -86,34 +115,42 @@ test('mosse della fascia, valutazione, tocco su una mossa, indietro, avanti, gir
   const errori = ascolta(page);
   await apriPosizione(page, PIENA);
   await expect(page.locator('#titolo-pagina')).toHaveText(nome(PIENA));
-  // Sul telefono l'elenco scorre di lato ed è intero; altrove le prime 6 e poi «Mostra altre».
+  // Nel foglio l'elenco è intero; nella colonna del PC le prime 6 e poi «Mostra altre».
   const quante = qui(PIENA)!.stats!['2']!.moves.length;
-  if (page.viewportSize()!.width >= 600 && quante > 6) {
+  await apriMosse(page);
+  if (page.viewportSize()!.width >= 1024 && quante > 6) {
     await expect(mosse(page)).toHaveCount(6);
     await page.getByTestId('pos-altre').click();
   }
   await expect(mosse(page)).toHaveCount(quante);
   for (const testo of await mosse(page).locator('.pos-quota').allTextContents()) expect(testo).toMatch(/^(<1%|\d+%|Poche partite)$/);
-  await expect(page.locator('.barra-val')).not.toHaveClass(/barra-val-nd/);
-  await expect(page.getByRole('region', { name: 'Perché questa mossa' })).toBeVisible();
   const box = (await mosse(page).first().boundingBox())!;
   expect(box.height).toBeGreaterThanOrEqual(44);
   await senzaScorrimento(page);
+  await chiudiMosse(page);
+  await expect(page.locator('.barra-val')).toBeVisible();
+  await expect(page.locator('.pos-numero')).toHaveText(/\d|M/);
+  await expect(page.getByRole('button', { name: 'Di più' })).toBeVisible();
+  // La scacchiera non cambia posto né misura scorrendo le mosse (posto nella pagina, non nella finestra).
+  const posto = () => scacchiera(page).evaluate((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y + window.scrollY, r.width, r.height]; });
+  const prima0 = await posto();
 
   const fen = await scacchiera(page).getAttribute('data-fen');
   const semimosse = PIENA.uci.length;
-  await expect(linea(page)).toHaveCount(semimosse);
-  await mosse(page).first().click();
-  await expect(linea(page)).toHaveCount(semimosse + 1);
+  await expect(linea(page)).toHaveAttribute('data-i', String(semimosse));
+  await primaMossa(page);
+  await expect(linea(page)).toHaveAttribute('data-i', String(semimosse + 1));
   await expect(scacchiera(page)).not.toHaveAttribute('data-fen', fen!);
   await expect(page.getByTestId('posizione')).toHaveAttribute('data-pronta', 'si');
   await page.getByTestId('pos-indietro').click();
   await expect(scacchiera(page)).toHaveAttribute('data-fen', fen!);
+  await expect(page.getByTestId('posizione')).toHaveAttribute('data-pronta', 'si');
+  expect(await posto()).toEqual(prima0);
   await page.getByTestId('pos-avanti').click();
-  await expect(linea(page)).toHaveCount(semimosse + 1);
+  await expect(linea(page)).toHaveAttribute('data-i', String(semimosse + 1));
   await expect(page.getByTestId('pos-avanti')).toHaveAttribute('aria-disabled', 'true');
   await page.reload(); // il percorso sta nella cronologia
-  await expect(linea(page)).toHaveCount(semimosse + 1);
+  await expect(linea(page)).toHaveAttribute('data-i', String(semimosse + 1));
   await page.getByTestId('pos-gira').click();
   await expect(page.getByTestId('pos-gira')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.scacchiera .cg-wrap')).toHaveClass(/orientation-black/);
@@ -124,13 +161,16 @@ test('mosse della fascia, valutazione, tocco su una mossa, indietro, avanti, gir
 test('«Partite di»: con «Tutti» le mosse di ogni rating insieme; la scelta si ricorda', async ({ page }) => {
   const errori = ascolta(page);
   await apriPosizione(page, PIENA);
+  await apriMosse(page);
   await expect(page.getByTestId('filtro-partite')).toHaveValue('2');
   await page.getByTestId('filtro-partite').selectOption('tutti');
   const tutte = new Set(Object.values(qui(PIENA)!.stats!).flatMap((x) => x.moves.map((m) => m.uci))).size;
-  if (page.viewportSize()!.width >= 600 && tutte > 6) await page.getByTestId('pos-altre').click();
+  if (page.viewportSize()!.width >= 1024 && tutte > 6) await page.getByTestId('pos-altre').click();
   await expect(mosse(page)).toHaveCount(tutte);
   await expect(page.getByText('Il punteggio può essere diverso da quello di altri siti.')).toBeVisible();
   await page.reload();
+  await expect(page.getByTestId('posizione')).toHaveAttribute('data-pronta', 'si');
+  await apriMosse(page);
   await expect(page.getByTestId('filtro-partite')).toHaveValue('tutti');
   await senzaScorrimento(page);
   expect(errori).toEqual([]);
@@ -142,36 +182,35 @@ test('una mossa giocata sulla scacchiera', async ({ page }) => {
   const uci = [...qui(PIENA)!.stats!['2']!.moves].sort((a, b) => b.games - a.games)[0]!.uci;
   await casa(page, uci.slice(0, 2));
   await casa(page, uci.slice(2, 4));
-  await expect(linea(page)).toHaveCount(PIENA.uci.length + 1);
+  await expect(linea(page)).toHaveAttribute('data-i', String(PIENA.uci.length + 1));
   expect(errori).toEqual([]);
 });
 
 test('frecce e F da tastiera', async ({ page }) => {
   await apriPosizione(page, PIENA);
   await page.keyboard.press('ArrowLeft');
-  await expect(linea(page)).toHaveCount(PIENA.uci.length - 1);
+  await expect(linea(page)).toHaveAttribute('data-i', String(PIENA.uci.length - 1));
   await page.keyboard.press('ArrowRight');
-  await expect(linea(page)).toHaveCount(PIENA.uci.length);
+  await expect(linea(page)).toHaveAttribute('data-i', String(PIENA.uci.length));
   await page.keyboard.press('f');
   await expect(page.getByTestId('pos-gira')).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('«Approfondita»: alternative e linee concrete dai dati, la linea si anima e si ripristina', async ({ page }) => {
+test('«Approfondisci»: alternative e linee concrete dai dati, la linea si anima e si ripristina', async ({ page }) => {
   const errori = ascolta(page);
   await apriPosizione(page, PIENA);
-  const pannello = page.getByRole('region', { name: 'Perché questa mossa' });
-  await pannello.getByRole('radio', { name: 'Approfondita' }).click();
-  await expect(pannello.getByRole('heading', { name: 'Alternative' })).toBeVisible();
-  await expect(pannello.getByRole('heading', { name: 'Linee concrete' })).toBeVisible();
   const fen = await scacchiera(page).getAttribute('data-fen');
-  const bordo = (await pannello.boundingBox())!;
-  for (const chip of await pannello.locator('.chip-linea .chip-corpo').all()) {
+  const testo = await diPiu(page, true);
+  await expect(testo.getByRole('heading', { name: 'Alternative' })).toBeVisible();
+  await expect(testo.getByRole('heading', { name: 'Linee concrete' })).toBeVisible();
+  const bordo = (await testo.boundingBox())!;
+  for (const chip of await testo.locator('.chip-linea .chip-corpo').all()) {
     const b = (await chip.boundingBox())!;
     expect(b.x + b.width).toBeLessThanOrEqual(bordo.x + bordo.width);
   }
-  await pannello.locator('.approf .chip-linea').last().click();
+  await testo.locator('.approf .chip-linea').last().click();
   await expect(scacchiera(page)).not.toHaveAttribute('data-fen', fen!);
-  await pannello.getByRole('button', { name: 'Ripristina' }).click();
+  await page.getByTestId('pos-ripristina').click();
   await expect(scacchiera(page)).toHaveAttribute('data-fen', fen!);
   await senzaScorrimento(page);
   expect(errori).toEqual([]);
@@ -180,19 +219,17 @@ test('«Approfondita»: alternative e linee concrete dai dati, la linea si anima
 test('anteprima: avviso e «Ripristina» accanto alla scacchiera, «Indietro» esce prima da lì', async ({ page }) => {
   const errori = ascolta(page);
   await apriPosizione(page, PIENA);
-  const pannello = page.getByRole('region', { name: 'Perché questa mossa' });
-  await pannello.getByRole('radio', { name: 'Approfondita' }).click();
   const fen = await scacchiera(page).getAttribute('data-fen');
   const n = PIENA.uci.length;
   const apriAnteprima = async () => {
-    await pannello.locator('.approf .chip-linea').last().click();
+    await (await diPiu(page, true)).locator('.approf .chip-linea').last().click();
     await expect(page.getByTestId('pos-in-anteprima')).toBeVisible();
     await expect(scacchiera(page)).not.toHaveAttribute('data-fen', fen!);
   };
   const chiusa = async () => {
     await expect(page.getByTestId('pos-ripristina')).toHaveCount(0);
     await expect(scacchiera(page)).toHaveAttribute('data-fen', fen!);
-    await expect(linea(page)).toHaveCount(n);
+    await expect(linea(page)).toHaveAttribute('data-i', String(n));
   };
   await apriAnteprima();
   // Visibile senza scorrere, sopra l'eventuale barra in basso.
@@ -215,14 +252,16 @@ test('anteprima: avviso e «Ripristina» accanto alla scacchiera, «Indietro» e
   await chiusa();
   await expect(page).toHaveURL(/posizione$/);
   await page.reload();
-  await expect(linea(page)).toHaveCount(n);
+  await expect(linea(page)).toHaveAttribute('data-i', String(n));
   // Una mossa scelta durante l'anteprima: il percorso nuovo resta nella cronologia.
-  await pannello.getByRole('radio', { name: 'Approfondita' }).click();
+  await expect(page.getByTestId('posizione')).toHaveAttribute('data-pronta', 'si');
   await apriAnteprima();
-  await mosse(page).first().click();
-  await expect(linea(page)).toHaveCount(n + 1);
+  // Sul PC le mosse sono accanto; sul telefono si gioca sulla scacchiera dopo essere usciti dall'anteprima.
+  if (page.viewportSize()!.width < 1024) await page.getByTestId('pos-ripristina').click();
+  await primaMossa(page);
+  await expect(linea(page)).toHaveAttribute('data-i', String(n + 1));
   await page.reload();
-  await expect(linea(page)).toHaveCount(n + 1);
+  await expect(linea(page)).toHaveAttribute('data-i', String(n + 1));
   expect(errori).toEqual([]);
 });
 
@@ -232,11 +271,13 @@ test('posizione senza dati: «Analisi non disponibile», niente riempitivi, si p
   await apriPosizione(page, VUOTA);
   await expect(page.getByText(/^Analisi non disponibile per questa posizione\./)).toBeVisible();
   await expect(mosse(page)).toHaveCount(0);
-  await expect(page.locator('.pannello')).toHaveCount(0);
-  await expect(page.locator('.barra-val')).toHaveClass(/barra-val-nd/);
+  await expect(page.getByTestId('pos-mosse')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Di più' })).toHaveCount(0);
+  await expect(page.locator('.barra-val')).toHaveCount(0);
+  await expect(page.locator('.pos-numero')).toHaveText('');
   await senzaScorrimento(page);
   await page.getByTestId('pos-indietro').click();
-  await expect(linea(page)).toHaveCount(VUOTA.uci.length - 1);
+  await expect(linea(page)).toHaveAttribute('data-i', String(VUOTA.uci.length - 1));
   expect(errori).toEqual([]);
 });
 
@@ -254,6 +295,8 @@ test('errore di rete: la scacchiera resta, «Riprova» ricarica', async ({ page 
   if (process.env.SCREENSHOT) await page.screenshot({ path: `qa/screenshots/v1-041/${test.info().project.name}-rete.png` });
   await page.unroute('**/data/pos/**');
   await riprova.click();
+  await expect(page.getByTestId('posizione')).toHaveAttribute('data-pronta', 'si');
+  await apriMosse(page);
   await expect(mosse(page).first()).toBeVisible();
 });
 
@@ -280,6 +323,7 @@ test('valutazioni delle mosse non lette: avviso e «Riprova», non «n/d»', asy
   await page.route('**/data/pos/**', (r) => (suoi.some((f) => r.request().url().includes(`/pos/${f}`)) ? r.continue() : r.abort()));
   await apriPosizione(page, a);
   await page.waitForTimeout(1500);
+  await apriMosse(page);
   const avviso = page.getByTestId('pos-avviso');
   await expect(avviso).toBeVisible();
   const val = page.locator(`.pos-mossa[data-uci="${uci}"] .pos-val`);
@@ -292,8 +336,8 @@ test('valutazioni delle mosse non lette: avviso e «Riprova», non «n/d»', asy
 
 test('una posizione già letta si disegna subito: elenco e pannello non passano per lo scheletro', async ({ page }) => {
   await apriPosizione(page, PIENA);
-  await mosse(page).first().click();
-  await expect(linea(page)).toHaveCount(PIENA.uci.length + 1);
+  await primaMossa(page);
+  await expect(linea(page)).toHaveAttribute('data-i', String(PIENA.uci.length + 1));
   await expect(page.getByTestId('posizione')).toHaveAttribute('data-pronta', 'si');
   await page.evaluate(() => {
     const w = window as unknown as { scheletri: number };
@@ -301,34 +345,41 @@ test('una posizione già letta si disegna subito: elenco e pannello non passano 
     new MutationObserver(() => { if (document.querySelector('.pos .scheletro')) w.scheletri++; }).observe(document.body, { childList: true, subtree: true });
   });
   await page.getByTestId('pos-indietro').click();
-  await expect(linea(page)).toHaveCount(PIENA.uci.length);
-  await expect(page.getByRole('region', { name: 'Perché questa mossa' })).toBeVisible();
+  await expect(linea(page)).toHaveAttribute('data-i', String(PIENA.uci.length));
+  await expect(page.getByRole('button', { name: 'Di più' })).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { scheletri: number }).scheletri)).toBe(0);
 });
 
 test('Base/Approfondita cambiata nelle Impostazioni vale anche qui', async ({ page }) => {
   await apriPosizione(page, PIENA);
-  const radio = (n: string) => page.getByRole('radio', { name: n, exact: true });
-  await radio('Approfondita').click();
-  await radio('Base').click(); // scelta fatta qui: Base
+  // Base: il testo si apre breve, con «Approfondisci».
+  await diPiu(page);
+  await expect(page.locator('.spiega-fondo')).toHaveCount(0);
   const vai = (h: string) => page.evaluate((x) => { window.location.hash = x; }, h);
+  await page.keyboard.press('Escape');
   await vai('#/impostazioni');
-  await radio('Approfondita').click();
-  await expect(radio('Approfondita')).toBeChecked();
+  await page.getByRole('radio', { name: 'Approfondita', exact: true }).click();
+  await expect(page.getByRole('radio', { name: 'Approfondita', exact: true })).toBeChecked();
   await vai(`#/esplora/${PIENA.id}/posizione`);
   await expect(page.getByTestId('posizione')).toHaveAttribute('data-pronta', 'si');
-  await expect(radio('Approfondita')).toBeChecked();
+  await diPiu(page);
+  await expect(page.locator('.spiega-fondo')).toBeVisible();
 });
 
 test('a 360x740 mossa, percentuale e valutazione si leggono senza scorrere', async ({ page }, info) => {
   test.skip(info.project.name !== 'telefono-piccolo', 'solo 360x740');
   await apriPosizione(page, PIENA);
   const barra = (await page.locator('nav.nav-inferiore').boundingBox())!;
-  for (const parte of ['.pos-mossa-san', '.pos-quota', '.pos-val']) {
-    const b = (await mosse(page).first().locator(parte).boundingBox())!;
+  for (const id of ['pos-indietro', 'pos-mosse', 'pos-avanti', 'pos-gira']) {
+    const b = (await page.getByTestId(id).boundingBox())!;
+    expect(b.height).toBeGreaterThanOrEqual(44);
     expect(b.y + b.height).toBeLessThanOrEqual(barra.y);
   }
-  for (const id of ['pos-indietro', 'pos-avanti', 'pos-gira']) expect((await page.getByTestId(id).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await apriMosse(page);
+  for (const parte of ['.pos-mossa-san', '.pos-quota', '.pos-val']) {
+    const b = (await mosse(page).first().locator(parte).boundingBox())!;
+    expect(b.y + b.height).toBeLessThanOrEqual(740);
+  }
 });
 
 test('elenco, scheda, mosse, «Torna alla scheda», «Elenco»: si torna all’elenco', async ({ page }) => {
@@ -362,14 +413,11 @@ test('PC: il pannello è largo almeno 320 px e la scacchiera si restringe per pr
   for (const width of [1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 800 });
     await apriPosizione(page, PIENA);
-    const p = (await page.locator('.pannello').boundingBox())!;
+    await diPiu(page);
+    const p = (await page.locator('.spiega-colonna').boundingBox())!;
     const b = (await scacchiera(page).boundingBox())!;
     expect(p.width).toBeGreaterThanOrEqual(320);
     expect(p.x).toBeGreaterThan(b.x + b.width);
-    const titolo = (await page.locator('.pannello-titolo').boundingBox())!;
-    expect(titolo.height).toBeLessThanOrEqual(28);
-    const s = (await page.locator('.pannello .segmentato').boundingBox())!;
-    expect(s.x + s.width).toBeLessThanOrEqual(p.x + p.width);
     await senzaScorrimento(page);
   }
 });
@@ -377,20 +425,20 @@ test('PC: il pannello è largo almeno 320 px e la scacchiera si restringe per pr
 test('posizione dalla cache in meno di 300 ms con CPU rallentata 4 volte', async ({ page }, info) => {
   test.skip(info.project.name !== 'telefono', 'una sola volta');
   await apriPosizione(page, PIENA);
-  await mosse(page).first().click();
+  await primaMossa(page);
   await expect(page.getByTestId('posizione')).toHaveAttribute('data-pronta', 'si');
   await page.getByTestId('pos-indietro').click();
-  await expect(linea(page)).toHaveCount(PIENA.uci.length);
+  await expect(linea(page)).toHaveAttribute('data-i', String(PIENA.uci.length));
   await expect(page.getByTestId('posizione')).toHaveAttribute('data-pronta', 'si');
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   const ms = await page.evaluate(async () => {
-    const quante = () => document.querySelectorAll('[data-testid="pos-linea"] .espl-mossa').length;
+    const quante = () => Number(document.querySelector<HTMLElement>('[data-testid="pos-linea"]')!.dataset['i']);
     const daQui = quante();
     const t = performance.now();
     document.querySelector<HTMLElement>('[data-testid="pos-avanti"]')!.click();
     // La posizione nuova: la linea è cambiata e i suoi dati sono disegnati.
-    const atteso = () => quante() === daQui + 1 && document.querySelector('[data-testid="posizione"][data-pronta="si"] .pos-mossa, [data-testid="posizione"][data-pronta="si"] .non-disponibile');
+    const atteso = () => quante() === daQui + 1 && document.querySelector('[data-testid="posizione"][data-pronta="si"] .frase-testo');
     while (!atteso()) await new Promise(requestAnimationFrame);
     return performance.now() - t;
   });
@@ -450,14 +498,12 @@ test.describe('telefono in orizzontale', () => {
         await senzaScorrimento(page);
         expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
         if (quale === 'piena') {
-          await page.getByRole('radio', { name: 'Approfondita' }).click();
-          await page.locator('.approf .chip-linea').last().click();
+          await (await diPiu(page, true)).locator('.approf .chip-linea').last().click();
           const r = (await page.getByTestId('pos-ripristina').boundingBox())!;
           expect(r.y + r.height).toBeLessThanOrEqual(height);
           await senzaScorrimento(page);
           if (process.env.SCREENSHOT) await page.screenshot({ path: `qa/screenshots/v1-041/anteprima-${width}.png` });
           await page.getByTestId('pos-ripristina').click();
-          await page.getByRole('radio', { name: 'Base' }).click();
         }
         if (process.env.SCREENSHOT) await page.screenshot({ path: `qa/screenshots/v1-040/orizzontale-${width}-${quale}.png` });
       }
@@ -473,13 +519,11 @@ test('screenshot per la revisione', async ({ page }, info) => {
   for (const tema of ['chiaro', 'scuro'] as const) {
     await page.emulateMedia({ colorScheme: tema === 'scuro' ? 'dark' : 'light' });
     await apriPosizione(page, PIENA);
-    await expect(page.locator('.pannello-paragrafo').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Di più' })).toBeVisible();
     await page.waitForTimeout(400);
     await foto(`piena-${tema}`);
-    await page.getByRole('radio', { name: 'Approfondita' }).click();
-    await page.waitForTimeout(300); // la parte attiva del segmentato scorre in 150 ms
+    await diPiu(page, true);
     await foto(`approfondita-${tema}`, true);
-    await page.getByRole('radio', { name: 'Base' }).click();
     await apriPosizione(page, VUOTA);
     await foto(`vuota-${tema}`);
   }

@@ -20,6 +20,11 @@ const PARZIALI = new Set(SCHEDE.filter((p) => p.castling === null).map((p) => p.
 const CON_PARZIALE = APERTURE.find((a) => PARZIALI.has(a.key));
 const SENZA_PIANO = APERTURE.find((a) => !PIANI.has(a.key))!;
 const NON_DISPONIBILE = 'Scheda non ancora disponibile per questa apertura';
+/** La regola dei nomi (V2-034): senza nome italiano della variante, famiglia italiana e variante originale. */
+function nome(a: { name: string; nameIt?: string; family: string }): string {
+  const famiglia = APERTURE.find((b) => b.nameIt && b.name === b.family && b.family === a.family)?.nameIt;
+  return a.nameIt ?? (famiglia ? `${famiglia}: ${a.name.slice(a.family.length).replace(/^[:,]\s*/, '')}` : a.name);
+}
 
 test.use({ serviceWorkers: 'block' }); // così gli errori di rete si possono provocare
 test.beforeEach(({ page }) => saltaPrimoAvvio(page));
@@ -166,8 +171,9 @@ test('«Indietro» prima che la scheda sia disegnata: il fuoco torna comunque su
 test('scheda senza «Obiettivo e piani»: avviso, miniatura, mosse, collegamento alla posizione', async ({ page }) => {
   const errori = ascolta(page);
   await page.goto(`${BASE}#/esplora/${SENZA_PIANO.id}`);
-  await expect(titolo(page)).toHaveText(SENZA_PIANO.nameIt ?? SENZA_PIANO.name);
+  await expect(titolo(page)).toHaveText(nome(SENZA_PIANO));
   await expect(page.locator('.espl-scheda-testa .espl-eco')).toHaveText(SENZA_PIANO.eco);
+  await apriPiani(page);
   await expect(page.getByText(NON_DISPONIBILE)).toBeVisible();
   await scacchieraPronta(page);
   await senzaScorrimento(page);
@@ -175,6 +181,7 @@ test('scheda senza «Obiettivo e piani»: avviso, miniatura, mosse, collegamento
   await expect(page).toHaveURL(new RegExp(`#/esplora/${SENZA_PIANO.id}/posizione$`));
   await expect(titolo(page)).toBeFocused();
   await page.getByRole('link', { name: 'Torna alla scheda' }).click();
+  await apriPiani(page);
   await expect(page.getByText(NON_DISPONIBILE)).toBeVisible();
   await page.getByRole('link', { name: 'Elenco' }).click();
   await expect(voci(page).first()).toBeVisible();
@@ -194,30 +201,45 @@ test('le mosse della scheda si scelgono: tabella su tablet e PC, fila di chip su
   await senzaScorrimento(page);
 });
 
-test('scheda con «Obiettivo e piani»: pannello con Base e Approfondita', async ({ page }) => {
+/** «Obiettivo e piani» sta dietro il suo pulsante. */
+async function apriPiani(page: Page) {
+  await page.getByTestId('espl-apri-piano').click();
+  return page.getByRole('region', { name: 'Obiettivo e piani' });
+}
+
+test('scheda con «Obiettivo e piani»: testo base e approfondito, linee sulla scacchiera', async ({ page }) => {
   test.skip(!CON_PIANO, 'nessuna scheda nei dati');
   const errori = ascolta(page);
   await page.goto(`${BASE}#/esplora/${CON_PIANO!.id}`);
-  const pannello = page.getByRole('region', { name: 'Obiettivo e piani' });
+  const pannello = await apriPiani(page);
   await expect(pannello).toBeVisible();
   await expect(page.getByText(NON_DISPONIBILE)).toHaveCount(0);
-  await expect(pannello.locator('.pannello-paragrafo').first()).toBeVisible();
-  await pannello.getByRole('radio', { name: 'Approfondita' }).click();
-  // Le linee lunghe vanno a capo: nessun chip esce dal pannello (dove verrebbe tagliato).
-  const bordo = (await pannello.boundingBox())!;
-  for (const chip of await pannello.locator('.chip-linea .chip-corpo').all()) {
+  const testo = page.locator('.spiega-testo');
+  /** Foglio su telefono e tablet (si chiude scegliendo una linea), colonna aperta sul PC. */
+  const apriTesto = async () => {
+    if ((await testo.count()) === 0) await pannello.getByRole('button', { name: 'Di più' }).click();
+    await expect(testo).toBeVisible();
+    const oltre = page.getByRole('button', { name: 'Approfondisci' });
+    if (await oltre.count() > 0) await oltre.click();
+  };
+  await apriTesto();
+  // Le linee lunghe vanno a capo: nessun chip esce dal testo (dove verrebbe tagliato).
+  const bordo = (await testo.boundingBox())!;
+  for (const chip of await testo.locator('.chip-linea .chip-corpo').all()) {
     const b = (await chip.boundingBox())!;
     expect(b.x + b.width).toBeLessThanOrEqual(bordo.x + bordo.width);
   }
-  await pannello.locator('.chip-linea').first().click();
-  await expect(pannello.getByRole('button', { name: 'Ripristina' })).toBeVisible();
+  await testo.locator('.chip-linea').first().click();
+  const ripristina = page.getByTestId('espl-ripristina');
+  await expect(ripristina).toBeVisible();
   // Con la linea del testo sulla scacchiera, nessuna mossa dell'apertura resta evidenziata; «Ripristina» la riporta.
   const evidenziata = page.locator('.espl-scheda-corpo .mosse-fila [aria-pressed="true"], .espl-scheda-corpo .mosse-cella[aria-current]');
   await expect(evidenziata).toHaveCount(0);
-  await pannello.getByRole('button', { name: 'Ripristina' }).click();
+  await ripristina.click();
   await expect(evidenziata).toHaveCount(1);
   await page.locator('.mosse-fila .chip, .mosse-cella').first().click();
-  await pannello.locator('.chip-linea').first().click();
+  await apriTesto();
+  await testo.locator('.chip-linea').first().click();
   await expect(evidenziata).toHaveCount(0);
   await senzaScorrimento(page);
   expect(errori).toEqual([]);
@@ -328,8 +350,8 @@ test('scheda parziale: i fatti che ci sono e, per l’arrocco, «dato non dispon
   test.skip(!CON_PARZIALE, 'nessuna scheda parziale nei dati');
   const errori = ascolta(page);
   await page.goto(`${BASE}#/esplora/${CON_PARZIALE!.id}`);
-  const pannello = page.getByRole('region', { name: 'Obiettivo e piani' });
-  await expect(pannello.locator('.pannello-paragrafo').first()).toBeVisible();
+  const pannello = await apriPiani(page);
+  await expect(pannello.getByRole('button', { name: 'Di più' })).toBeVisible();
   await expect(page.getByText('Arrocco: dato non disponibile')).toBeVisible();
   await expect(page.getByText(NON_DISPONIBILE)).toHaveCount(0);
   await senzaScorrimento(page);
@@ -340,10 +362,11 @@ test('errore di rete sulla scheda: la pagina resta, «Riprova» ricarica i piani
   await page.route('**/data/piani.json.gz', (r) => r.abort());
   await page.goto(`${BASE}#/esplora/${SENZA_PIANO.id}`);
   await expect(page.getByRole('alert')).toContainText('Dati non ancora scaricati');
-  await expect(titolo(page)).toHaveText(SENZA_PIANO.nameIt ?? SENZA_PIANO.name);
+  await expect(titolo(page)).toHaveText(nome(SENZA_PIANO));
   await expect(page.getByText(NON_DISPONIBILE)).toHaveCount(0);
   await page.unroute('**/data/piani.json.gz');
   await page.getByRole('button', { name: 'Riprova' }).click();
+  await apriPiani(page);
   await expect(page.getByText(NON_DISPONIBILE)).toBeVisible();
 });
 
@@ -405,7 +428,8 @@ test('screenshot per la revisione', async ({ page }, info) => {
     await foto(`elenco-${tema}`);
     await page.goto(`${BASE}#/esplora/${(CON_PIANO ?? SENZA_PIANO).id}`);
     await scacchieraPronta(page);
-    await expect(page.locator('.pannello-paragrafo, .non-disponibile').first()).toBeVisible();
+    await apriPiani(page);
+    await expect(page.locator('.frase-testo, .non-disponibile').first()).toBeVisible();
     await foto(`scheda-${tema}`);
   }
   await page.goto(`${BASE}#/esplora/${TRADOTTA.id}`);
@@ -423,6 +447,7 @@ test('scheda: i fatti sotto il testo, e toccando una voce la casa si accende', a
   const [con] = apertureCon((s) => s.castling !== null && (s.pieceSquares as { color: string; weight: number }[]).some((x) => x.color === 'b' && x.weight >= 0.1) && (s.pawnPushes as { weight: number }[]).some((x) => x.weight >= 0.1));
   expect(con, 'nessuna scheda con case e spinte nei dati').toBeDefined();
   await page.goto(`${BASE}#/esplora/${con!.id}`);
+  await apriPiani(page);
   const fatti = page.getByTestId('piano-fatti');
   await expect(fatti.getByRole('heading', { name: 'Nelle partite dei maestri, dopo questa apertura' })).toBeVisible();
   // La quota si mostra solo se il record dice che poggia su abbastanza partite (`PLAN_CARD.minCastlingReach`).

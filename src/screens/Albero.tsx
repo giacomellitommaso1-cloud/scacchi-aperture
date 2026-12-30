@@ -22,19 +22,24 @@ import { FoglioInferiore } from '../ui/Sovrapposti';
 import { mostraToast } from '../ui/toast';
 import { etichettaValutazione, testoValutazione } from '../ui/valutazione';
 import { alternativeAlla, chiaviApertura, consigliata, diverse, rami, statiSchede, type Alternative, type StatoNodo, type Voce } from './albero-dati';
-import { clicSemplice, fraseErrore, nomeDi, useTitolo } from './esplora-comune';
+import { linguaAttiva, testo } from '../testi';
+import { clicSemplice, fraseErrore, useTitolo } from './esplora-comune';
+import { Linee } from './Linee';
+import { famiglieItaliane, Nome, nomeMostrato, testoNome, type NomeMostrato } from './nomi-aperture';
+import { Testata } from './scheda-comune';
 import { alternative, datoValutazione, lineeConcrete } from './posizione-dati';
 import { AVVISI, cambiaMossa, leggiScelti, nomeAlbero, notaConsigliate, ripristinaConsigliate, type Scelto } from './repertorio-dati';
 import { erroreLieve } from '../ui/spiegazioni';
 import './albero.css';
 
-const FOGLIE: Record<LeafReason, string> = {
-  copertura: 'nessun’altra mossa dell’avversario da preparare',
-  profondita: 'raggiunto il numero massimo di mosse',
-  'dati-insufficienti': 'dati insufficienti, troppo poche partite',
-  'analisi-non-disponibile': 'analisi non disponibile',
-};
-const STATI: Record<StatoNodo, string> = { nuova: 'nuova', studio: 'in studio', imparata: 'imparata' };
+const FOGLIE = {
+  copertura: 'albero.foglia.copertura',
+  profondita: 'albero.foglia.profondita',
+  'dati-insufficienti': 'albero.foglia.dati',
+  'analisi-non-disponibile': 'albero.foglia.analisi',
+} as const satisfies Record<LeafReason, string>;
+const STATI = { nuova: 'albero.nuova', studio: 'albero.studio', imparata: 'albero.imparata' } as const satisfies Record<StatoNodo, string>;
+const finita = (motivo: LeafReason): string => testo('albero.finita', { motivo: testo(FOGLIE[motivo]) });
 
 /** Rami aperti e riga scelta di ogni albero: si ritrovano tornando indietro. */
 const memoria = new Map<string, { aperti: Set<string>; scelta: string }>();
@@ -76,20 +81,15 @@ interface Info {
   /** Le fasce contate nella percentuale. */
   fasce?: Level[];
   errore: boolean;
-  /** Mai nomi misti: il nome intero italiano, oppure la famiglia in italiano con l'intero originale accanto. */
-  variante?: { nome: string; inglese: boolean; originale?: string };
+  /** Il nome della variante, dove cambia (regola comune: `nomi-aperture`). */
+  variante?: NomeMostrato;
 }
 
 /** Ciò che serve di ogni nodo (tranne la radice): posizione, mossa, frequenza e nome della variante. */
 function informazioni(albero: AlberoUnito, aperture: readonly Opening[], nomeRadice: string): Info[] {
   const nomi = new Map<string, Opening>();
   for (const o of aperture) if (!nomi.has(o.key) || (o.nameIt && !nomi.get(o.key)!.nameIt)) nomi.set(o.key, o);
-  const famiglie = new Map(aperture.filter((o) => o.nameIt && o.name === o.family).map((o) => [o.family, o.nameIt!]));
-  const variante = (o: Opening): NonNullable<Info['variante']> => {
-    if (o.nameIt) return { nome: o.nameIt, inglese: false };
-    const famiglia = famiglie.get(o.family);
-    return famiglia ? { nome: famiglia, inglese: false, originale: o.name } : { nome: o.name, inglese: true };
-  };
+  const famiglie = famiglieItaliane(aperture);
   const fen: string[] = [INITIAL_FEN];
   const ultimoNome: string[] = [nomeRadice];
   const out: Info[] = [];
@@ -100,14 +100,15 @@ function informazioni(albero: AlberoUnito, aperture: readonly Opening[], nomeRad
     const mia = (albero.color === 'w') === (n.ply % 2 === 1);
     const opp = mia ? undefined : p.opp?.find((m) => m.uci === n.via);
     const apertura = nomi.get(n.key);
-    const nome = apertura ? nomeDi(apertura) : undefined;
+    const variante = apertura && nomeMostrato(apertura, famiglie);
+    const nome = variante && testoNome(variante);
     const nuovo = nome !== undefined && nome !== ultimoNome[n.parent];
     ultimoNome[i] = nome ?? ultimoNome[n.parent]!;
     out[i] = {
       uci: n.via!, san: uciToSan(fen[n.parent]!, n.via!), fen: fen[i]!, fenPrima: fen[n.parent]!,
       numero: n.ply % 2 === 1 ? `${(n.ply + 1) / 2}.` : `${n.ply / 2}…`,
       mia, errore: opp?.cls === 'errore-utile',
-      ...(nuovo ? { variante: variante(apertura!) } : {}),
+      ...(nuovo ? { variante: variante! } : {}),
     };
   });
   return out;
@@ -124,7 +125,7 @@ export function quotaRisposta(record: PositionRecord | null | undefined, uci: st
   return games === undefined ? null : { freq: games / somma.games, fasce: somma.fasce };
 }
 
-const percento = (q: number): string => (q < 0.01 ? 'meno dell’1%' : `${Math.round(q * 100)}%`);
+const percento = (q: number): string => (q < 0.01 ? testo('albero.meno') : `${Math.round(q * 100)}%`);
 
 interface Schede { stato: ReturnType<typeof statiSchede> }
 
@@ -140,10 +141,19 @@ export function Albero({ albero, scelto, aperture, onCambia }: PropsAlbero) {
   const largo = useLargo();
   const imp = impostazioni.value;
   const nome = nomeAlbero(albero, aperture).nome;
-  useTitolo(`Linee: ${nome}`);
+  useTitolo(`${testo('scheda.linee')}: ${nome}`);
+  const [conLinee, setConLinee] = useState(false);
+  // `scelti` serve a `studio`: si legge solo quando si apre l'elenco delle linee.
+  const [scelti, setScelti] = useState<Scelto[] | null>(null);
+  useEffect(() => {
+    if (!conLinee) return;
+    let vivo = true;
+    void apriStorage().then((s) => leggiScelti(s, dati())).then((l) => { if (vivo) setScelti(l); }, () => undefined);
+    return () => { vivo = false; };
+  }, [conLinee, scelto]);
   useEffect(() => { window.scrollTo(0, 0); }, []);
 
-  const senzaQuote = useMemo(() => informazioni(albero, aperture, nome), [albero, aperture]);
+  const senzaQuote = useMemo(() => informazioni(albero, aperture, nome), [albero, aperture, linguaAttiva.value]);
   const voci = useMemo(() => rami(albero.nodes), [albero]);
   const tutte = useMemo(() => {
     const out: Voce[] = [];
@@ -290,7 +300,7 @@ export function Albero({ albero, scelto, aperture, onCambia }: PropsAlbero) {
       // Qualcosa può essere stato salvato lo stesso: si mostra quello che c'è davvero.
       const salvati = await apriStorage().then((s) => leggiScelti(s, dati())).catch(() => null);
       if (salvati) await onCambia(salvati);
-      mostraToast('Non riesco a salvare la mossa. Riprova.');
+      mostraToast(testo('albero.nonSalva'));
     }
     occupato.current = false;
     setSalvando(false);
@@ -299,7 +309,7 @@ export function Albero({ albero, scelto, aperture, onCambia }: PropsAlbero) {
     const p = albero.nodes[i]!.parent!;
     void salva(
       async () => cambiaMossa(await apriStorage(), dati(), scelto!.record, albero.nodes[p]!.key, uci),
-      uci === null ? 'Sei tornato alla mossa consigliata' : 'Mossa cambiata. I progressi delle posizioni comuni restano.',
+      testo(uci === null ? 'albero.tornato' : 'albero.cambiata'),
       cammino(albero, p),
     );
   };
@@ -317,15 +327,15 @@ export function Albero({ albero, scelto, aperture, onCambia }: PropsAlbero) {
         apertura.has(albero.nodes[albero.nodes[scelta.i]!.parent!]!.key)
           ? (
             <p class="alb-nota" data-testid="alb-apertura">
-              Questa mossa fa parte dell’apertura. Per giocare altro, <a href="#/repertorio">scegli un altro repertorio</a>.
+              {testo('albero.apertura')}<a href="#/repertorio">{testo('albero.scegliAltro')}</a>.
             </p>
           )
           : albero.nodes[albero.nodes[scelta.i]!.parent!]!.my!.rule === 'punizione'
-          ? <p class="alb-nota">L’avversario ha appena sbagliato: qui si gioca sempre la mossa più forte.</p>
+          ? <p class="alb-nota">{testo('albero.punizione')}</p>
           : (
             <>
-              <Pulsante onClick={() => setCambio(scelta.i)} data-testid="alb-cambia">Cambia mossa</Pulsante>
-              {cambiataIn(scelta.i) && <Pulsante variante="testuale" onClick={() => scegliMossa(scelta.i, null)} data-testid="alb-consigliata">Torna alla mossa consigliata</Pulsante>}
+              <Pulsante onClick={() => setCambio(scelta.i)} data-testid="alb-cambia">{testo('albero.cambia')}</Pulsante>
+              {cambiataIn(scelta.i) && <Pulsante variante="testuale" onClick={() => scegliMossa(scelta.i, null)} data-testid="alb-consigliata">{testo('albero.consigliataUna')}</Pulsante>}
             </>
           )
       ) : null}
@@ -340,13 +350,13 @@ export function Albero({ albero, scelto, aperture, onCambia }: PropsAlbero) {
     const testa = x.figli.length > 0;
     const etichetta = [
       `${m.numero} ${descriviSan(m.san)}`,
-      m.mia ? 'tua mossa' : m.freq === undefined ? 'avversario' : `avversario, ${percento(m.freq)}`,
-      m.errore && 'errore dell’avversario',
-      cambiataIn(x.i) && 'scelta da te',
-      st && STATI[st],
-      m.variante?.nome,
+      m.mia ? testo('albero.tuaBreve') : m.freq === undefined ? testo('albero.avversarioBreve') : `${testo('albero.avversarioBreve')}, ${percento(m.freq)}`,
+      m.errore && testo('albero.errore'),
+      cambiataIn(x.i) && testo('albero.scelta'),
+      st && testo(STATI[st]),
+      m.variante && testoNome(m.variante),
       m.variante?.originale,
-      n.leaf && `Linea terminata: ${FOGLIE[n.leaf]}`,
+      n.leaf && finita(n.leaf),
     ].filter(Boolean).join(', ');
     return (
       <li
@@ -380,16 +390,16 @@ export function Albero({ albero, scelto, aperture, onCambia }: PropsAlbero) {
               <span class="alb-numero">{m.numero}</span> <MossaSan san={m.san} notazione={imp.notazione} />
             </span>
             {m.freq !== undefined && <span class="alb-freq">{percento(m.freq)}</span>}
-            {m.errore && <span class="alb-segno">errore dell’avversario</span>}
-            {cambiataIn(x.i) && <span class="alb-segno">scelta da te</span>}
-            {st && <span class={`alb-stato alb-${st}`}><span class="alb-pallino" />{st === 'imparata' && <Icona nome="spunta" dimensione={16} />}{STATI[st]}</span>}
+            {m.errore && <span class="alb-segno">{testo('albero.errore')}</span>}
+            {cambiataIn(x.i) && <span class="alb-segno">{testo('albero.scelta')}</span>}
+            {st && <span class={`alb-stato alb-${st}`}><span class="alb-pallino" />{st === 'imparata' && <Icona nome="spunta" dimensione={16} />}{testo(STATI[st])}</span>}
             {m.variante && (
-              <span class="alb-variante" lang={m.variante.inglese ? 'en' : undefined}>
-                {m.variante.nome}
+              <span class="alb-variante">
+                <Nome n={m.variante} />
                 {m.variante.originale && <> <span class="alb-originale" lang="en">{m.variante.originale}</span></>}
               </span>
             )}
-            {n.leaf && <span class="alb-foglia">Linea terminata: {FOGLIE[n.leaf]}</span>}
+            {n.leaf && <span class="alb-foglia">{finita(n.leaf)}</span>}
           </span>
         </div>
         {testa && aperto && <ul role="group">{disegna(x.figli, livello + 1, x.id)}</ul>}
@@ -399,39 +409,39 @@ export function Albero({ albero, scelto, aperture, onCambia }: PropsAlbero) {
 
   return (
     <div class="alb" data-testid="albero">
-      <header class="alb-cima">
-        <a class="pulsante pulsante-testuale rep-indietro" href={`#/repertorio/${albero.id}`} onClick={(e) => indietro(e, albero.id)}>
-          <Icona nome="freccia" dimensione={20} />
-          {nome}
-        </a>
-        <h1 id="titolo-pagina" tabIndex={-1}>Albero delle linee</h1>
-        <p class="alb-nota">
-          {albero.color === 'w' ? 'Con il Bianco' : 'Con il Nero'}. Le tue mosse sono evidenziate; la percentuale dice quanto spesso è giocata la risposta.
-        </p>
+      <Testata
+        class="alb-cima"
+        indietro={{ href: `#/repertorio/${albero.id}`, nome, class: 'rep-indietro', onClick: (e) => indietro(e, albero.id) }}
+        titolo={nome}
+        sotto={<p class="barra-nota">{testo(albero.color === 'w' ? 'scheda.comeBianco' : 'scheda.comeNero')}</p>}
+      />
+      <div class="alb-intro">
         {scelto ? (
           <div class="alb-azioni">
-            <Pulsante variante="primario" href={`#/allenamento?repertorio=${scelto.record.id}`} data-testid="alb-allena">Allena questo repertorio</Pulsante>
+            <Pulsante href={`#/allenamento?repertorio=${scelto.record.id}`} data-testid="alb-allena">{testo('albero.allena')}</Pulsante>
+            <Pulsante aria-expanded={conLinee} onClick={() => setConLinee(!conLinee)} data-testid="alb-linee">{testo('scheda.linee')}</Pulsante>
             {cambiate.length > 0 && (
-              <Pulsante onClick={() => void salva(async () => ripristinaConsigliate(await apriStorage(), dati(), scelto), 'Tornate le mosse consigliate', null)} data-testid="alb-ripristina-tutte">
-                Torna alle mosse consigliate
+              <Pulsante onClick={() => void salva(async () => ripristinaConsigliate(await apriStorage(), dati(), scelto), testo('albero.tornate'), null)} data-testid="alb-ripristina-tutte">
+                {testo('albero.consigliate')}
               </Pulsante>
             )}
           </div>
-        ) : <p class="alb-nota">Per cambiare le mosse e allenarti, prima scegli questo repertorio.</p>}
-        {salvando && <StatoCaricamento etichetta="Aggiorno le linee" />}
+        ) : <p class="alb-nota">{testo('albero.primaScegli')}</p>}
+        {salvando && <StatoCaricamento etichetta={testo('albero.aggiorno')} />}
         {scelto?.motivo && <p class="alb-avviso" role="status">{AVVISI[scelto.motivo]}</p>}
         {scelto && notaConsigliate(scelto) && <p class="alb-nota" data-testid="alb-nota-consigliate">{notaConsigliate(scelto)}</p>}
-        {schede === 'errore' && <p class="alb-nota" role="status">Non riesco a leggere i tuoi progressi su questo dispositivo.</p>}
-      </header>
+        {schede === 'errore' && <p class="alb-nota" role="status">{testo('scheda.progressiGuasti')}</p>}
+        {conLinee && scelto && scelti && <Linee scelto={scelti.find((s) => s.record.id === scelto.record.id) ?? scelto} scelti={scelti} aperture={aperture} />}
+      </div>
 
       <div class="alb-lato">{dettaglio}</div>
 
       <div class="alb-elenco">
         <div class="alb-azioni">
-          <Pulsante variante="testuale" onClick={() => tutti(true)}>Apri tutti i rami</Pulsante>
-          <Pulsante variante="testuale" onClick={() => tutti(false)}>Chiudi i rami</Pulsante>
+          <Pulsante variante="testuale" onClick={() => tutti(true)}>{testo('albero.apriTutti')}</Pulsante>
+          <Pulsante variante="testuale" onClick={() => tutti(false)}>{testo('albero.chiudiRami')}</Pulsante>
         </div>
-        <ul role="tree" aria-label={`Linee di ${nome}, con il ${lato === 'nero' ? 'Nero' : 'Bianco'}`} class="alb-albero" ref={radice} onKeyDown={tasti}>
+        <ul role="tree" aria-label={testo('albero.nome', { nome, colore: testo(lato === 'nero' ? 'colore.nero' : 'colore.bianco') })} class="alb-albero" ref={radice} onKeyDown={tasti}>
           {disegna(voci, 1, null)}
         </ul>
       </div>
@@ -498,16 +508,16 @@ function Scelta({ albero, info, i, largo, stato, azioni }: PropsScelta) {
   const imp = impostazioni.value;
   const lato = albero.color === 'b' ? 'nero' : 'bianco';
   const [foglio, setFoglio] = useState(false);
-  const testo = `${m.numero} ${testoVisibileSan(m.san, imp.notazione)}`;
-  const etichetta = `Posizione dopo ${m.numero} ${descriviSan(m.san)}, ${lato} in basso`;
+  const titolo = `${m.numero} ${testoVisibileSan(m.san, imp.notazione)}`;
+  const etichetta = testo('albero.dopo', { mossa: `${m.numero} ${descriviSan(m.san)}`, lato: testo(albero.color === 'b' ? 'colore.nero' : 'colore.bianco').toLowerCase() });
   const riga = (
     <div class="alb-scelta-testo">
-      <h2 class="alb-scelta-mossa"><span class="solo-lettori">Mossa scelta: </span>{m.numero} <MossaSan san={m.san} notazione={imp.notazione} /></h2>
+      <h2 class="alb-scelta-mossa"><span class="solo-lettori">{testo('albero.mossaScelta')} </span>{m.numero} <MossaSan san={m.san} notazione={imp.notazione} /></h2>
       <p class="alb-nota">
-        {m.mia ? 'Tua mossa' : m.freq === undefined ? 'Avversario' : `Avversario, ${percento(m.freq)}`}
-        {stato && ` · ${STATI[stato]}`}
+        {m.mia ? testo('albero.tua') : m.freq === undefined ? testo('albero.avversario') : `${testo('albero.avversario')}, ${percento(m.freq)}`}
+        {stato && ` · ${testo(STATI[stato])}`}
       </p>
-      {n.leaf && <p class="alb-nota">Linea terminata: {FOGLIE[n.leaf]}</p>}
+      {n.leaf && <p class="alb-nota">{finita(n.leaf)}</p>}
       {m.fasce && partiteContate(m.fasce) && <p class="alb-nota">{partiteContate(m.fasce)}</p>}
     </div>
   );
@@ -526,11 +536,11 @@ function Scelta({ albero, info, i, largo, stato, azioni }: PropsScelta) {
       <div class="alb-scelta-fianco">
         {riga}
         <div class="alb-azioni">
-          <Pulsante onClick={() => setFoglio(true)} data-testid="alb-spiega">Spiegazione</Pulsante>
+          <Pulsante onClick={() => setFoglio(true)} data-testid="alb-spiega">{testo('comune.spiegazione')}</Pulsante>
           {azioni}
         </div>
       </div>
-      <FoglioInferiore aperto={foglio} titolo={testo} onChiudi={() => setFoglio(false)}>
+      <FoglioInferiore aperto={foglio} titolo={titolo} onChiudi={() => setFoglio(false)}>
         <Spiegata albero={albero} m={m} chiave={n.key} chiavePrima={albero.nodes[n.parent!]!.key} latoMassimo={280} />
       </FoglioInferiore>
     </div>
@@ -571,12 +581,12 @@ function Spiegata({ albero, m, chiave, chiavePrima, latoMassimo }: { albero: Alb
           bloccata
           tastiera={false}
           latoMassimo={latoMassimo}
-          etichetta={`Scacchiera, ${lato} in basso`}
+          etichetta={testo('scacchiera.nome', { colore: testo(albero.color === 'b' ? 'colore.nero' : 'colore.bianco').toLowerCase() })}
         />
         {anteprima.attiva && (
           <div class="anteprima-barra">
-            <span class="anteprima-segno" role="status">Anteprima</span>
-            <Pulsante onClick={anteprima.ripristina}>Ripristina</Pulsante>
+            <span class="anteprima-segno" role="status">{testo('aperture.anteprima')}</span>
+            <Pulsante onClick={anteprima.ripristina}>{testo('scheda.ripristina')}</Pulsante>
           </div>
         )}
       </div>
@@ -585,8 +595,9 @@ function Spiegata({ albero, m, chiave, chiavePrima, latoMassimo }: { albero: Alb
       {ok && (
         <>
           <p class="alb-nota" data-testid="alb-valutazione">{etichettaValutazione(valutazione)}</p>
+          {/* Qui il testo si legge subito: si è già chiesto con «Spiegazione» (o è accanto, sul PC). */}
           <PannelloSpiegazioni
-            titolo={spiegazione?.type === 'errore-avversario' ? (erroreLieve(spiegazione) ? 'Spiegazione' : 'Perché non funziona') : 'Perché questa mossa'}
+            titolo={testo(spiegazione?.type !== 'errore-avversario' ? 'albero.perche' : erroreLieve(spiegazione) ? 'comune.spiegazione' : 'albero.nonFunziona')}
             spiegazione={spiegazione}
             contestoColore={albero.color}
             conValutazione={valutazione !== null}
@@ -633,31 +644,30 @@ function Cambia({ base, albero, scelto, nodo, info, onChiudi, onScegli }: PropsC
     );
     return () => { vivo = false; };
   }, [tentativo]);
-  const tolleranza = (imp.tolleranzaCp / 100).toLocaleString('it-IT');
-  const senza = (k: number) => (k === 1 ? '1 altra mossa entro la tolleranza non si può offrire' : `${k} altre mosse entro la tolleranza non si possono offrire`);
+  const tolleranza = (imp.tolleranzaCp / 100).toLocaleString(linguaAttiva.value === 'en' ? 'en-GB' : 'it-IT');
   return (
-    <FoglioInferiore aperto titolo="Cambia mossa" onChiudi={onChiudi}>
+    <FoglioInferiore aperto titolo={testo('albero.cambia')} onChiudi={onChiudi}>
       <div class="alb-cambia" data-testid="alb-opzioni">
-        <p>Al posto di <MossaSan san={info.san} notazione={imp.notazione} />. Le mosse proposte perdono al massimo {tolleranza} pedoni rispetto alla migliore del computer.</p>
-        {stato === 'carico' && <StatoCaricamento etichetta="Cerco le altre mosse" />}
+        <p>{testo('albero.alPosto')} <MossaSan san={info.san} notazione={imp.notazione} />. {testo('albero.tolleranza', { n: tolleranza })}</p>
+        {stato === 'carico' && <StatoCaricamento etichetta={testo('albero.cerco')} />}
         {stato instanceof Error && <StatoErrore frase={fraseErrore(stato)} tornaA={null} onRiprova={() => setTentativo(tentativo + 1)} />}
         {typeof stato === 'object' && !(stato instanceof Error) && (
           <>
-            {stato.offerte.length === 0 && <p role="status">In questa posizione non c’è un’altra mossa che si possa scegliere.</p>}
+            {stato.offerte.length === 0 && <p role="status">{testo('albero.nessuna')}</p>}
             <ul>
               {stato.offerte.map((o) => (
                 <li key={o.uci}>
                   <button type="button" class="alb-opzione" data-uci={o.uci} onClick={() => onScegli(o.uci)}>
                     <span class="alb-mossa"><MossaSan san={o.san} notazione={imp.notazione} /></span>
-                    <span>Giocata nel {percento(o.freq)} delle partite</span>
-                    <span><span aria-hidden="true">Valutazione {testoValutazione(datoValutazione(o.valutazione))}</span><span class="solo-lettori">{etichettaValutazione(datoValutazione(o.valutazione))}</span></span>
-                    {o.consigliata && <span class="alb-segno">consigliata</span>}
+                    <span>{testo('albero.giocata', { p: percento(o.freq) })}</span>
+                    <span><span aria-hidden="true">{testo('albero.valutazione', { v: testoValutazione(datoValutazione(o.valutazione)) })}</span><span class="solo-lettori">{etichettaValutazione(datoValutazione(o.valutazione))}</span></span>
+                    {o.consigliata && <span class="alb-segno">{testo('albero.consigliata')}</span>}
                   </button>
                 </li>
               ))}
             </ul>
             {stato.offerte.length > 0 && partiteContate(stato.fasce) && <p class="alb-nota">{partiteContate(stato.fasce)}</p>}
-            {stato.senzaDati > 0 && <p class="alb-nota" data-testid="alb-senza-dati">{senza(stato.senzaDati)}: mancano i dati per le linee che seguono.</p>}
+            {stato.senzaDati > 0 && <p class="alb-nota" data-testid="alb-senza-dati">{testo(stato.senzaDati === 1 ? 'albero.senzaDati.uno' : 'albero.senzaDati', { n: stato.senzaDati })}</p>}
           </>
         )}
       </div>

@@ -2,6 +2,7 @@
 // tutto viene dai dati; le mosse in SAN si ricavano dalle mosse UCI con chess.js.
 import { caricaPosizione } from '../core/chess';
 import type { Opening } from '../core/model/types';
+import { famiglieItaliane } from './nomi-aperture';
 
 export const PASSO_ELENCO = 20;
 export const PRIME_MOSSE = ['e2e4', 'd2d4', 'c2c4', 'g1f3'] as const;
@@ -64,8 +65,7 @@ const forme = (nomi: (string | undefined)[]): string[] =>
  * (quello del glossario sulla riga che ha il nome della famiglia).
  */
 export function preparaIndice(aperture: readonly Opening[]): VoceIndice[] {
-  const famiglie = new Map<string, string>();
-  for (const a of aperture) if (a.nameIt && a.name === a.family) famiglie.set(a.family, a.nameIt);
+  const famiglie = famiglieItaliane(aperture);
   return aperture.map((a) => {
     const famiglia = famiglie.get(a.family);
     let c: Pick<VoceIndice, 'nomi' | 'chiavi' | 'tutti' | 'famiglia'> | undefined;

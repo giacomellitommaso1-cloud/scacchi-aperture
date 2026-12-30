@@ -1,7 +1,6 @@
 // Parti condivise tra Esplora, Scheda apertura e Posizione. Nessun testo scacchistico: nomi e mosse arrivano dai dati.
 import { useEffect } from 'preact/hooks';
 import { linguaAttiva, testo } from '../testi';
-import type { Opening } from '../core/model/types';
 import { DatiError, DATI_DA_AGGIORNARE } from '../data';
 import { MossaSan } from '../ui/MossaSan';
 import type { Notazione } from '../ui/notazione';
@@ -29,9 +28,6 @@ export function tornaSu(e: MouseEvent, segno: 'daElenco' | 'daScheda', indirizzo
   window.addEventListener('popstate', () => setTimeout(torna), { once: true });
   window.history.back();
 }
-
-/** In inglese vale il nome originale (DESIGN_V3 5). */
-export const nomeDi = (a: Opening): string => (linguaAttiva.value === 'en' ? a.name : a.nameIt ?? a.name);
 
 export function fraseErrore(e: Error): string {
   if (e instanceof DatiError) {
