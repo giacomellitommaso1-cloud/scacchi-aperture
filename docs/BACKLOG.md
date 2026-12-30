@@ -703,7 +703,7 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [ ] H11
 - [ ] H12
 - [x] H13
-- [~] H14 (solo Primi passi: i saluti sono in `src/testi`)
+- [x] H14
 - [ ] H15
 - [~] H20
 - [~] H21
