@@ -1,0 +1,613 @@
+{
+  "dati": {
+    "byteFile": 52312,
+    "byteLettiDallArchivio": 120000000,
+    "correlazioneRatingMosse": 0.048,
+    "dimensioneArchivio": 30885485643,
+    "fasce": [
+      {
+        "campione": {
+          "finitaPerTempo": 0,
+          "gruppoEco": {
+            "A": 0.175,
+            "B": 0.225,
+            "C": 0.5,
+            "D": 0.1
+          },
+          "matto": 0.55,
+          "mediaDeiDueRating": {
+            "massimo": 798.5,
+            "mediana": 732,
+            "minimo": 426.5
+          },
+          "mosseMedie": 34.3,
+          "partite": 40,
+          "patta": 0.15,
+          "primaMossa": {
+            "altra": 0.1,
+            "d4": 0.175,
+            "e4": 0.725
+          },
+          "vinceBianco": 0.425,
+          "vinceNero": 0.425
+        },
+        "fascia": "sotto 800",
+        "giorniNelCampione": 12,
+        "tutteLeUtilizzabili": {
+          "finitaPerTempo": 0.062,
+          "gruppoEco": {
+            "A": 0.251,
+            "B": 0.175,
+            "C": 0.468,
+            "D": 0.107
+          },
+          "matto": 0.473,
+          "mediaDeiDueRating": {
+            "massimo": 799.5,
+            "mediana": 725.5,
+            "minimo": 408.5
+          },
+          "mosseMedie": 35,
+          "partite": 355,
+          "patta": 0.107,
+          "primaMossa": {
+            "altra": 0.189,
+            "d4": 0.206,
+            "e4": 0.606
+          },
+          "vinceBianco": 0.479,
+          "vinceNero": 0.414
+        }
+      },
+      {
+        "campione": {
+          "finitaPerTempo": 0.075,
+          "gruppoEco": {
+            "A": 0.25,
+            "B": 0.15,
+            "C": 0.525,
+            "D": 0.075
+          },
+          "matto": 0.5,
+          "mediaDeiDueRating": {
+            "massimo": 998.5,
+            "mediana": 933,
+            "minimo": 800
+          },
+          "mosseMedie": 32.2,
+          "partite": 40,
+          "patta": 0.025,
+          "primaMossa": {
+            "altra": 0.175,
+            "d4": 0.175,
+            "e4": 0.65
+          },
+          "vinceBianco": 0.5,
+          "vinceNero": 0.475
+        },
+        "fascia": "800-999",
+        "giorniNelCampione": 11,
+        "tutteLeUtilizzabili": {
+          "finitaPerTempo": 0.055,
+          "gruppoEco": {
+            "A": 0.193,
+            "B": 0.223,
+            "C": 0.462,
+            "D": 0.119,
+            "E": 0.003
+          },
+          "matto": 0.488,
+          "mediaDeiDueRating": {
+            "massimo": 999.5,
+            "mediana": 922.5,
+            "minimo": 800
+          },
+          "mosseMedie": 34.4,
+          "partite": 1050,
+          "patta": 0.069,
+          "primaMossa": {
+            "altra": 0.122,
+            "d4": 0.207,
+            "e4": 0.671
+          },
+          "vinceBianco": 0.482,
+          "vinceNero": 0.45
+        }
+      },
+      {
+        "campione": {
+          "finitaPerTempo": 0.05,
+          "gruppoEco": {
+            "A": 0.2,
+            "B": 0.175,
+            "C": 0.425,
+            "D": 0.2
+          },
+          "matto": 0.45,
+          "mediaDeiDueRating": {
+            "massimo": 1197.5,
+            "mediana": 1124.5,
+            "minimo": 1003.5
+          },
+          "mosseMedie": 37.3,
+          "partite": 40,
+          "patta": 0.075,
+          "primaMossa": {
+            "altra": 0.075,
+            "d4": 0.325,
+            "e4": 0.6
+          },
+          "vinceBianco": 0.525,
+          "vinceNero": 0.4
+        },
+        "fascia": "1000-1199",
+        "giorniNelCampione": 12,
+        "tutteLeUtilizzabili": {
+          "finitaPerTempo": 0.049,
+          "gruppoEco": {
+            "A": 0.181,
+            "B": 0.225,
+            "C": 0.445,
+            "D": 0.147,
+            "E": 0.001
+          },
+          "matto": 0.441,
+          "mediaDeiDueRating": {
+            "massimo": 1199.5,
+            "mediana": 1114.5,
+            "minimo": 1000
+          },
+          "mosseMedie": 34.6,
+          "partite": 1912,
+          "patta": 0.05,
+          "primaMossa": {
+            "altra": 0.109,
+            "d4": 0.237,
+            "e4": 0.654
+          },
+          "vinceBianco": 0.501,
+          "vinceNero": 0.45
+        }
+      },
+      {
+        "campione": {
+          "finitaPerTempo": 0.075,
+          "gruppoEco": {
+            "A": 0.125,
+            "B": 0.15,
+            "C": 0.525,
+            "D": 0.2
+          },
+          "matto": 0.4,
+          "mediaDeiDueRating": {
+            "massimo": 1394,
+            "mediana": 1309.5,
+            "minimo": 1200
+          },
+          "mosseMedie": 39.5,
+          "partite": 40,
+          "patta": 0.075,
+          "primaMossa": {
+            "altra": 0.1,
+            "d4": 0.225,
+            "e4": 0.675
+          },
+          "vinceBianco": 0.475,
+          "vinceNero": 0.45
+        },
+        "fascia": "1200-1399",
+        "giorniNelCampione": 12,
+        "tutteLeUtilizzabili": {
+          "finitaPerTempo": 0.064,
+          "gruppoEco": {
+            "A": 0.163,
+            "B": 0.252,
+            "C": 0.442,
+            "D": 0.14,
+            "E": 0.003
+          },
+          "matto": 0.341,
+          "mediaDeiDueRating": {
+            "massimo": 1399.5,
+            "mediana": 1306.5,
+            "minimo": 1200
+          },
+          "mosseMedie": 34.6,
+          "partite": 3078,
+          "patta": 0.043,
+          "primaMossa": {
+            "altra": 0.103,
+            "d4": 0.218,
+            "e4": 0.679
+          },
+          "vinceBianco": 0.5,
+          "vinceNero": 0.458
+        }
+      },
+      {
+        "campione": {
+          "finitaPerTempo": 0.125,
+          "gruppoEco": {
+            "A": 0.275,
+            "B": 0.35,
+            "C": 0.325,
+            "D": 0.05
+          },
+          "matto": 0.25,
+          "mediaDeiDueRating": {
+            "massimo": 1594.5,
+            "mediana": 1482,
+            "minimo": 1403.5
+          },
+          "mosseMedie": 33.6,
+          "partite": 40,
+          "patta": 0.025,
+          "primaMossa": {
+            "altra": 0.175,
+            "d4": 0.15,
+            "e4": 0.675
+          },
+          "vinceBianco": 0.6,
+          "vinceNero": 0.375
+        },
+        "fascia": "1400-1599",
+        "giorniNelCampione": 11,
+        "tutteLeUtilizzabili": {
+          "finitaPerTempo": 0.056,
+          "gruppoEco": {
+            "A": 0.179,
+            "B": 0.282,
+            "C": 0.39,
+            "D": 0.142,
+            "E": 0.006
+          },
+          "matto": 0.284,
+          "mediaDeiDueRating": {
+            "massimo": 1599.5,
+            "mediana": 1508,
+            "minimo": 1400
+          },
+          "mosseMedie": 35.2,
+          "partite": 3718,
+          "patta": 0.038,
+          "primaMossa": {
+            "altra": 0.101,
+            "d4": 0.239,
+            "e4": 0.659
+          },
+          "vinceBianco": 0.509,
+          "vinceNero": 0.452
+        }
+      },
+      {
+        "campione": {
+          "finitaPerTempo": 0.05,
+          "gruppoEco": {
+            "A": 0.175,
+            "B": 0.375,
+            "C": 0.325,
+            "D": 0.125
+          },
+          "matto": 0.35,
+          "mediaDeiDueRating": {
+            "massimo": 1795,
+            "mediana": 1706,
+            "minimo": 1609
+          },
+          "mosseMedie": 36.5,
+          "partite": 40,
+          "patta": 0.05,
+          "primaMossa": {
+            "altra": 0.125,
+            "d4": 0.225,
+            "e4": 0.65
+          },
+          "vinceBianco": 0.525,
+          "vinceNero": 0.425
+        },
+        "fascia": "1600-1799",
+        "giorniNelCampione": 12,
+        "tutteLeUtilizzabili": {
+          "finitaPerTempo": 0.069,
+          "gruppoEco": {
+            "A": 0.195,
+            "B": 0.292,
+            "C": 0.37,
+            "D": 0.134,
+            "E": 0.01
+          },
+          "matto": 0.236,
+          "mediaDeiDueRating": {
+            "massimo": 1799.5,
+            "mediana": 1694.5,
+            "minimo": 1600
+          },
+          "mosseMedie": 36.1,
+          "partite": 3836,
+          "patta": 0.04,
+          "primaMossa": {
+            "altra": 0.103,
+            "d4": 0.249,
+            "e4": 0.648
+          },
+          "vinceBianco": 0.488,
+          "vinceNero": 0.472
+        }
+      },
+      {
+        "campione": {
+          "finitaPerTempo": 0.075,
+          "gruppoEco": {
+            "A": 0.175,
+            "B": 0.325,
+            "C": 0.325,
+            "D": 0.175
+          },
+          "matto": 0.2,
+          "mediaDeiDueRating": {
+            "massimo": 1992,
+            "mediana": 1876,
+            "minimo": 1801
+          },
+          "mosseMedie": 31,
+          "partite": 40,
+          "patta": 0.05,
+          "primaMossa": {
+            "altra": 0.1,
+            "d4": 0.25,
+            "e4": 0.65
+          },
+          "vinceBianco": 0.475,
+          "vinceNero": 0.475
+        },
+        "fascia": "1800-1999",
+        "giorniNelCampione": 12,
+        "tutteLeUtilizzabili": {
+          "finitaPerTempo": 0.087,
+          "gruppoEco": {
+            "A": 0.203,
+            "B": 0.323,
+            "C": 0.315,
+            "D": 0.137,
+            "E": 0.023
+          },
+          "matto": 0.19,
+          "mediaDeiDueRating": {
+            "massimo": 1999.5,
+            "mediana": 1879,
+            "minimo": 1800
+          },
+          "mosseMedie": 36.4,
+          "partite": 2466,
+          "patta": 0.042,
+          "primaMossa": {
+            "altra": 0.111,
+            "d4": 0.269,
+            "e4": 0.62
+          },
+          "vinceBianco": 0.485,
+          "vinceNero": 0.473
+        }
+      },
+      {
+        "campione": {
+          "finitaPerTempo": 0.075,
+          "gruppoEco": {
+            "A": 0.15,
+            "B": 0.45,
+            "C": 0.275,
+            "D": 0.1,
+            "E": 0.025
+          },
+          "matto": 0.15,
+          "mediaDeiDueRating": {
+            "massimo": 2187.5,
+            "mediana": 2061,
+            "minimo": 2000
+          },
+          "mosseMedie": 36.9,
+          "partite": 40,
+          "patta": 0.075,
+          "primaMossa": {
+            "altra": 0.1,
+            "d4": 0.2,
+            "e4": 0.7
+          },
+          "vinceBianco": 0.475,
+          "vinceNero": 0.45
+        },
+        "fascia": "2000-2199",
+        "giorniNelCampione": 12,
+        "tutteLeUtilizzabili": {
+          "finitaPerTempo": 0.073,
+          "gruppoEco": {
+            "A": 0.202,
+            "B": 0.351,
+            "C": 0.26,
+            "D": 0.142,
+            "E": 0.046
+          },
+          "matto": 0.143,
+          "mediaDeiDueRating": {
+            "massimo": 2199.5,
+            "mediana": 2068.5,
+            "minimo": 2000
+          },
+          "mosseMedie": 37.1,
+          "partite": 769,
+          "patta": 0.064,
+          "primaMossa": {
+            "altra": 0.108,
+            "d4": 0.295,
+            "e4": 0.597
+          },
+          "vinceBianco": 0.505,
+          "vinceNero": 0.432
+        }
+      },
+      {
+        "campione": {
+          "finitaPerTempo": 0,
+          "gruppoEco": {
+            "A": 0.225,
+            "B": 0.25,
+            "C": 0.2,
+            "D": 0.175,
+            "E": 0.15
+          },
+          "matto": 0.175,
+          "mediaDeiDueRating": {
+            "massimo": 2495.5,
+            "mediana": 2271,
+            "minimo": 2200
+          },
+          "mosseMedie": 37.1,
+          "partite": 40,
+          "patta": 0.075,
+          "primaMossa": {
+            "altra": 0.1,
+            "d4": 0.475,
+            "e4": 0.425
+          },
+          "vinceBianco": 0.375,
+          "vinceNero": 0.55
+        },
+        "fascia": "da 2200",
+        "giorniNelCampione": 12,
+        "tutteLeUtilizzabili": {
+          "finitaPerTempo": 0.095,
+          "gruppoEco": {
+            "A": 0.212,
+            "B": 0.27,
+            "C": 0.212,
+            "D": 0.19,
+            "E": 0.117
+          },
+          "matto": 0.124,
+          "mediaDeiDueRating": {
+            "massimo": 2620,
+            "mediana": 2255.5,
+            "minimo": 2200
+          },
+          "mosseMedie": 38.3,
+          "partite": 137,
+          "patta": 0.095,
+          "primaMossa": {
+            "altra": 0.153,
+            "d4": 0.372,
+            "e4": 0.474
+          },
+          "vinceBianco": 0.394,
+          "vinceNero": 0.511
+        }
+      }
+    ],
+    "fette": [
+      {
+        "blocchi": 1,
+        "byte": "1281895235-1291895234",
+        "partite": 14524,
+        "sha256": "7484f0923e732ba29595c136337f43005b1be2c6a51a5567a2e24782211cba88"
+      },
+      {
+        "blocchi": 1,
+        "byte": "3855685705-3865685704",
+        "partite": 14291,
+        "sha256": "067c9665c7ab8366e4f11d858d868ab8bdb1bcf140a9c8963722f9b84550b430"
+      },
+      {
+        "blocchi": 2,
+        "byte": "6429476175-6439476174",
+        "partite": 28927,
+        "sha256": "4e836ab2d03967bce473fa99654511a5c5fb8fbb00a4c819deee37300845f522"
+      },
+      {
+        "blocchi": 2,
+        "byte": "9003266645-9013266644",
+        "partite": 28634,
+        "sha256": "b950fb274a18cce45af1888661ab2dc88d3c8e4446715ac5c6f310b887c34c83"
+      },
+      {
+        "blocchi": 1,
+        "byte": "11577057116-11587057115",
+        "partite": 14528,
+        "sha256": "a4cfccd855bec53a5358ee84732c448c8fd0e62e8681bb586db9b13c539bbd1e"
+      },
+      {
+        "blocchi": 1,
+        "byte": "14150847586-14160847585",
+        "partite": 14399,
+        "sha256": "f6187b1b493fb68af1d6f955ec0288b4a9578457057d83c88ad934dc52640f9c"
+      },
+      {
+        "blocchi": 1,
+        "byte": "16724638056-16734638055",
+        "partite": 14531,
+        "sha256": "522cbf7be656f866c601cd50a7475686003ec5b4462740fd480e2fe6da8dd21a"
+      },
+      {
+        "blocchi": 2,
+        "byte": "19298428526-19308428525",
+        "partite": 28611,
+        "sha256": "10d00bafea2dc4991ae5594a309db1455761595135c45be2d704472f9542586b"
+      },
+      {
+        "blocchi": 1,
+        "byte": "21872218997-21882218996",
+        "partite": 14433,
+        "sha256": "46ae981b84dbc3143bd5cdbca81abdb9726f1000a6f6896c76ed728353575482"
+      },
+      {
+        "blocchi": 1,
+        "byte": "24446009467-24456009466",
+        "partite": 14392,
+        "sha256": "7cfae273eeb6462933b6cc5c769fe07af799dbc43d64f22270047062174ce93b"
+      },
+      {
+        "blocchi": 1,
+        "byte": "27019799937-27029799936",
+        "partite": 14664,
+        "sha256": "f5b4372ccfb4e4a846a718ff067aec1a305b3193e8823380068a3ff2bbbe17b0"
+      },
+      {
+        "blocchi": 1,
+        "byte": "29593590407-29603590406",
+        "partite": 14925,
+        "sha256": "96a05d9756e5a907266bf5db14d5b23977182a9cd0abcbc1f9ecce2fb0c7159e"
+      }
+    ],
+    "filtri": [
+      "solo partite classificate di cadenza rapid, posizione iniziale normale",
+      "nessun giocatore con titolo BOT",
+      "rating presenti e distanti al massimo 100",
+      "variazione di rating di ciascuno al massimo 20 in valore assoluto (presente)",
+      "risultato deciso (1-0, 0-1, patta)",
+      "fine normale o per tempo (niente abbandonate o interrotte dal sito)",
+      "da 20 a 60 mosse",
+      "fine per tempo: chi doveva muovere aveva al massimo 60 s alla sua ultima mossa",
+      "mosse legali secondo chess.js, matto e stallo coerenti con il risultato",
+      "al massimo una partita per giocatore nel campione"
+    ],
+    "partiteLette": 216859,
+    "scarti": {
+      "bot": 321,
+      "differenza": 6288,
+      "fine": 32,
+      "illegale": 0,
+      "lasciata": 663,
+      "lunghezza": 7557,
+      "non-rapid": 178896,
+      "non-standard": 0,
+      "risultato": 0,
+      "senza-rating": 0,
+      "variazione": 5781
+    },
+    "tenute": 360,
+    "utilizzabili": 17321
+  },
+  "fonti": [
+    "lichess-games"
+  ],
+  "formatVersion": 1,
+  "passo": "elo"
+}

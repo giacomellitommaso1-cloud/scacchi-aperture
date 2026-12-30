@@ -696,10 +696,10 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [ ] H04
 - [x] H05
 - [x] H06
-- [ ] H07
+- [~] H07
 - [ ] H08
 - [ ] H09
-- [~] H10
+- [x] H10 (da pubblicare con `npm run data:elo -- --solo-cache` e `data:bundle` quando i dati sono fermi)
 - [ ] H11
 - [ ] H12
 - [x] H13

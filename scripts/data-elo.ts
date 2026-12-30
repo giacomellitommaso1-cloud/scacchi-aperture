@@ -2,12 +2,14 @@
 //  - Si leggono fette dell'archivio con richieste parziali (`Range`), una alla volta, al massimo ELO.scaricoMaxBytes in tutto.
 //  - Ogni fetta resta in .cache/elo/ (fuori da git): rilanciando non si riscarica; con --solo-cache non si usa la rete.
 //  - Scrive public/data/giochi/elo.json.gz (nessun nome, link o identificativo), reports/data/elo.json e la fonte `lichess-games`.
+//  - Con --uscita <cartella> il file e la sua fonte (fonte.json) vanno lì: public/data e il registro delle fonti non si toccano.
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { BUDGET_HUB, ELO } from '../src/core/params';
 import { FORMAT_VERSION } from '../src/core/model';
+import type { SourceRef } from '../src/core/model';
 import { dataDellaVersione } from './lib/bundle';
 import { filtra, FILTRI, MOTIVI, NUMERO_FASCE, nomeFascia, partiteIntere, riassunto, scegli } from './lib/elo';
 import type { Candidata, FileElo, Motivo } from './lib/elo';
@@ -22,6 +24,9 @@ const URL_ARCHIVIO = `https://database.lichess.org/standard/lichess_db_standard_
 const CACHE = join(RADICE, '.cache', 'elo', ELO.mese);
 const STATO = join(CACHE, 'stato.json');
 const soloCache = process.argv.includes('--solo-cache');
+const iUscita = process.argv.indexOf('--uscita');
+const altrove = iUscita >= 0 ? process.argv[iUscita + 1] : undefined;
+if (iUscita >= 0 && (altrove === undefined || altrove.startsWith('--'))) throw new Error('--uscita vuole una cartella');
 const client = new ClientHttp({ soloCache, log: (m) => console.log(m), inattivitaMs: 60_000 });
 
 interface Stato {
@@ -125,7 +130,7 @@ const testo = jsonStabile(file);
 const gz = gzipSync(Buffer.from(testo), { level: 9 });
 if (gz.length > BUDGET_HUB.eloBytes) throw new Error(`elo.json.gz supera il limite (${gz.length} byte su ${BUDGET_HUB.eloBytes})`);
 
-registraFonte({
+const fonte: SourceRef = {
   id: ID_FONTE,
   kind: 'lichess-games-archive',
   url: URL_ARCHIVIO,
@@ -142,7 +147,9 @@ registraFonte({
     partiteUtilizzabili: candidate.length,
     partiteTenute: file.partite.length,
   },
-});
+};
+if (altrove === undefined) registraFonte(fonte);
+else scriviSicuro(join(resolve(altrove), 'fonte.json'), jsonStabile(fonte), { rigido: true });
 
 const scelte = scelta.partite.map((p) => p.da);
 /** Correlazione tra rating medio e numero di mosse nel campione: quanto la sola lunghezza fa indovinare. */
@@ -183,7 +190,9 @@ scriviRiepilogo({
 // Prima un file provvisorio fuori da public/data, poi la rinomina: chi legge la cartella non vede mai un file a metà.
 const provvisorio = join(CACHE, 'elo.json.gz');
 scriviSicuro(provvisorio, gz, { controllo: testo });
-const uscita = join(RADICE, 'public', 'data', 'giochi');
+const uscita = altrove === undefined ? join(RADICE, 'public', 'data', 'giochi') : resolve(altrove);
 mkdirSync(uscita, { recursive: true });
-renameSync(provvisorio, join(uscita, 'elo.json.gz'));
+// Copia e rinomina dentro la cartella di arrivo, che può stare su un altro disco rispetto alla cache.
+scriviSicuro(join(uscita, 'elo.json.gz'), readFileSync(provvisorio), { controllo: testo });
+rmSync(provvisorio);
 console.log(`elo: ${file.partite.length} partite, ${gz.length} byte; scaricati in tutto ${(stato.byteScaricati / 1e6).toFixed(1)} MB`);

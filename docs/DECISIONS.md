@@ -1428,3 +1428,10 @@ L'utente vuole una modalità di competizione online sulle aperture, senza fine f
 
 ## 2026-12-30 — L'utente su Primi passi
 «I testi vanno bene dai, però ci metterei più enfasi.» Contenuto approvato; si riscrive il tono, più vivace, con le stesse regole e gli stessi limiti di lunghezza. Fatto questo i testi passano ad approvati senza una seconda lettura; l'utente li vedrà nell'app.
+
+## 2026-12-30 — data-engineer: H10, dati di Indovina l'Elo — DA RIVEDERE
+- Mese fisso 2026-11, seme `elo-1`; 12 fette da 10 MB (120 MB). Le fette restano intere in `.cache/elo/` (la specifica diceva solo le partite scelte): così si rifà il file senza rete.
+- Tra le partite che passano i filtri si scelgono le 40 con l'impronta più bassa, al massimo una per giocatore. `id` ricavato dal contenuto, non è quello di Lichess.
+- Filtro in più: le partite finite per tempo si tengono solo se chi doveva muovere aveva al massimo 60 s (altrimenti è una partita lasciata).
+- `--uscita <cartella>` scrive file e fonte altrove senza toccare `public/data` né il registro delle fonti.
+- Non corretto di proposito: la quota di partite finite col matto cala al salire del rating (vero anche su tutte le partite utilizzabili: 47% sotto 800, 12% da 2200), quindi il finale dà un indizio al giocatore.

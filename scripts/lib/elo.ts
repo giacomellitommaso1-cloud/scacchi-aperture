@@ -187,6 +187,11 @@ export function scegli(
   return { partite, illegali };
 }
 
+const estremi = (v: number[]): Record<string, number> => {
+  const o = [...v].sort((a, b) => a - b);
+  return { minimo: o[0]!, mediana: o[Math.floor(o.length / 2)]!, massimo: o[o.length - 1]! };
+};
+
 /** Riassunto di un gruppo di partite, per confrontare il campione con tutte le utilizzabili della stessa fascia. */
 export function riassunto(c: readonly Candidata[]): Record<string, number | Record<string, number>> {
   const n = c.length;
@@ -198,6 +203,7 @@ export function riassunto(c: readonly Candidata[]): Record<string, number | Reco
   };
   return {
     partite: n,
+    ...(n === 0 ? {} : { mediaDeiDueRating: estremi(c.map((x) => (x.w + x.b) / 2)) }),
     mosseMedie: n === 0 ? 0 : Math.round((c.reduce((s, x) => s + Math.ceil(x.san.length / 2), 0) / n) * 10) / 10,
     vinceBianco: quota((x) => x.r === '1-0'),
     vinceNero: quota((x) => x.r === '0-1'),
