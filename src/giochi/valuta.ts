@@ -15,8 +15,6 @@ export interface DomandaValuta {
   id: string;
   fen: string;
   tocca: Color;
-  difficolta: VoceValuta['difficolta'];
-  voce: VoceValuta;
 }
 export interface AnalisiValuta {
   /** La linea del motore (UCI), per la freccia: solo le mosse legali. */
@@ -115,14 +113,15 @@ export function avviaValuta(o: OpzioniGioco & { file: FileValuta; dati: Pick<Dat
     domanda(id) {
       const voce = voci.get(id);
       if (!voce || !posizioneBuona(id)) return null;
-      return { id, fen: `${id} 0 1`, tocca: id.split(' ')[1] === 'b' ? 'b' : 'w', difficolta: voce.difficolta, voce };
+      // Né classe, né valutazione, né difficoltà (con il conto dei pezzi direbbe la classe): la domanda non dà la risposta.
+      return { id, fen: `${id} 0 1`, tocca: id.split(' ')[1] === 'b' ? 'b' : 'w' };
     },
     giudica(domanda, risposta) {
       if (!CLASSI_VALUTA.includes(risposta)) return null;
-      const { classe, cp, depth } = domanda.voce;
+      const { classe, cp, depth } = voci.get(domanda.id)!;
       const risultato = punteggioValuta(risposta, classe);
       return { risultato, chiave: CHIAVI[risultato], risposta, giusta: classe, cp, depth };
     },
-    completa: async (domanda, esito) => ({ ...esito, analisi: await analisi(o.dati, domanda.voce) }),
+    completa: async (domanda, esito) => ({ ...esito, analisi: await analisi(o.dati, voci.get(domanda.id)!) }),
   }, o);
 }

@@ -1,8 +1,9 @@
 // Il giro comune dei minigiochi (SPEC_HUB 4): domanda, risposta, esito, fine. Stato con `iscrivi`, senza DOM. Scrive solo in
 // `answers` e, a partita finita, un `Run` in `runs`. La partita a metà sta in un deposito passato dalla schermata: uscire non
-// richiede nessuna chiamata, e rientrando si riparte dalla prima domanda senza risposta.
+// richiede nessuna chiamata, e rientrando si riparte dalla prima domanda senza risposta. Prima di ogni scrittura si rilegge il
+// deposito: un'altra scheda può aver chiuso, sostituito o portato avanti la stessa partita. Un risultato che non si riesce a
+// salvare passa in un elenco a parte, che si riprova a ogni ingresso.
 import { fnv1a32 } from '../core/model/bucket';
-import { ANSWER_RESULTS } from '../core/model/types';
 import type { ExtraAnswer, Run } from '../core/model/types';
 import { casuale32 } from '../core/caso';
 import type { Storage } from '../storage';
@@ -42,8 +43,11 @@ export interface RiepilogoGioco {
   nuovoRecord: boolean;
 }
 
-/** Scrittura non riuscita: la schermata sceglie il testo. */
-export type AvvisoGioco = 'risposta' | 'risultato';
+/**
+ * La schermata sceglie il testo. `risposta`, `risultato` = scrittura non riuscita (`risultato` anche di una partita precedente,
+ * che si riproverà a salvare). `altrove` = la partita è andata avanti in un'altra scheda: qui non accetta più risposte.
+ */
+export type AvvisoGioco = 'risposta' | 'risultato' | 'altrove';
 
 export type StatoGioco<D, E> = { punti: number; totale: number; record: number | null; avviso?: AvvisoGioco } & (
   /** `numero` parte da 1. */
@@ -93,19 +97,34 @@ interface Bozza {
 }
 
 const chiave = (g: NomeGioco): string => `gioco-in-corso:${g}`;
+/** Le partite finite il cui risultato non si è ancora riusciti a scrivere. */
+const chiaveSospese = (g: NomeGioco): string => `gioco-da-salvare:${g}`;
+const RISULTATI: readonly string[] = ['giusta', 'vicina', 'sbagliata'] satisfies RisultatoGioco[];
 
-function leggiBozza(deposito: DepositoGioco | undefined, gioco: NomeGioco): Bozza | null {
+function bozzaBuona(x: unknown): x is Bozza {
+  const v = x as Partial<Bozza> | null;
+  if (!v || typeof v.run !== 'string' || typeof v.seme !== 'string' || !Array.isArray(v.voci) || !Array.isArray(v.date)) return false;
+  const buona = (d: Data | null): boolean =>
+    typeof d?.id === 'string' && typeof d.ts === 'string' && Number.isInteger(d.ms) && d.ms >= 0 && RISULTATI.includes(d.risultato);
+  return v.voci.every((y) => typeof y === 'string') && v.date.every(buona);
+}
+
+function leggi(deposito: DepositoGioco | undefined, k: string): unknown {
   try {
-    const v = JSON.parse(deposito?.getItem(chiave(gioco)) ?? 'null') as Partial<Bozza> | null;
-    if (!v || typeof v.run !== 'string' || typeof v.seme !== 'string' || !Array.isArray(v.voci) || !Array.isArray(v.date)) return null;
-    if (!v.voci.every((x) => typeof x === 'string')) return null;
-    const buona = (d: Data | null): boolean =>
-      typeof d?.id === 'string' && typeof d.ts === 'string' && Number.isInteger(d.ms) && d.ms >= 0 &&
-      d.risultato !== undefined && (ANSWER_RESULTS as readonly string[]).includes(d.risultato);
-    return v.date.every(buona) ? (v as Bozza) : null;
+    return JSON.parse(deposito?.getItem(k) ?? 'null');
   } catch {
     return null;
   }
+}
+
+function leggiBozza(deposito: DepositoGioco | undefined, gioco: NomeGioco): Bozza | null {
+  const v = leggi(deposito, chiave(gioco));
+  return bozzaBuona(v) ? v : null;
+}
+
+function leggiSospese(deposito: DepositoGioco | undefined, gioco: NomeGioco): Bozza[] {
+  const v = leggi(deposito, chiaveSospese(gioco));
+  return Array.isArray(v) ? v.filter(bozzaBuona).filter((b) => b.date.length > 0) : [];
 }
 
 /** La partita lasciata a metà, per scrivere «riprendi» prima di entrare. */
@@ -127,12 +146,44 @@ export async function avviaGioco<D, R, E extends { risultato: RisultatoGioco }>(
   const orologio = o.orologio ?? (() => performance.now());
   const now = o.now ?? (() => new Date());
   const { gioco } = regole;
+  /** La nostra bozza è arrivata nel deposito: solo allora il deposito dice qualcosa sulle altre schede. */
+  let custodita = false;
   const scrivi = (b: Bozza): void => {
-    try { o.deposito?.setItem(chiave(gioco), JSON.stringify(b)); } catch { /* senza ripresa */ }
+    try {
+      if (!o.deposito) return;
+      o.deposito.setItem(chiave(gioco), JSON.stringify(b));
+      custodita = true;
+    } catch { /* senza ripresa */ }
+  };
+  /** La bozza salvata non c'è più, è di un'altra partita o è più avanti: scrivere cancellerebbe il lavoro di un'altra scheda. */
+  const superata = (b: Bozza): boolean => {
+    if (!custodita) return false;
+    try {
+      o.deposito!.getItem(chiave(gioco));
+    } catch {
+      return false;
+    }
+    const salvata = leggiBozza(o.deposito, gioco);
+    return !salvata || salvata.run !== b.run || salvata.date.length > b.date.length;
+  };
+  const scriviSospese = (s: Bozza[]): void => {
+    if (s.length === 0) o.deposito?.removeItem(chiaveSospese(gioco));
+    else o.deposito?.setItem(chiaveSospese(gioco), JSON.stringify(s));
+  };
+  /** `false` = non c'è posto: la bozza resta dov'è. */
+  const mettiDaParte = (b: Bozza): boolean => {
+    try {
+      scriviSospese([...leggiSospese(o.deposito, gioco).filter((s) => s.run !== b.run), b]);
+      return true;
+    } catch {
+      return false;
+    }
   };
   const togli = (id: string): void => {
     try {
       if (leggiBozza(o.deposito, gioco)?.run === id) o.deposito?.removeItem(chiave(gioco));
+      const sospese = leggiSospese(o.deposito, gioco);
+      if (sospese.some((s) => s.run === id)) scriviSospese(sospese.filter((s) => s.run !== id));
     } catch { /* resta: il `Run` c'è già */ }
   };
   const tutti = async (): Promise<Run[]> => {
@@ -143,26 +194,35 @@ export async function avviaGioco<D, R, E extends { risultato: RisultatoGioco }>(
     }
   };
   const punti = (b: Bozza): number => b.date.reduce((s, d) => s + regole.punti[d.risultato], 0);
+  const giaSalvato = async (id: string): Promise<boolean> => (await tutti()).some((r) => r.id === id);
   /** `false` = non salvato (la bozza resta). */
   const salvaRun = async (b: Bozza): Promise<boolean> => {
     try {
-      if (!(await tutti()).some((r) => r.id === b.run)) {
+      if (!(await giaSalvato(b.run))) {
         await o.storage.runs.add({
           id: b.run, ts: b.date.at(-1)!.ts, game: gioco, cat: gioco, score: punti(b), total: b.date.length,
           ms: b.date.reduce((s, d) => s + d.ms, 0), end: 'contenuti', seed: b.seme,
         });
       }
-      togli(b.run);
-      return true;
     } catch {
-      return false;
+      // Un'altra scheda può averlo scritto tra la lettura e la scrittura.
+      if (!(await giaSalvato(b.run))) return false;
     }
+    togli(b.run);
+    return true;
   };
 
+  let avviso: AvvisoGioco | undefined;
+  for (const sospesa of leggiSospese(o.deposito, gioco)) if (!(await salvaRun(sospesa))) avviso = 'risultato';
   let bozza = leggiBozza(o.deposito, gioco);
+  // Il risultato c'è già (salvato altrove, o bozza non tolta): la partita è chiusa.
+  if (bozza && (await giaSalvato(bozza.run))) {
+    togli(bozza.run);
+    bozza = null;
+  }
+  custodita = bozza !== null;
   /** Domande ancora da fare, nell'ordine. */
   let resto: { id: string; domanda: D }[] = [];
-  let avviso: AvvisoGioco | undefined;
   if (bozza) {
     const fatte = new Set(bozza.date.map((d) => d.id));
     resto = bozza.voci.filter((id) => !fatte.has(id)).flatMap((id) => {
@@ -171,9 +231,12 @@ export async function avviaGioco<D, R, E extends { risultato: RisultatoGioco }>(
     });
     if (resto.length === 0 && bozza.date.length > 0) {
       // Partita finita il cui risultato non era stato scritto: si ci riprova, e solo se non va la si mostra di nuovo.
+      // Se ancora non va, si mette da parte e si ricomincia; senza posto, resta il riepilogo: non si sovrascrive.
       if (await salvaRun(bozza)) bozza = null;
-      else if (!o.nuova) avviso = 'risultato';
-      else bozza = null;
+      else {
+        avviso = 'risultato';
+        if (mettiDaParte(bozza)) bozza = null;
+      }
     } else if (resto.length === 0 || o.nuova || (o.seme !== undefined && o.seme !== bozza.seme)) bozza = null;
   }
   if (!bozza) {
@@ -230,6 +293,11 @@ export async function avviaGioco<D, R, E extends { risultato: RisultatoGioco }>(
       const { id, domanda } = resto[i]!;
       const e = regole.giudica(domanda, risposta);
       if (!e) return false;
+      if (superata(b)) {
+        avviso = 'altrove';
+        emetti();
+        return false;
+      }
       const data: Data = { id, risultato: e.risultato, ms: Math.max(0, Math.round(orologio() - inizio)), ts: now().toISOString() };
       b.date.push(data);
       esito = e;

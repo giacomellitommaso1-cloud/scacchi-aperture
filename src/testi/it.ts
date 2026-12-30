@@ -22,6 +22,7 @@ export const it = {
   'comune.gioca': 'Gioca',
   'comune.ancora': 'Ancora',
   'comune.continua': 'Continua',
+  'comune.saltaContenuto': 'Salta al contenuto',
   'comune.salta': 'Salta',
   'comune.conferma': 'Conferma',
   'comune.salva': 'Salva',
@@ -44,6 +45,7 @@ export const it = {
   'colore.toccaATe': 'Tocca a te',
 
   // Stati comuni
+  'stato.nonPronta': 'Questa schermata non è ancora pronta.',
   'stato.caricamento': 'Carico…',
   'stato.errore': 'Non riesco ad aprire questi dati.',
   'stato.nonSalvato': 'Non riesco a salvare questo risultato.',
@@ -240,6 +242,7 @@ export const it = {
   'posizione.nessunaMossa': 'Qui la linea finisce.',
 
   // Allenamento
+  'all.titolo': 'Allenamento',
   'all.impara': 'Impara',
   'all.ripeti': 'Senza aiuto',
   'all.ripassi': 'Ripassi',
@@ -396,7 +399,8 @@ export const it = {
   'elo.meno': 'Meno 50',
   'elo.piu': 'Più 50',
   'elo.regole': 'Come si calcola',
-  'elo.spiega': 'Punteggio Lichess rapid. Non è l’Elo FIDE né quello di Chess.com. Una partita sola dice poco.',
+  'elo.spiega': 'Media dei due punteggi Lichess rapid. Non è Elo FIDE né Chess.com. Una partita dice poco.',
+  'elo.risultato': 'punti su {t}',
   'elo.giusto': 'Giusto!',
   'elo.vicino': 'Vicino!',
   'elo.lontano': 'Lontano',
@@ -485,6 +489,7 @@ export const it = {
   'partite.lichess': 'Lichess',
 
   // Analisi
+  'analisi.titolo': 'Analisi',
   'analisi.analizzo': 'Analizzo {n} di {t}',
   'analisi.ferma': 'Ferma',
   'analisi.riprendi': 'Riprendi l’analisi',

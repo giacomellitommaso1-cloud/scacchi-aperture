@@ -697,11 +697,11 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [x] H05
 - [x] H06
 - [x] H07
-- [ ] H08
+- [ ] H08 (almeno 10 voci per grado in ogni classe; V16 chiama `controllaGradiValuta` di `src/core/valuta.ts`)
 - [ ] H09
 - [x] H10 (da pubblicare con `npm run data:elo -- --solo-cache` e `data:bundle` quando i dati sono fermi)
 - [ ] H11
-- [~] H12 (Valuta ed Elo fatti; resta il giorno, dopo H08-H09; manca il testo `elo.risultato`)
+- [~] H12 (Valuta ed Elo fatti e corretti; resta il giorno, dopo H08-H09. Da fare insieme: in `scegliValuta` il grado di ogni posto va assegnato senza guardare la classe, altrimenti il numero della domanda dà un indizio; testo per l'avviso `altrove`)
 - [x] H13
 - [x] H14
 - [ ] H15

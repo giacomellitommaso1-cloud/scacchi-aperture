@@ -1462,3 +1462,10 @@ L'utente vuole una modalità di competizione online sulle aperture, senza fine f
 - Partita da 10: 3+3+3 più una classe a caso, ordinate dalle facili. Punti = sole risposte esatte.
 - Elo: punti 2 (`giusta`), 1 (`vicina`), 0. Il valore vero è la media dei due punteggi, arrotondata; oltre 2400 (6 partite su 360) si giudica contro 2400. Cinque partite di cinque fasce diverse.
 - Record: punteggio più alto tra i `Run` con `game` = `cat` = `valuta` o `elo`. Si salva solo la partita finita; quella a metà sta nel deposito `gioco-in-corso:<gioco>`.
+
+## 2026-12-30 — puzzle-dev: revisione di `src/giochi` — DA RIVEDERE
+- **Gradi di Valuta** (sostituisce, per `pari`, la voce di H12): `pari` ha facile = pezzi pari, media = un punto di differenza, difficile = due o più; `bianco` e `nero` invariati. Ogni classe deve avere almeno 10 voci per grado (H08 deve garantirlo scegliendo le 400). Regola e controllo in `src/core/valuta.ts` (in `core` perché `scripts/` può importare solo quello).
+- Due schede sulla stessa partita: prima di scrivere si rilegge il deposito; chi è rimasto indietro riceve l'avviso `altrove` e non scrive. Non si usano i blocchi di `sfida/gara.ts`: rispondono a un'altra domanda (se una gara è ancora aperta) e `giochi` non può importare `sfida`.
+- Risultato che non si salva: passa in `gioco-da-salvare:<gioco>`, si riprova a ogni ingresso e si comincia una partita nuova con l'avviso `risultato`.
+- La domanda non porta la risposta: tolti `voce`, `difficolta` (con il conto dei pezzi la direbbe) e `partita`.
+- `elo.spiega` in inglese: «Lichess rapid average».

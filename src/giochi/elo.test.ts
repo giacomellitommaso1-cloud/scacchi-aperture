@@ -44,12 +44,14 @@ describe('partita', () => {
     const g = (await avviaElo({ file, storage: a.storage, run: RUN_1, seme: 's' }))!;
     const h = (await avviaElo({ file: { ...file, partite: [...partite].reverse() }, storage: a.storage, run: RUN_2, seme: 's' }))!;
     const d = domanda(g);
+    const sua = partite.find((p) => p.id === d.id)!;
+    expect(Object.keys(d).sort()).toEqual(['fens', 'id', 'mosse', 'risultatoPartita']);
     expect(d.fens).toHaveLength(d.mosse.length + 1);
     for (const non of [399, 2450, 1010, NaN]) expect(g.rispondi(non)).toBe(false);
     expect(g.rispondi(1250)).toBe(true);
     const s = g.stato();
     expect(s.fase === 'esito' && s.esito).toMatchObject(
-      { stima: 1250, vero: mediaElo(d.partita), bianco: d.partita.w, nero: d.partita.b, spiegazione: 'elo.spiega' });
+      { stima: 1250, vero: mediaElo(sua), bianco: sua.w, nero: sua.b, spiegazione: 'elo.spiega' });
     g.avanti();
     const viste = [d.id, ...finisci(g, 1250)];
     expect(viste).toEqual(finisci(h, 1250));
@@ -64,10 +66,16 @@ describe('partita', () => {
     expect(a.risposte[0]).toMatchObject({ kind: 'elo', item: `e:${d.id}` });
   });
 
+  it('file di un\'altra cadenza: rifiutato', async () => {
+    expect(await avviaElo({ file: { ...file, cadenza: 'blitz' }, storage: archivioFinto().storage, run: RUN_1 })).toBeNull();
+  });
+
   it('record battuto', async () => {
     const a = archivioFinto();
     const una = { ...file, partite: [partite[0]!] };
-    finisci((await avviaElo({ file: una, storage: a.storage, run: RUN_1 }))!, 2400);
+    const prima = (await avviaElo({ file: una, storage: a.storage, run: RUN_1 }))!;
+    finisci(prima, 2400);
+    await prima.salvata();
     const g = (await avviaElo({ file: una, storage: a.storage, run: RUN_2 }))!;
     finisci(g, 650);
     const f = g.stato();

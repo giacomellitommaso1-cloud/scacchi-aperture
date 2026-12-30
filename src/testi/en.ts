@@ -21,6 +21,7 @@ export const en: Testi = {
   'comune.gioca': 'Play',
   'comune.ancora': 'Again',
   'comune.continua': 'Continue',
+  'comune.saltaContenuto': 'Skip to content',
   'comune.salta': 'Skip',
   'comune.conferma': 'Confirm',
   'comune.salva': 'Save',
@@ -43,6 +44,7 @@ export const en: Testi = {
   'colore.toccaATe': 'Your turn',
 
   // Stati comuni
+  'stato.nonPronta': 'This screen isn’t ready yet.',
   'stato.caricamento': 'Loading…',
   'stato.errore': 'I can’t open this data.',
   'stato.nonSalvato': 'I can’t save this result.',
@@ -239,6 +241,7 @@ export const en: Testi = {
   'posizione.nessunaMossa': 'The line ends here.',
 
   // Allenamento
+  'all.titolo': 'Training',
   'all.impara': 'Learn',
   'all.ripeti': 'No help',
   'all.ripassi': 'Reviews',
@@ -395,7 +398,8 @@ export const en: Testi = {
   'elo.meno': 'Minus 50',
   'elo.piu': 'Plus 50',
   'elo.regole': 'How it works',
-  'elo.spiega': 'Lichess rapid rating. Not FIDE or Chess.com. One game says little.',
+  'elo.spiega': 'Lichess rapid average. Not FIDE or Chess.com. One game says little.',
+  'elo.risultato': 'points of {t}',
   'elo.giusto': 'Spot on!',
   'elo.vicino': 'Close!',
   'elo.lontano': 'Far off',
@@ -484,6 +488,7 @@ export const en: Testi = {
   'partite.lichess': 'Lichess',
 
   // Analisi
+  'analisi.titolo': 'Analysis',
   'analisi.analizzo': 'Analysing {n} of {t}',
   'analisi.ferma': 'Stop',
   'analisi.riprendi': 'Resume analysis',

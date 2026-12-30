@@ -17,7 +17,6 @@ export interface DomandaElo {
   /** Una in più delle mosse: `fens[0]` è la posizione iniziale, l'ultima quella finale. */
   fens: string[];
   risultatoPartita: PartitaElo['r'];
-  partita: PartitaElo;
 }
 export interface EsitoElo {
   risultato: RisultatoGioco;
@@ -55,13 +54,14 @@ function rigioca(p: PartitaElo): DomandaElo | null {
   } catch {
     return null;
   }
-  return { id: p.id, mosse, fens, risultatoPartita: p.r, partita: p };
+  return { id: p.id, mosse, fens, risultatoPartita: p.r };
 }
 
 export type GiocoElo = Gioco<DomandaElo, number, EsitoElo>;
 
-/** `null` = nessuna partita usabile. */
+/** `null` = nessuna partita usabile, o file di un'altra cadenza (la spiegazione dice «rapid»). */
 export function avviaElo(o: OpzioniGioco & { file: FileElo }): Promise<GiocoElo | null> {
+  if (o.file.cadenza !== ELO.cadenza) return Promise.resolve(null);
   const partite = new Map((o.file.partite as (PartitaElo | null)[]).filter(voceBuona).map((p) => [p.id, p]));
   const rigiocate = new Map<string, DomandaElo | null>();
   const domanda = (id: string): DomandaElo | null => {
@@ -92,10 +92,11 @@ export function avviaElo(o: OpzioniGioco & { file: FileElo }): Promise<GiocoElo 
     giudica(d, stima) {
       const { min, max, passo } = ELO.cursore;
       if (!Number.isInteger(stima) || stima < min || stima > max || (stima - min) % passo !== 0) return null;
-      const vero = mediaElo(d.partita);
+      const partita = partite.get(d.id)!;
+      const vero = mediaElo(partita);
       const risultato = punteggioElo(stima, vero);
       return {
-        risultato, chiave: CHIAVI[risultato], stima, vero, bianco: d.partita.w, nero: d.partita.b,
+        risultato, chiave: CHIAVI[risultato], stima, vero, bianco: partita.w, nero: partita.b,
         punti: ELO.punti[risultato], spiegazione: 'elo.spiega',
       };
     },

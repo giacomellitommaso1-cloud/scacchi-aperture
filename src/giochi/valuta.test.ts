@@ -46,7 +46,7 @@ function finisci(g: GiocoValuta, risposta: (giusta: ClasseValuta) => ClasseValut
   while (g.stato().fase === 'domanda') {
     const d = domanda(g);
     viste.push(d.id);
-    g.rispondi(risposta(d.voce.classe));
+    g.rispondi(risposta(perChiave.get(d.id)!.classe));
     g.avanti();
   }
   return viste;
@@ -117,9 +117,155 @@ describe('partita', () => {
       return s.fase === 'esito' ? s.esito.analisi : 'no';
     };
     expect(await prova(dati.posizione)).toMatchObject({ linea: ['g1f3'], apertura: 'prova' });
-    expect(await prova(async (k) => record({ ...perChiave.get(k)!, depth: 40 }))).toBeNull();
+    for (const diverso of [{ depth: 40 }, { src: 'altra-fonte' }, { cp: 151 }]) {
+      expect(await prova(async (k) => record({ ...perChiave.get(k)!, ...diverso })), JSON.stringify(diverso)).toBeNull();
+    }
     expect(await prova(async () => null as never)).toBeNull();
     expect(await prova(async () => { throw new Error('rete'); })).toBeNull();
+  });
+
+  it('la domanda non contiene la risposta', async () => {
+    const { gioco } = await avvia();
+    expect(Object.keys(domanda(gioco!)).sort()).toEqual(['fen', 'id', 'tocca']);
+  });
+
+  it('iscrivi: avvisa a ogni cambio, fino alla disiscrizione', async () => {
+    const { gioco } = await avvia();
+    const fasi: string[] = [];
+    const altre: string[] = [];
+    const smetti = gioco!.iscrivi((s) => fasi.push(s.fase));
+    gioco!.iscrivi((s) => altre.push(s.fase));
+    gioco!.rispondi('pari');
+    await gioco!.salvata();
+    gioco!.avanti();
+    expect(fasi).toEqual(['esito', 'esito', 'domanda']); // il secondo: la linea del motore
+    smetti();
+    gioco!.rispondi('pari');
+    await gioco!.salvata();
+    expect(fasi).toHaveLength(3);
+    expect(altre).toHaveLength(5);
+  });
+
+  it('analisi che arriva dopo avanti(): ignorata, la domanda nuova non cambia', async () => {
+    let arriva!: () => void;
+    const posizione = (k: string) => new Promise<PositionRecord>((ok) => { arriva = () => ok(record(perChiave.get(k)!)); });
+    const { gioco } = await avvia({ dati: { posizione } });
+    gioco!.rispondi('pari');
+    gioco!.avanti();
+    const fasi: string[] = [];
+    gioco!.iscrivi((s) => fasi.push(s.fase));
+    arriva();
+    await gioco!.salvata();
+    expect(fasi).toEqual([]);
+    expect(gioco!.stato()).toMatchObject({ fase: 'domanda', numero: 2 });
+    expect(gioco!.stato()).not.toHaveProperty('esito');
+  });
+
+  it('due schede: quella rimasta indietro non scrive e non ricrea la bozza', async () => {
+    const deposito = depositoFinto();
+    const { a, gioco: prima } = await avvia({ deposito });
+    const indietro = (await avviaValuta({ file, dati, storage: a.storage, run: RUN_2, deposito }))!;
+    finisci(prima!);
+    await prima!.salvata();
+    expect(indietro.rispondi('pari')).toBe(false);
+    await indietro.salvata();
+    expect(indietro.stato()).toMatchObject({ fase: 'domanda', avviso: 'altrove' });
+    expect(a.risposte).toHaveLength(10);
+    expect(deposito.voci.size).toBe(0);
+    expect(inCorso(deposito, 'valuta')).toBeNull();
+  });
+
+  it('due schede: non si sovrascrive la partita nuova, né quella più avanti', async () => {
+    const deposito = depositoFinto();
+    const { a, gioco: prima } = await avvia({ deposito });
+    const indietro = (await avviaValuta({ file, dati, storage: a.storage, run: RUN_2, deposito }))!;
+    prima!.rispondi('pari');
+    const avanti = deposito.getItem('gioco-in-corso:valuta');
+    expect(indietro.rispondi('pari')).toBe(false);
+    expect(deposito.getItem('gioco-in-corso:valuta')).toBe(avanti);
+
+    await avviaValuta({ file, dati, storage: a.storage, run: RUN_2, deposito, nuova: true });
+    const nuova = deposito.getItem('gioco-in-corso:valuta');
+    prima!.avanti();
+    expect(prima!.rispondi('pari')).toBe(false);
+    expect(deposito.getItem('gioco-in-corso:valuta')).toBe(nuova);
+  });
+
+  it('deposito pieno: si gioca lo stesso', async () => {
+    const deposito = depositoFinto();
+    deposito.setItem = () => { throw new Error('pieno'); };
+    const { a, gioco } = await avvia({ deposito });
+    finisci(gioco!);
+    await gioco!.salvata();
+    expect(a.runs).toHaveLength(1);
+  });
+
+  it('bozza di una partita già salvata: scartata al caricamento', async () => {
+    const deposito = depositoFinto();
+    const { a, gioco } = await avvia({ deposito });
+    gioco!.rispondi('pari');
+    const vecchia = deposito.getItem('gioco-in-corso:valuta')!;
+    gioco!.avanti();
+    finisci(gioco!);
+    await gioco!.salvata();
+    deposito.setItem('gioco-in-corso:valuta', vecchia);
+    const dopo = await avviaValuta({ file, dati, storage: a.storage, run: RUN_2, deposito });
+    expect(dopo!.stato()).toMatchObject({ numero: 1, punti: 0 });
+    expect(deposito.getItem('gioco-in-corso:valuta')).toContain(RUN_2);
+  });
+
+  it('due salvataggi insieme dello stesso risultato: nessun avviso', async () => {
+    const deposito = depositoFinto();
+    const { a, gioco } = await avvia({ deposito });
+    a.guasti.runs = true;
+    finisci(gioco!);
+    await gioco!.salvata();
+    a.guasti.runs = false;
+    const due = await Promise.all([1, 2].map(() => avviaValuta({ file, dati, storage: a.storage, run: RUN_2, deposito })));
+    expect(a.runs.map((r) => r.id)).toEqual([RUN_1]);
+    for (const g of due) expect(g!.stato()).not.toHaveProperty('avviso');
+  });
+
+  it('risultato che non si salva: si ricomincia senza perderlo, anche con «nuova»', async () => {
+    for (const nuova of [false, true]) {
+      const deposito = depositoFinto();
+      const { a, gioco } = await avvia({ deposito });
+      a.guasti.runs = true;
+      finisci(gioco!);
+      await gioco!.salvata();
+      const seconda = await avviaValuta({ file, dati, storage: a.storage, run: RUN_2, deposito, nuova });
+      expect(seconda!.stato()).toMatchObject({ fase: 'domanda', numero: 1, avviso: 'risultato' });
+      finisci(seconda!);
+      await seconda!.salvata();
+      a.guasti.runs = false;
+      const terza = await avviaValuta({ file, dati, storage: a.storage, run: '33333333-3333-4333-8333-333333333333', deposito });
+      expect(a.runs.map((r) => r.id).sort()).toEqual([RUN_1, RUN_2]);
+      expect(terza!.stato()).not.toHaveProperty('avviso');
+      expect([...deposito.voci.keys()]).toEqual(['gioco-in-corso:valuta']);
+    }
+  });
+
+  it('senza posto per metterlo da parte, il risultato non si sovrascrive', async () => {
+    const deposito = depositoFinto();
+    const { a, gioco } = await avvia({ deposito });
+    a.guasti.runs = true;
+    finisci(gioco!);
+    await gioco!.salvata();
+    const scrivi = deposito.setItem;
+    deposito.setItem = (k, v) => { if (k.startsWith('gioco-da-salvare')) throw new Error('pieno'); scrivi(k, v); };
+    const dopo = await avviaValuta({ file, dati, storage: a.storage, run: RUN_2, deposito, nuova: true });
+    expect(dopo!.stato()).toMatchObject({ fase: 'finita', avviso: 'risultato' });
+    expect(deposito.getItem('gioco-in-corso:valuta')).toContain(RUN_1);
+  });
+
+  it('bozza con un risultato inventato: scartata', async () => {
+    const deposito = depositoFinto();
+    const { a, gioco } = await avvia({ deposito });
+    gioco!.rispondi('pari');
+    deposito.setItem('gioco-in-corso:valuta', deposito.getItem('gioco-in-corso:valuta')!.replace(/"risultato":"\w+"/, '"risultato":"mostrata"'));
+    expect(inCorso(deposito, 'valuta')).toBeNull();
+    const dopo = await avviaValuta({ file, dati, storage: a.storage, run: RUN_2, deposito });
+    expect(dopo!.stato()).toMatchObject({ numero: 1, punti: 0 });
   });
 
   it('uscita e ripresa a metà; «nuova» ricomincia', async () => {
@@ -128,7 +274,7 @@ describe('partita', () => {
     const viste: string[] = [];
     for (let i = 0; i < 4; i++) {
       viste.push(domanda(gioco!).id);
-      gioco!.rispondi(domanda(gioco!).voce.classe);
+      gioco!.rispondi(perChiave.get(domanda(gioco!).id)!.classe);
       gioco!.avanti();
     }
     const quinta = domanda(gioco!).id;

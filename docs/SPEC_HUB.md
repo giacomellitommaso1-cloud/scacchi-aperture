@@ -217,7 +217,8 @@ Tre risposte: meglio il Bianco, circa pari, meglio il Nero. Valutazione della pr
 
 - **Soglie:** pari fino a 0,30 (`WORD_SCALE_CP.balanced`), meglio da 1,00 (`slight`). L'immagine scrive «pari: tra −0,5 e +0,5»: va corretta. Così il testo coincide con le parole usate altrove.
 - **Le classi sono molto sbilanciate:** 1.680 meglio il Bianco, 14.054 pari, 639 meglio il Nero. Si pubblicano **400 per classe**, prima quelle con più partite, mai due posizioni a una mossa di distanza. Le domande si pescano a classi uguali: rispondere sempre «pari» deve rendere un terzo.
-- **Difficoltà:** facile = il conto dei pezzi dice già la risposta (Bianco 319, Nero 357); media = pezzi pari ma vantaggio (1.143 e 234); difficile = il conto dice il contrario (218 e 48). Si comincia dalle facili.
+- **Difficoltà:** dal conto dei pezzi (`MATERIAL_VALUES`), funzione `difficoltaValuta` in `src/core/valuta.ts`. Per Bianco e Nero: facile = il conto dice già la risposta (319 e 357); media = pezzi pari ma vantaggio (1.143 e 234); difficile = il conto dice il contrario (218 e 48). Per «pari»: facile = pezzi pari; media = un punto di differenza; difficile = due o più. Si comincia dalle facili.
+- **Tre gradi per classe:** il file pubblicato ha, in ogni classe, almeno 10 voci (una partita) per ciascun grado; altrimenti il posto della domanda nella partita svelerebbe la risposta.
 - **Punteggio:** esatta `giusta`; pari scambiato per vantaggio o viceversa `vicina`; colore sbagliato `sbagliata`. Partita da 10 posizioni.
 - **File** `valuta.json.gz`: chiave, centipedoni, profondità, fonte, classe, difficoltà. 1.200 voci: circa 17 KB (1.500 voci = 21 KB [MISURATO]). La linea del motore e l'eventuale spiegazione si leggono da `pos/` dopo la risposta. Il pulsante con il nome dell'apertura compare solo se il record ce l'ha (circa 1 su 10).
 - **Da tagliare per ora:** «Voglio dire di quanto (cursore)». Raddoppia punteggio, prove e accessibilità per pochi.
@@ -243,11 +244,11 @@ Tre risposte: meglio il Bianco, circa pari, meglio il Nero. Valutazione della pr
 - **File** `elo.json.gz`: 136 byte a partita [MISURATO su 250], circa **50 KB**.
 - **Fonte:** `lichess-games`, con mese, ETag, intervalli di byte letti, filtri, partite lette e tenute.
 - **Risposta:** cursore da 400 a 2400 a passi di 50, senza valore iniziale suggerito. Entro 100 `giusta`, entro 250 `vicina` [IPOTESI]. Partita da 5.
-- **Spiegazione fissa:** «È il punteggio Lichess (rapid) dei due giocatori. Non è l'Elo FIDE e non è quello di Chess.com: ogni sito ha la sua scala. Una partita sola dice poco.» La Regola n.1 vuole le fonti fuori dall'interfaccia: qui «Lichess» è l'**unità di misura**, senza la quale il numero inganna. Eccezione da scrivere in DECISIONS.
+- **Spiegazione fissa:** «Media dei due punteggi Lichess rapid. Non è Elo FIDE né Chess.com. Una partita dice poco.» Un file con `cadenza` diversa da `rapid` è rifiutato. La Regola n.1 vuole le fonti fuori dall'interfaccia: qui «Lichess» è l'**unità di misura**, senza la quale il numero inganna. Eccezione da scrivere in DECISIONS.
 - **«Il momento della partita»** dell'immagine: i `%eval` dell'archivio non dichiarano la profondità, quindi non si usano. Servirebbe Stockfish su circa 25.000 posizioni, circa 2 ore [STIMA]. **Da rimandare:** il gioco funziona senza.
 
 ### 4.3 Controlli (V16 in `npm run validate`)
-- **valuta:** la chiave esiste in `pos/` con gli stessi numeri e la stessa fonte; ogni filtro ricalcolato senza riusare lo script; 400 per classe; nessuna coppia a una mossa.
+- **valuta:** la chiave esiste in `pos/` con gli stessi numeri e la stessa fonte; ogni filtro ricalcolato senza riusare lo script; 400 per classe; nessuna coppia a una mossa; gradi controllati con `controllaGradiValuta` (`src/core/valuta.ts`).
 - **elo:** partite legali; matto e risultato coerenti; solo i campi ammessi; differenza e lunghezza entro i filtri; 40 per fascia; mese uguale a quello della fonte. Con `--profondo`: confronto con la cache.
 - **giorno:** sezione 5. **gare:** 6.1.
 - V2, V11, V12: fonte nuova, limiti (`valuta` 30 KB, `elo` 80 KB, `giorno-*` 200 KB), voce nei Crediti.

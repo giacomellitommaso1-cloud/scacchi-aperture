@@ -28,11 +28,13 @@ export function archivioFinto() {
     runs: {
       add: async (r) => {
         if (guasti.runs) throw new Error('pieno');
+        // Come l'archivio vero: un identificativo si scrive una volta sola.
+        if (runs.some((x) => x.id === r.id)) throw new Error('doppio');
         const full: Run = { ...r, day: r.ts.slice(0, 10), deviceId: 'd' };
         runs.push(full);
         return full;
       },
-      list: async () => runs,
+      list: async () => [...runs],
     },
   };
   return { storage, risposte, runs, guasti };
