@@ -1448,3 +1448,9 @@ L'utente vuole una modalità di competizione online sulle aperture, senza fine f
 - Gare: una bozza si recupera solo se nessuna scheda tiene la gara (`navigator.locks`). Dove manca, segno di attività ogni 5 s e gara considerata chiusa dopo 2 minuti di silenzio: un browser che congela del tutto una scheda può ancora ingannarlo.
 - Indovina l'Elo: nomi, link e identificativi sono tolti, ma la partita resta ritrovabile nell'archivio cercando le mosse. Non è anonimato.
 - Cache di `data:elo`: le fette portano l'ETag nel nome; i byte si contano su disco prima della richiesta (se il processo muore, per eccesso).
+
+## 2026-12-30 — frontend-dev: chiusura di H20 e H21 — DA RIVEDERE
+- Caratteri senza hinting e senza legature: 14 KB invece di 33. Restano file anche se piccoli (`assetsInlineLimit` in `vite.config.ts`): come indirizzo `data:` la CSP li bloccava.
+- Primo caricamento misurato a mano: 72 KB (pagina, JS, CSS, tre caratteri, italiano, un maestro). **Da fare:** `scripts/build-size.mjs` non conta ancora i `.woff2` (non toccato: `scripts/` era in lavorazione).
+- Grafico della partita alto 44 px (non 42), per l'area di tocco.
+- Coordinate della scacchiera: con il testo ingrandito si fermano a `3vw`, per non coprire i pezzi.

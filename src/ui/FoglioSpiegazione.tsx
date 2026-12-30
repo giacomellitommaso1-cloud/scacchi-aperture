@@ -1,7 +1,7 @@
 // «Di più» e «Approfondisci» (DESIGN_V3 3.9): foglio dal basso con il testo base, poi l'approfondito. Sul PC (>= 1024 px)
 // non è un foglio: il testo si apre dove sta il componente (la colonna di destra). Mostra solo testi ricevuti dai dati.
 import type { ComponentChildren } from 'preact';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { testo } from '../testi';
 import { PulsanteIcona, Pulsante } from './Componenti';
 import { Maestro } from './maestri/Maestro';
@@ -66,21 +66,34 @@ function Contenuto({ spiegazione, notazione = 'simboli', onLinea, contestoColore
   );
 }
 
+/** Sul PC il testo sta nella pagina: il fuoco entra su «chiudi» e, alla chiusura, torna da dove era partito («Di più»). */
+function Colonna({ ritratto, ...p }: Props & { ritratto: ComponentChildren }) {
+  const radice = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const prima = document.activeElement as HTMLElement | null;
+    radice.current?.querySelector<HTMLElement>('.spiega-chiudi')?.focus();
+    return () => {
+      // Solo se il fuoco era rimasto qui dentro (o si è perso con la chiusura): non si ruba a chi è andato altrove.
+      const ora = document.activeElement;
+      if (prima?.isConnected && (!ora || ora === document.body || radice.current?.contains(ora))) prima.focus();
+    };
+  }, []);
+  return (
+    <section ref={radice} class="spiega-colonna" aria-label={testo('spiega.titolo')} onKeyDown={(e) => { if (e.key === 'Escape') p.onChiudi(); }}>
+      <header class="spiega-testa">
+        {ritratto}
+        <PulsanteIcona icona="chiudi" etichetta={testo('spiega.chiudi')} class="spiega-chiudi" onClick={p.onChiudi} />
+      </header>
+      <Contenuto {...p} />
+    </section>
+  );
+}
+
 export function FoglioSpiegazione(p: Props) {
   const pc = usePc();
   if (!p.aperto) return null;
   const ritratto = <Maestro chi={p.chi} espressione={p.espressione ?? 'spiega'} lato={64} />;
-  if (p.forma === 'colonna' || (p.forma !== 'foglio' && pc)) {
-    return (
-      <section class="spiega-colonna" aria-label={testo('spiega.titolo')} onKeyDown={(e) => { if (e.key === 'Escape') p.onChiudi(); }}>
-        <header class="spiega-testa">
-          {ritratto}
-          <PulsanteIcona icona="chiudi" etichetta={testo('spiega.chiudi')} onClick={p.onChiudi} />
-        </header>
-        <Contenuto {...p} />
-      </section>
-    );
-  }
+  if (p.forma === 'colonna' || (p.forma !== 'foglio' && pc)) return <Colonna {...p} ritratto={ritratto} />;
   return (
     <FoglioInferiore aperto titolo={testo('spiega.titolo')} testa={ritratto} etichettaChiudi={testo('spiega.chiudi')} onChiudi={p.onChiudi}>
       <Contenuto {...p} />

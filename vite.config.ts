@@ -144,6 +144,8 @@ export default defineConfig({
     }),
   ],
   build: {
+    // I caratteri restano file: in un indirizzo `data:` la CSP li blocca (`default-src 'self'`). Il resto come di solito.
+    assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined),
     rolldownOptions: {
       output: {
         // Scacchiera: Chessground e chess.js finiscono sempre in un solo pezzo riconoscibile

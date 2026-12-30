@@ -62,7 +62,7 @@ a.riquadro:active, button.riquadro:active { transform: scale(0.98); }
 .riquadro-miniatura .miniatura-posizione { width: 76px; }
 .riquadro-azione { color: var(--colore-primario); }
 .riquadro-calendario { display: grid; grid-template-columns: repeat(7, minmax(0, 22px)); gap: 4px; width: 100%; }
-.riquadro-calendario .casella-giorno { height: auto; aspect-ratio: 1; }
+.riquadro-calendario .casella-giorno { height: auto; aspect-ratio: 1; font-size: min(0.875rem, 14px); } /* 22 px: la «R» non cresce oltre la casella */
 .riquadro-attesa { display: block; width: 60%; height: 2.3rem; background: var(--colore-primario-tenue); }
 
 /* Timbro */
@@ -72,6 +72,7 @@ a.riquadro:active, button.riquadro:active { transform: scale(0.98); }
 .timbro-avviso { color: var(--colore-avviso); }
 .timbro .icona { stroke-width: 3; }
 .timbro-grande { padding: var(--spazio-3) var(--spazio-5); border: 6px double currentColor; font-size: 1.75rem; }
+.timbro-posto { display: block; max-width: 100%; padding: 6px var(--spazio-3); overflow-x: clip; text-align: center; }
 @keyframes timbra { from { scale: 1.3; opacity: 0; } }
 
 /* Maestro e frase */
@@ -85,6 +86,7 @@ a.riquadro:active, button.riquadro:active { transform: scale(0.98); }
 
 /* Spiegazione: foglio e colonna */
 .spiega-testa { display: flex; align-items: center; justify-content: space-between; gap: var(--spazio-3); }
+.foglio-corpo > .spiega-testo { padding-top: var(--spazio-3); }
 .spiega-testo { max-width: 70ch; font-size: var(--t-spiega); line-height: 1.55; }
 .spiega-testo > * + * { margin-top: var(--spazio-3); }
 .spiega-testo .pannello-paragrafo { line-height: inherit; }
@@ -100,7 +102,7 @@ a.riquadro:active, button.riquadro:active { transform: scale(0.98); }
 .anteprima-colori { display: block; width: 64px; height: 64px; background-image: var(--trama), repeating-conic-gradient(var(--casella-scura) 0 25%, var(--casella-chiara) 0 50%); background-size: 50% 50%; box-shadow: 0 0 0 1px var(--colore-bordo-forte); }
 
 /* Grafico della partita */
-.grafico { height: 42px; border: 1px solid var(--colore-bordo); background: var(--colore-superficie); cursor: pointer; touch-action: pan-y; }
+.grafico { height: 44px; border: 1px solid var(--colore-bordo); background: var(--colore-superficie); cursor: pointer; touch-action: pan-y; }
 .grafico svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .grafico path { fill: none; vector-effect: non-scaling-stroke; }
 .grafico-guida { stroke: var(--colore-bordo); stroke-width: 1; stroke-dasharray: 4 4; }

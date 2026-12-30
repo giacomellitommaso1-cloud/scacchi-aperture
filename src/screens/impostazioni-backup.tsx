@@ -161,7 +161,7 @@ export function SezioneBackup() {
             <ul class="impo-anteprima">
               {ETICHETTE.map(([k, nome]) => <li key={k}>{nome}: {info.incoming[k]} nel file, {info.current[k]} ora</li>)}
             </ul>
-            {info.losesNewerReviews && <p class="impo-avviso" role="note">Attenzione: su questo dispositivo ci sono ripassi più recenti di quelli del file. Verranno persi.</p>}
+            {info.losesNewerReviews && <p class="impo-avviso" role="note">Attenzione: su questo dispositivo ci sono progressi più recenti di quelli del file. Verranno persi.</p>}
           </>
         )}
       </Dialogo>

@@ -15,7 +15,8 @@ for (const [fuori, pacchetto, file, caratteri] of [
   ['numeri-400', 'jetbrains-mono', 'jetbrains-mono-latin-400', cifre],
 ]) {
   const da = readFileSync(`${radice}${pacchetto}/files/${file}-normal.woff2`);
-  const ridotto = await subsetFont(da, caratteri, { targetFormat: 'woff2' });
+  // Senza istruzioni di hinting e senza legature (JetBrains Mono ne porta molte, qui inutili): meno della metà del peso.
+  const ridotto = await subsetFont(da, caratteri, { targetFormat: 'woff2', noHinting: true, noLayoutClosure: true, keepFeatures: ['kern', 'tnum'] });
   writeFileSync(new URL(`./${fuori}.woff2`, import.meta.url), ridotto);
   console.log(`${fuori}.woff2: ${(ridotto.length / 1024).toFixed(1)} KB`);
 }

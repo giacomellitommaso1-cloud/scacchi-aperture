@@ -155,7 +155,8 @@
 /* Coordinate dentro le caselle d'angolo (lettere in basso, numeri a sinistra). */
 .scacchiera .cg-wrap coords,
 .scacchiera .scacchiera-tavola coords {
-  font: 700 0.5625rem / 1 var(--font); /* 9 px su 360, nell'angolo: non coprono il pezzo */
+  /* 9 px su 360, nell’angolo: non coprono il pezzo. Con il testo ingrandito crescono solo quanto ci sta nella casella. */
+  font: 700 min(0.5625rem, 3vw) / 1 var(--font);
   opacity: 1;
   text-transform: none;
   z-index: 4; /* sopra i pezzi (z 2) e sotto il velo di promozione (z 20) */
