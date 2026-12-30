@@ -70,7 +70,10 @@ export function createFsrsScheduler(): Scheduler {
       };
     },
     review(card, grade, now) {
-      const item = f.next(toFsrs(card), now, RATINGS[grade]);
+      // Ultimo ripasso nel futuro (orologio andato avanti): si conta da adesso, zero giorni passati. Stabilità, difficoltà e
+      // conteggi restano, e la data salvata torna quella vera: altrimenti la scheda resterebbe sempre da ripassare.
+      const futuro = card.last_review !== undefined && Date.parse(card.last_review) > now.getTime();
+      const item = f.next(toFsrs(futuro ? { ...card, last_review: now.toISOString() } : card), now, RATINGS[grade]);
       const l = item.log;
       return {
         card: fromFsrs(item.card, card, now),

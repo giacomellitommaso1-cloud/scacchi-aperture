@@ -40,7 +40,18 @@ export async function preparaGara(dati: Pick<Dati, 'indiceRepertori' | 'albero'>
   return { alberi, seq: indice.seq, domande: domandeDisponibili(alberi) };
 }
 
-export interface OpzioniGara extends Pick<OpzioniSfida, 'storage' | 'dati' | 'bozza' | 'orologio' | 'now' | 'attesaDatiMs'> {
+/** Lo stesso invito: stesse aperture, regola, durata (`cat`) e seme. */
+export const stessoDuello = (a: Pick<Run, 'game' | 'cat' | 'seed'>, b: Pick<Run, 'game' | 'cat' | 'seed'>): boolean =>
+  a.game === 'duello' && b.game === 'duello' && a.cat === b.cat && a.seed === b.seed;
+
+export interface OpzioniGara extends Pick<OpzioniSfida, 'dati' | 'bozza' | 'orologio' | 'now' | 'attesaDatiMs'> {
+  /** `runs.list` serve solo al duello. */
+  storage: OpzioniSfida['storage'] & { runs?: Partial<Pick<Storage['runs'], 'list'>> };
+  /**
+   * Gara di un duello (`avviaDuello`). `rival` = punti di chi ha invitato, solo se si possono confrontare. `giaGiocato` = si
+   * rigioca: non si salva un altro `Run`.
+   */
+  duello?: { rival?: number; giaGiocato?: boolean };
   regola: 'errore' | 'tempo';
   /** 1, 3, 5 o 0 (senza limite); con `errore` non conta. */
   minuti: number;
@@ -53,10 +64,18 @@ export interface OpzioniGara extends Pick<OpzioniSfida, 'storage' | 'dati' | 'bo
 export function avviaGara(o: OpzioniGara): Sfida {
   const seme = o.seme ?? o.run.replace(/-/g, '').slice(0, 8);
   const minuti = o.regola === 'errore' ? 0 : o.minuti;
+  const partita = {
+    cat: categoria(o.regola, minuti, o.pronta.alberi.map((a) => a.id)), seed: seme, seq: o.pronta.seq,
+    ...(o.duello ? { game: 'duello' as const, ...(o.duello.rival !== undefined ? { rival: o.duello.rival } : {}) } : {}),
+  };
+  const runs = o.storage.runs;
+  // Un duello conta una volta sola, anche se è stato aperto due volte prima di finirlo.
+  const storage = o.duello && runs?.list
+    ? { answers: o.storage.answers, runs: { add: async (r: RunNuovo) => (await runs.list!()).find((x) => stessoDuello(x, r)) ?? runs.add(r) } }
+    : o.storage;
   return creaSfida({
     carte: sequenza(o.pronta.alberi, seme), minuti, regola: o.regola, kind: 'gara', run: o.run,
-    partita: { cat: categoria(o.regola, minuti, o.pronta.alberi.map((a) => a.id)), seed: seme, seq: o.pronta.seq },
-    storage: o.storage, dati: o.dati,
+    ...(o.duello?.giaGiocato ? {} : { partita }), storage, dati: o.dati,
     ...(o.bozza ? { bozza: o.bozza } : {}), ...(o.orologio ? { orologio: o.orologio } : {}), ...(o.now ? { now: o.now } : {}),
     ...(o.attesaDatiMs !== undefined ? { attesaDatiMs: o.attesaDatiMs } : {}),
   });
@@ -102,7 +121,7 @@ export async function recuperaGara(archivio: { runs: Pick<Storage['runs'], 'add'
   let ultimo: Run | null = null;
   for (const run of bozza.tutte()) {
     try {
-      if (!(await archivio.runs.list()).some((r) => r.id === run.id)) ultimo = await archivio.runs.add(run);
+      if (!(await archivio.runs.list()).some((r) => r.id === run.id || stessoDuello(r, run))) ultimo = await archivio.runs.add(run);
       bozza.togli(run.id);
     } catch {
       // resta in bozza

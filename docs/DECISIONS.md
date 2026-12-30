@@ -1435,3 +1435,9 @@ L'utente vuole una modalità di competizione online sulle aperture, senza fine f
 - Filtro in più: le partite finite per tempo si tengono solo se chi doveva muovere aveva al massimo 60 s (altrimenti è una partita lasciata).
 - `--uscita <cartella>` scrive file e fonte altrove senza toccare `public/data` né il registro delle fonti.
 - Non corretto di proposito: la quota di partite finite col matto cala al salire del rating (vero anche su tutte le partite utilizzabili: 47% sotto 800, 12% da 2200), quindi il finale dà un indizio al giocatore.
+
+## 2026-12-30 — puzzle-dev: H07 (link del duello) e V2-033 — DA RIVEDERE
+- Link: `controllo` = ultimi 4 caratteri esadecimali dell'impronta FNV del resto. Minuti fuori da 0, 1, 3, 5, punti oltre 2.303 o (a dati uguali) oltre le domande esistenti = «link incompleto».
+- La gara di un duello si salva con `game: 'duello'` e una sola volta per stesso invito (categoria e seme): vale la prima, anche per chi invita.
+- V2-033: ultimo ripasso nel futuro = scheda da ripassare adesso (dopo gli arretrati veri). Al nuovo voto si conta da adesso con zero giorni passati: stabilità e conteggi restano, la data torna quella vera.
+- V2-033: nel piano i ripassi datati nei giorni a venire non contano come fatti oggi (non consumano tetto né novità).

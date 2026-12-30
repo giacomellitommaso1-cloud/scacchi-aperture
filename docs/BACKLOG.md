@@ -696,7 +696,7 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [ ] H04
 - [x] H05
 - [x] H06
-- [~] H07
+- [x] H07
 - [ ] H08
 - [ ] H09
 - [x] H10 (da pubblicare con `npm run data:elo -- --solo-cache` e `data:bundle` quando i dati sono fermi)
@@ -734,6 +734,6 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [ ] H46
 - [ ] H47
 
-- [ ] V2-033 Scheda ripassata con l'orologio avanti: la scadenza resta lontana. Se l'ultimo ripasso è nel futuro, la scheda si considera da ripassare — responsabile: trainer-dev
+- [x] V2-033 Scheda ripassata con l'orologio avanti: la scadenza resta lontana. Se l'ultimo ripasso è nel futuro, la scheda si considera da ripassare — responsabile: trainer-dev
 - [ ] V2-015 Collaudo completo, controlli finali e pull request — dipende da: tutti i precedenti
 - [ ] V2-016 Nuove idee per l'utente in `docs/IDEE.md` — responsabile: director — dipende da: V2-015

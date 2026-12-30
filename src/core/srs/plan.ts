@@ -40,6 +40,14 @@ export interface Plan {
   seconds?: number;
 }
 
+/**
+ * Da quando una scheda è da ripassare (ms). Ultimo ripasso nel futuro = l'orologio era avanti: è da ripassare adesso, qualunque
+ * sia la sua `due`. La scheda non cambia: la storia resta.
+ */
+export function scadenza(c: { due: string; last_review?: string }, now: Date): number {
+  return c.last_review !== undefined && Date.parse(c.last_review) > now.getTime() ? now.getTime() : Date.parse(c.due);
+}
+
 /** Il massimo di posizioni nuove per un tetto di minuti (un valore fuori elenco prende quello del tetto più vicino sotto). */
 export function nuoveMassime(minutes: number = TETTO.predefinito): number {
   const sotto = TETTO.minuti.filter((m) => m <= minutes);
@@ -64,7 +72,7 @@ export function buildPlan(i: PlanInput): Plan {
   const r = (id: string) => i.reach[id] ?? 0;
   const due = i.cards
     // Una `due` illeggibile (NaN) non fa sparire la scheda: vale come scaduta da sempre, quindi si ripassa per prima.
-    .map((c) => ({ c, t: Number.isNaN(Date.parse(c.due)) ? 0 : Date.parse(c.due) }))
+    .map((c) => ({ c, t: Number.isNaN(scadenza(c, i.now)) ? 0 : scadenza(c, i.now) }))
     .filter(({ c, t }) => !c.deleted && !c.suspended && t < end)
     // Ritardo (fino a stasera) rispetto all'intervallo della scheda.
     .map(({ c, t }) => ({ id: c.id, q: (end - t) / (Math.max(1, c.scheduled_days || 0) * 86_400_000) }))

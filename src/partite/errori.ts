@@ -5,7 +5,7 @@ import { GAME_ANALYSIS, giudica, rigioca, valoreDa, valutaPartita } from '../cor
 import { applicaUci, caricaPosizione, positionKey } from '../core/chess';
 import { spiegaErrorePartita, type SpiegazionePartita } from '../core/explain/partita';
 import type { Card, Color, Evaluation, ExtraAnswer, Mistake } from '../core/model';
-import { createFsrsScheduler, gradeFor, type Scheduler } from '../core/srs';
+import { createFsrsScheduler, gradeFor, scadenza, type Scheduler } from '../core/srs';
 import { endOfLocalDay, startOfLocalDay } from '../core/srs/day';
 import { mossaLegale } from '../core/srs/giudizio';
 import type { Motore } from '../engine';
@@ -197,13 +197,11 @@ export async function registraRisposta(
   const giusta = r.esito === 'giusta' || r.esito === 'alternativa';
   const voto = gradeFor({ correct: giusta, firstTry: true, hintUsed: r.hintUsed ?? false });
   return storage.recordAnswer(r.id, r.run, (m) => {
-    // Orologio tornato indietro: il ripasso non può precedere il precedente.
-    const now = m.last_review && Date.parse(m.last_review) > richiesta.getTime() ? new Date(m.last_review) : richiesta;
     const scheda: Card = {
       ...campiSrs(m), id: m.id, uci: m.playedUci, suspended: m.suspended,
       createdAt: m.createdAt, updatedAt: m.updatedAt, deleted: m.deleted,
     };
-    const { card } = scheduler.review(scheda, voto, now);
+    const { card } = scheduler.review(scheda, voto, richiesta);
     return {
       mistake: { ...m, ...campiSrs(card) },
       answer: {
@@ -228,7 +226,7 @@ export function erroriDiOggi(
     answers.filter((a) => a.kind === 'errori' && Date.parse(a.ts) >= inizio && Date.parse(a.ts) < fine).map((a) => a.item),
   );
   return mistakes
-    .filter((m) => !m.deleted && !m.suspended && !fatti.has(m.id) && Date.parse(m.due) < fine)
-    .sort((a, b) => Date.parse(a.due) - Date.parse(b.due) || (a.id < b.id ? -1 : 1))
+    .filter((m) => !m.deleted && !m.suspended && !fatti.has(m.id) && scadenza(m, now) < fine)
+    .sort((a, b) => scadenza(a, now) - scadenza(b, now) || (a.id < b.id ? -1 : 1))
     .slice(0, Math.max(0, GAME_ANALYSIS.maxMistakesPerDay - fatti.size));
 }

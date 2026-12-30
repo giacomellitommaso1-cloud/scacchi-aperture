@@ -2,7 +2,7 @@
 // (tranne `allineaSchede`, che cambia solo `suspended`).
 import type { Color, Review } from '../core/model/types';
 import { PASSAGGI, TETTO, TIME_PER_CARD } from '../core/params';
-import { localDay, startOfLocalDay } from '../core/srs/day';
+import { endOfLocalDay, localDay, startOfLocalDay } from '../core/srs/day';
 import { componiTappe, lineeDi, tagliaTappe } from '../core/srs/linee';
 import type { Tappa } from '../core/srs/linee';
 import { buildPlan, nuoveMassime, passaggiDaGiocare, timePerCard } from '../core/srs/plan';
@@ -70,6 +70,9 @@ export async function preparaPiano(o: OpzioniPiano): Promise<OggiPreparato> {
   const conScheda = new Set(valide.map((c) => c.id));
 
   const inizio = startOfLocalDay(o.now, o.timeZone).getTime();
+  const fineOggi = endOfLocalDay(o.now, o.timeZone).getTime();
+  /** Un ripasso datato nei giorni a venire (orologio andato avanti) non è di oggi: non consuma il tetto. */
+  const diOggi = (ts: string): boolean => Date.parse(ts) >= inizio && Date.parse(ts) < fineOggi;
   const da30 = o.now.getTime() - TIME_PER_CARD.windowDays * 86_400_000;
   const prima = new Map<string, Review>();
   const ultima = new Map<string, Review>();
@@ -85,10 +88,10 @@ export async function preparaPiano(o: OpzioniPiano): Promise<OggiPreparato> {
       if (giorno !== localDay(Date.parse(prima.get(r.cardId)!.ts), o.timeZone)) risposte.push({ cardId: r.cardId, giorno, ms: r.ms, sbagliata: r.rating === 1, ...(r.log?.['passaggio'] ? { passaggio: true } : {}) });
     }
   }
-  const iniziataOggi = (id: string): boolean => Date.parse(prima.get(id)!.ts) >= inizio;
+  const iniziataOggi = (id: string): boolean => diOggi(prima.get(id)!.ts);
   const daRiproporre = { ripassi: [] as string[], nuove: [] as string[] };
   for (const [id, r] of ultima) {
-    if (r.rating !== 1 || Date.parse(r.ts) < inizio || !conScheda.has(id)) continue;
+    if (r.rating !== 1 || !diOggi(r.ts) || !conScheda.has(id)) continue;
     daRiproporre[iniziataOggi(id) ? 'nuove' : 'ripassi'].push(id);
   }
   const giaDentro = new Set([...daRiproporre.ripassi, ...daRiproporre.nuove]);
@@ -125,7 +128,7 @@ export async function preparaPiano(o: OpzioniPiano): Promise<OggiPreparato> {
     return n * tempi.new + passi * tempi.pass;
   };
   // Il tempo già speso oggi conta nel tetto. Ciò che si sapeva già non conta solo il giorno in cui nasce la scheda.
-  const fatteOggi = [...ultima].filter(([id, r]) => Date.parse(r.ts) >= inizio && !(iniziataOggi(id) && prima.get(id)!.log?.['partenza']));
+  const fatteOggi = [...ultima].filter(([id, r]) => diOggi(r.ts) && !(iniziataOggi(id) && prima.get(id)!.log?.['partenza']));
   const nuoveOggi = fatteOggi.filter(([id]) => iniziataOggi(id)).length;
   const minutes = o.minutes ?? TETTO.predefinito;
   const piano = buildPlan({

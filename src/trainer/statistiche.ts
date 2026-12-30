@@ -4,6 +4,7 @@ import type { Color, Review } from '../core/model/types';
 import { STATS } from '../core/params';
 import { endOfLocalDay, giornoPrima, localDay } from '../core/srs/day';
 import { lineaImparata, lineeDi } from '../core/srs/linee';
+import { scadenza } from '../core/srs/plan';
 import type { Storage } from '../storage';
 import { indicizza } from './indice';
 import type { AlberoLinee } from '../core/srs/linee';
@@ -116,7 +117,7 @@ export async function calcolaStatistiche(o: OpzioniStatistiche): Promise<Statist
     vuote: ripassi.length === 0,
     lineeImparate: percorsi.filter((l) => lineaImparata(l, studiate, inErrore)).length,
     lineeTotali: percorsi.length,
-    daRipassare: [...valide.values()].filter((c) => !(Date.parse(c.due) >= fine)).length,
+    daRipassare: [...valide.values()].filter((c) => !(scadenza(c, o.now) >= fine)).length,
     posizioniNuove: indice.size - valide.size,
     erroriFrequenti,
     giorni: [...giorni.values()],

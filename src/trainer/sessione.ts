@@ -613,10 +613,7 @@ export function creaSessione(o: OpzioniSessione): SessioneAllenamento {
           const alPrimo = momento === 'finale' ? g?.lavoro?.alPrimoGiro.has(passo.cardId) === true : primo && !sbagliate.has(passo.cardId);
           voto = gradeFor({ correct: giusta, firstTry: alPrimo, hintUsed: conAiuto });
           const base = scheda && !scheda.deleted && scheda.uci === attesaUci ? { ...scheda, suspended: false } : scheduler.newCard(passo.cardId, attesaUci, t);
-          // Orologio tornato indietro: il calcolo dell'intervallo non va a ritroso (`last_review`), ma la data salvata è
-          // quella vera, altrimenti il ripasso non conterebbe per oggi. L'ordine della storia lo tiene `storage`.
-          const quando = new Date(Math.max(t.getTime(), base.last_review ? Date.parse(base.last_review) + 1 : 0));
-          const esito = scheduler.review(base, voto, quando);
+          const esito = scheduler.review(base, voto, t);
           // Il primo ripasso è al più tardi il giorno dopo il primo voto (stabilità e resto restano di ts-fsrs).
           const domani = endOfLocalDay(t, o.timeZone);
           const primoGiorno = !storia[0] || stessoGiorno(storia[0].ts, t, o.timeZone);

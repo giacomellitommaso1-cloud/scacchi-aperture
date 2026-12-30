@@ -295,7 +295,9 @@ describe('ripasso degli esercizi', () => {
     const { s, m } = await conUno();
     const uno = await registraRisposta(s, { id: m.id, esito: 'giusta', run: RUN, ms: 1, now: ORA });
     const due = await registraRisposta(s, { id: m.id, esito: 'giusta', run: RUN2, ms: 1, now: new Date('2026-12-01T00:00:00Z') });
-    expect(Date.parse(due!.due)).toBeGreaterThanOrEqual(Date.parse(uno!.due));
+    // Il ripasso precedente risulta nel futuro: si conta da adesso, i conteggi restano e la data torna quella vera (V2-033).
+    expect(due).toMatchObject({ reps: uno!.reps + 1, last_review: '2026-12-01T00:00:00.000Z' });
+    expect(due!.stability).toBeGreaterThanOrEqual(uno!.stability);
     await s.games.delete(PARTITA.id);
     expect(await registraRisposta(s, { id: m.id, esito: 'giusta', run: RUN, ms: 1 })).toBeUndefined();
     expect(await s.mistakes.list()).toEqual([]);
@@ -361,6 +363,9 @@ describe('ripasso degli esercizi', () => {
     const due = (d: string) => erroriDiOggi([{ ...m, due: d }], [], ORA, TZ).length;
     expect(due('2026-12-10T22:59:00.000Z')).toBe(1);
     expect(due('2026-12-10T23:00:00.000Z')).toBe(0);
+    // Ripassato con l'orologio avanti (V2-033): scadenza lontana, ma è da rifare adesso.
+    const avanti = { ...m, due: '2027-06-01T00:00:00.000Z', last_review: '2027-05-01T00:00:00.000Z' };
+    expect(erroriDiOggi([avanti], [], ORA, TZ)).toEqual([avanti]);
     expect(erroriDiOggi([{ ...m, due: ORA.toISOString(), deleted: true }], [], ORA, TZ)).toEqual([]);
     expect(erroriDiOggi([{ ...m, due: ORA.toISOString(), suspended: true }], [], ORA, TZ)).toEqual([]);
   });

@@ -1,7 +1,7 @@
 // Allenamento (V1-043): indirizzo, caricamento del repertorio e del piano, date e frasi di servizio.
 // Nessun testo scacchistico: mosse, nomi e valutazioni arrivano dai dati e da `trainer`.
 import type { AlberoUnito } from '../core/model/types';
-import { localDay, startOfLocalDay } from '../core/srs';
+import { localDay, scadenza, startOfLocalDay } from '../core/srs';
 import type { Dati } from '../data';
 import type { Storage } from '../storage';
 import { indicizza, preparaPiano, type Indice, type Modo, type OggiPreparato, type PrincipioCalcolato } from '../trainer';
@@ -108,7 +108,7 @@ export function quante(o: OggiPreparato): { ripassi: number; nuove: number } {
 export async function prossimoRipasso(storage: Storage, indice: Indice, adesso = new Date()): Promise<string | null> {
   // Una scheda con la mossa attesa cambiata riparte da nuova (come in `preparaPiano`): la sua data non vale più.
   const schede = (await storage.cards.list()).filter((c) => !c.suspended && indice.get(c.id)?.uci === c.uci);
-  const quando = Math.min(...schede.map((c) => Date.parse(c.due)).filter(Number.isFinite));
+  const quando = Math.min(...schede.map((c) => scadenza(c, adesso)).filter(Number.isFinite));
   if (!Number.isFinite(quando)) return null;
   const fuso = fusoOrario();
   if (localDay(quando, fuso) <= localDay(adesso, fuso)) return 'oggi';
