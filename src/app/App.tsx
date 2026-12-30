@@ -10,7 +10,7 @@ import { Navigazione } from './Navigazione';
 import { dimenticaPasso, primoAvvioFatto, segnaPrimoAvvioFatto } from './primo-avvio';
 import { TITOLI, VOCI } from './navigazione';
 import { avviaRouter, eraAutomatica, rottaCorrente, vai, type Rotta } from './router';
-import { barraPropria, fermatiQui, schermoIntero } from './schermo-intero';
+import { barraPropria, schermoIntero } from './schermo-intero';
 import { testo } from '../testi';
 import { avviaTema } from './tema';
 
@@ -147,7 +147,7 @@ export function App() {
       {!fatto && <AvvisoAggiornamento />}
       {!fatto && <Pigra carica={() => import('../screens/PrimoAvvio').then((m) => () => <m.PrimoAvvio onFine={fineAvvio} />)} />}
       {fatto && !senzaBarra && <Navigazione rotta={rotta} />}
-      {/* Solo per «Esci» e «Fermati qui»: senza comandi la testata non si vede. */}
+      {/* Solo per «Esci»: senza comandi la testata non si vede. */}
       {fatto && <header class="testata">
         {propria ? null : esciSchermo ? (
           <button type="button" class="pulsante pulsante-testuale" onClick={esciSchermo}>
@@ -160,9 +160,6 @@ export function App() {
             {testo('comune.esci')}
           </a>
         ) : null}
-        {!propria && inAllenamento && fermatiQui.value && (
-          <button type="button" class="pulsante pulsante-testuale testata-ferma" onClick={fermatiQui.value} data-testid="all-ferma">Fermati qui</button>
-        )}
       </header>}
       {/* Nel flusso della pagina, sotto la testata: ha un posto suo e non copre mai comandi o testo. */}
       {fatto && <AvvisoAggiornamento />}

@@ -55,8 +55,9 @@ test.describe('primo avvio: le scelte valgono subito', () => {
     await page.evaluate(() => { (window as unknown as { segno: boolean }).segno = true; });
 
     await vai(page, '#/repertorio');
-    await expect(page.getByRole('radio', { name: 'Nero' })).toBeChecked();
-    await page.getByRole('button', { name: /^Scegli/ }).first().click();
+    // Chi ha scelto il Nero lo trova per primo tra le proposte.
+    await expect(page.locator('.rep-carta').first()).toHaveAttribute('data-albero', /^b-/);
+    await page.getByRole('button', { name: /^Scegli:/ }).first().click();
     await expect.poll(() => leggi(page, 'repertoires').then((r) => r.map((x) => x.color))).toEqual(['b']);
 
     await vai(page, '#/oggi');

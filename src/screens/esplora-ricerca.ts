@@ -3,7 +3,7 @@
 import { caricaPosizione } from '../core/chess';
 import type { Opening } from '../core/model/types';
 
-export const PASSO_ELENCO = 30;
+export const PASSO_ELENCO = 20;
 export const PRIME_MOSSE = ['e2e4', 'd2d4', 'c2c4', 'g1f3'] as const;
 /** `null` = nessun filtro; `altre` = prima mossa diversa dalle quattro in vista. */
 export type FiltroPrimaMossa = (typeof PRIME_MOSSE)[number] | 'altre' | null;

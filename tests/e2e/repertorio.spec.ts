@@ -9,6 +9,7 @@ import { alternativeAlla, chiaviApertura } from '../../src/screens/albero-dati';
 import { testiProposta, testoDaStudiare, testoPopolarita, testoSolidita } from '../../src/screens/repertorio-testi';
 import { nomeAlbero } from '../../src/screens/repertorio-dati';
 import { ALBERI, INDICE } from './alberi';
+import { testoDoppio } from './allenare';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 
 const BASE = '/scacchi-aperture/';
@@ -41,14 +42,23 @@ const senzaScorrimento = async (page: Page) =>
 const carta = (page: Page, t: Albero) => page.locator(`.rep-carta:not(.rep-mio)[data-albero="${t.id}"]`);
 const mio = (page: Page) => page.getByTestId('rep-mio');
 const dialogo = (page: Page) => page.getByRole('alertdialog');
-async function mostraTutti(page: Page) {
-  await expect(page.getByTestId('repertorio')).toBeVisible();
-  const altri = page.getByTestId('rep-mostra-altri');
-  while (await altri.count()) await altri.first().click();
-}
+/** «Aggiungi apertura», con anche le altre aperture aperte. */
 async function apri(page: Page) {
+  await page.goto(`${BASE}#/repertorio/aggiungi`);
+  await expect(page.getByTestId('rep-pagina-aggiungi')).toBeVisible();
+  const altre = page.locator('.rep-altre:not([open]) > summary');
+  if (await altre.count()) await altre.click();
+}
+/** Le mie aperture. */
+async function mie(page: Page) {
   await page.goto(`${BASE}#/repertorio`);
-  await mostraTutti(page);
+  await expect(page.getByTestId('repertorio')).toBeVisible();
+}
+/** Il dettaglio di una mia apertura, toccando il suo riquadro. */
+async function dettaglioDiMio(page: Page) {
+  await mie(page);
+  await mio(page).first().getByRole('link').click();
+  await expect(page.getByTestId('rep-dettaglio')).toBeVisible();
 }
 const salvati = (page: Page) => page.evaluate(() => new Promise<{ color: string; treeId: string; deleted: boolean; choices: unknown[] }[]>((ok, ko) => {
   const r = indexedDB.open('scacchi-aperture');
@@ -62,72 +72,117 @@ const foto = async (page: Page, n: string, fullPage = false) => {
   if (process.env.SCREENSHOT) await page.screenshot({ path: `qa/screenshots/v1-041/${test.info().project.name}-${n}.png`, fullPage });
 };
 
-test('proposte con indicatori, pro e contro; scegli, sostituisci, togli; resta dopo la ricarica', async ({ page }, info) => {
+/** Mette l'inglese nel profilo (e la copia in `localStorage` che serve al primo disegno), poi ricarica. */
+async function inInglese(page: Page) {
+  await page.evaluate(() => new Promise<void>((ok) => {
+    const a = indexedDB.open('scacchi-aperture');
+    a.onsuccess = () => {
+      const ts = new Date().toISOString();
+      const t = a.result.transaction('profile', 'readwrite');
+      const s = t.objectStore('profile');
+      const g = s.get('profile');
+      g.onsuccess = () => s.put({ createdAt: ts, deleted: false, ...g.result, id: 'profile', updatedAt: ts, prefs: { ...g.result?.prefs, lingua: 'en' } });
+      t.oncomplete = () => { a.result.close(); ok(); };
+    };
+    localStorage.setItem('scacchi-aperture:lingua', 'en');
+  }));
+  await page.reload();
+}
+
+const ETICHETTA_GRUPPI = ['w', 'e2e4', 'd2d4'];
+const gruppoDi = (t: Albero) => (t.color === 'w' ? 'w' : t.firstMove!);
+
+test('proposte e altre aperture: ordine, miniature, «Per cominciare»', async ({ page }) => {
   const errori = ascolta(page);
   await apri(page);
-  await expect(page.getByTestId('rep-vuoto')).toBeVisible();
+  const proposte = ETICHETTA_GRUPPI.flatMap((g) => ELENCATI.filter((t) => gruppoDi(t) === g && proposta(t)).sort((a, b) => proposta(a)!.order - proposta(b)!.order));
+  expect(await page.locator('.rep-proposta').evaluateAll((l) => l.map((x) => x.getAttribute('data-albero')))).toEqual(proposte.map((t) => t.id));
+  await expect(page.locator('.rep-inizio')).toHaveCount(ETICHETTA_GRUPPI.length);
+  // Le altre, gruppo per gruppo, dalla più popolare.
+  const altre = ETICHETTA_GRUPPI.flatMap((g) => ELENCATI.filter((t) => gruppoDi(t) === g && !proposta(t)).sort((a, b) => b.metrics.popularity - a.metrics.popularity));
+  expect(await page.locator('.rep-altro').evaluateAll((l) => l.map((x) => x.getAttribute('data-albero')))).toEqual(altre.map((t) => t.id));
+  await expect(page.locator('.rep-voce .miniatura-posizione')).toHaveCount(ELENCATI.length);
+  for (const box of await page.locator('.rep-carta [data-testid="rep-scegli"]').evaluateAll((l) => l.map((x) => x.getBoundingClientRect().height))) expect(box).toBeGreaterThanOrEqual(44);
+  await senzaScorrimento(page);
+  await foto(page, 'aggiungi', true);
+  expect(errori).toEqual([]);
+});
+
+test('dettaglio delle proposte e delle altre: indicatori, pro e contro', async ({ page }) => {
+  const errori = ascolta(page);
   for (const t of BIANCHI) {
-    const c = carta(page, t);
+    await page.goto(`${BASE}#/repertorio/${t.id}`);
+    await expect(page.locator('#titolo-pagina')).toContainText(nome(t));
     const m = t.metrics;
-    await expect(c.locator('.rep-indicatore dd')).toHaveText(
-      [testoDaStudiare(m.positions), testoPopolarita(m.popularity), testoSolidita(m.solidityCp)]);
-    await expect(c.locator('.miniatura-posizione i')).not.toHaveCount(0);
-    await expect(c.getByTestId('rep-linea').locator('.espl-mossa')).toHaveCount(linea(t)!.length);
-    await expect(c).not.toContainText('[[');
-  }
-  // Le proposte nell'ordine dei dati.
-  expect(await page.locator('.rep-proposta').evaluateAll((l) => l.map((x) => x.getAttribute('data-albero')))).toEqual(proposti('w').map((t) => t.id));
-  for (const t of proposti('w')) {
-    const c = carta(page, t);
+    const dd = page.locator('.rep-indicatore dd');
+    await expect(dd).toHaveCount(3);
+    await expect(dd.nth(0)).toHaveText(testoDaStudiare(m.positions));
+    await expect(dd.nth(1)).toHaveText(testoPopolarita(m.popularity));
+    await expect(dd.nth(2)).toContainText(testoSolidita(m.solidityCp));
+    await expect(page.getByTestId('rep-linea').locator('.espl-mossa')).toHaveCount(linea(t)!.length);
+    await expect(page.getByTestId('rep-dettaglio')).not.toContainText('[[');
+    if (!proposta(t)) continue;
     // «Sceglila se…» in testa, poi pro e contro ricavati dai numeri.
     const testi = testiProposta(proposta(t)!, (id) => nome(ALBERI.find((x) => x.id === id)!));
-    await expect(c.getByTestId('rep-sceglila')).toHaveText(testi.sceglila);
+    await expect(page.getByTestId('rep-sceglila')).toHaveText(testi.sceglila);
     const contro = testi.pro.length > 0 ? 'Contro' : 'Da sapere';
-    await expect(c.locator('.rep-procontro li')).toHaveText([...testi.pro.map((x) => `Pro ${x}`), ...testi.contro.map((x) => `${contro} ${x}`)]);
-    // Scheda bassa.
-    expect((await c.boundingBox())!.height).toBeLessThan(info.project.name.startsWith('telefono') ? 500 : 560);
+    await expect(page.locator('.rep-procontro li')).toHaveText([...testi.pro.map((x) => `Pro ${x}`), ...testi.contro.map((x) => `${contro} ${x}`)]);
   }
-  // Gli altri repertori sono dal più popolare.
-  const altri = await page.locator('.rep-altro').evaluateAll((li) => li.map((x) => x.getAttribute('data-albero')));
-  expect(altri.map((id) => ALBERI.find((t) => t.id === id)!.metrics.popularity)).toEqual(
-    BIANCHI.filter((t) => !proposti('w').includes(t)).map((t) => t.metrics.popularity).sort((x, y) => y - x));
-  // Prima di «Mostra altri» si vedono al massimo pochi repertori, i più popolari.
-  await page.reload();
-  await expect(page.getByTestId('repertorio')).toBeVisible();
-  const resto = BIANCHI.length - proposti('w').length;
-  await expect(page.locator('.rep-altro')).toHaveCount(resto > 4 ? 3 : resto);
   await senzaScorrimento(page);
-  await foto(page, 'elenco');
-  await foto(page, 'elenco-intero', true);
-  await mostraTutti(page);
+  expect(errori).toEqual([]);
+});
+
+test('vuoto, scegli, sostituisci, togli; resta dopo la ricarica', async ({ page }) => {
+  const errori = ascolta(page);
+  await mie(page);
+  await expect(page.getByTestId('rep-vuoto')).toContainText('Nessuna apertura, per ora.');
+  await expect(page.locator('.rep-proposta')).toHaveCount(3);
+  await senzaScorrimento(page);
+  await foto(page, 'vuoto', true);
 
   const [primo, secondo] = [BIANCHI[0]!, BIANCHI[1]!];
+  await apri(page);
   await carta(page, primo).getByTestId('rep-scegli').click();
-  await expect(mio(page)).toHaveCount(1);
-  await expect(mio(page)).toContainText(nome(primo));
-  await expect(mio(page)).toContainText(/0% imparato \(0 di \d+ linee\)/);
   await expect(carta(page, primo).getByTestId('rep-scelto')).toBeFocused();
   await page.reload();
+  await mie(page);
+  await expect(mio(page)).toHaveCount(1);
   await expect(mio(page)).toContainText(nome(primo));
-  await mostraTutti(page);
+  await expect(mio(page).getByRole('link')).toHaveAccessibleName(/0 di \d+ mosse imparate/);
+  await expect(mio(page).locator('.rep-conto')).toHaveText(`0/${primo.metrics.positions.find((n) => n > 0)}`);
 
   // Con il Bianco ce n'è uno solo: il secondo prende il posto del primo, con conferma.
+  await apri(page);
   await carta(page, secondo).getByTestId('rep-scegli').click();
   await dialogo(page).getByRole('button', { name: 'Annulla' }).click();
-  await expect(mio(page)).toContainText(nome(primo));
+  await expect(carta(page, primo).getByTestId('rep-scelto')).toBeVisible();
   await carta(page, secondo).getByTestId('rep-scegli').click();
   await dialogo(page).getByRole('button', { name: 'Cambia' }).click();
-  await expect(mio(page)).toHaveAttribute('data-albero', secondo.id);
   await expect(carta(page, secondo).getByTestId('rep-scelto')).toBeFocused();
   expect((await salvati(page)).filter((r) => !r.deleted)).toHaveLength(1);
+  await mie(page);
+  await expect(mio(page)).toHaveAttribute('data-albero', secondo.id);
   await foto(page, 'scelto');
 
+  await dettaglioDiMio(page);
   await page.getByTestId('rep-togli').click();
   await dialogo(page).getByRole('button', { name: 'Togli' }).click();
-  await expect(mio(page)).toHaveCount(0);
+  await expect(page.getByTestId('rep-scegli')).toBeFocused();
+  await expect(page.getByTestId('rep-scegli')).toHaveAccessibleName(new RegExp(`: ${nome(secondo).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`));
+  await mie(page);
   await expect(page.getByTestId('rep-vuoto')).toBeVisible();
-  await expect(page.locator('.rep .intro')).toBeFocused();
-  await expect(carta(page, secondo).getByTestId('rep-scegli')).toHaveAccessibleName(new RegExp(`: ${nome(secondo).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`));
+  expect(errori).toEqual([]);
+});
+
+test('«Scegli tutte e tre» con un tocco', async ({ page }) => {
+  const errori = ascolta(page);
+  await mie(page);
+  await page.getByTestId('rep-tutte').click();
+  await expect(mio(page)).toHaveCount(3);
+  await expect(page.getByTestId('rep-tutte')).toHaveCount(0);
+  expect((await salvati(page)).filter((r) => !r.deleted).map((r) => r.color).sort()).toEqual(['b', 'b', 'w']);
+  await senzaScorrimento(page);
+  await foto(page, 'tre');
   expect(errori).toEqual([]);
 });
 
@@ -158,12 +213,13 @@ test('«Inizia ad allenarti» si vede intero appena scelto il repertorio e porta
 test('Nero: un repertorio per ogni prima mossa del Bianco', async ({ page }) => {
   const errori = ascolta(page);
   await apri(page);
-  await page.getByRole('radio', { name: 'Nero' }).click();
   const primi = [...new Set(NERI.map((t) => t.firstMove))].map((m) => NERI.find((t) => t.firstMove === m)!);
-  for (const [i, t] of primi.entries()) {
+  for (const t of primi) {
     await carta(page, t).getByTestId('rep-scegli').click();
-    await expect(mio(page)).toHaveCount(i + 1);
+    await expect(carta(page, t).getByTestId('rep-scelto')).toBeVisible();
   }
+  await mie(page);
+  await expect(mio(page)).toHaveCount(primi.length);
   await senzaScorrimento(page);
   await foto(page, 'nero', true);
   expect(errori).toEqual([]);
@@ -199,7 +255,10 @@ test('dettaglio: obiettivo e piani, scegli, Indietro torna all’elenco', async 
   await expect(page.getByTestId('rep-dettaglio')).toBeVisible();
   await page.getByTestId('rep-scegli').click();
   await expect(page.getByTestId('rep-scelto')).toBeFocused();
-  await page.getByRole('link', { name: 'Repertorio', exact: true }).and(page.locator('.rep-indietro')).click();
+  await page.locator('.rep-indietro').click();
+  await expect(page.getByTestId('rep-pagina-aggiungi')).toBeVisible();
+  await expect(carta(page, t).getByTestId('rep-scelto')).toBeVisible();
+  await page.getByRole('link', { name: 'Indietro' }).click();
   await expect(mio(page)).toHaveAttribute('data-albero', t.id);
   expect(errori).toEqual([]);
 });
@@ -227,21 +286,55 @@ test('«Aggiungi al repertorio» nella Scheda e in Posizione, solo dove c’è u
 test('i nomi dei numeri non si spezzano; la prima proposta si vede subito', async ({ page }, info) => {
   test.skip(info.project.name !== 'telefono', 'una sola volta');
   const errori = ascolta(page);
-  await page.goto(`${BASE}#/repertorio`);
-  await page.getByRole('radio', { name: 'Nero' }).click();
-  await expect(page.locator('.rep-proposta').first()).toBeVisible();
   for (const [width, height] of [[360, 740], [390, 844], [740, 360], [1440, 900]] as const) {
     await page.setViewportSize({ width, height });
+    await apri(page);
     if (width === 360) expect((await page.locator('.rep-proposta').first().boundingBox())!.y).toBeLessThan(420);
-    await mostraTutti(page);
-    const spezzati = await page.locator('.rep-indicatore dt').evaluateAll((l) => {
-      for (const e of l) e.scrollIntoView();
-      return l.filter((e) => e.getBoundingClientRect().height > parseFloat(getComputedStyle(e).lineHeight) * 1.5).map((e) => e.textContent);
-    });
+    await senzaScorrimento(page);
+    await page.goto(`${BASE}#/repertorio/${proposti('w')[0]!.id}`);
+    await expect(page.locator('.rep-indicatore dt').first()).toBeVisible();
+    const spezzati = await page.locator('.rep-indicatore dt').evaluateAll((l) =>
+      l.filter((e) => e.getBoundingClientRect().height > parseFloat(getComputedStyle(e).lineHeight) * 1.5).map((e) => e.textContent));
     expect(spezzati, `${width}x${height}`).toEqual([]);
     await senzaScorrimento(page);
   }
   expect(errori).toEqual([]);
+});
+
+test('testo al 200%: le mie e «Aggiungi» senza scorrimento di lato; tocchi da 44 px; in inglese', async ({ page }, info) => {
+  test.skip(info.project.name !== 'telefono-piccolo', 'una sola volta');
+  const errori = ascolta(page);
+  await mie(page);
+  await page.getByTestId('rep-tutte').click();
+  await expect(mio(page)).toHaveCount(3);
+  await testoDoppio(page);
+  await senzaScorrimento(page);
+  await foto(page, 'mie-200', true);
+  for (const e of await page.locator('.rep-elenco a, .rep-elenco button, .titolo-pagina a:visible').all()) expect((await e.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await apri(page);
+  await testoDoppio(page);
+  await senzaScorrimento(page);
+  await foto(page, 'aggiungi-200', true);
+  await inInglese(page);
+  await expect(page.locator('#titolo-pagina')).toHaveText('Add opening');
+  await expect(page.locator('.rep-aggiungi')).toContainText('Italian Game');
+  await expect(page.locator('.rep-aggiungi')).not.toContainText(/Italiana|Per cominciare|Scelta/);
+  expect(errori).toEqual([]);
+});
+
+test('da tastiera: lente, «Esplora», «Aggiungi apertura», una mia apertura', async ({ page }, info) => {
+  test.skip(info.project.name !== 'pc', 'una sola volta');
+  await mie(page);
+  await page.getByTestId('rep-tutte').focus();
+  await page.keyboard.press('Enter');
+  await expect(mio(page)).toHaveCount(3);
+  await expect(page.locator('#titolo-pagina')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('.rep-esplora-testa')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(mio(page).first().getByRole('link')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('rep-dettaglio')).toBeVisible();
 });
 
 test('Posizione: «Aggiungi al repertorio» dice il colore di chi ha la mossa', async ({ page }) => {
@@ -298,7 +391,9 @@ async function primoCambio() {
 async function scegliEApri(page: Page, t: Albero) {
   await apri(page);
   await carta(page, t).getByTestId('rep-scegli').click();
-  await mio(page).getByTestId('rep-albero').click();
+  await expect(carta(page, t).getByTestId('rep-scelto')).toBeVisible();
+  await dettaglioDiMio(page);
+  await page.getByTestId('rep-albero').click();
   await expect(page.getByTestId('albero')).toBeVisible();
   await expect(page.locator('.alb-stato').first()).toBeVisible();
 }
@@ -424,12 +519,14 @@ test('albero: cambia mossa, resta dopo la ricarica, si torna alla consigliata', 
   await page.getByRole('button', { name: 'Apri tutti i rami' }).click();
   await expect(nuova).toHaveCount(1);
   await expect(page.getByTestId('alb-nota-consigliate')).toContainText('Hai cambiato delle mosse');
-  await page.goto(`${BASE}#/repertorio`);
-  await expect(page.getByTestId('rep-nota-consigliate')).toBeVisible();
+  await mie(page);
+  await expect(page.getByTestId('rep-segno')).toHaveText('Mosse cambiate');
+  await dettaglioDiMio(page);
+  await expect(page.getByTestId('rep-nota-consigliate')).toContainText('Hai cambiato delle mosse');
   await page.getByTestId('rep-togli').click();
   await expect(dialogo(page)).toContainText('Le mosse che hai cambiato vengono azzerate.');
   await dialogo(page).getByRole('button', { name: 'Annulla' }).click();
-  await mio(page).getByTestId('rep-albero').click();
+  await page.getByTestId('rep-albero').click();
   await page.getByRole('button', { name: 'Apri tutti i rami' }).click();
   await nuova.locator('> .alb-riga').click();
   await page.getByTestId('alb-consigliata').click();
@@ -470,7 +567,7 @@ test('albero: di un repertorio non scelto si guarda soltanto', async ({ page }) 
   await page.locator('.alb-cima .rep-indietro').click();
   await expect(page.getByTestId('rep-dettaglio')).toBeVisible();
   await page.goBack();
-  await expect(page.getByTestId('repertorio')).toBeVisible();
+  await expect(page.getByTestId('rep-pagina-aggiungi')).toBeVisible();
   expect(errori).toEqual([]);
 });
 
@@ -505,22 +602,12 @@ test('albero: telefono in orizzontale e testo raddoppiato', async ({ page }, inf
   expect(errori).toEqual([]);
 });
 
-test('«Mostra altri» dice contro quale prima mossa; con nomi diversi per ogni gruppo', async ({ page }) => {
-  const errori = ascolta(page);
-  await page.goto(`${BASE}#/repertorio`);
-  await page.getByRole('radio', { name: 'Nero' }).click();
-  await expect(page.locator('.rep-carta').first()).toBeVisible();
-  const nomi = await page.getByTestId('rep-mostra-altri').evaluateAll((b) => b.map((x) => x.getAttribute('aria-label') ?? ''));
-  expect(new Set(nomi).size).toBe(nomi.length);
-  for (const n of nomi) expect(n).toMatch(/^Mostra altri \d+ repertori contro 1\. /);
-  expect(errori).toEqual([]);
-});
-
 test('dettaglio su PC: le coordinate della scacchiera non salgono sopra la barra fissa', async ({ page }, info) => {
   test.skip(info.project.name !== 'pc', 'una sola volta');
   await apri(page);
   await carta(page, BIANCHI[0]!).getByTestId('rep-scegli').click();
-  await mio(page).getByRole('link', { name: /^Vedi dettagli/ }).click();
+  await expect(carta(page, BIANCHI[0]!).getByTestId('rep-scelto')).toBeVisible();
+  await dettaglioDiMio(page);
   await expect(page.getByTestId('rep-togli')).toBeVisible();
   await expect(page.locator('.rep-tavola coords').first()).toBeAttached();
   // La finestra si accorcia finché le lettere delle colonne cadono dentro la barra, ferma in basso.

@@ -101,7 +101,7 @@ describe('lingua', () => {
   it('«ed e4», non «e e4»', () => {
     const recordP: PositionRecord = { key: INIZIO, eval: analisi([80, ['e2e4']], [20, ['a2a3']]) };
     const testi = ['a2a3', 'h2h3', 'a2a4', 'h2h4', 'b2b3', 'g2g3'].map((uci) => {
-      const r = spiegaConfutazione({ p: INIZIO, uci, level: 2, recordP: { key: INIZIO, eval: analisi([80, ['e2e4']], [20, [uci]]) }, valutazioneQ: analisi([20, ['e7e5']]) }, LEX);
+      const r = spiegaConfutazione({ p: INIZIO, uci, level: 2, recordP: { key: INIZIO, eval: analisi([80, ['e2e4']], [20, [uci, 'e7e5']]) }, valutazioneQ: analisi([20, ['e7e5']]) }, LEX);
       expect(r.ok).toBe(true);
       return r.ok ? `${r.spiegazione.base} ${r.spiegazione.deep}` : '';
     }).join(' ');

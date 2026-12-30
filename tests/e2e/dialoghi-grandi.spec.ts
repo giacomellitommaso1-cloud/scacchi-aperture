@@ -36,7 +36,7 @@ const inVista = (el: Element) => {
   return x >= 0 && x <= innerWidth && y >= 0 && y <= innerHeight && sopra !== null && b.contains(sopra);
 };
 
-async function controlla(page: Page, riquadro: Locator): Promise<void> {
+async function controlla(page: Page, riquadro: Locator, testata = 'h2'): Promise<void> {
   for (const [width, height] of MISURE) {
     const dove = `${width}x${height}`;
     await page.setViewportSize({ width, height });
@@ -48,7 +48,7 @@ async function controlla(page: Page, riquadro: Locator): Promise<void> {
     expect(b.y, `${dove}: in alto`).toBeGreaterThanOrEqual(-0.5);
     expect(b.x + b.width, `${dove}: a destra`).toBeLessThanOrEqual(width + 0.5);
     expect(b.y + b.height, `${dove}: in basso`).toBeLessThanOrEqual(height + 0.5);
-    await expect(riquadro.locator('h2').first(), `${dove}: titolo`).toBeInViewport({ ratio: 0.99 });
+    await expect(riquadro.locator(testata).first(), `${dove}: titolo`).toBeInViewport({ ratio: 0.99 });
     expect(await riquadro.evaluate((el) => [el, ...el.querySelectorAll('.dialogo-corpo, .foglio-corpo')]
       .filter((e) => e.scrollWidth > e.clientWidth + 1).length), `${dove}: scorrimento di lato`).toBe(0);
 
@@ -135,6 +135,7 @@ test('Repertorio «Togli»; Scheda «Cambiare repertorio?»', async ({ page }) =
   const { albero } = await scegliRepertorio(page);
 
   await vai(page, '#/repertorio');
+  await page.getByTestId('rep-mio').getByRole('link').click(); // «Togli» sta nel dettaglio
   await page.getByTestId('rep-togli').click();
   await controlla(page, dialogo(page));
   await dialogo(page).getByRole('button', { name: 'Annulla' }).click();
@@ -171,12 +172,10 @@ test('albero: «Spiegazione» e «Cambia mossa»', async ({ page }) => {
   soloTelefono();
   const errori = ascolta(page);
   const { t, percorso } = await primoCambio();
-  await page.goto(`${BASE}#/repertorio`);
-  await expect(page.getByTestId('repertorio')).toBeVisible();
-  const altri = page.getByTestId('rep-mostra-altri');
-  while (await altri.count()) await altri.first().click();
-  await page.locator(`[data-albero="${t.id}"]`).getByTestId('rep-scegli').click();
-  await page.getByTestId('rep-mio').getByTestId('rep-albero').click();
+  await page.goto(`${BASE}#/repertorio/${t.id}`);
+  await page.getByTestId('rep-scegli').click();
+  await expect(page.getByTestId('rep-scelto')).toBeVisible();
+  await page.getByTestId('rep-albero').click();
   await expect(page.locator('.alb-stato').first()).toBeVisible();
   await page.getByRole('button', { name: 'Apri tutti i rami' }).click();
   await page.locator(`[data-id="${percorso.join(' ')}"] > .alb-riga`).click();
@@ -214,16 +213,16 @@ test('allenamento: «Di più» e «Varianti»', async ({ page }) => {
   soloTelefono();
   const { albero } = await inizia(page);
   await testoDoppio(page);
-  const apri = async (nome: string) => {
+  const apri = async (nome: string, testata?: string) => {
     await page.getByRole('button', { name: nome }).click();
-    await controlla(page, foglio(page));
+    await controlla(page, foglio(page), testata);
     await page.keyboard.press('Escape');
     await expect(foglio(page)).toHaveCount(0);
   };
   await muovi(page, await giusta(page, albero));
   await expect(all(page)).toHaveAttribute('data-fase', 'giusta');
   await inPiedi(page);
-  await apri('Di più');
+  await apri('Di più', '.spiega-testa'); // il ritratto al posto del titolo, che è solo per i lettori di schermo
   await apri('Varianti');
 });
 

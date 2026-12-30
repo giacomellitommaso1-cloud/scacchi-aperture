@@ -33,7 +33,7 @@ function ascolta(page: Page): string[] {
 const senzaScorrimento = async (page: Page) =>
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
 const voci = (page: Page) => page.locator('.espl-voce');
-const campo = (page: Page) => page.getByRole('searchbox', { name: "Cerca un'apertura" });
+const campo = (page: Page) => page.getByRole('searchbox', { name: 'Cerca un’apertura' });
 const titolo = (page: Page) => page.locator('#titolo-pagina');
 const scacchieraPronta = (page: Page) => expect(page.locator('.scacchiera-radice[data-pronta="si"]').first()).toBeVisible();
 async function vaiAElenco(page: Page) {
@@ -61,14 +61,31 @@ async function riquadroFermo(b: Locator) {
 }
 const contoAtteso = (n: number) => (n === 1 ? '1 apertura' : `${n} aperture`);
 
-test('elenco a pagine da 30, «Mostra altre» con il fuoco sulla prima voce nuova', async ({ page }) => {
+/** Mette l'inglese nel profilo (e la copia in `localStorage` che serve al primo disegno), poi ricarica. */
+async function inInglese(page: Page) {
+  await page.evaluate(() => new Promise<void>((ok) => {
+    const a = indexedDB.open('scacchi-aperture');
+    a.onsuccess = () => {
+      const ts = new Date().toISOString();
+      const t = a.result.transaction('profile', 'readwrite');
+      const s = t.objectStore('profile');
+      const g = s.get('profile');
+      g.onsuccess = () => s.put({ createdAt: ts, deleted: false, ...g.result, id: 'profile', updatedAt: ts, prefs: { ...g.result?.prefs, lingua: 'en' } });
+      t.oncomplete = () => { a.result.close(); ok(); };
+    };
+    localStorage.setItem('scacchi-aperture:lingua', 'en');
+  }));
+  await page.reload();
+}
+
+test('elenco a gruppi di 20, «Mostra altre» con il fuoco sulla prima voce nuova', async ({ page }) => {
   const errori = ascolta(page);
   await vaiAElenco(page);
-  await expect(voci(page)).toHaveCount(30);
+  await expect(voci(page)).toHaveCount(20);
   await expect(page.getByTestId('espl-conto')).toHaveText(contoAtteso(righe(APERTURE)));
   await page.getByTestId('espl-altre').click();
-  await expect(voci(page)).toHaveCount(60);
-  await expect(voci(page).nth(30)).toBeFocused();
+  await expect(voci(page)).toHaveCount(40);
+  await expect(voci(page).nth(20)).toBeFocused();
   await senzaScorrimento(page);
   for (const box of [await voci(page).first().boundingBox(), await page.getByTestId('espl-altre').boundingBox()]) expect(box!.height).toBeGreaterThanOrEqual(44);
   expect(errori).toEqual([]);
@@ -94,44 +111,44 @@ test('ricerca: italiano, inglese, ECO, maiuscole e accenti; stato vuoto', async 
     await expect(voce.locator('[lang="en"]')).toHaveText(TRADOTTA.name);
   }
   await campo(page).fill(TRADOTTA.eco.toLowerCase());
-  await expect(voci(page).first().locator('.espl-eco')).toHaveText(TRADOTTA.eco);
+  await expect(voci(page).first()).toBeVisible();
+  const trovata = (await voci(page).first().getAttribute('data-id'))!;
+  expect(APERTURE.find((a) => a.id === trovata)!.eco).toBe(TRADOTTA.eco);
   await campo(page).fill('zzzzqqq');
   await expect(voci(page)).toHaveCount(0);
-  await expect(page.getByText('Nessuna apertura trovata. Prova un altro nome o un codice ECO.')).toBeVisible();
-  await expect(page.getByTestId('espl-conto')).toHaveText('Nessuna apertura trovata'); // annuncio per i lettori di schermo
+  await expect(page.locator('.stato-vuoto p')).toHaveText('Nessuna apertura con questo nome.');
+  await expect(page.getByTestId('espl-conto')).toHaveText('Nessuna apertura con questo nome.'); // annuncio per i lettori di schermo
   await page.getByRole('button', { name: 'Mostra tutte' }).click();
-  await expect(voci(page)).toHaveCount(30);
+  await expect(voci(page)).toHaveCount(20);
   await senzaScorrimento(page);
   expect(errori).toEqual([]);
 });
 
-test('chip della prima mossa', async ({ page }) => {
+test('ogni voce ha la miniatura e il nome; in inglese solo il nome originale', async ({ page }) => {
+  const errori = ascolta(page);
   await vaiAElenco(page);
-  const gruppo = page.getByRole('group', { name: 'Prima mossa' });
-  const chip = gruppo.getByRole('button', { name: /^d4/ });
-  await chip.click();
-  await expect(chip).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByTestId('espl-conto')).toHaveText(contoAtteso(righe(APERTURE.filter((a) => a.firstMove === 'd2d4'))));
-  await gruppo.getByRole('button', { name: 'Altre' }).click();
-  const altre = righe(APERTURE.filter((a) => !['e2e4', 'd2d4', 'c2c4', 'g1f3'].includes(a.firstMove)));
-  await expect(page.getByTestId('espl-conto')).toHaveText(contoAtteso(altre));
-  await gruppo.getByRole('button', { name: 'Altre' }).click(); // secondo tocco: filtro tolto
-  await expect(page.getByTestId('espl-conto')).toHaveText(contoAtteso(righe(APERTURE)));
-  await senzaScorrimento(page);
+  await expect(page.locator('.espl-voce .miniatura-posizione')).toHaveCount(20);
+  await expect(voci(page).first().locator('.miniatura-posizione i')).not.toHaveCount(0);
+  await inInglese(page);
+  await page.getByRole('searchbox', { name: 'Search for an opening' }).fill(TRADOTTA.name);
+  const voce = page.locator(`.espl-voce[data-id="${TRADOTTA.id}"]`);
+  await expect(voce).toContainText(TRADOTTA.name);
+  await expect(voce).not.toContainText(TRADOTTA.nameIt!);
+  await expect(titolo(page)).toHaveText('Explore');
+  expect(errori).toEqual([]);
 });
 
-test('tornando indietro si ritrovano ricerca, filtro, voci mostrate, scorrimento e fuoco', async ({ page }) => {
+test('tornando indietro si ritrovano ricerca, voci mostrate, scorrimento e fuoco', async ({ page }) => {
   await vaiAElenco(page);
-  await page.getByRole('group', { name: 'Prima mossa' }).getByRole('button', { name: /^e4/ }).click();
   await campo(page).fill('a');
   await page.getByTestId('espl-altre').click();
-  await expect(voci(page)).toHaveCount(60);
-  const id = (await voci(page).nth(45).getAttribute('data-id'))!;
-  await voci(page).nth(45).scrollIntoViewIfNeeded();
+  await expect(voci(page)).toHaveCount(40);
+  const id = (await voci(page).nth(35).getAttribute('data-id'))!;
+  await voci(page).nth(35).scrollIntoViewIfNeeded();
   await page.waitForTimeout(450); // protezione dal doppio tocco su «Mostra altre»
   await apri(page, id);
   await page.goBack();
-  await expect(voci(page)).toHaveCount(60);
+  await expect(voci(page)).toHaveCount(40);
   await expect(campo(page)).toHaveValue('a');
   await expect(page.locator(`.espl-voce[data-id="${id}"]`)).toBeFocused();
   await expect(page.locator(`.espl-voce[data-id="${id}"]`)).toBeInViewport();
@@ -235,7 +252,7 @@ test('doppio tocco su «Mostra altre»: non apre una scheda', async ({ page }) =
   const tocca = () => (test.info().project.use.hasTouch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
   await tocca();
   await tocca();
-  await expect(voci(page)).toHaveCount(60);
+  await expect(voci(page)).toHaveCount(40);
   await page.waitForTimeout(200);
   await expect(page).toHaveURL(/#\/esplora$/);
 });
@@ -263,7 +280,7 @@ test('doppio tocco con un disegno lento (più lungo della protezione): non apre 
   // Il dispositivo lento: il thread resta occupato 900 ms appena le voci nuove sono nella pagina, prima che si vedano.
   await page.evaluate(() => {
     const o = new MutationObserver(() => {
-      if (document.querySelectorAll('.espl-voce').length <= 30) return;
+      if (document.querySelectorAll('.espl-voce').length <= 20) return;
       o.disconnect();
       const fine = performance.now() + 900;
       while (performance.now() < fine) { /* occupato */ }
@@ -272,7 +289,7 @@ test('doppio tocco con un disegno lento (più lungo della protezione): non apre 
   });
   await tocca();
   await tocca();
-  await expect(voci(page)).toHaveCount(60);
+  await expect(voci(page)).toHaveCount(40);
   await page.waitForTimeout(200);
   await expect(page).toHaveURL(/#\/esplora$/);
 });
@@ -394,18 +411,6 @@ test('screenshot per la revisione', async ({ page }, info) => {
   await page.goto(`${BASE}#/esplora/${TRADOTTA.id}`);
   await scacchieraPronta(page);
   await foto('scheda-senza-piano');
-});
-
-test('filtro attivo e zero risultati: lo dice e offre di togliere il filtro', async ({ page }) => {
-  // I codici B e C partono tutti da 1.e4: con il filtro 1.d4 non resta nulla.
-  const conE4 = APERTURE.find((x) => x.firstMove === 'e2e4' && /^[BC]/.test(x.eco))!;
-  await vaiAElenco(page);
-  await campo(page).fill(conE4.eco);
-  await page.locator('.espl-chip button').nth(1).click();
-  await expect(page.getByText(/Nessuna apertura trovata con il filtro/)).toBeVisible();
-  await page.getByRole('button', { name: 'Togli il filtro' }).click();
-  await expect(voci(page).first().locator('.espl-eco')).toHaveText(conE4.eco);
-  await expect(campo(page)).toHaveValue(conE4.eco);
 });
 
 // ---- Fatti della scheda sotto il testo ---------------------------------------------------------------

@@ -1,154 +1,174 @@
-/* Allenamento (DESIGN 3.7). Solo token di app/stili.css. */
+/* Allenamento (DESIGN_V3 4.8). Solo token di app/stili.css. */
+
+/* Schermate senza scacchiera: scelta, vuoto, errore, fine. */
+.all-semplice { display: flex; flex-direction: column; gap: var(--spazio-3); }
 .all-scelta, .all-fine { display: flex; flex-direction: column; gap: var(--spazio-3); }
-.all-scelta-nome { font-weight: 600; font-size: 1.125rem; line-height: 1.5rem; }
+.all-scelta-nome { font-weight: 600; font-size: var(--t-frase); line-height: 1.35; }
 .all-scelta-azioni { display: flex; flex-wrap: wrap; gap: var(--spazio-3); }
-.all-scelta-azioni .pulsante { flex: 1 1 160px; width: auto; }
-@media (min-width: 600px) { .all-scelta-azioni .pulsante { flex: 0 1 240px; } }
-.all-nota { font-size: 0.875rem; line-height: 1.25rem; color: var(--colore-testo-secondario); }
-.all-numeri { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: var(--spazio-3); margin: 0; }
-.all-numeri div { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: var(--spazio-3); border: 1px solid var(--colore-bordo); border-radius: var(--raggio-scheda); background: var(--colore-superficie); }
-.all-numeri dt { font-size: 0.875rem; line-height: 1.25rem; color: var(--colore-testo-secondario); }
-.all-numeri dd { margin: 0; font-size: 1.75rem; line-height: 2rem; font-weight: 700; }
+.all-scelta-azioni .pulsante { flex: 1 1 10rem; width: auto; }
+@media (min-width: 600px) { .all-scelta-azioni .pulsante { flex: 0 1 15rem; } }
+.all-nota { font-size: var(--t-piccolo); line-height: 1.35; color: var(--colore-testo-secondario); }
+.all-blocco { display: block; margin-top: var(--spazio-1); font-weight: 400; }
+.all-fine-testa { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--spazio-4); }
+.all-fine h2, .all-fine h3 { margin: 0; font-family: var(--font-titoli); }
+.all-fine h2:focus { outline: none; }
+.all-risultato { font-size: var(--t-frase); font-weight: 600; }
 .all-errori { display: flex; flex-direction: column; gap: var(--spazio-2); }
 .all-mossa { display: inline-block; white-space: nowrap; font-weight: 700; }
-.all-fine h2:focus { outline: none; }
 
-/* Telefono in verticale: la pagina è alta quanto la finestra, scorre solo la spiegazione. */
-/* `min-height` in rem: con il testo ingrandito la schermata si allunga e scorre la pagina, invece di schiacciare la spiegazione. */
-.all { display: flex; flex-direction: column; gap: var(--spazio-2); height: calc(100dvh - 3rem - 2 * var(--spazio-4)); min-height: 34rem; }
-.all > :not(.all-pannello) { flex: none; }
-.contenuto > .all, .contenuto > .all-fine { max-width: 720px; }
-.all-testa-riga { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spazio-2); min-height: 40px; }
-.all-nome { display: flex; flex: 1 1 100%; gap: var(--spazio-2); min-width: 0; font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; color: var(--colore-testo-secondario); }
-/* Il nome va a capo intero (mai tagliato): un corpo più piccolo lo tiene in due righe, dentro l’altezza della testata. */
-.all-apertura { min-width: 0; overflow-wrap: anywhere; font-size: 0.75rem; line-height: 1rem; align-self: center; }
-.all-barra { height: 4px; border-radius: var(--raggio-pillola); background: var(--colore-bordo); overflow: hidden; }
-.all-barra div { height: 100%; background: var(--colore-primario); transition: width var(--durata-lenta) var(--curva-esce); }
-.all-riga { display: flex; align-items: center; justify-content: space-between; gap: var(--spazio-2); }
-.all-riga .pulsante { flex: none; width: auto; margin: 0; min-height: 44px; }
-.all-riga .all-messaggio { flex: 1; min-width: 0; }
-.all-messaggio { display: flex; align-items: center; min-height: 46px; font-size: 1rem; line-height: 1.375rem; font-weight: 600; }
-.all-messaggio-giusto { color: var(--colore-giusto); }
+/*
+ * La sessione. Ogni fascia intorno alla scacchiera ha un'altezza sua, in rem: con il testo, la fase o il maestro che cambiano
+ * la scacchiera resta dov'è. Il lato della scacchiera è ciò che rimane in altezza.
+ */
+.senza-nav .contenuto:has(.all) { padding: 0 var(--spazio-4); overflow-x: clip; }
+.all {
+  --h-testa: 5rem;
+  --h-avanzamento: 1.5rem;
+  --h-maestro: 8rem;
+  --h-striscia: 2.25rem;
+  --h-azioni: 4rem;
+  --fissi: calc(var(--h-testa) + var(--h-avanzamento) + var(--h-maestro) + var(--h-striscia) + var(--h-azioni) + var(--area-sicura-sotto));
+  --lato: clamp(min(100vw - 1rem, 280px), calc(100dvh - var(--fissi)), min(100vw - 1rem, 640px));
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.contenuto > .all { margin-inline: auto; }
+
+.barra-pagina.all-testa { min-height: var(--h-testa); }
+.all-testa h1 { overflow-wrap: break-word; }
+.all-testa-media h1 { font-size: 1rem; }
+.all-testa-lunga h1 { font-size: 0.8125rem; }
+/* Con spazio in larghezza il nome non ha bisogno di rimpicciolirsi. */
+@media (min-width: 600px) and (min-height: 501px) { .all-testa h1 { font-size: var(--t-barra); } }
+.all-originale { font-weight: 400; font-family: var(--font); font-size: 0.875em; color: var(--colore-testo-secondario); }
+.all-testa .barra-centro p { font-size: 0.75rem; line-height: 1.3; }
+.all-testa .timbro { padding: 2px var(--spazio-2); font-size: 0.875rem; }
+.all-testa .all-gira { flex: none; width: auto; margin: 0; }
+
+.all-avanzamento { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--spazio-3); min-height: var(--h-avanzamento); }
+.all-avanzamento .avanzamento { flex: 1 1 8rem; }
+.all-avanzamento .all-ferma { flex: none; width: auto; min-height: 44px; margin: -12px 0; padding: 0; font-size: var(--t-piccolo); }
+
+.all-maestro { min-width: 0; }
+.all-maestro .frase-maestro { height: var(--h-maestro); min-height: var(--h-maestro); }
+/* Senza «Di più» il testo non si taglia: se non sta nel blocco, scorre lì dentro. */
+.all-maestro .frase-intera .frase-colonna { max-height: 100%; justify-content: safe center; overflow-y: auto; }
+.all-maestro .frase-testo { flex: 0 1 auto; width: 100%; }
+.all-maestro .frase-intera .frase-testo { flex: none; }
+.all-messaggio-giusto:not(:has([data-testid='all-frase'])) { color: var(--colore-giusto); font-weight: 600; }
 .all-messaggio-errore { color: var(--colore-errore); }
-/* Avversario fuori repertorio: banner calmo, informativo (DESIGN 3.7). */
-.all-messaggio-fuori { padding: 0 var(--spazio-3); border: 1px solid var(--colore-info); border-left-width: 4px; border-radius: var(--raggio-pulsante); color: var(--colore-testo); }
-.all-etichetta { margin-left: var(--spazio-2); padding: 0 var(--spazio-2); border: 1px solid var(--colore-bordo-controlli); border-radius: var(--raggio-pillola); font-size: 0.75rem; color: var(--colore-testo-secondario); }
-.all-campo { display: flex; flex-direction: column; gap: var(--spazio-1); min-width: 0; }
-/* La testata dell'app resta in cima: riportata in vista, la scacchiera non le finisce sotto. */
-.all-campo .scacchiera-radice { scroll-margin-top: 3.5rem; }
-.all-valutazione { min-height: 20px; }
-.all-azioni { display: flex; flex-wrap: wrap; gap: var(--spazio-2); }
-.all-azioni .pulsante { flex: 1 1 auto; width: auto; min-width: min-content; min-height: 48px; margin: 0; padding-inline: var(--spazio-3); }
-.all-azioni .pulsante-primario { flex-grow: 2; }
-.all-pannello { position: relative; flex: 1 1 0; min-height: 96px; overflow-y: auto; display: flex; flex-direction: column; gap: var(--spazio-2); }
-.all-pannello > * { flex: none; }
-.all-pannello[data-altro='si']::after { content: ''; flex: none; position: sticky; bottom: 0; height: 32px; margin-top: calc(-32px - var(--spazio-2)); background: linear-gradient(transparent, var(--colore-sfondo)); pointer-events: none; }
-.all-pannello .pannello-colonna { max-height: none; position: static; }
-.all-pannello .pannello-testata { padding: var(--spazio-2) var(--spazio-3) 0; }
-.all-pannello .pannello-titolo { font-size: 1rem; }
-.all-pannello .pannello-corpo { padding: var(--spazio-2) var(--spazio-3) var(--spazio-3); overflow: visible; }
-.all-frase { font-size: 0.875rem; line-height: 1.25rem; }
-/* Mossa che non funziona: una scossa breve (DESIGN 5), mai con le animazioni ridotte. */
-.contenuto:has(.all) { overflow-x: clip; }
-.all[data-fase='errore'][data-vista='esito'] .all-campo .scacchiera { animation: all-scossa 150ms linear; }
-@keyframes all-scossa { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
-:root[data-movimento='ridotto'] .all .all-campo .scacchiera { animation: none; }
-@media (prefers-reduced-motion: reduce) { .all .all-campo .scacchiera { animation: none !important; } }
-.all-linea { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spazio-2); font-weight: 600; }
-.all-sempre { display: flex; align-items: center; gap: var(--spazio-2); min-height: 44px; font-size: 0.875rem; }
-.all-sempre input { width: 20px; height: 20px; accent-color: var(--colore-primario); }
-.all-fuori { display: flex; flex-direction: column; gap: var(--spazio-2); }
+.all-etichetta { display: inline-block; white-space: nowrap; margin-left: var(--spazio-2); padding: 0 var(--spazio-2); border: 1px solid var(--colore-bordo-controlli); font-size: 0.75rem; color: var(--colore-testo-secondario); }
+.all-tu { display: block; font-size: var(--t-piccolo); line-height: 1.3; font-weight: 400; color: var(--colore-testo-secondario); }
+
+.all-campo { position: relative; z-index: 1; flex: none; align-self: center; width: var(--lato); height: var(--lato); }
+
+.all-striscia { display: flex; flex-direction: column; min-width: 0; min-height: var(--h-striscia); }
+.all-striscia-riga { display: flex; align-items: center; justify-content: center; gap: var(--spazio-2); min-height: var(--h-striscia); min-width: 0; }
+.all-imparata { font-weight: 600; color: var(--colore-giusto); }
+.all-striscia-riga .pulsante { flex: none; width: auto; min-height: 44px; margin: -4px 0; }
+.all-mosse { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--spazio-1) var(--spazio-3); margin: 0; padding: 0; list-style: none; }
+.all-mosse li { display: flex; align-items: baseline; gap: var(--spazio-1); }
+.all-mosse .all-mossa { padding: 1px var(--spazio-1); font-weight: 400; }
+.all-mosse li[aria-current] .all-mossa { background: var(--colore-primario); color: var(--colore-su-primario); font-weight: 600; }
+.all-numero { font-family: var(--font-numeri); font-size: 0.8rem; color: var(--colore-testo-secondario); }
+/* La linea della risposta: una riga sola, se è lunga scorre di lato. */
+.all-linea { display: flex; flex: 0 1 auto; align-items: center; gap: var(--spazio-2); min-width: 0; margin: -4px 0; overflow-x: auto; white-space: nowrap; font-size: var(--t-piccolo); font-weight: 600; }
+.all-linea .chip { display: inline-block; flex: none; white-space: nowrap; }
+
+.all-azioni { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spazio-2); min-height: var(--h-azioni); margin-top: auto; padding-bottom: var(--area-sicura-sotto); }
+.all-azioni .pulsante { flex: 1 1 0; width: auto; min-width: min-content; min-height: 52px; margin: 0; padding-inline: var(--spazio-2); line-height: 1.2; }
+.all-azioni .pulsante-primario { flex-grow: 1.3; }
+.all-azioni .pulsante-testuale { flex: 0 0 auto; }
+
+.all-varianti, .all-fuori { display: flex; flex-direction: column; gap: var(--spazio-3); }
 .all-principi { display: flex; flex-direction: column; gap: var(--spazio-3); }
 .all-principi li { display: flex; flex-direction: column; }
-:root[data-movimento='ridotto'] .all-barra div { transition: none; }
-@media (prefers-reduced-motion: reduce) { .all-barra div { transition: none; } }
 
-@media (max-width: 599px) {
-  .all-campo .scacchiera-radice { margin-inline: calc(var(--spazio-4) * -1); width: calc(100% + 2 * var(--spazio-4)) !important; }
-}
-
-/* Telefono in verticale: ogni riga risparmiata è una riga di spiegazione in più (a 360x740 ne servono almeno due). */
+/* Telefono in verticale con il maestro sopra: lo spazio che avanza sta tra il maestro e la scacchiera, che resta in basso. */
 @media (max-width: 599px) and (orientation: portrait) {
-  .all { gap: var(--spazio-1); margin-block: calc(var(--spazio-2) * -1); height: calc(100dvh - 3rem - var(--spazio-4)); }
-  /* Con il carattere del telefono più largo del previsto testata e messaggio vanno a capo: la differenza la assorbe il pannello. */
-  .all-pannello { min-height: 4.5rem; }
-  .all-ferma { padding-inline: var(--spazio-2); }
+  .all:not(.all-sotto) .all-campo { margin-top: max(0px, calc(100dvh - var(--fissi) - var(--lato))); }
 }
 
-/* Telefono, in verticale e in orizzontale: nella spiegazione viene prima il testo. */
-@media (max-width: 599px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px) {
-  .all-pannello .pannello-titolo { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  /* Prima il testo, poi «Base / Approfondita»: a 360x740 la prima frase si legge senza scorrere. */
-  .all-pannello .pannello-colonna { display: flex; flex-direction: column; }
-  /* La risposta sta già sulla scacchiera: la sua linea scritta viene dopo il perché. */
-  .all-pannello .all-linea { order: 1; }
-  .all-pannello .pannello-paragrafo { line-height: 1.5rem; }
-  .all-pannello .pannello-testata { order: 1; padding-bottom: var(--spazio-2); }
+/* Telefono basso (360x640): le fasce si stringono. */
+@media (max-width: 599px) and (max-height: 700px) and (orientation: portrait) {
+  .all { --h-testa: 4.75rem; --h-avanzamento: 1.25rem; --h-maestro: 7rem; --h-azioni: 3.75rem; }
+  .all-maestro .frase-testo { font-size: var(--t-base); }
 }
 
-/* Tablet in verticale: come il telefono, con la scacchiera fino a 640 px al centro. */
+/* Tablet in verticale: scacchiera sopra, sotto due colonne. */
 @media (min-width: 600px) and (max-width: 1023px) and (orientation: portrait) {
-  .all-campo .scacchiera-radice { max-width: 640px; margin-inline: auto; }
-}
-
-/* PC e tablet in orizzontale: scacchiera a sinistra, colonna a destra. Il tablet in verticale ha l'ordine del telefono. */
-@media (min-width: 1024px), (min-width: 700px) and (orientation: landscape) {
-  .contenuto > .all { max-width: 1100px; }
   .all {
+    --lato: clamp(280px, calc(100dvh - var(--fissi)), min(100vw - 4rem, 640px));
     display: grid;
-    height: auto;
-    min-height: 0;
-    grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr);
-    grid-template-rows: auto auto auto minmax(0, 1fr);
-    grid-template-areas: 'campo testa' 'campo messaggio' 'campo azioni' 'campo pannello';
-    column-gap: var(--spazio-5);
-    align-items: start;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto 1fr;
+    column-gap: var(--spazio-4);
+    align-content: start;
+    max-width: 720px;
   }
-  .all-testa { grid-area: testa; }
-  .all-riga { grid-area: messaggio; }
-  .all-campo { grid-area: campo; }
-  .all-azioni { grid-area: azioni; }
-  .all-pannello { grid-area: pannello; min-height: 0; overflow: visible; }
+  .all-testa, .all-avanzamento, .all-campo, .all-azioni { grid-column: 1 / -1; }
+  .all-campo { justify-self: center; margin-top: var(--spazio-3); }
+  .all-striscia { align-self: center; }
+  .all-azioni { align-self: end; margin-bottom: var(--spazio-4); }
+  .all-azioni .pulsante-primario, .all-azioni .pulsante-secondario { max-width: 20rem; }
+  .all-azioni { justify-content: center; }
 }
 
-/* Telefono in orizzontale: tutto nell'altezza visibile, pulsanti in fondo alla colonna, scorre solo la spiegazione. */
-@media (orientation: landscape) and (max-height: 500px) {
+/* Gli avvisi in basso coprirebbero la scacchiera (un tocco cadrebbe sull'avviso): in allenamento stanno in alto. */
+:root body:has(.all) .toast-area { top: calc(env(safe-area-inset-top, 0px) + var(--spazio-2)); bottom: auto; }
+
+/* PC, tablet e telefono in orizzontale: scacchiera a sinistra, tutto il resto in una colonna a destra. */
+@media (min-width: 1024px), (min-width: 700px) and (orientation: landscape), (orientation: landscape) and (max-height: 500px) {
   .contenuto > .all { max-width: none; }
   .all {
+    --lato: max(240px, min(100dvh - 2rem, 100vw - 26rem, 960px));
     display: grid;
-    height: calc(100dvh - var(--testata-orizzontale) - 2 * var(--margine-orizzontale));
-    min-height: 18rem;
-    grid-template-columns: calc(var(--lato-orizzontale) + 16px) minmax(0, 1fr);
-    grid-template-rows: auto auto minmax(4rem, 1fr) auto;
-    grid-template-areas: 'campo testa' 'campo messaggio' 'campo pannello' 'campo azioni';
-    column-gap: var(--spazio-4);
-    row-gap: var(--spazio-1);
-    align-items: start;
+    height: 100dvh;
+    min-height: 34rem;
+    padding-block: var(--spazio-4);
+    grid-template-columns: var(--lato) minmax(0, 30rem);
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+    grid-template-areas: 'campo testa' 'campo avanzamento' 'campo maestro' 'campo striscia' 'campo azioni';
+    column-gap: clamp(var(--spazio-4), 4vw, var(--spazio-8));
+    row-gap: var(--spazio-2);
+    justify-content: center;
   }
   .all-testa { grid-area: testa; }
-  .all-riga { grid-area: messaggio; }
-  .all-messaggio { min-height: 44px; }
-  /* Barra di valutazione verticale (12 px) a sinistra della scacchiera; il valore resta nell'etichetta accessibile. */
-  .all-campo { grid-area: campo; flex-direction: row; gap: 4px; align-self: stretch; align-items: flex-start; }
-  .all-campo .scacchiera-radice { margin-inline: 0; width: var(--lato-orizzontale) !important; }
-  .all-valutazione { display: flex; width: 12px; height: var(--lato-orizzontale); min-height: 0; }
-  .all-valutazione .barra-val-verticale { --pista: 12px; width: 12px; min-height: 0; }
-  .all-valutazione .barra-val-numero { display: none; }
-  .all-pannello { grid-area: pannello; align-self: stretch; min-height: 0; overflow-y: auto; }
-  .all-azioni { grid-area: azioni; align-self: end; }
+  .all-avanzamento { grid-area: avanzamento; }
+  .all-maestro { grid-area: maestro; }
+  .all-campo { grid-area: campo; align-self: start; justify-self: start; }
+  .all-azioni { grid-area: azioni; }
+  .all-striscia { grid-area: striscia; min-height: 0; overflow-y: auto; }
+  /* Titolo a sinistra, «Gira» ed «Esci» a destra, come nel disegno per PC. */
+  .all-testa .all-esci { order: 3; min-width: 0; }
+  .all-testa .barra-centro { text-align: left; }
+  .all-striscia-riga, .all-mosse { justify-content: flex-start; }
+  .all-bollo { padding: var(--spazio-2) var(--spazio-1); }
+  /* La spiegazione aperta prende il posto delle mosse; il ritratto è già qui sopra. */
+  .all-striscia:has(.spiega-colonna) > :not(.spiega-colonna) { display: none; }
+  .all-striscia .spiega-testa { justify-content: flex-end; }
+  .all-striscia .spiega-testa .maestro-volto { display: none; }
+  .all-striscia .spiega-colonna { gap: var(--spazio-2); }
+  .all-striscia .spiega-testo { overflow: visible; }
+  .all-striscia .spiega-frase { display: none; }
+  /* Due colonne: gli avvisi sopra la colonna di destra. */
+  :root body:has(.all) .toast-area { padding-left: calc(100dvh + var(--spazio-5)); }
 }
 
-/* In orizzontale l'azione principale è in fondo: l'avviso breve sta sopra la riga del messaggio,
-   che non ha comandi. In verticale resta in basso, sotto i pulsanti. */
+/* Telefono in orizzontale: tutto nell'altezza visibile. */
 @media (orientation: landscape) and (max-height: 500px) {
-  :root body:has(.all) .toast-area {
-    top: calc(env(safe-area-inset-top, 0px) + var(--testata-orizzontale) + var(--margine-orizzontale) + 48px);
-    bottom: auto;
-    padding-left: calc(var(--lato-orizzontale) + 48px);
+  .all {
+    --h-testa: 3.25rem;
+    --h-maestro: 6rem;
+    --lato: max(240px, min(100dvh - 1rem, 100vw - 20rem));
+    min-height: 20rem;
+    padding-block: var(--spazio-2);
+    column-gap: var(--spazio-4);
+    row-gap: var(--spazio-1);
   }
-}
-
-/* Telefono (in verticale e in orizzontale): la linea di risposta si presenta da sé, l'etichetta resta ai lettori di schermo. */
-@media (max-width: 599px), (orientation: landscape) and (max-height: 500px) {
-  .all-linea > span { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .all-testa h1 { font-size: 0.875rem; }
+  .all-maestro .frase-testo { font-size: var(--t-base); -webkit-line-clamp: 2; line-clamp: 2; }
+  .all-azioni { min-height: 3.25rem; }
+  .all-azioni .pulsante { min-height: 44px; }
 }

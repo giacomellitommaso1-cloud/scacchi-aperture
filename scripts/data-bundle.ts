@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { FORMAT_VERSION, registryFrom, validateCourseFile } from '../src/core/model';
 import { FILE_FONTI, registraFonte } from './lib/fonti';
-import { citazioni, citazioniCartella, citazioniImplicite, controllaTestoPubblico, costruisciManifest, descriviFile, elencaFile, fontiDelTeam, fontiPubblicate, leggiContenuto, leggiFontiNote, lezioniPubblicate, sha256 } from './lib/bundle';
+import { citazioni, citazioniCartella, citazioniImplicite, controllaTestoPubblico, costruisciManifest, descriviFile, elencaFile, fontiDelTeam, fontiPubblicate, leggiContenuto, leggiFontiNote, lezioniPubblicate, scriviSeq, sha256 } from './lib/bundle';
 import { jsonStabile, scriviSicuro } from './lib/segreti';
 import { RADICE } from './lib/token';
 
@@ -32,6 +32,9 @@ else {
   const testo = jsonStabile(corso);
   scriviSicuro(fileCorso, gzipSync(Buffer.from(testo), { level: 9 }), { controllo: testo });
 }
+
+// `seq` delle gare entra in rep/index.json.gz: va scritto prima di descrivere i file nel manifest.
+scriviSeq(CARTELLA);
 
 const percorsi = elencaFile(CARTELLA);
 if (percorsi.length === 0) throw new Error('public/data è vuota: esegui prima i passi che producono i dati');

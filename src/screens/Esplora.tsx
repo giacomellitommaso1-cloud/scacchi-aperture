@@ -1,33 +1,32 @@
 // Schermate Esplora e Scheda apertura (DESIGN 3.3 e 3.4; V1-039). Nessun testo scacchistico qui: nomi e mosse vengono da
 // `openings.json.gz`, «Obiettivo e piani» da `piani.json.gz`. Indirizzi: `#/esplora`, `#/esplora/<id>` (scheda),
 // `#/esplora/<id>/posizione` (mosse: `Posizione.tsx`).
-import { testo } from '../testi';
+import { linguaAttiva, testo } from '../testi';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { impostazioni, impostazioniPronte } from '../app/impostazioni';
 import type { Opening, PlanRecord } from '../core/model/types';
 import { dati, type DatiError } from '../data';
 import { useAnteprimaLinea } from '../ui/anteprima';
-import { Chip, Pulsante, StatoCaricamento, StatoErrore, StatoNonDisponibile } from '../ui/Componenti';
+import { Pulsante, StatoCaricamento, StatoErrore, StatoNonDisponibile } from '../ui/Componenti';
 import { CampoRicerca } from '../ui/Controlli';
 import { useDoppioTocco } from '../ui/doppio-tocco';
 import { ElencoMosse } from '../ui/ElencoMosse';
 import { Icona } from '../ui/Icona';
-import { MossaSan } from '../ui/MossaSan';
-import { etichettaMosse, type Notazione } from '../ui/notazione';
+import { Miniatura } from '../ui/Miniatura';
 import { PannelloSpiegazioni } from '../ui/PannelloSpiegazioni';
 import { Scacchiera } from '../ui/Scacchiera';
 import { StatoVuoto } from '../ui/StatoVuoto';
 import { AggiungiRepertorio } from './AggiungiRepertorio';
 import { clicSemplice, fraseErrore, MosseCompatte, mosseDi, nomeDi, passaggio, tornaSu, useTitolo } from './esplora-comune';
 import { FattiPiano, type Evidenza } from './fatti-piano';
-import { cercaAperture, FEN_INIZIALE, giocaMosse, PASSO_ELENCO, preparaIndice, PRIME_MOSSE, raggruppa } from './esplora-ricerca';
-import type { FiltroPrimaMossa, VoceIndice } from './esplora-ricerca';
+import { cercaAperture, FEN_INIZIALE, PASSO_ELENCO, preparaIndice, raggruppa } from './esplora-ricerca';
+import type { VoceIndice } from './esplora-ricerca';
 import { Posizione } from './Posizione';
-import { Intro, TestaInAttesa } from './intro';
+import { Testa } from './intro';
 import './esplora.css';
 
 // Stato dell'elenco: vive fuori dai componenti, così si ritrova tornando indietro.
-const memoria = { ricerca: '', prima: null as FiltroPrimaMossa, mostrate: PASSO_ELENCO, scorrimento: 0, aperta: null as string | null, scelta: null as string | null, espansi: new Set<string>() };
+const memoria = { ricerca: '', mostrate: PASSO_ELENCO, scorrimento: 0, aperta: null as string | null, scelta: null as string | null, espansi: new Set<string>() };
 let indiceLetto: VoceIndice[] | null = null;
 
 interface Sotto { id: string | null; posizione: boolean }
@@ -66,11 +65,11 @@ export function Esplora() {
   if (!indice || !impostazioniPronte.value) {
     return (
       <>
-        {sotto.id === null ? <TestaInAttesa pagina="esplora" titolo={testo('esplora.titolo')} /> : <h1 id="titolo-pagina" tabIndex={-1}>{testo('esplora.titolo')}</h1>}
+        {sotto.id === null ? <Testa pagina="esplora" /> : <h1 id="titolo-pagina" tabIndex={-1}>{testo('esplora.titolo')}</h1>}
         {errore ? (
           <StatoErrore frase={fraseErrore(errore)} onRiprova={() => { setErrore(null); setTentativo(tentativo + 1); }} />
         ) : (
-          <StatoCaricamento etichetta="Carico le aperture" />
+          <StatoCaricamento etichetta={testo('esplora.carico')} />
         )}
       </>
     );
@@ -85,7 +84,6 @@ export function Esplora() {
 
 function Elenco({ indice }: { indice: VoceIndice[] }) {
   const [ricerca, setRicerca] = useState(memoria.ricerca);
-  const [prima, setPrima] = useState<FiltroPrimaMossa>(memoria.prima);
   const [mostrate, setMostrate] = useState(memoria.mostrate);
   const [scelta, setScelta] = useState(memoria.scelta);
   const [espansi, setEspansi] = useState(memoria.espansi);
@@ -96,13 +94,13 @@ function Elenco({ indice }: { indice: VoceIndice[] }) {
   const spostaSuApri = useRef(false);
   const notazione = impostazioni.value.notazione;
 
-  const trovate = useMemo(() => raggruppa(cercaAperture(indice, ricerca, prima)), [indice, ricerca, prima]);
+  const trovate = useMemo(() => raggruppa(cercaAperture(indice, ricerca, null)), [indice, ricerca]);
   const visibili = trovate.slice(0, mostrate);
   const aVista = visibili.flatMap((g) => (espansi.has(g.apertura.id) ? [g.apertura, ...g.altre] : [g.apertura]));
   const anteprima = aVista.find((a) => a.id === scelta) ?? aVista[0];
-  Object.assign(memoria, { ricerca, prima, mostrate, scelta, espansi });
+  Object.assign(memoria, { ricerca, mostrate, scelta, espansi });
 
-  useEffect(() => { document.title = 'Esplora · Scacchi Aperture'; }, []);
+  useEffect(() => { document.title = `${testo('esplora.titolo')} · Scacchi Aperture`; }, []);
   // Ritorno dalla scheda: stesso scorrimento e fuoco sulla voce da cui si era partiti.
   useLayoutEffect(() => {
     const riprendi = () => {
@@ -134,7 +132,6 @@ function Elenco({ indice }: { indice: VoceIndice[] }) {
   }, [scelta]);
 
   const cambiaRicerca = (v: string) => { setRicerca(v); setMostrate(PASSO_ELENCO); };
-  const cambiaPrima = (v: FiltroPrimaMossa) => { setPrima(prima === v ? null : v); setMostrate(PASSO_ELENCO); };
   const ricorda = (id: string) => { memoria.aperta = id; memoria.scorrimento = window.scrollY; passaggio.daElenco = id; };
 
   const espandi = (e: MouseEvent, id: string) => {
@@ -164,65 +161,46 @@ function Elenco({ indice }: { indice: VoceIndice[] }) {
     ricorda(a.id);
   };
 
-  const conto = trovate.length === 1 ? '1 apertura' : `${trovate.length} aperture`;
-  const voce = (a: Opening, classe = '') => (
+  const conto = testo('esplora.conto', { n: trovate.length });
+  const voce = (a: Opening, sotto = false) => (
     <a
-      class={`espl-voce ${classe}`}
+      class={`espl-voce${sotto ? ' espl-sotto' : ''}`}
       href={`#/esplora/${a.id}`}
       data-id={a.id}
       data-scelta={a.id === anteprima?.id ? 'si' : undefined}
       onClick={(e) => clicVoce(e, a)}
     >
+      <span class="espl-figura" aria-hidden="true"><Miniatura fen={mosseDi(a.uci).at(-1)?.fen ?? FEN_INIZIALE} orientamento="bianco" etichetta="" /></span>
       <span class="espl-nomi">
         <Nomi apertura={a} />
-        <MosseCompatte uci={a.uci} notazione={notazione} />
+        {/* Le linee con lo stesso nome si distinguono dalle mosse. */}
+        {sotto && <MosseCompatte uci={a.uci} notazione={notazione} />}
       </span>
-      <span class="espl-eco">{a.eco}</span>
+      <Icona nome="avanti" dimensione={20} />
     </a>
   );
 
   return (
     <div class="espl">
-      <div class="espl-testa">
-        <h1 id="titolo-pagina" tabIndex={-1}>{testo('esplora.titolo')}</h1>
-      </div>
-      <Intro pagina="esplora" />
-      <div class="espl-filtri">
-        <CampoRicerca valore={ricerca} onCambia={cambiaRicerca} etichetta="Cerca un'apertura" segnaposto="Nome o ECO" />
-        <div class="espl-chip" role="group" aria-label="Prima mossa">
-          {PRIME_MOSSE.map((uci) => {
-            const san = giocaMosse([uci])[0]!.san;
-            return (
-              <Chip key={uci} selezionato={prima === uci} onClick={() => cambiaPrima(uci)} etichetta={etichettaMosse([san], notazione)}>
-                <MossaSan san={san} notazione={notazione} />
-              </Chip>
-            );
-          })}
-          <Chip selezionato={prima === 'altre'} onClick={() => cambiaPrima('altre')}>Altre</Chip>
-        </div>
-      </div>
+      <Testa pagina="esplora" />
+      <CampoRicerca valore={ricerca} onCambia={cambiaRicerca} etichetta={testo('esplora.cercaNome')} segnaposto={testo('esplora.cerca')} />
 
-      {/* A zero risultati la frase visibile sta nello stato vuoto: qui resta solo l'annuncio. */}
-      <p class={`espl-conto${trovate.length === 0 ? ' solo-lettori' : ''}`} role="status" data-testid="espl-conto">{trovate.length === 0 ? 'Nessuna apertura trovata' : conto}</p>
+      {/* Il conto è solo per chi legge lo schermo; a zero risultati la frase visibile sta nello stato vuoto. */}
+      <p class="solo-lettori" role="status" data-testid="espl-conto">{trovate.length === 0 ? testo('esplora.nessuna') : conto}</p>
 
-      {trovate.length === 0 && prima !== null ? (
+      {trovate.length === 0 ? (
         <StatoVuoto
-          illustrazione="lente"
-          frase={`Nessuna apertura trovata con il filtro «${prima === 'altre' ? 'Altre' : giocaMosse([prima])[0]!.san}».`}
-          azione={<Pulsante variante="primario" onClick={() => { setPrima(null); setMostrate(PASSO_ELENCO); }}>Togli il filtro</Pulsante>}
-        />
-      ) : trovate.length === 0 ? (
-        <StatoVuoto
-          illustrazione="lente"
-          frase="Nessuna apertura trovata. Prova un altro nome o un codice ECO."
-          azione={<Pulsante variante="primario" onClick={() => { cambiaRicerca(''); setPrima(null); }}>Mostra tutte</Pulsante>}
+          maestro={impostazioni.value.maestro}
+          frase={testo('esplora.nessuna')}
+          azione={<Pulsante variante="primario" onClick={() => cambiaRicerca('')}>{testo('esplora.mostraTutte')}</Pulsante>}
         />
       ) : (
         <div class="espl-colonne">
           <div class="espl-sinistra">
-            <ul class="espl-elenco" ref={lista} aria-label="Aperture">
+            <ul class="espl-elenco" ref={lista} aria-label={testo('nav.aperture')}>
               {visibili.map(({ apertura: a, altre: varianti }) => {
                 const espanso = espansi.has(a.id);
+                const quante = testo('esplora.piuLinee', { n: varianti.length });
                 return (
                   <li key={a.id}>
                     {voce(a)}
@@ -231,16 +209,16 @@ function Elenco({ indice }: { indice: VoceIndice[] }) {
                         type="button"
                         class="pulsante pulsante-testuale espl-linee"
                         aria-expanded={espanso}
-                        aria-label={`${contoLinee(varianti.length)}: ${nomeDi(a)}`}
+                        aria-label={`${quante}: ${nomeDi(a)}`}
                         onClick={(e: MouseEvent) => espandi(e, a.id)}
                       >
-                        {contoLinee(varianti.length)}
+                        {quante}
                         <Icona nome={espanso ? 'su' : 'giu'} dimensione={20} />
                       </button>
                     )}
                     {espanso && (
-                      <ul class="espl-elenco espl-sottoelenco" aria-label={`Altre linee: ${nomeDi(a)}`}>
-                        {varianti.map((b) => <li key={b.id}>{voce(b, 'espl-sotto')}</li>)}
+                      <ul class="espl-elenco espl-sottoelenco" aria-label={testo('esplora.altreLinee', { nome: nomeDi(a) })}>
+                        {varianti.map((b) => <li key={b.id}>{voce(b, true)}</li>)}
                       </ul>
                     )}
                   </li>
@@ -249,7 +227,7 @@ function Elenco({ indice }: { indice: VoceIndice[] }) {
             </ul>
             {trovate.length > visibili.length && (
               <Pulsante class="espl-altre" onClick={() => { altre.blocca(); nuova.current = visibili.length; setMostrate(mostrate + PASSO_ELENCO); }} data-testid="espl-altre">
-                Mostra altre
+                {testo('esplora.mostraAltre')}
               </Pulsante>
             )}
           </div>
@@ -260,11 +238,9 @@ function Elenco({ indice }: { indice: VoceIndice[] }) {
   );
 }
 
-const contoLinee = (n: number): string => (n === 1 ? '+1 linea' : `+${n} linee`);
-
-/** Nome italiano e, se diverso, l'originale accanto; senza traduzione solo l'originale. */
+/** Nome italiano e, se diverso, l'originale sotto; senza traduzione, o in inglese, solo l'originale. */
 function Nomi({ apertura: a }: { apertura: Opening }) {
-  if (!a.nameIt) return <span class="espl-nome" lang="en">{a.name}</span>;
+  if (!a.nameIt || linguaAttiva.value === 'en') return <span class="espl-nome" lang="en">{a.name}</span>;
   return (
     <>
       <span class="espl-nome">{a.nameIt}</span>
@@ -285,16 +261,16 @@ function Anteprima({ apertura, onApri }: { apertura: Opening; onApri: () => void
   if (!largo) return null;
   const imp = impostazioni.value;
   return (
-    <aside class="espl-anteprima" aria-label="Anteprima" data-testid="espl-anteprima">
+    <aside class="espl-anteprima" aria-label={testo('aperture.anteprima')} data-testid="espl-anteprima">
       <h2 class="espl-anteprima-titolo"><Nomi apertura={apertura} /></h2>
       <Scacchiera
         fen={mosseDi(apertura.uci).at(-1)?.fen ?? FEN_INIZIALE}
         bloccata
         tastiera={false}
         latoMassimo={360}
-        etichetta={`Posizione dell'apertura ${nomeDi(apertura)}`}
+        etichetta={testo('esplora.posizioneDi', { nome: nomeDi(apertura) })}
       />
-      <Pulsante variante="primario" href={`#/esplora/${apertura.id}`} onClick={(e) => { if (clicSemplice(e)) onApri(); }} data-testid="espl-apri">Apri</Pulsante>
+      <Pulsante variante="primario" href={`#/esplora/${apertura.id}`} onClick={(e) => { if (clicSemplice(e)) onApri(); }} data-testid="espl-apri">{testo('esplora.apri')}</Pulsante>
     </aside>
   );
 }

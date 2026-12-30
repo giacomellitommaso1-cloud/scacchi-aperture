@@ -27,6 +27,8 @@ interface Props {
   approfondimento?: ComponentChildren;
   /** La stessa frase di `FraseMaestro`: qui si legge intera (là si ferma a 3 righe). */
   frase?: ComponentChildren;
+  /** Si apre già sul testo approfondito (preferenza «Spiegazione», tasto A). */
+  approfondita?: boolean;
   /** `auto`: colonna da 1024 px, foglio sotto. */
   forma?: 'auto' | 'foglio' | 'colonna';
 }
@@ -45,10 +47,10 @@ function usePc(): boolean {
   return si;
 }
 
-function Contenuto({ spiegazione, frase, notazione = 'simboli', onLinea, contestoColore, approfondimento }: Props) {
+function Contenuto({ spiegazione, frase, notazione = 'simboli', onLinea, contestoColore, approfondimento, approfondita = false }: Props) {
   // «Approfondisci» vale per quel testo: quando la spiegazione cambia si torna alla base.
   const chiave = JSON.stringify([spiegazione?.pos, spiegazione?.move, spiegazione?.base, spiegazione?.deep]);
-  const [fondoDi, setFondoDi] = useState<string | null>(null);
+  const [fondoDi, setFondoDi] = useState<string | null>(approfondita && spiegazione?.deep.trim() ? chiave : null);
   if (fondoDi !== null && fondoDi !== chiave) setFondoDi(null);
   const fondo = fondoDi === chiave;
   const corpo = useRef<HTMLDivElement>(null);

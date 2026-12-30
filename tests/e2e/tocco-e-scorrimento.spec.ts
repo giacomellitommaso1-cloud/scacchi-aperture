@@ -151,6 +151,7 @@ test('scorrimento nel foglio dell’albero, anche sopra la scacchiera ferma in o
   test.skip(!info.project.name.startsWith('telefono'), 'telefono');
   await saltaPrimoAvvio(page);
   await scegliRepertorio(page);
+  await page.getByTestId('rep-mio').getByRole('link').click(); // l'albero sta nel dettaglio
   await page.getByTestId('rep-albero').click();
   await page.locator('[role="treeitem"] > .alb-riga').first().click();
   await page.getByTestId('alb-spiega').click();
@@ -172,7 +173,7 @@ test('scorrimento sopra il testo di una spiegazione: Allenamento', async ({ page
   await page.getByTestId('all-inizia').click();
   await expect(page.getByTestId('all')).toHaveAttribute('data-fase', 'presentazione');
   await testoDoppio(page);
-  const testo = page.locator('.all-pannello .pannello-corpo p, .all-pannello .all-frase').first();
+  const testo = page.locator('.all [data-testid="all-frase"]');
   await expect(testo).toBeVisible();
   await scorre(page, testo, info.project.name === 'pc');
 });
@@ -248,14 +249,14 @@ test('segmentati con caratteri più larghi: in fila oppure in colonna, mai spezz
       await expect.poll(async () => [await spezzate(page), await fuoriDalSegmentato(page)], { message: `${dove} ${testo}` }).toEqual([[], []]);
     }
   };
-  // Allenamento per primo: il pannello della spiegazione, e una risposta perché le Statistiche abbiano il loro segmentato.
+  // Allenamento per primo: la spiegazione aperta, e una risposta perché le Statistiche abbiano il loro segmentato.
   await seminaRipassi(page, albero);
   await page.goto(`${BASE}#/allenamento?repertorio=${id}&modo=ripassa&seme=1`);
   await giocabile(page);
   await muovi(page, await giusta(page, albero));
   await expect(all(page)).toHaveAttribute('data-fase', 'giusta');
   await inPiedi(page);
-  await page.getByTestId('all-perche').click();
+  await page.getByRole('button', { name: 'Di più' }).click();
   await prova('allenamento');
   for (const s of ['impostazioni', 'repertorio', 'statistiche', 'puzzle']) {
     await page.goto(`${BASE}#/oggi`);

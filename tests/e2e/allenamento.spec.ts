@@ -6,7 +6,6 @@ import { SOUND_LOSS_CP } from '../../src/core/params';
 import type { PositionRecord, RefutationSet, AlberoUnito } from '../../src/core/model/types';
 import { candidatesWithinTolerance, clampToleranceCp, usableEval } from '../../src/core/repertoire';
 import { sideToMove } from '../../src/core/repertoire/score';
-import { avanzamentoTrattenuto, lasciaAvanzare, tieniAvanzamento } from './avanzamento';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 import { ALBERI } from './alberi';
 import { risposte, seminaRipassi } from './allenare';
@@ -31,10 +30,7 @@ function ascolta(page: Page): string[] {
   page.on('pageerror', (e) => errori.push(e.message));
   return errori;
 }
-test.beforeEach(async ({ page }) => {
-  await saltaPrimoAvvio(page);
-  await tieniAvanzamento(page);
-});
+test.beforeEach(({ page }) => saltaPrimoAvvio(page));
 
 const all = (page: Page) => page.getByTestId('all');
 const scacchiera = (page: Page) => page.locator('.all .scacchiera');
@@ -62,8 +58,8 @@ const leggi = <T>(page: Page, archivio: string) => page.evaluate((nome) => new P
 /** Sceglie il primo repertorio del colore dalla schermata Repertorio e restituisce il suo albero e l'indirizzo dell'allenamento. */
 async function scegliRepertorio(page: Page, colore: 'Bianco' | 'Nero' = 'Bianco'): Promise<{ albero: AlberoUnito; id: string }> {
   await page.goto(`${BASE}#/repertorio`);
-  if (colore === 'Nero') await page.getByRole('radio', { name: 'Nero' }).click();
-  const carta = page.locator('.rep-carta:not(.rep-mio)').first();
+  // Senza aperture, Aperture propone le tre «Per cominciare»: l'id dell'albero comincia con il colore.
+  const carta = page.locator(`.rep-carta[data-albero^="${colore === 'Nero' ? 'b' : 'w'}-"]`).first();
   const idAlbero = await carta.getAttribute('data-albero');
   await carta.getByTestId('rep-scegli').click();
   await expect(page.getByTestId('rep-mio')).toHaveCount(1);
@@ -161,7 +157,7 @@ test('giro completo: presentazione, risposta giusta, errore con confutazione, ri
   // Posizione nuova: prima si mostra (freccia e spiegazione), poi si chiede.
   await expect(all(page)).toHaveAttribute('data-fase', 'presentazione');
   await expect(messaggio(page)).toContainText('Posizione nuova');
-  await expect(page.locator('.all .pannello, .all .non-disponibile').first()).toBeVisible();
+  await expect(page.getByTestId('all-frase').or(page.locator('.all .frase-testo')).first()).toBeVisible();
   await expect(page.getByTestId('descrizioni-segni')).toContainText('Freccia');
   await foto(page, info, 'presentazione');
   await allaDomanda(page);
@@ -179,23 +175,21 @@ test('giro completo: presentazione, risposta giusta, errore con confutazione, ri
   await ripassa(page, albero, id);
   await allaDomanda(page);
 
-  // Giusta: conferma, spiegazione a richiesta, poi si va avanti da soli.
+  // Giusta: conferma, la frase del maestro in vista e il resto dietro «Di più»; la scacchiera non si sposta.
   const prima = await all(page).getAttribute('data-scheda');
+  const tavola = () => page.locator('.all-campo').boundingBox();
+  const prime = await tavola();
   await muovi(page, await giusta(page, albero));
   await expect(messaggio(page)).toContainText('Giusto!');
   await expect(all(page)).toHaveAttribute('data-fase', 'giusta');
-  // La prima frase del perché è subito in vista, il resto a richiesta.
-  await expect(page.getByTestId('all-frase')).toBeInViewport();
-  await page.getByTestId('all-perche').click();
-  await expect(page.locator('.all .pannello')).toBeVisible();
-  if (info.project.name.startsWith('telefono')) {
-    // La spiegazione si legge senza scorrere il riquadro: almeno la prima riga del testo è in vista.
-    const spazio = await page.locator('.all-pannello').evaluate((p) => {
-      const testo = p.querySelector('.pannello-corpo p, .non-disponibile');
-      return testo ? p.getBoundingClientRect().bottom - testo.getBoundingClientRect().top : 0;
-    });
-    expect(spazio).toBeGreaterThanOrEqual(24);
-  }
+  await expect(page.locator('.all-maestro')).toBeInViewport({ ratio: 1 });
+  expect(await tavola()).toEqual(prime);
+  await inPiedi(page);
+  await page.getByRole('button', { name: 'Di più' }).click();
+  await expect(page.locator('.spiega-testo')).toBeVisible();
+  await page.getByRole('button', { name: 'Chiudi la spiegazione' }).click();
+  await expect(page.locator('.spiega-testo')).toHaveCount(0);
+  expect(await tavola()).toEqual(prime);
   await foto(page, info, 'giusta');
   await senzaScorrimento(page, info.project.name.startsWith('telefono'));
   await page.getByTestId('all-avanti').click();
@@ -209,30 +203,14 @@ test('giro completo: presentazione, risposta giusta, errore con confutazione, ri
   await muovi(page, male);
   await expect(all(page)).toHaveAttribute('data-fase', 'errore');
   await expect(messaggio(page)).toContainText(/Non è questa|Nel repertorio c’è un’altra mossa/);
-  await expect(page.locator('.all .pannello, [data-testid="all-senza-analisi"]').first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('.all-linea, [data-testid="all-senza-analisi"]').first()).toBeVisible({ timeout: 15_000 });
   if (await page.locator('.all-linea').count()) {
     await expect(page.getByTestId('descrizioni-segni')).toContainText('rossa');
     await expect.poll(async () => posizione(page)).not.toBe(applicaUci(fen, male));
-    await expect(page.locator('.all-messaggio .solo-lettori')).toContainText('Risposta dell');
+    await expect(page.locator('.all-messaggio > .solo-lettori')).toContainText('Risposta dell');
   } else await expect(page.getByTestId('all-senza-analisi')).toContainText('Analisi non disponibile');
   await senzaScorrimento(page, info.project.name.startsWith('telefono'));
   await foto(page, info, 'errore');
-  if (info.project.name.startsWith('telefono') && (await page.locator('.all-linea').count())) {
-    await expect(page.locator('.all .pannello-paragrafo, .all .pannello .non-disponibile').first()).toBeVisible();
-    // La prima frase del «perché non va» si legge senza scorrere il riquadro.
-    const sotto = await page.locator('.all .pannello-paragrafo, .all .pannello .non-disponibile p').first().evaluate((p) => {
-      const nodi = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
-      const r = document.createRange();
-      for (let n = nodi.nextNode(); n; n = nodi.nextNode()) {
-        const fine = /[.!?](?=\s|$)/.exec(n.textContent ?? '');
-        r.setStart(n, 0);
-        r.setEnd(n, fine ? fine.index + 1 : n.textContent!.length);
-        if (fine) break;
-      }
-      return r.getBoundingClientRect().bottom - p.closest('.all-pannello')!.getBoundingClientRect().bottom;
-    });
-    expect(sotto).toBeLessThanOrEqual(1);
-  }
   await inPiedi(page);
   await page.getByTestId('all-giusta').click();
   await expect(messaggio(page)).toContainText('La mossa giusta è');
@@ -256,9 +234,7 @@ test('giro completo: presentazione, risposta giusta, errore con confutazione, ri
   await allaDomanda(page);
   await page.getByTestId('all-ferma').click();
   await expect(page.getByTestId('all-fine')).toContainText('Hai fatto 2 di');
-  await expect(page.getByTestId('all-posizioni')).toHaveText('2'); // = giuste al primo tentativo + da rivedere
-  await expect(page.getByTestId('all-giuste')).toHaveText('1');
-  await expect(page.getByTestId('all-rivedere')).toHaveText('1');
+  await expect(page.getByTestId('all-risultato')).toHaveText('1 su 2 al primo colpo');
   await expect(page.getByTestId('all-errore')).toHaveCount(1);
   await expect(page.getByTestId('all-prossimo')).toContainText('Prossimo ripasso:');
   await expect(page.getByTestId('all-fatto')).toBeInViewport();
@@ -327,7 +303,6 @@ test('indizio, «Mostra la mossa», tastiera', async ({ page }, info) => {
   await expect(messaggio(page)).toContainText('La mossa è');
   await foto(page, info, 'indizio');
   await expect(page.getByTestId('all-indizio')).toHaveCount(0);
-  await lasciaAvanzare(page); // qui si va avanti da soli
   // Mossa scritta da tastiera («/»).
   await page.keyboard.press('/');
   await page.getByTestId('campo-mosse').locator('input').fill(g);
@@ -335,6 +310,8 @@ test('indizio, «Mostra la mossa», tastiera', async ({ page }, info) => {
   await expect(messaggio(page)).toContainText('Giusto!');
   expect((await risposte(page))[0]).toMatchObject({ correct: true, hintUsed: true });
   await page.keyboard.press('Escape');
+  await inPiedi(page);
+  await page.getByTestId('all-avanti').click();
   const orientamento = await scacchiera(page).getAttribute('data-orientamento');
   await allaDomanda(page);
   await page.keyboard.press('f');
@@ -484,8 +461,7 @@ test('errore lieve: «Nel repertorio c’è un’altra mossa», nel messaggio e 
   await expect(messaggio(page)).toContainText('Nel repertorio c’è un’altra mossa');
   await expect(messaggio(page)).not.toContainText('Non è questa');
   await expect(messaggio(page)).not.toHaveClass(/errore/);
-  await expect(page.locator('.all .pannello')).toContainText('Nel repertorio c’è un’altra mossa');
-  await expect(page.locator('.all .pannello')).not.toContainText('Perché non funziona');
+  await expect(page.locator('.all .timbro')).not.toContainText('Sbagliata');
   expect(errori).toEqual([]);
 });
 
@@ -514,7 +490,7 @@ test('dopo l’errore si anima solo la risposta; «Ripristina» è in vista dopo
   expect(errori).toEqual([]);
 });
 
-test('dopo l’errore, in orizzontale il perché si legge; col testo al 200% la scacchiera torna intera', async ({ page }, info) => {
+test('dopo l’errore, in orizzontale sta tutto in vista; col testo al 200% la scacchiera torna intera', async ({ page }, info) => {
   test.skip(info.project.name !== 'telefono', 'le misure si impostano qui: una volta sola');
   const errori = ascolta(page);
   await page.setViewportSize({ width: 740, height: 360 });
@@ -522,13 +498,13 @@ test('dopo l’errore, in orizzontale il perché si legge; col testo al 200% la 
   await inizia(page, id);
   await allaDomanda(page);
   await muovi(page, await sbagliata(page, albero));
-  const testo = page.locator('.all .pannello-paragrafo, .all [data-testid="all-senza-analisi"] p, .all .pannello .non-disponibile p').first();
-  await expect(testo).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('.all-linea, [data-testid="all-senza-analisi"]').first()).toBeVisible({ timeout: 15_000 });
   for (const [width, height] of [[740, 360], [844, 390]] as const) {
     await page.setViewportSize({ width, height });
-    // Almeno due righe (24 px l'una) tra l'inizio del perché e il fondo del riquadro.
-    await expect.poll(() => testo.evaluate((p) => p.closest('.all-pannello')!.getBoundingClientRect().bottom - p.getBoundingClientRect().top))
-      .toBeGreaterThanOrEqual(48);
+    await expect(page.locator('.all-maestro')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.all-campo')).toBeInViewport({ ratio: 1 });
+    await expect(page.getByTestId('all-riprova')).toBeInViewport({ ratio: 1 });
+    await senzaScorrimento(page);
   }
   await page.setViewportSize({ width: 360, height: 740 });
   const chip = page.locator('.all-linea .chip');
@@ -536,7 +512,7 @@ test('dopo l’errore, in orizzontale il perché si legge; col testo al 200% la 
     await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
     await chip.click();
     await page.getByTestId('all-ripristina').click();
-    await expect(page.locator('.all-campo .scacchiera-radice')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.all-campo')).toBeInViewport({ ratio: 1 });
   }
   expect(errori).toEqual([]);
 });
@@ -593,19 +569,16 @@ test('dati non leggibili: messaggio e «Riprova»', async ({ page }, info) => {
   await expect(page.getByTestId('all-inizia')).toBeVisible();
 });
 
-test('chiesta la spiegazione, non si va avanti da soli nemmeno tornando all’app', async ({ page }) => {
+test('dopo una risposta giusta si aspetta «Avanti»', async ({ page }) => {
   const errori = ascolta(page);
   const { albero, id } = await scegliRepertorio(page);
   await inizia(page, id);
   await allaDomanda(page);
   await muovi(page, await giusta(page, albero));
-  await avanzamentoTrattenuto(page);
-  await page.getByTestId('all-perche').click();
-  await lasciaAvanzare(page); // da qui, se l'app riprovasse ad andare avanti, lo farebbe davvero
-  await visibilita(page, 'hidden');
-  await visibilita(page, 'visible');
-  await page.waitForTimeout(1500);
   await expect(all(page)).toHaveAttribute('data-fase', 'giusta');
+  await page.waitForTimeout(2000);
+  await expect(all(page)).toHaveAttribute('data-fase', 'giusta');
+  await expect(page.getByTestId('all-avanti')).toBeFocused();
   expect(errori).toEqual([]);
 });
 
@@ -646,54 +619,6 @@ test('buona mossa fuori repertorio: non è mai mostrata come errore', async ({ p
     expect(await page.evaluate(() => (window as unknown as { testi: string[] }).testi.join('|'))).not.toContain('Non è questa');
   }
   test.skip(!trovata, 'nei dati non c’è una seconda mossa buona nelle prime posizioni');
-  expect(errori).toEqual([]);
-});
-
-test('il tempo per «Perché?» si conta da quando i comandi sono a schermo, anche se il disegno è lento', async ({ page }) => {
-  const errori = ascolta(page);
-  const { albero, id } = await scegliRepertorio(page);
-  await inizia(page, id);
-  await allaDomanda(page);
-  await lasciaAvanzare(page);
-  await page.evaluate(() => {
-    const w = window as unknown as { disegnato: number; avanzato: number };
-    w.disegnato = w.avanzato = 0;
-    const a = document.querySelector('[data-testid="all"]')!;
-    new MutationObserver(() => {
-      const fase = a.getAttribute('data-fase');
-      if (fase === 'giusta' && !w.disegnato) {
-        const fine = performance.now() + 1500; // come un telefono lento: più di quanto duri l'attesa
-        while (performance.now() < fine);
-        w.disegnato = performance.now();
-      } else if (fase !== 'giusta' && w.disegnato && !w.avanzato) w.avanzato = performance.now();
-    }).observe(a, { attributes: true, attributeFilter: ['data-fase'] });
-  });
-  await muovi(page, await giusta(page, albero));
-  await expect.poll(() => page.evaluate(() => (window as unknown as { avanzato: number }).avanzato)).toBeGreaterThan(0);
-  const ms = await page.evaluate(() => { const w = window as unknown as { disegnato: number; avanzato: number }; return w.avanzato - w.disegnato; });
-  expect(ms).toBeGreaterThanOrEqual(900);
-  expect(errori).toEqual([]);
-});
-
-const visibilita = (page: Page, v: string) => page.evaluate((s) => {
-  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => s });
-  document.dispatchEvent(new Event('visibilitychange'));
-}, v);
-
-test('app in secondo piano: non va avanti da sola finché non si torna', async ({ page }) => {
-  const errori = ascolta(page);
-  const { albero, id } = await scegliRepertorio(page);
-  await inizia(page, id);
-  await allaDomanda(page);
-  await muovi(page, await giusta(page, albero));
-  await expect(all(page)).toHaveAttribute('data-fase', 'giusta');
-  await avanzamentoTrattenuto(page);
-  await lasciaAvanzare(page);
-  await visibilita(page, 'hidden');
-  await page.waitForTimeout(2000);
-  await expect(all(page)).toHaveAttribute('data-fase', 'giusta');
-  await visibilita(page, 'visible');
-  await expect(all(page)).not.toHaveAttribute('data-fase', 'giusta');
   expect(errori).toEqual([]);
 });
 
@@ -748,15 +673,18 @@ test('avversario fuori repertorio: principi, suggerimento, nessun voto', async (
   }
   expect(uscito).toBe(true);
   const salvate = (await risposte(page)).length;
-  await expect(messaggio(page)).toContainText('L\'avversario è uscito dal repertorio');
+  await expect(messaggio(page)).toContainText('L’avversario è uscito dal repertorio');
   await giocabile(page);
+  await page.getByTestId('all-aiuto').click();
   await expect(page.getByTestId('all-fuori')).toContainText('Principi da seguire');
   await expect(page.getByRole('button', { name: 'Principi da seguire' })).toHaveAttribute('aria-expanded', 'false');
   await expect(page.locator('.all-principi')).toBeHidden();
   await page.getByTestId('all-consiglio').click();
   await expect(page.getByTestId('all-consiglio-testo')).toContainText(/Il motore giocherebbe|Analisi non disponibile/, { timeout: 12_000 });
-  await senzaScorrimento(page, info.project.name === 'telefono-piccolo');
   await foto(page, info, 'fuori');
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('all-fuori')).toHaveCount(0);
+  await senzaScorrimento(page, info.project.name === 'telefono-piccolo');
   for (let i = 0; i < 3; i++) {
     await giocabile(page);
     await muovi(page, mosseLegali(await posizione(page)).find((u) => u.length === 4 && !u.startsWith('e1') && !u.startsWith('e8'))!);
@@ -807,6 +735,43 @@ test('sessione completa fino in fondo: poi niente da ripassare', async ({ page }
   expect(errori).toEqual([]);
 });
 
+test('360x640 e 360x800: nessuno scorrimento e scacchiera ferma, sopra e sotto il maestro', async ({ page }, info) => {
+  test.skip(info.project.name !== 'telefono-piccolo', 'una sola volta');
+  const errori = ascolta(page);
+  const { albero, id } = await scegliRepertorio(page);
+  for (const [width, height] of [[360, 640], [360, 800]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto(`${BASE}#/oggi`);
+    await ripassa(page, albero, id);
+    await allaDomanda(page);
+    const tavola = () => page.locator('.all-campo').boundingBox();
+    const prima = await tavola();
+    const controlla = async () => {
+      await senzaScorrimento(page);
+      expect(await tavola()).toEqual(prima);
+    };
+    await controlla();
+    await muovi(page, await giusta(page, albero));
+    await expect(all(page)).toHaveAttribute('data-fase', 'giusta');
+    await controlla();
+    await inPiedi(page);
+    await page.getByTestId('all-avanti').click();
+    await allaDomanda(page);
+    await muovi(page, await sbagliata(page, albero));
+    await expect(page.locator('.all-linea, [data-testid="all-senza-analisi"]').first()).toBeVisible({ timeout: 15_000 });
+    await controlla();
+    await inPiedi(page);
+    await page.getByTestId('all-giusta').click();
+    await controlla();
+    // Tutti i comandi si toccano comodamente.
+    const piccoli = await page.locator('.all button:visible:not(.scacchiera *)').evaluateAll((l) => l
+      .map((b) => ({ n: b.textContent || b.getAttribute('aria-label'), r: b.getBoundingClientRect() }))
+      .filter((x) => x.r.height < 44 || x.r.width < 44).map((x) => x.n));
+    expect(piccoli).toEqual([]);
+  }
+  expect(errori).toEqual([]);
+});
+
 test('telefono 360x740 e 740x360, testo raddoppiato, animazioni ridotte, tema scuro', async ({ page }, info) => {
   test.skip(info.project.name !== 'telefono-piccolo', 'una sola volta');
   const errori = ascolta(page);
@@ -834,12 +799,11 @@ test('telefono 360x740 e 740x360, testo raddoppiato, animazioni ridotte, tema sc
   await controlla('domanda', 'all-indizio');
   await muovi(page, await giusta(page, albero));
   await expect(all(page)).toHaveAttribute('data-fase', 'giusta');
-  await page.getByTestId('all-perche').click();
   await controlla('giusta', 'all-avanti');
   await page.getByTestId('all-avanti').click();
   await allaDomanda(page);
   await muovi(page, await sbagliata(page, albero));
-  await expect(page.locator('.all .pannello, [data-testid="all-senza-analisi"]').first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('.all-linea, [data-testid="all-senza-analisi"]').first()).toBeVisible({ timeout: 15_000 });
   await controlla('errore', 'all-giusta');
   // Testo raddoppiato: nulla esce di lato e il pulsante resta raggiungibile.
   await page.evaluate(() => {

@@ -37,7 +37,8 @@ describe('partite di esempio con gli alberi pubblicati', () => {
     };
   };
   const scozzese = { tipo: 'mia', ply: 10, alberoId: 'w-scotch-game', giocata: 'b1c3', attesa: 'c1f4' };
-  const donna = { tipo: 'mia', ply: 3, alberoId: 'b-king-s-pawn-game-e2e4', giocata: 'b8c6', attesa: 'g8f6' };
+  // V2-018: dopo 1.e4 e5 2.Qh5 si consiglia 2...Nc6, la mossa di queste partite: si esce al 3.c3 dell'avversario.
+  const donna = { tipo: 'avversario', ply: 4, alberoId: 'b-king-s-pawn-game-e2e4', giocata: 'c2c3' };
 
   it('il mio colore di ogni partita: tipo, ply e mossa giocata', () => {
     expect(partite.map((p) => [p.id, p.myColor])).toEqual([

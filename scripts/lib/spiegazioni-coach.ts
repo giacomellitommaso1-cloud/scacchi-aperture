@@ -1,6 +1,7 @@
 // Testi del coach (SPEC 3.8): regole di scrittura e pubblicazione. Un testo sostituisce quello automatico solo se passa i
 // controlli con i dati del momento; altrimenti resta l'automatico e si dice quale è caduto e perché. Nessun testo si modifica qui.
 //  1. «Tu» solo per mosse del colore del repertorio; una linea che comincia con una mossa avversaria è introdotta da «Se il ... gioca».
+//     Una linea non ricomincia con la mossa che la premessa «Se il ... gioca» ha già introdotto (V2-027).
 //  2. Niente intenzioni, superlativi o frequenze senza fatto.
 //  3. «Analisi» solo per la prima mossa di una linea; oltre, «una possibile continuazione è».
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -20,11 +21,13 @@ const altro = (c: Colore): Colore => (c === 'w' ? 'b' : 'w');
 const LINEA = /\[\[l:([^:\]]+):([^\]]+)\]\]/g;
 const frasi = (testo: string): string[] => testo.split(/(?<=[.?!])\s+(?=[\p{Lu}«[])/u);
 const senzaMarkup = (frase: string): string => frase.replace(/\[\[[^\]]*\]\]/g, ' ');
-/** Colore che muove per primo in una linea: P = posizione spiegata, Q = dopo la mossa spiegata. */
+/** Colore che muove per primo in una linea: P = posizione spiegata, Q = dopo la mossa spiegata, altrimenti la chiave della posizione. */
 const primoColore = (x: Explanation, base: string): Colore => {
   const lato = x.pos.split(' ')[1] as Colore;
-  return base === 'P' ? lato : altro(lato);
+  return base === 'P' ? lato : base === 'Q' ? altro(lato) : (base.split(' ')[1] as Colore);
 };
+/** La premessa «Se il ... gioca [[l:base:mossa]]»: una mossa sola, da non ripetere in testa alle linee dello stesso testo. */
+const PREMESSA = /Se il (?:Bianco|Nero) gioca \[\[l:([^:\]]+):([^\]\s]+)\]\]/gu;
 
 const VIETATE = /\bpian[oi]\b|\bidea\b|\bprepar\p{L}*|\bvuole\b|\bvogliono\b|\bdeve\b|\bdevono\b|\bdevi\b|\bdovr\p{L}*|quasi tutti|poco conosciut|di gran lunga|più aggressiv|il massimo|meno battut|da conoscere bene/iu;
 /** Introduce una mossa del repertorio: la linea che segue la contiene. */
@@ -40,6 +43,11 @@ function nellaSomma(f: Extract<Fact, { type: 'frequenza' }>, data: Pick<ExplainD
 export function controllaRegole(x: Explanation, repertorio: Colore, data?: Pick<ExplainData, 'position'>): string[] {
   const errori: string[] = [];
   for (const testo of [x.base, x.deep]) {
+    const premesse = new Set([...testo.matchAll(PREMESSA)].map((m) => `${m[1]}:${m[2]}`));
+    for (const m of testo.matchAll(LINEA)) {
+      const mosse = m[2]!.split(' ');
+      if (mosse.length > 1 && premesse.has(`${m[1]}:${mosse[0]}`)) errori.push(`regola 1: la linea ripete la mossa già introdotta da «Se il ... gioca» — ${senzaMarkup(testo).trim()}`);
+    }
     for (const frase of frasi(testo)) {
       const pulita = senzaMarkup(frase);
       const linee = [...frase.matchAll(LINEA)].map((m) => ({ base: m[1]!, mosse: m[2]!.split(' ') }));

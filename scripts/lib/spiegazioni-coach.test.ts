@@ -59,8 +59,14 @@ describe('spiegazioni del coach: gli esempi rotti sono rifiutati', () => {
     'La tua mossa è [[l:Q:c1f4]].',
     'Tu rispondi con [[l:Q:c1f4]].',
   ])('regola 1: %s', (deep) => expect(regole(deep)).toContain('regola 1'));
+  // Dopo 1.d4 d5 2.Bf4: la posizione in cui la linea riparte, senza ripetere la mossa della premessa.
+  const DOPO = 'rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq -';
   it('regola 1: la forma con «Se il Bianco gioca» passa', () => {
-    expect(regole('Se il Bianco gioca [[l:Q:c1f4]], la tua mossa è [[l:Q:c1f4 c7c5]].')).toEqual([]);
+    expect(regole(`Se il Bianco gioca [[l:Q:c1f4]], la tua mossa è [[l:${DOPO}:c7c5]].`)).toEqual([]);
+  });
+  it('regola 1: la linea non ricomincia con la mossa della premessa (V2-027)', () => {
+    expect(regole('Se il Bianco gioca [[l:Q:c1f4]], la tua mossa è [[l:Q:c1f4 c7c5]].')).toContain('regola 1');
+    expect(regole('Se il Bianco gioca [[l:Q:c1f4]]. In quel caso la tua mossa è [[l:Q:c1f4 c7c5]].')).toContain('regola 1');
   });
   it.each([
     'Il piano è semplice.', 'L\'idea è questa.', 'Il Nero prepara una casa.', 'Il Bianco vuole il centro.', 'Il Bianco deve decidere.',
@@ -80,7 +86,7 @@ describe('spiegazioni del coach: gli esempi rotti sono rifiutati', () => {
   });
   it('regola 3', () => {
     expect(regole('L\'analisi continua con [[l:Q:c1f4 c7c5]].')).toContain('regola 3');
-    expect(regole('Se il Bianco gioca [[l:Q:c1f4]], per l\'analisi una possibile continuazione è [[l:Q:c1f4 c7c5]].')).toEqual([]);
+    expect(regole(`Se il Bianco gioca [[l:Q:c1f4]], per l\'analisi una possibile continuazione è [[l:${DOPO}:c7c5 e2e3]].`)).toEqual([]);
   });
 });
 

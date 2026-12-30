@@ -74,7 +74,7 @@ test('testo raddoppiato: il segnaposto della ricerca si legge tutto', async ({ p
   expect(tagliato).toBeLessThanOrEqual(0);
 });
 
-test('testo raddoppiato in allenamento: il messaggio dell’errore non resta sotto la testata', async ({ page }, info) => {
+test('testo raddoppiato in allenamento: la scacchiera resta in vista e nulla esce di lato', async ({ page }, info) => {
   test.skip(info.project.name !== 'telefono-piccolo', 'una sola volta');
   const { id, albero } = await scegliRepertorio(page);
   await page.goto(`${BASE}#/allenamento?repertorio=${id}&seme=1`);
@@ -85,6 +85,8 @@ test('testo raddoppiato in allenamento: il messaggio dell’errore non resta sot
   expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
   await muovi(page, await sbagliata(page, albero));
   await expect(page.getByTestId('all')).toHaveAttribute('data-fase', 'errore');
-  await expect.poll(() => page.evaluate(() => document.querySelector('.all-messaggio')!.getBoundingClientRect().top
-    - document.querySelector('.testata')!.getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(0);
+  await expect(page.locator('.all-campo')).toBeInViewport({ ratio: 1 });
+  await senzaScorrimentoDiLato(page);
+  await page.getByTestId('all-riprova').scrollIntoViewIfNeeded();
+  await expect(page.getByTestId('all-riprova')).toBeInViewport();
 });

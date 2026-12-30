@@ -39,8 +39,8 @@ const leggi = <T>(page: Page, archivio: string) => page.evaluate((nome) => new P
 /** Sceglie il primo repertorio del colore dalla schermata Repertorio e restituisce il suo albero e l'indirizzo dell'allenamento. */
 export async function scegliRepertorio(page: Page, colore: 'Bianco' | 'Nero' = 'Bianco'): Promise<{ albero: AlberoUnito; id: string }> {
   await page.goto(`${BASE}#/repertorio`);
-  if (colore === 'Nero') await page.getByRole('radio', { name: 'Nero' }).click();
-  const carta = page.locator('.rep-carta:not(.rep-mio)').first();
+  // Senza aperture, Aperture propone le tre «Per cominciare»: l'id dell'albero comincia con il colore.
+  const carta = page.locator(`.rep-carta[data-albero^="${colore === 'Nero' ? 'b' : 'w'}-"]`).first();
   const idAlbero = await carta.getAttribute('data-albero');
   await carta.getByTestId('rep-scegli').click();
   await expect(page.getByTestId('rep-mio')).toHaveCount(1);

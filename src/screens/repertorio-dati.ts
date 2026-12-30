@@ -1,13 +1,13 @@
 // Repertorio scelto dall'utente (V1-041): quali alberi, come si sceglie e si toglie, come si allineano le schede di ripasso.
 // Nessun testo scacchistico: nomi, mosse e numeri vengono dagli alberi e da `openings.json.gz`.
 import { positionKey } from '../core/chess';
-import type { AlberoUnito, Color, IndiceRepertori, Opening, RepertoireRecord } from '../core/model/types';
+import type { AlberoUnito, Card, Color, IndiceRepertori, Level, Opening, RepertoireRecord, Review } from '../core/model/types';
 import { keyLineOf } from '../core/repertoire';
 import type { Dati } from '../data';
 import type { Storage } from '../storage';
 import { idScheda, indicizza } from '../trainer/indice';
 import { impostazioni } from '../app/impostazioni';
-import { testo } from '../testi';
+import { linguaAttiva, testo } from '../testi';
 import { alberoEffettivo, conScelta, daRicostruire, diverse, scelteRaggiungibili, senzaPosizioni, type Effettivo, type Limiti, type Motivo, type Scelte } from './albero-dati';
 import { mosseDi } from './esplora-comune';
 import { FEN_INIZIALE } from './esplora-ricerca';
@@ -135,6 +135,30 @@ export function studio(scelti: readonly Scelto[], miei: readonly Scelto[] = scel
 
 export const daStudiare = (scelti: readonly Scelto[], miei: readonly Scelto[] = scelti): AlberoUnito[] => studio(scelti, miei).alberi;
 
+/**
+ * Il prossimo traguardo (SPEC_UNICA 2): le mie posizioni fino al primo giro non ancora imparato tutto, e quante di quelle
+ * lo sono. Imparata come nelle statistiche: c'è la scheda, con quella mossa, e l'ultima risposta non è uno sbaglio.
+ * `totale` 0 = in questo albero non c'è nulla da allenare.
+ */
+export function traguardo(albero: Pick<AlberoUnito, 'color' | 'nodes'>, schede: readonly Card[], ripassi: readonly Review[]): { fatte: number; totale: number } {
+  const ultima = new Map<string, number>(ripassi.map((r) => [r.cardId, r.rating])); // in ordine di data
+  const attese = new Map(schede.filter((c) => !c.deleted).map((c) => [c.id, c.uci]));
+  const mie = new Map<string, { giro: Level; fatta: boolean }>();
+  for (const n of albero.nodes) {
+    if (!n.my) continue;
+    const id = idScheda(albero.color, n.key);
+    const giro = mie.get(id)?.giro;
+    mie.set(id, { giro: giro !== undefined && giro < n.giro ? giro : n.giro, fatta: attese.get(id) === n.my.uci && ultima.get(id) !== 1 });
+  }
+  let meta = { fatte: 0, totale: 0 };
+  for (const giro of [1, 2, 3, 4, 5]) {
+    const fino = [...mie.values()].filter((p) => p.giro <= giro);
+    meta = { fatte: fino.filter((p) => p.fatta).length, totale: fino.length };
+    if (meta.fatte < meta.totale) break;
+  }
+  return meta;
+}
+
 /** Tutti gli alberi dell'elenco (circa 0,6 MB in tutto): serve solo a sapere quali contengono una posizione. */
 export async function tuttiGliAlberi(dati: Dati, indice: IndiceRepertori): Promise<AlberoUnito[]> {
   return (await Promise.all(indice.trees.map((t) => dati.albero(t.id)))).flatMap((a) => (a ? [a] : []));
@@ -239,6 +263,7 @@ export async function togli(storage: Storage, dati: Dati, id: string): Promise<S
  */
 export function nomeAlbero(albero: Pick<AlberoUnito, 'key' | 'label'>, aperture: readonly Opening[]): { nome: string; originale?: string } {
   const chiave = albero.key ?? '';
+  if (linguaAttiva.value === 'en') return { nome: chiave }; // in inglese il nome originale (DESIGN_V3 5)
   const it = albero.label ?? aperture.find((a) => a.name === chiave && a.nameIt)?.nameIt;
   return it && it !== chiave ? { nome: it, originale: chiave } : { nome: chiave };
 }

@@ -6,9 +6,11 @@
 //  - L'unione delle fasce si ricalcola da zero: `bands`, `fasce`, `giro`, `da` (mosse dell'avversario), `fine`, `reachFine`,
 //    nodo per nodo; la popolarità si ricalcola dalle statistiche di `pos/`; `freqTutti` si ricontrolla con i dati di `pos/`.
 //  - L'indice (`rep/index.json.gz`) e le proposte si ricalcolano dagli alberi così ricostruiti (SPEC_UNICA 2).
+//  - `seq` delle gare (SPEC_HUB 6.1), scritto da `data:bundle` sopra l'indice: resta fuori dal confronto e si ricalcola a parte.
 // In più: una sola mia mossa per posizione, `giro` mai decrescente lungo una linea, conflitti tra colori.
-import type { AlberoUnito, Level, RepertoireTree } from '../../../src/core/model';
+import type { AlberoUnito, IndiceRepertori, Level, RepertoireTree } from '../../../src/core/model';
 import { keyLineOf } from '../../../src/core/repertoire';
+import { seqDi } from '../bundle';
 import { jsonStabile } from '../segreti';
 import { tipoDi } from './file-tipi';
 import type { Indice } from './indice';
@@ -129,6 +131,17 @@ export async function controllaUniti(ctx: Contesto, idx: Indice, scarto: (file: 
     if (!uniti.some((u) => u.tree.key === a.nome && u.tree.color === a.colore)) {
       scarto('public/data/rep/', a.nome, `apertura con le fasce attese (SPEC_UNICA 1.3) senza albero unito`);
     }
+  }
+
+  try {
+    const seq = seqDi(indice.valore as unknown as IndiceRepertori, (p) => {
+      const l = ctx.leggiJson(`public/data/${p}`);
+      if (!l.ok) throw new Error(l.motivo);
+      return l.valore;
+    });
+    if (indice.valore['seq'] !== seq) scarto(indice.file, 'seq', `seq ${riga(indice.valore['seq'])} invece di ${riga(seq)} ricalcolato dagli alberi pubblicati`);
+  } catch (e) {
+    scarto(indice.file, 'seq', `seq non ricalcolabile: ${(e as Error).message}`);
   }
 
   const voci: VoceAttesa[] = [];

@@ -145,6 +145,7 @@ test('chip in fila: il vicino arrivato sotto il dito vale', async ({ page }) => 
 
 test('albero: un ramo si apre e si richiude', async ({ page }) => {
   await scegliRepertorio(page);
+  await page.getByTestId('rep-mio').getByRole('link').click(); // l'albero sta nel dettaglio
   await page.getByTestId('rep-albero').click();
   const id = await page.locator('[role="treeitem"][aria-expanded]').first().getAttribute('data-id');
   const ramo = page.locator(`[data-id="${id}"]`);

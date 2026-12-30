@@ -1,20 +1,27 @@
-// Intestazione fissa degli elenchi di Esplora e Repertorio: titolo e una frase che spiega la pagina. Sta nel pezzo iniziale,
-// così si vede subito, prima del codice della schermata e dei dati, e resta allo stesso posto quando arrivano.
-export const INTRO = {
-  esplora: 'Cerca un’apertura per nome o scegli la prima mossa, poi guarda come si gioca, una mossa alla volta.',
-  repertorio: 'Scegli che cosa studiare: un’apertura con il Bianco e, con il Nero, una per ogni prima mossa del Bianco.',
-};
+// Testa di Aperture ed Esplora (DESIGN_V3 4.6). Sta nel pezzo iniziale: titolo e comandi si vedono subito, prima del codice
+// della schermata e dei dati, e restano allo stesso posto quando arrivano.
+import { tornaA } from '../app/router';
+import { testo } from '../testi';
+import { Icona } from '../ui/Icona';
+import { Barra, TitoloPagina } from '../ui/Titoli';
 
-export type PaginaConIntro = keyof typeof INTRO;
+export type PaginaConIntro = 'repertorio' | 'esplora';
 
-export const Intro = ({ pagina }: { pagina: PaginaConIntro }) => <p class="intro">{INTRO[pagina]}</p>;
-
-/** Titolo (alto quanto la riga con ciò che arriva dopo) e frase, mentre il resto si carica. */
-export function TestaInAttesa({ pagina, titolo }: { pagina: PaginaConIntro; titolo: string }) {
+export function Testa({ pagina }: { pagina: PaginaConIntro }) {
+  if (pagina === 'esplora') return <Barra titolo={testo('esplora.titolo')} href="#/repertorio" onIndietro={(e) => tornaA(e, 'repertorio')} />;
+  const cerca = testo('aperture.cercaTutte');
   return (
-    <>
-      <div class="testa-attesa"><h1 id="titolo-pagina" tabIndex={-1}>{titolo}</h1></div>
-      <Intro pagina={pagina} />
-    </>
+    <TitoloPagina
+      titolo={testo('nav.aperture')}
+      azione={(
+        <>
+          <a class="pulsante-icona rep-lente" href="#/esplora" aria-label={cerca} title={cerca}><Icona nome="cerca" /></a>
+          <a class="pulsante pulsante-secondario rep-esplora-testa" href="#/esplora">{testo('aperture.esplora')}</a>
+        </>
+      )}
+    />
   );
 }
+
+/** La testa della pagina, mentre il resto si carica. */
+export const TestaInAttesa = ({ pagina }: { pagina: PaginaConIntro; titolo?: string }) => <Testa pagina={pagina} />;

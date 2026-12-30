@@ -232,18 +232,22 @@ export function lezioniPubblicate(cartellaCorso: string): Lesson[] {
 
 /**
  * `seq` delle gare (SPEC_HUB 6.1): impronta di ciò che decide la sequenza (alberi pubblicati, `GARE` con la versione
- * dell'algoritmo). Non cambia con i puzzle né con le altre parti dei dati. `null` = non ci sono alberi pubblicati.
+ * dell'algoritmo). Non cambia con i puzzle né con le altre parti dei dati. `leggi` dà il contenuto di un file di `public/data/`.
  */
-export function valoreSeq(cartella: string): string | null {
-  if (!existsSync(join(cartella, 'rep', 'index.json.gz'))) return null;
-  const indice = leggiContenuto(cartella, 'rep/index.json.gz') as IndiceRepertori;
+export function seqDi(indice: IndiceRepertori, leggi: (path: string) => unknown): string {
   const alberi = indice.trees.map((t) => t.id).sort(cmp).map((id) => {
-    const { tree } = leggiContenuto(cartella, `rep/${id}.json.gz`) as FileAlberoUnito;
+    const { tree } = leggi(`rep/${id}.json.gz`) as FileAlberoUnito;
     return [id, tree.color, tree.nodes.map((n) => [
       n.parent ?? -1, n.via ?? '', n.key, n.my?.uci ?? '', n.giro, (n.opp ?? []).map((m) => [m.uci, m.freqTutti ?? null, m.freq]),
     ])];
   });
   return sha256(JSON.stringify([GARE, alberi])).slice(0, GARE.cifreSeq);
+}
+
+/** `seqDi` sui file di `cartella`. `null` = non ci sono alberi pubblicati. */
+export function valoreSeq(cartella: string): string | null {
+  if (!existsSync(join(cartella, 'rep', 'index.json.gz'))) return null;
+  return seqDi(leggiContenuto(cartella, 'rep/index.json.gz') as IndiceRepertori, (p) => leggiContenuto(cartella, p));
 }
 
 /** Scrive `seq` in `rep/index.json.gz`: va fatto prima di descrivere i file nel manifest. Ripetibile. */

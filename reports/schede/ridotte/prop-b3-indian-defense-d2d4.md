@@ -5,7 +5,7 @@ Generata da `npm run data:schede`: non si modifica a mano. Il testo per il coach
 - Proposta: `prop:b3-indian-defense-d2d4` (classica-tattica), albero `b3-indian-defense-d2d4`
 - Mosse da spiegare (segnate DA SPIEGARE): 18
 - Metriche: solidità 4 cp, popolarità 15.8%, posizioni da imparare 19, copertura alla mossa 5 1.4%, S 0.30, T 0.00
-- Contro: Scelta meno comune: i giocatori della tua fascia fanno queste mosse di partenza con una frequenza del 16%, contro una del 51% per «Rispondere 1...d5 a 1.d4» [[f:1]][[f:2]].
+- Contro: Scelta meno comune: i giocatori da 1400 a 1799 fanno queste mosse di partenza con una frequenza del 16%, contro una del 51% per «Rispondere 1...d5 a 1.d4» [[f:1]][[f:2]].
   - Fatti: [1] {"metric":"popularity","treeId":"b3-indian-defense-d2d4","type":"metrica","value":0.15761707081919227} [2] {"metric":"popularity","treeId":"b3-queen-s-pawn-game-d2d4","type":"metrica","value":0.5075741356546705}
 
 ## Obiettivo e piani
@@ -53,7 +53,7 @@ Generata da `npm run data:schede`: non si modifica a mano. Il testo per il coach
 - Mosse più giocate: d5 50.8%, Nf6 15.8%, e6 8.7%, e5 6.9%, g6 3.7%
 - La tua mossa: **Nf6** (regola: identita) — DA SPIEGARE
   - Base (mossa): Il Nero sviluppa subito il cavallo: da f6 sorveglia le case d5 ed e4, al centro [[f:1]][[f:2]]. Con questa mossa nasce la Difesa Indiana («Indian Defense») [[f:3]].
-  - Approfondita: Il cavallo esce in f6 e controlla d5 ed e4, due delle quattro case centrali [[f:1]][[f:2]]. Il Bianco può rispondere con [[l:Q:c1f4]], che sviluppa l'alfiere [[f:4]]. Con questa mossa nasce la Difesa Indiana («Indian Defense») [[f:3]]. Se il Bianco gioca [[l:Q:c1f4]], la tua mossa è [[l:Q:c1f4 d7d5]]: un bel pedone al centro [[f:5]].
+  - Approfondita: Il cavallo esce in f6 e controlla d5 ed e4, due delle quattro case centrali [[f:1]][[f:2]]. Il Bianco può rispondere con [[l:Q:c1f4]], che sviluppa l'alfiere [[f:4]]. Con questa mossa nasce la Difesa Indiana («Indian Defense») [[f:3]]. Se il Bianco gioca [[l:Q:c1f4]], la tua mossa è [[l:rnbqkb1r/pppppppp/5n2/8/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq -:d7d5]]: un bel pedone al centro [[f:5]].
   - Fatti: [1] {"kind":"sviluppa","params":{"a":"f6","da":"g8","pezzo":"n"},"pos":"rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq -","type":"effetto","uci":"g8f6"} [2] {"kind":"controlla-centro","params":{"case":"d5 e4","da":"f6","pezzo":"n"},"pos":"rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq -","type":"effetto","uci":"g8f6"} [3] {"openingId":"057e31846b","pos":"rnbqkb1r/pppppppp/5n2/8/3P4/8/PPP1PPPP/RNBQKBNR w KQkq -","type":"nome"} [4] {"kind":"sviluppa","params":{"a":"f4","da":"c1","pezzo":"b"},"pos":"rnbqkb1r/pppppppp/5n2/8/3P4/8/PPP1PPPP/RNBQKBNR w KQkq -","type":"effetto","uci":"c1f4"} [5] {"kind":"occupa-centro","params":{"casa":"d5","pezzo":"p"},"pos":"rnbqkb1r/pppppppp/5n2/8/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq -","type":"effetto","uci":"d7d5"}
 
 ## Posizione 2: 1. d4 Nf6

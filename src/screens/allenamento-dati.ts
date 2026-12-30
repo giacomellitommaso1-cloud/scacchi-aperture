@@ -1,10 +1,10 @@
 // Allenamento (V1-043): indirizzo, caricamento del repertorio e del piano, date e frasi di servizio.
 // Nessun testo scacchistico: mosse, nomi e valutazioni arrivano dai dati e da `trainer`.
 import type { AlberoUnito } from '../core/model/types';
-import { localDay, scadenza, startOfLocalDay } from '../core/srs';
+import { lineeDi, localDay, scadenza, startOfLocalDay } from '../core/srs';
 import type { Dati } from '../data';
 import type { Storage } from '../storage';
-import { indicizza, preparaPiano, type Indice, type Modo, type OggiPreparato, type PrincipioCalcolato } from '../trainer';
+import { indicizza, nomiLinee, preparaPiano, type NomeLinea, type Indice, type Modo, type OggiPreparato, type PrincipioCalcolato } from '../trainer';
 import { AVVISI, leggiScelti, nomeAlbero, studio, type Scelto } from './repertorio-dati';
 
 export interface Parametri {
@@ -55,6 +55,8 @@ export interface Pronto {
   oggi: OggiPreparato;
   /** Nome di ogni albero (italiano, con l'originale se diverso). */
   nomi: Map<string, { nome: string; originale?: string }>;
+  /** Nome di ogni linea (SPEC_MEMORIA 7): il più specifico lungo il percorso, dai dati. */
+  linee?: Map<string, NomeLinea>;
   /** Posizioni già fatte oggi (prima di questa sessione) e non da rifare: chi riprende viene avvisato. */
   giaOggi: number;
   /** Posizioni che non si allenano per le mosse cambiate: lo si dice. */
@@ -95,6 +97,7 @@ export async function carica(
   return {
     stato: 'pronto', storage, alberi, indice, oggi, giaOggi,
     nomi: new Map(alberi.map((a) => [a.id, nomeAlbero(a, aperture)])),
+    linee: nomiLinee(lineeDi(alberi, (id) => indice.get(id)?.uci), aperture),
     ...(avviso ? { avviso } : {}),
   };
 }

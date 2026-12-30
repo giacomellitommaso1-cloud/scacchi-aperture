@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { apriStorage } from '../app/motore-completo';
 import type { AlberoUnito, Opening } from '../core/model/types';
 import { dati } from '../data';
+import { testo } from '../testi';
 import { Pulsante } from '../ui/Componenti';
 import { Dialogo } from '../ui/Sovrapposti';
 import { mostraToast } from '../ui/toast';
@@ -56,7 +57,7 @@ export function AggiungiRepertorio({ candidate, posizione }: Props) {
     }
   }
   const nome = (a: AlberoUnito) => nomeAlbero(a, stato.aperture).nome;
-  const lato = (a: AlberoUnito) => (a.color === 'w' ? 'Bianco' : 'Nero');
+  const colore = (a: AlberoUnito) => testo(a.color === 'w' ? 'colore.bianco' : 'colore.nero');
   const aggiungi = async (albero: AlberoUnito) => {
     setChiedi(null);
     setLavoro(albero.id);
@@ -66,12 +67,12 @@ export function AggiungiRepertorio({ candidate, posizione }: Props) {
       });
       fuoco.current = albero.id;
       setStato({ ...stato, scelti });
-      mostraToast(`Aggiunto al repertorio con il ${lato(albero)}`);
+      mostraToast(testo('aperture.aggiunta', { colore: colore(albero) }));
     } catch {
       // Qualcosa può essere stato salvato lo stesso: si mostra quello che c'è davvero.
       const scelti = await apriStorage().then((s) => leggiScelti(s, dati())).catch(() => null);
       if (scelti) setStato({ ...stato, scelti });
-      mostraToast('Non riesco a salvare il repertorio. Riprova.');
+      mostraToast(testo('aperture.nonSalva'));
     }
     setLavoro(null);
   };
@@ -79,17 +80,17 @@ export function AggiungiRepertorio({ candidate, posizione }: Props) {
   return (
     <>
       {alberi.map((albero) => (stato.scelti.some((s) => s.albero?.id === albero.id)
-        ? <Pulsante key={albero.id} class="aggiungi-rep" href="#/repertorio" data-testid="rep-gia" data-albero={albero.id}>{`«${nome(albero)}» è nel tuo repertorio`}</Pulsante>
+        ? <Pulsante key={albero.id} class="aggiungi-rep" href="#/repertorio" data-testid="rep-gia" data-albero={albero.id}>{testo('aperture.giaNel', { nome: nome(albero) })}</Pulsante>
         : (
           <Pulsante key={albero.id} class="aggiungi-rep" inCorso={lavoro === albero.id} onClick={() => (sostituiti(stato.scelti, albero)[0] ? setChiedi(albero) : void aggiungi(albero))} data-testid="rep-aggiungi">
-            {`Aggiungi «${nome(albero)}» al repertorio (${lato(albero)})`}
+            {testo('aperture.aggiungiNome', { nome: nome(albero), colore: colore(albero) })}
           </Pulsante>
         )))}
       <Dialogo
         aperto={chiedi !== null}
-        titolo="Cambiare repertorio?"
-        frase={chiedi ? `«${nome(chiedi)}» prende il posto di «${vecchio?.albero ? nome(vecchio.albero) : 'quello di prima'}». I tuoi progressi restano salvati.${vecchio && haMosseCambiate(vecchio) ? ' Le mosse che hai cambiato vengono azzerate.' : ''}` : ''}
-        etichettaConferma="Cambia"
+        titolo={testo('aperture.cambiare')}
+        frase={chiedi ? `${testo('aperture.cambiaFrase', { nuovo: nome(chiedi), vecchio: vecchio?.albero ? nome(vecchio.albero) : testo('aperture.quelloPrima') })}${vecchio && haMosseCambiate(vecchio) ? ` ${testo('aperture.azzera')}` : ''}` : ''}
+        etichettaConferma={testo('aperture.cambia')}
         onConferma={() => chiedi && void aggiungi(chiedi)}
         onAnnulla={() => setChiedi(null)}
       />

@@ -103,15 +103,13 @@ kbd { font: inherit; }
   background: var(--colore-sfondo);
   border-bottom: 1px solid var(--colore-bordo);
 }
-/* La testata serve solo per «Esci» e «Fermati qui»: alta 48 px bordo compreso (le schermate a tutta altezza la contano così). */
+/* La testata serve solo per «Esci»: alta 48 px bordo compreso (le schermate a tutta altezza la contano così). */
 .testata .pulsante { min-height: 44px; }
 .testata:not(:has(a, button)) { display: none; }
 /* Pagine con `TitoloPagina` (DESIGN_V3 3.1 e 4.0): margine 20, 32, 48; su tablet centrate, al massimo 640. */
 .contenuto:has(> .titolo-pagina) { padding-inline: var(--margine-pagina); }
 @media (min-width: 600px) and (max-width: 1023px) { .contenuto:has(> .titolo-pagina) > * { max-width: 640px; margin-inline: auto; } }
 
-/* Con testo grande o font largo le parole di «Fermati qui» vanno a capo nel pulsante: la testata non si allarga. */
-.testata .testata-ferma { margin: 0 0 0 auto; min-height: 44px; width: auto; min-width: 0; text-align: right; }
 .marchio { flex: none; color: var(--colore-primario); }
 
 .contenuto {

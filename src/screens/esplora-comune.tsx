@@ -1,5 +1,6 @@
 // Parti condivise tra Esplora, Scheda apertura e Posizione. Nessun testo scacchistico: nomi e mosse arrivano dai dati.
 import { useEffect } from 'preact/hooks';
+import { linguaAttiva, testo } from '../testi';
 import type { Opening } from '../core/model/types';
 import { DatiError, DATI_DA_AGGIORNARE } from '../data';
 import { MossaSan } from '../ui/MossaSan';
@@ -29,17 +30,21 @@ export function tornaSu(e: MouseEvent, segno: 'daElenco' | 'daScheda', indirizzo
   window.history.back();
 }
 
-export const nomeDi = (a: Opening): string => a.nameIt ?? a.name;
+/** In inglese vale il nome originale (DESIGN_V3 5). */
+export const nomeDi = (a: Opening): string => (linguaAttiva.value === 'en' ? a.name : a.nameIt ?? a.name);
 
 export function fraseErrore(e: Error): string {
-  if (e instanceof DatiError) return e.testoUtente === DATI_DA_AGGIORNARE ? `${e.testoUtente}.` : `${e.testoUtente}. Riprova.`;
-  return 'Non riesco ad aprire questi dati. Riprova.';
+  if (e instanceof DatiError) {
+    if (e.testoUtente === DATI_DA_AGGIORNARE) return `${e.testoUtente}.`;
+    return linguaAttiva.value === 'it' ? `${e.testoUtente}. ${testo('comune.riprova')}.` : testo('stato.senzaRete');
+  }
+  return testo('comune.datiGuasti');
 }
 
 /** Titolo del documento e, per chi usa tastiera o lettore di schermo, fuoco sul titolo della nuova pagina. */
-export function useTitolo(testo: string, conFuoco = true): void {
+export function useTitolo(titolo: string, conFuoco = true): void {
   useEffect(() => {
-    document.title = `${testo} · Scacchi Aperture`;
+    document.title = `${titolo} · Scacchi Aperture`;
     if (conFuoco) document.getElementById('titolo-pagina')?.focus({ preventScroll: true });
   }, []);
 }

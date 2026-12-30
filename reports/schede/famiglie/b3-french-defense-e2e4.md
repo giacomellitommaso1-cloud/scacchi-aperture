@@ -52,7 +52,7 @@ Generata da `npm run data:schede`: non si modifica a mano. Il testo per il coach
 - Mosse più giocate: e5 49.8%, c5 14.3%, e6 8.9%, c6 8.6%, d5 8.0%
 - La tua mossa: **e6** (regola: identita) — DA SPIEGARE
   - Base (mossa): Il pedone in e6 controlla la casa d5 [[f:1]]. È la mossa che porta alla Difesa Francese («French Defense») [[f:2]].
-  - Approfondita: Il Nero non mette il pedone in e5: lo ferma un passo prima, da dove guarda d5 [[f:1]]. Lasciando e7, allunga la strada davanti all'alfiere in f8 e alla donna in d8 [[f:3]]. Il Bianco può mettere un secondo pedone al centro con [[l:Q:d2d4]] [[f:4]]. Se il Bianco gioca [[l:Q:d2d4]], la tua mossa è [[l:Q:d2d4 d7d5]], che va a sfidare il pedone in e4 [[f:5]].
+  - Approfondita: Il Nero non mette il pedone in e5: lo ferma un passo prima, da dove guarda d5 [[f:1]]. Lasciando e7, allunga la strada davanti all'alfiere in f8 e alla donna in d8 [[f:3]]. Il Bianco può mettere un secondo pedone al centro con [[l:Q:d2d4]] [[f:4]]. Se il Bianco gioca [[l:Q:d2d4]], la tua mossa è [[l:rnbqkbnr/pppp1ppp/4p3/8/3PP3/8/PPP2PPP/RNBQKBNR b KQkq -:d7d5]], che va a sfidare il pedone in e4 [[f:5]].
   - Fatti: [1] {"kind":"controlla-centro","params":{"case":"d5","da":"e6","pezzo":"p"},"pos":"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -","type":"effetto","uci":"e7e6"} [2] {"openingId":"f5eca3f72a","pos":"rnbqkbnr/pppp1ppp/4p3/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -","type":"nome"} [3] {"kind":"apre","params":{"pezzi":"bf8 qd8"},"pos":"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -","type":"effetto","uci":"e7e6"} [4] {"kind":"occupa-centro","params":{"casa":"d4","pezzo":"p"},"pos":"rnbqkbnr/pppp1ppp/4p3/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -","type":"effetto","uci":"d2d4"} [5] {"kind":"sfida-centro","params":{"casa":"e4","da":"d5"},"pos":"rnbqkbnr/pppp1ppp/4p3/8/3PP3/8/PPP2PPP/RNBQKBNR b KQkq -","type":"effetto","uci":"d7d5"}
 
 ## Posizione 2: 1. e4 e6
@@ -219,10 +219,7 @@ Generata da `npm run data:schede`: non si modifica a mano. Il testo per il coach
 - Valutazione (dal Bianco), profondità 28, fonte `lichess-eval-archive`:
   - -1.17: Nxe5 Bxb5 Na3 Bc6 O-O Nf6 Re1 cxd4 cxd4 Be7
   - -1.50: dxe5 Bxb5 a4 Qa5 Be3 Ba6 Bd2 Bd3 c4 Qa6
-  - -1.50: dxe5 Bxb5 a4 Qa5 Be3 Ba6 Bd2 Bd3 c4 Qa6
   - -1.55: Bxd7+ Nxd7 c4 cxd4 O-O dxc4 Qxd4 Nb6 Qe4 Qd5
-  - -1.55: Bxd7+ Nxd7 c4 cxd4 O-O dxc4 Qxd4 Nb6 Qe4 Qd5
-  - -1.65: Be2 Nxf3+ Bxf3 cxd4 Qxd4 Ne7 O-O Nf5 Qd1 Bd6
   - -1.65: Be2 Nxf3+ Bxf3 cxd4 Qxd4 Ne7 O-O Nf5 Qd1 Bd6
 - Fascia: 11355 partite; vince il Bianco 35.6%, patta 4.4%, vince il Nero 60.0%
 - Mosse più giocate: Bxd7+ 60.6%, Nxe5 29.9%, dxe5 4.1%, Qa4 2.0%, Be2 1.2%

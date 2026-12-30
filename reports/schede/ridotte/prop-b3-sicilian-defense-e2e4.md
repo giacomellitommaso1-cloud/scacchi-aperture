@@ -7,7 +7,7 @@ Generata da `npm run data:schede`: non si modifica a mano. Il testo per il coach
 - Metriche: solidità -13 cp, popolarità 14.3%, posizioni da imparare 36, copertura alla mossa 5 11.7%, S 0.17, T 0.00
 - Pro: Meno da studiare: le posizioni da imparare sono 36, contro 50 di «Rispondere 1...e5 a 1.e4» [[f:1]][[f:2]].
   - Fatti: [1] {"metric":"theoryLoad","treeId":"b3-sicilian-defense-e2e4","type":"metrica","value":36} [2] {"metric":"theoryLoad","treeId":"b3-king-s-pawn-game-e2e4","type":"metrica","value":50}
-- Contro: Scelta meno comune: i giocatori della tua fascia fanno queste mosse di partenza con una frequenza del 14%, contro una del 50% per «Rispondere 1...e5 a 1.e4» [[f:1]][[f:2]].
+- Contro: Scelta meno comune: i giocatori da 1400 a 1799 fanno queste mosse di partenza con una frequenza del 14%, contro una del 50% per «Rispondere 1...e5 a 1.e4» [[f:1]][[f:2]].
   - Fatti: [1] {"metric":"popularity","treeId":"b3-sicilian-defense-e2e4","type":"metrica","value":0.1425626640405549} [2] {"metric":"popularity","treeId":"b3-king-s-pawn-game-e2e4","type":"metrica","value":0.4980530010649465}
 - Contro: Meno prevedibile: solo il 12% delle partite segue le tue linee fino alla tua 5ª mossa, contro il 21% di «Rispondere 1...e5 a 1.e4» (si contano tutte le partite con il Nero, anche quelle in cui il Bianco non comincia con [[l:P:e2e4]]) [[f:1]][[f:2]].
   - Fatti: [1] {"metric":"coverage5","treeId":"b3-sicilian-defense-e2e4","type":"metrica","value":0.11659676685818371} [2] {"metric":"coverage5","treeId":"b3-king-s-pawn-game-e2e4","type":"metrica","value":0.2071792776590041}
@@ -59,7 +59,7 @@ Generata da `npm run data:schede`: non si modifica a mano. Il testo per il coach
 - Mosse più giocate: e5 49.8%, c5 14.3%, e6 8.9%, c6 8.6%, d5 8.0%
 - La tua mossa: **c5** (regola: identita) — DA SPIEGARE
   - Base (mossa): Il Nero non copia il Bianco: il pedone in c5 controlla la casa d4 da fuori [[f:1]]. È l'inizio della Difesa Siciliana («Sicilian Defense») [[f:2]].
-  - Approfondita: Invece di mettere un pedone davanti a quello avversario, il Nero usa quello di lato per controllare d4 [[f:1]]. Lasciando c7, apre anche una strada alla donna in d8 [[f:3]]. Il Bianco risponde più spesso con [[l:Q:g1f3]] [[f:4]]. Se il Bianco gioca [[l:Q:g1f3]], la tua mossa è [[l:Q:g1f3 d7d6]], che controlla la casa e5 [[f:5]].
+  - Approfondita: Invece di mettere un pedone davanti a quello avversario, il Nero usa quello di lato per controllare d4 [[f:1]]. Lasciando c7, apre anche una strada alla donna in d8 [[f:3]]. Il Bianco risponde più spesso con [[l:Q:g1f3]] [[f:4]]. Se il Bianco gioca [[l:Q:g1f3]], la tua mossa è [[l:rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq -:d7d6]], che controlla la casa e5 [[f:5]].
   - Fatti: [1] {"kind":"controlla-centro","params":{"case":"d4","da":"c5","pezzo":"p"},"pos":"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -","type":"effetto","uci":"c7c5"} [2] {"openingId":"a69fe854d7","pos":"rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -","type":"nome"} [3] {"kind":"apre","params":{"pezzi":"qd8"},"pos":"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -","type":"effetto","uci":"c7c5"} [4] {"level":2,"percent":40.884358329818305,"pos":"rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -","top":true,"type":"frequenza","uci":"g1f3"} [5] {"kind":"controlla-centro","params":{"case":"e5","da":"d6","pezzo":"p"},"pos":"rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq -","type":"effetto","uci":"d7d6"}
 
 ## Posizione 2: 1. e4 c5
@@ -89,8 +89,8 @@ Generata da `npm run data:schede`: non si modifica a mano. Il testo per il coach
 - Mosse più giocate: Nc6 48.0%, d6 26.2%, e6 15.4%, g6 4.7%, a6 3.2%
 - La tua mossa: **d6** (regola: identita) — DA SPIEGARE
   - Base (mossa): Il pedone in d6 protegge il pedone in c5 e controlla la casa e5 [[f:1]][[f:2]]. Piccolo passo, doppio servizio [[f:1]][[f:2]].
-  - Approfondita: Piccola mossa, molto lavoro: il pedone in d6 guarda la casa e5 e sostiene quello in c5, che prima non aveva difensori [[f:1]][[f:2]]. Lasciando d7, fa anche spazio all'alfiere in c8 [[f:3]]. Il Bianco sceglie spesso tra [[l:Q:f1c4]] e [[l:Q:d2d4]] [[f:4]][[f:5]]. Se il Bianco gioca [[l:Q:f1c4]], la tua mossa è [[l:Q:f1c4 g8f6]], che attacca il pedone in e4 [[f:6]].
-  - Fatti: [1] {"kind":"difende","params":{"attaccante":"","casa":"c5","chi":"","con":"p","da":"d6","pezzo":"p","stato":"scoperto"},"pos":"rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq -","type":"effetto","uci":"d7d6"} [2] {"kind":"controlla-centro","params":{"case":"e5","da":"d6","pezzo":"p"},"pos":"rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq -","type":"effetto","uci":"d7d6"} [3] {"kind":"apre","params":{"pezzi":"bc8"},"pos":"rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq -","type":"effetto","uci":"d7d6"} [4] {"level":2,"percent":32.55593877564479,"pos":"rnbqkbnr/pp2pppp/3p4/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq -","top":true,"type":"frequenza","uci":"f1c4"} [5] {"level":2,"percent":30.268928178107213,"pos":"rnbqkbnr/pp2pppp/3p4/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq -","type":"frequenza","uci":"d2d4"} [6] {"kind":"attacca","params":{"casa":"e4","con":"n","da":"f6","difensori":"nessuno","motivo":"","perche":"senza-difesa","pezzo":"p"},"pos":"rnbqkbnr/pp2pppp/3p4/2p5/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq -","type":"effetto","uci":"g8f6"}
+  - Approfondita: Piccola mossa, molto lavoro: il pedone in d6 guarda la casa e5 e sostiene quello in c5, che prima non aveva difensori [[f:1]][[f:2]]. Lasciando d7, fa anche spazio all'alfiere in c8 [[f:3]]. Il Bianco sceglie spesso tra [[l:Q:f1c4]] e [[l:Q:d2d4]] [[f:4]][[f:5]]. Se il Bianco gioca [[l:Q:f1c4]], la tua mossa è [[l:rnbqkbnr/pp2pppp/3p4/2p5/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq -:g8f6]], che attacca il pedone in e4 [[f:6]].
+  - Fatti: [1] {"kind":"difende","params":{"attaccante":"","casa":"c5","chi":"","con":"p","da":"d6","pezzo":"p","stato":"scoperto"},"pos":"rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq -","type":"effetto","uci":"d7d6"} [2] {"kind":"controlla-centro","params":{"case":"e5","da":"d6","pezzo":"p"},"pos":"rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq -","type":"effetto","uci":"d7d6"} [3] {"kind":"apre","params":{"pezzi":"bc8"},"pos":"rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq -","type":"effetto","uci":"d7d6"} [4] {"level":3,"percent":24.68451368698228,"pos":"rnbqkbnr/pp2pppp/3p4/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq -","type":"frequenza","uci":"f1c4"} [5] {"level":3,"percent":40.960886499533714,"pos":"rnbqkbnr/pp2pppp/3p4/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq -","top":true,"type":"frequenza","uci":"d2d4"} [6] {"kind":"attacca","params":{"casa":"e4","con":"n","da":"f6","difensori":"nessuno","motivo":"","perche":"senza-difesa","pezzo":"p"},"pos":"rnbqkbnr/pp2pppp/3p4/2p5/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq -","type":"effetto","uci":"g8f6"}
 
 ## Posizione 8: 1. e4 c5 2. Nf3 d6
 
@@ -208,8 +208,6 @@ Generata da `npm run data:schede`: non si modifica a mano. Il testo per il coach
 - Valutazione (dal Bianco), profondità 27, fonte `lichess-cloud-eval`:
   - +0.10: Qxd1+ Kxd1 Bxe7 Be3 O-O a3 Rd8+ Kc1 Bg4 Bd3
   - +0.89: Bxe7 Qxd8+ Bxd8 Nbd2 Bf5 Nxe4 Bxe4 c3 Bd5 Be2
-  - +0.89: Bxe7 Qxd8+ Bxd8 Nbd2 Bf5 Nxe4 Bxe4 c3 Bd5 Be2
-  - +0.91: Qxe7 Be2 Qf6 O-O Be7 Nbd2 Nxd2 Qxd2 O-O c3
   - +0.91: Qxe7 Be2 Qf6 O-O Be7 Nbd2 Nxd2 Qxd2 O-O c3
 - Fascia: 96 partite; vince il Bianco 32.3%, patta 5.2%, vince il Nero 62.5%
 - Mosse più giocate: Qxd1+ 95.8%, Bxe7 3.1%, Qxe7 1.0%

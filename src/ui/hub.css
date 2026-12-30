@@ -130,3 +130,10 @@ a.riquadro:active, button.riquadro:active { transform: scale(0.98); }
   .avanzamento span { transition: none; }
   a.riquadro:active, button.riquadro:active { transform: none; }
 }
+
+/* Testa di Aperture (screens/intro.tsx): la lente sul telefono e sul tablet, «Esplora» scritto su PC. */
+.titolo-pagina .rep-esplora-testa { display: none; }
+@media (min-width: 1024px) {
+  .titolo-pagina .rep-lente { display: none; }
+  .titolo-pagina .rep-esplora-testa { display: inline-flex; flex: none; width: auto; margin: 0; }
+}
