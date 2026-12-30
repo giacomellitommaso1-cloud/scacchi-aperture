@@ -722,7 +722,7 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [ ] H25
 - [ ] H26
 - [ ] H27
-- [~] H28
+- [~] H28 (poi: `allenamento-dati.ts:86-88` deve passare `riservaSecondi` a `preparaPiano` come fa Oggi, SPEC_HUB 2.3)
 - [ ] H29
 - [ ] H30
 - [ ] H31
