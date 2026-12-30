@@ -1,4 +1,5 @@
 // «Come conta la serie» (DESIGN_V3 4.3). Il promemoria nel calendario è di H45.
+import { tornaA } from '../../app/router';
 import { impostazioni, impostazioniPronte, cambia } from '../../app/impostazioni';
 import { apriStorage } from '../../app/motore-completo';
 import { PREFERENZE } from '../../core/params';
@@ -26,7 +27,7 @@ export function Regole() {
   const sezione = (titolo: string, frase: string) => <><h2>{titolo}</h2><p>{frase}</p></>;
   return (
     <div class="og-regole">
-      <Barra titolo={testo('serie.titolo')} href="#/oggi" />
+      <Barra titolo={testo('serie.titolo')} href="#/oggi" onIndietro={(e) => tornaA(e, 'oggi')} />
       {sezione(testo('serie.valeTitolo'), testo('serie.vale'))}
       {sezione(testo('serie.riposoTitolo'), testo('serie.riposo'))}
       <div class="og-esempio" aria-hidden="true">{ESEMPIO.map((s, i) => <CasellaGiorno key={i} stato={s} />)}</div>
@@ -46,7 +47,7 @@ export function Regole() {
           </label>
         ))}
       </fieldset>
-      <Pulsante variante="primario" class="og-inizia" href="#/oggi">{testo('serie.capito')}</Pulsante>
+      <Pulsante variante="primario" class="og-inizia" href="#/oggi" onClick={(e) => tornaA(e, 'oggi')}>{testo('serie.capito')}</Pulsante>
     </div>
   );
 }

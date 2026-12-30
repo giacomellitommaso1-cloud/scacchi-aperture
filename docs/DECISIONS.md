@@ -1494,3 +1494,9 @@ L'utente vuole una modalità di competizione online sulle aperture, senza fine f
 - Tolti da Oggi il piano con le caselle, «Cambia piano» (i numeri restano in Impostazioni), i progressi e i collegamenti a Puzzle e Corso.
 - PC «Completa»: «Linee» si sposta prima di «Errori» per chiudere la prima riga, come nel disegno. La posizione su PC non ha l'ultima mossa evidenziata (dalla sola posizione non si conosce).
 - La pagina delle regole (`#/serie`) c'è; «Aggiungi al calendario» arriva con H45.
+
+## 2026-12-30 — frontend-dev: correzioni a menù e Oggi — DA RIVEDERE
+- «Indietro» e «Ho capito» (`tornaA` in `app/router.ts`): ogni voce della cronologia ricorda se ci si è arrivati dall'app; se sì si torna indietro (alla pagina di prima, anche se non è Oggi), altrimenti la voce si sostituisce.
+- A programma fissato a metà giornata, una posizione sbagliata oggi conta tra le fatte, come quando il programma è fissato al mattino.
+- Il blocco sulle pagine provvisorie fa fallire anche la pull request verso `main`: resta rossa finché ce n'è una.
+- Titoli e avvisi del repertorio nelle due lingue; il resto di quelle schermate è ancora solo in italiano.

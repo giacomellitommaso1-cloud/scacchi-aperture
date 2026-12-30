@@ -7,6 +7,7 @@ import type { Dati } from '../data';
 import type { Storage } from '../storage';
 import { idScheda, indicizza } from '../trainer/indice';
 import { impostazioni } from '../app/impostazioni';
+import { testo } from '../testi';
 import { alberoEffettivo, conScelta, daRicostruire, diverse, scelteRaggiungibili, senzaPosizioni, type Effettivo, type Limiti, type Motivo, type Scelte } from './albero-dati';
 import { mosseDi } from './esplora-comune';
 import { FEN_INIZIALE } from './esplora-ricerca';
@@ -25,8 +26,8 @@ export interface Scelto {
 }
 
 export const AVVISI: Record<Motivo, string> = {
-  mosse: 'Alcune mosse che hai cambiato non si possono applicare con i dati e le impostazioni di ora: lì vedi quelle consigliate. Quelle posizioni non si allenano e i tuoi progressi restano.',
-  dati: 'Non riesco a leggere i file delle linee: vedi quelle consigliate. Riprova più tardi.',
+  get mosse() { return testo('rep.avvisoMosse'); },
+  get dati() { return testo('rep.avvisoDati'); },
 };
 
 /** Vero se l'utente ha mosse diverse da quelle consigliate (applicate o no). */
@@ -38,8 +39,8 @@ export const haMosseCambiate = (s: Scelto): boolean => {
 /** Ciò che i numeri pubblicati non descrivono più; `null` se le linee di studio sono quelle consigliate. */
 export function notaConsigliate(s: Scelto): string | null {
   if (s.motivo) return null;
-  if (haMosseCambiate(s)) return 'Hai cambiato delle mosse: indicatori, pro e contro e «Obiettivo e piani» si riferiscono a quelle consigliate.';
-  return s.ridotta ? 'Profondità ridotta: indicatori, pro e contro e «Obiettivo e piani» si riferiscono alle linee intere.' : null;
+  if (haMosseCambiate(s)) return testo('rep.notaMosse');
+  return s.ridotta ? testo('rep.notaProfondita') : null;
 }
 
 const limiti = (): Limiti => ({ tolleranzaCp: impostazioni.value.tolleranzaCp, maxMosse: impostazioni.value.maxMosse });
@@ -93,9 +94,6 @@ export async function risolvi(record: readonly RepertoireRecord[], dati: Dati, s
   }));
 }
 
-/** Perché qualche posizione non si allena, quando dipende da un altro repertorio. */
-const AVVISO_ALTRO = 'Alcune posizioni non si allenano qui: per la stessa posizione un altro tuo repertorio ha una mossa diversa. I tuoi progressi restano.';
-
 export interface Studio {
   alberi: AlberoUnito[];
   /** La frase da mostrare ovunque si contano o si allenano queste linee. */
@@ -131,7 +129,7 @@ export function studio(scelti: readonly Scelto[], miei: readonly Scelto[] = scel
   });
   const motivo = miei.find((s) => s.motivo)?.motivo;
   const ridotti = alberi.some((a) => a !== miei.find((s) => s.albero?.id === a.id)?.albero);
-  const avviso = motivo ? AVVISI[motivo] : ridotti ? AVVISO_ALTRO : undefined;
+  const avviso = motivo ? AVVISI[motivo] : ridotti ? testo('rep.avvisoAltro') : undefined;
   return { alberi, ...(avviso ? { avviso } : {}) };
 }
 

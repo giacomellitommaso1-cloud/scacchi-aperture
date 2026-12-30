@@ -1,6 +1,7 @@
 // Schermate Esplora e Scheda apertura (DESIGN 3.3 e 3.4; V1-039). Nessun testo scacchistico qui: nomi e mosse vengono da
 // `openings.json.gz`, «Obiettivo e piani» da `piani.json.gz`. Indirizzi: `#/esplora`, `#/esplora/<id>` (scheda),
 // `#/esplora/<id>/posizione` (mosse: `Posizione.tsx`).
+import { testo } from '../testi';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { impostazioni, impostazioniPronte } from '../app/impostazioni';
 import type { Opening, PlanRecord } from '../core/model/types';
@@ -65,7 +66,7 @@ export function Esplora() {
   if (!indice || !impostazioniPronte.value) {
     return (
       <>
-        {sotto.id === null ? <TestaInAttesa pagina="esplora" titolo="Esplora" /> : <h1 id="titolo-pagina" tabIndex={-1}>Esplora</h1>}
+        {sotto.id === null ? <TestaInAttesa pagina="esplora" titolo={testo('esplora.titolo')} /> : <h1 id="titolo-pagina" tabIndex={-1}>{testo('esplora.titolo')}</h1>}
         {errore ? (
           <StatoErrore frase={fraseErrore(errore)} onRiprova={() => { setErrore(null); setTentativo(tentativo + 1); }} />
         ) : (
@@ -183,7 +184,7 @@ function Elenco({ indice }: { indice: VoceIndice[] }) {
   return (
     <div class="espl">
       <div class="espl-testa">
-        <h1 id="titolo-pagina" tabIndex={-1}>Esplora</h1>
+        <h1 id="titolo-pagina" tabIndex={-1}>{testo('esplora.titolo')}</h1>
       </div>
       <Intro pagina="esplora" />
       <div class="espl-filtri">
@@ -421,10 +422,10 @@ function Scheda({ apertura }: { apertura: Opening }) {
 // ---- Apertura sconosciuta ---------------------------------------------------------------------------
 
 function NonTrovata() {
-  useTitolo('Esplora');
+  useTitolo(testo('esplora.titolo'));
   return (
     <>
-      <h1 id="titolo-pagina" tabIndex={-1}>Esplora</h1>
+      <h1 id="titolo-pagina" tabIndex={-1}>{testo('esplora.titolo')}</h1>
       <StatoVuoto
         illustrazione="lente"
         frase="Questa apertura non c'è più nell'elenco."

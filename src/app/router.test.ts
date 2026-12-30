@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { avviaRouter, eraAutomatica, hashDaRotta, primoSegmento, ROTTE, rottaCorrente, rottaDaHash, vai } from './router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { avviaRouter, eraAutomatica, hashDaRotta, primoSegmento, ROTTE, rottaCorrente, rottaDaHash, tornaA, vai } from './router';
 
 describe('router con #', () => {
   it('riconosce ogni rotta nota', () => {
@@ -46,6 +46,36 @@ describe('router con #', () => {
       expect(rottaCorrente.value).toBe('puzzle');
       vai('palestra', true);
       expect(rottaCorrente.value).toBe('palestra');
+      stop();
+    });
+    const clic = () => new MouseEvent('click', { button: 0, cancelable: true });
+    it('tornaA: da un indirizzo aperto da fuori sostituisce la voce', () => {
+      window.history.replaceState(null, '', '#/serie');
+      const stop = avviaRouter();
+      const voci = window.history.length;
+      const indietro = vi.spyOn(window.history, 'back').mockImplementation(() => undefined);
+      const e = clic();
+      tornaA(e, 'oggi');
+      expect(e.defaultPrevented).toBe(true);
+      expect(indietro).not.toHaveBeenCalled();
+      expect(window.location.hash).toBe('#/oggi');
+      expect(rottaCorrente.value).toBe('oggi');
+      expect(window.history.length).toBe(voci);
+      indietro.mockRestore();
+      stop();
+    });
+    it('tornaA: arrivando dall’app torna indietro, una volta anche con due tocchi', () => {
+      window.history.replaceState(null, '', '#/oggi');
+      const stop = avviaRouter();
+      // Come fa il browser con un collegamento: voce nuova senza stato, poi `hashchange` (happy-dom non le crea).
+      window.history.pushState(null, '', '#/serie');
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+      const indietro = vi.spyOn(window.history, 'back').mockImplementation(() => undefined);
+      tornaA(clic(), 'oggi');
+      tornaA(clic(), 'oggi');
+      expect(indietro).toHaveBeenCalledTimes(1);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+      indietro.mockRestore();
       stop();
     });
     it('indirizzo sconosciuto: reindirizzamento automatico, letto una sola volta', () => {

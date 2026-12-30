@@ -63,7 +63,7 @@ test.describe('guscio', () => {
     const telefono = page.viewportSize()!.width < 600;
     const nav = page.locator(telefono ? 'nav.nav-inferiore' : 'nav.nav-laterale');
     const titolo = (name: string) => page.getByRole('heading', { level: 1, name, exact: true });
-    for (const [voce, hash, h1] of [['Aperture', 'repertorio', 'Repertorio'], ['Palestra', 'palestra', 'Palestra'], ['Partite', 'partite', 'Partite'], ['Puzzle', 'puzzle', 'Puzzle']] as const) {
+    for (const [voce, hash, h1] of [['Aperture', 'repertorio', 'Aperture'], ['Palestra', 'palestra', 'Palestra'], ['Partite', 'partite', 'Partite'], ['Puzzle', 'puzzle', 'Puzzle']] as const) {
       await nav.getByRole('link', { name: voce }).click();
       await expect(page).toHaveURL(new RegExp(`#/${hash}$`));
       await expect(titolo(h1)).toBeVisible();
@@ -72,6 +72,29 @@ test.describe('guscio', () => {
     }
     await page.reload();
     await expect(titolo('Puzzle')).toBeVisible();
+    expect(errori).toEqual([]);
+  });
+
+  test('in inglese i titoli sono quelli del menù', async ({ page }) => {
+    const errori = ascolta(page);
+    await page.goto(BASE);
+    await expect(page.getByRole('heading', { level: 1, name: TITOLO_OGGI })).toBeVisible();
+    // La lingua scelta sta nel profilo; la copia in `localStorage` serve al primo disegno.
+    await page.evaluate(() => new Promise<void>((ok) => {
+      const a = indexedDB.open('scacchi-aperture');
+      a.onsuccess = () => {
+        const ts = new Date().toISOString();
+        const t = a.result.transaction('profile', 'readwrite');
+        t.objectStore('profile').put({ id: 'profile', createdAt: ts, updatedAt: ts, deleted: false, prefs: { lingua: 'en' } });
+        t.oncomplete = () => { a.result.close(); ok(); };
+      };
+      localStorage.setItem('scacchi-aperture:lingua', 'en');
+    }));
+    await page.reload();
+    for (const [hash, h1] of [['repertorio', 'Openings'], ['esplora', 'Explore'], ['puzzle', 'Puzzles'], ['corso', 'Course'], ['impostazioni', 'Settings']] as const) {
+      await page.goto(`${BASE}#/${hash}`);
+      await expect(page.getByRole('heading', { level: 1, name: h1, exact: true })).toBeVisible();
+    }
     expect(errori).toEqual([]);
   });
 
@@ -138,9 +161,9 @@ test.describe('guscio', () => {
     const contorno = await page.evaluate(() => getComputedStyle(document.activeElement!).outlineStyle);
     expect(contorno).toBe('solid');
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('heading', { level: 1, name: 'Repertorio' })).toBeVisible();
-    await expect(page.getByRole('heading', { level: 1, name: 'Repertorio' })).toBeFocused();
-    for (const [tasto, h1] of [['p', 'Puzzle'], ['l', 'Palestra'], ['t', 'Partite'], ['a', 'Repertorio'], ['o', TITOLO_OGGI]] as const) {
+    await expect(page.getByRole('heading', { level: 1, name: 'Aperture' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Aperture' })).toBeFocused();
+    for (const [tasto, h1] of [['p', 'Puzzle'], ['l', 'Palestra'], ['t', 'Partite'], ['a', 'Aperture'], ['o', TITOLO_OGGI]] as const) {
       await page.keyboard.press('g');
       await page.keyboard.press(tasto);
       await expect(page.getByRole('heading', { level: 1, name: h1, exact: true })).toBeFocused();

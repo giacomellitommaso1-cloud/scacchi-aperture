@@ -1,6 +1,6 @@
 import { PROVVISORIE, type RottaProvvisoria } from '../app/navigazione';
 import type { Rotta } from '../app/router';
-import { testo } from '../testi';
+import { testo, type ChiaveTesto } from '../testi';
 import { StatoCaricamento, StatoErrore } from '../ui/Componenti';
 import { useEffect, useState } from 'preact/hooks';
 import { TestaInAttesa, type PaginaConIntro } from './intro';
@@ -13,16 +13,17 @@ interface Schermata {
   titolo?: string;
   intro?: PaginaConIntro;
 }
+type Voce = Omit<Schermata, 'titolo'> & { titolo?: ChiaveTesto };
 
 /** Ogni schermata arriva in un pezzo a parte. */
-const SCHERMATE: Record<Exclude<Rotta, RottaProvvisoria | 'oggi' | 'statistiche'>, Schermata> = {
-  repertorio: { titolo: 'Repertorio', intro: 'repertorio', carica: () => import('./Repertorio').then((m) => m.Repertorio) },
-  esplora: { titolo: 'Esplora', intro: 'esplora', carica: () => import('./Esplora').then((m) => m.Esplora) },
+const SCHERMATE: Record<Exclude<Rotta, RottaProvvisoria | 'oggi' | 'statistiche'>, Voce> = {
+  repertorio: { titolo: 'nav.aperture', intro: 'repertorio', carica: () => import('./Repertorio').then((m) => m.Repertorio) },
+  esplora: { titolo: 'esplora.titolo', intro: 'esplora', carica: () => import('./Esplora').then((m) => m.Esplora) },
   // Disegna la sua barra: qui niente titolo, che sparirebbe subito.
   allenamento: { carica: () => import('./Allenamento').then((m) => m.Allenamento) },
-  puzzle: { titolo: 'Puzzle', carica: () => import('./Puzzle').then((m) => m.Puzzle) },
-  corso: { titolo: 'Corso', carica: () => import('./Corso').then((m) => m.Corso) },
-  impostazioni: { titolo: 'Impostazioni', carica: () => import('./Impostazioni').then((m) => m.Impostazioni) },
+  puzzle: { titolo: 'nav.puzzle', carica: () => import('./Puzzle').then((m) => m.Puzzle) },
+  corso: { titolo: 'corso.titolo', carica: () => import('./Corso').then((m) => m.Corso) },
+  impostazioni: { titolo: 'imp.titolo', carica: () => import('./Impostazioni').then((m) => m.Impostazioni) },
   palestra: { carica: () => import('./Palestra').then((m) => m.Palestra) },
   serie: { carica: () => import('./oggi/Regole').then((m) => m.Regole) },
   personalizza: { carica: () => import('./Personalizza').then((m) => m.Personalizza) },
@@ -47,7 +48,8 @@ export function Sezione({ rotta }: { rotta: Rotta }) {
   if (provvisoria(rotta)) {
     return <Pigra key={rotta} carica={() => import('./Provvisoria').then((m) => () => <m.Provvisoria rotta={rotta} />)} />;
   }
-  return <Pigra key={rotta} {...SCHERMATE[rotta]} />;
+  const { titolo, ...voce } = SCHERMATE[rotta];
+  return <Pigra key={rotta} {...voce} {...(titolo ? { titolo: testo(titolo) } : {})} />;
 }
 
 /** Schermata in un pezzo caricato solo quando serve (budget SPEC 5). */

@@ -41,18 +41,27 @@ export function eventiDiStudio(a: ArchiviStudio): EventoStudio[] {
 /** I fusi differiscono dall'UTC per multipli di 15 minuti: un blocco ha un solo giorno locale (`Intl` è lento). */
 const BLOCCO_MS = 900_000;
 
+/** `localDay` per molti istanti dello stesso fuso: un solo calcolo per blocco. L'istante deve essere valido. */
+export function giorniLocali(timeZone: string): (ms: number) => string {
+  const blocchi = new Map<number, string>();
+  return (ms) => {
+    const b = Math.floor(ms / BLOCCO_MS);
+    let g = blocchi.get(b);
+    if (g === undefined) blocchi.set(b, (g = localDay(b * BLOCCO_MS, timeZone)));
+    return g;
+  };
+}
+
 /** Risposte per giorno locale. */
 export function rispostePerGiorno(eventi: readonly EventoStudio[], timeZone: string): Map<string, number> {
-  const blocchi = new Map<number, string>();
+  const giornoDi = giorniLocali(timeZone);
   const giorni = new Map<string, number>();
   for (const e of eventi) {
     let g = e.day;
     if (g === undefined) {
       const ms = Date.parse(e.ts);
       if (!Number.isFinite(ms)) continue;
-      const b = Math.floor(ms / BLOCCO_MS);
-      g = blocchi.get(b);
-      if (g === undefined) blocchi.set(b, (g = localDay(b * BLOCCO_MS, timeZone)));
+      g = giornoDi(ms);
     }
     giorni.set(g, (giorni.get(g) ?? 0) + e.peso);
   }

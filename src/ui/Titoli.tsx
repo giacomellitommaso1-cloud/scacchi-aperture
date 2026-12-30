@@ -23,7 +23,7 @@ interface PropsBarra {
   centro?: ComponentChildren;
   /** Il comando a sinistra è «Esci» (croce) invece di «Indietro». */
   esci?: boolean;
-  onIndietro?: () => void;
+  onIndietro?: (e: MouseEvent) => void;
   href?: string;
   /** Icona o timbro a destra. */
   destra?: ComponentChildren;

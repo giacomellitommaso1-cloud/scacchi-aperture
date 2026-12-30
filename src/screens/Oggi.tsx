@@ -72,11 +72,13 @@ export function Oggi() {
   const serie = fonti?.serie?.ok ? fonti.serie.valore : undefined;
   const giorno = localDay(Date.now(), fusoOrario());
   const finito = !!piano?.ok && piano.valore.finito && piano.valore.righe.length > 0;
+  // Il giorno dei numeri mostrati, non quello di adesso: tornando all'app domani si ridisegna ancora con quelli di ieri.
+  const giornoPiano = piano?.ok ? piano.valore.giorno : '';
   useLayoutEffect(() => {
-    if (!finito || leggi(CHIAVE_FINITO) === giorno) return;
-    scrivi(CHIAVE_FINITO, giorno);
-    setFinitoAperto(giorno);
-  }, [finito, giorno]);
+    if (!finito || leggi(CHIAVE_FINITO) === giornoPiano) return;
+    scrivi(CHIAVE_FINITO, giornoPiano);
+    setFinitoAperto(giornoPiano);
+  }, [finito, giornoPiano]);
 
   if (esito.stato === 'errore') return <div class="oggi"><StatoErrore frase={esito.testo} onRiprova={riprova} tornaA={null} /></div>;
   if (!schermata || !fonti || !piano) return <div class="oggi"><StatoCaricamento /></div>;
@@ -91,7 +93,7 @@ export function Oggi() {
     </div>
   );
 
-  if (finito && finitoAperto === giorno && piano.ok) {
+  if (finito && finitoAperto === giornoPiano && piano.ok) {
     return (
       <Finito
         resoconto={piano.valore.resoconto} settimana={settimana} saluto={maestro(testo('finito.domani'), 'approva')}

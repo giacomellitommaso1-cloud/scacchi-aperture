@@ -1,6 +1,7 @@
 // Impostazioni (DESIGN 3.11): ogni modifica vale subito, si salva nel profilo e resta dopo una ricarica.
 // Sezioni nell'ordine del design; «Analisi più forte» e «Backup» sono in file propri. Nessuna fonte nominata qui:
 // stanno solo in «Crediti e licenze».
+import { testo } from '../testi';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { version } from '../../package.json';
@@ -279,7 +280,7 @@ export function Impostazioni() {
   };
   return (
     <>
-      <h1 id="titolo-pagina" tabIndex={-1}>Impostazioni</h1>
+      <h1 id="titolo-pagina" tabIndex={-1}>{testo('imp.titolo')}</h1>
       <div class="impo">
         <nav class="impo-indice" aria-label="Sezioni delle impostazioni">
           <ul>{INDICE.map(([id, nome]) => <li key={id}><button type="button" class="impo-indice-voce" onClick={() => vai(id)}>{nome}</button></li>)}</ul>

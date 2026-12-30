@@ -4,6 +4,7 @@
 import type { PuzzleAttempt, Review } from '../model/types';
 import { PROGRAMMA_OGGI, SERIE, TIME_PER_CARD } from '../params';
 import { localDay } from './day';
+import { giorniLocali } from './serie';
 
 export interface Quantita { ripassi: number; novita: number; puzzle: number }
 export type VoceProgramma = keyof Quantita;
@@ -47,25 +48,33 @@ export function fissaProgramma(o: {
 }
 
 /**
- * Fatto oggi. Novità = posizioni con il primo voto oggi (non quelle di «La so già»); ripassi = altre schede a cui si è risposto
- * oggi (passaggi esclusi); puzzle = tentativi di oggi con punteggio. `reviews` = tutti, in ordine di data.
+ * Le schede già fatte oggi. Novità = primo voto oggi (non quelle di «La so già»); ripassi = altre schede a cui si è risposto
+ * oggi (passaggi esclusi). `reviews` = tutti, in ordine di data.
  */
+export function schedeDiOggi(reviews: readonly Review[], giorno: string, timeZone: string): { ripassi: Set<string>; novita: Set<string> } {
+  const giornoDi = giorniLocali(timeZone);
+  const di = (x: Review): string => x.day ?? giornoDi(Date.parse(x.ts));
+  const prima = new Map<string, Review>();
+  const risposte = new Set<string>();
+  for (const r of reviews) {
+    if (!prima.has(r.cardId)) prima.set(r.cardId, r);
+    if (!r.log?.['passaggio'] && di(r) === giorno) risposte.add(r.cardId);
+  }
+  const ripassi = new Set<string>(), novita = new Set<string>();
+  for (const [id, r] of prima) {
+    if (di(r) === giorno) { if (!r.log?.['partenza']) novita.add(id); }
+    else if (risposte.has(id)) ripassi.add(id);
+  }
+  return { ripassi, novita };
+}
+
+/** Fatto oggi: le schede di `schedeDiOggi` e i tentativi di puzzle di oggi con punteggio. */
 export function fattiOggi(o: {
   reviews: readonly Review[]; puzzleAttempts: readonly PuzzleAttempt[]; giorno: string; timeZone: string;
 }): Quantita {
-  const giorno = (x: { ts: string; day?: string }): string => x.day ?? localDay(Date.parse(x.ts), o.timeZone);
-  const prima = new Map<string, Review>();
-  const ripassate = new Set<string>();
-  for (const r of o.reviews) {
-    if (!prima.has(r.cardId)) prima.set(r.cardId, r);
-    if (!r.log?.['passaggio'] && giorno(r) === o.giorno) ripassate.add(r.cardId);
-  }
-  let ripassi = 0, novita = 0;
-  for (const [id, r] of prima) {
-    if (giorno(r) === o.giorno) { if (!r.log?.['partenza']) novita++; }
-    else if (ripassate.has(id)) ripassi++;
-  }
-  return { ripassi, novita, puzzle: o.puzzleAttempts.filter((t) => !t.deleted && t.score && giorno(t) === o.giorno).length };
+  const { ripassi, novita } = schedeDiOggi(o.reviews, o.giorno, o.timeZone);
+  const puzzle = o.puzzleAttempts.filter((t) => !t.deleted && t.score && (t.day ?? localDay(Date.parse(t.ts), o.timeZone)) === o.giorno);
+  return { ripassi: ripassi.size, novita: novita.size, puzzle: puzzle.length };
 }
 
 export interface RigaProgramma { voce: VoceProgramma; totale: number; fatti: number; finita: boolean }

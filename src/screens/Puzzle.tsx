@@ -1,5 +1,6 @@
 // Schermata Puzzle (DESIGN 3.9, P6; V1-052). Nessun testo scacchistico qui: la spiegazione della soluzione viene da
 // `puzzles/spiegazione` (fatti verificati sulla soluzione dell'archivio); se manca si mostra «Analisi non disponibile».
+import { testo } from '../testi';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { impostazioni, impostazioniPronte } from '../app/impostazioni';
 import { apriStorage } from '../app/motore-completo';
@@ -184,18 +185,18 @@ export function Puzzle() {
     }
   };
 
-  if (!impostazioniPronte.value) return <><h1 id="titolo-pagina" tabIndex={-1}>Puzzle</h1><StatoCaricamento /></>;
-  if (erroreIndice) return <><h1 id="titolo-pagina" tabIndex={-1}>Puzzle</h1><StatoErrore onRiprova={() => { setErroreIndice(false); setTentaDi(tentaDi + 1); }} /></>;
-  if (!indice) return <><h1 id="titolo-pagina" tabIndex={-1}>Puzzle</h1><StatoCaricamento /></>;
+  if (!impostazioniPronte.value) return <><h1 id="titolo-pagina" tabIndex={-1}>{testo('nav.puzzle')}</h1><StatoCaricamento /></>;
+  if (erroreIndice) return <><h1 id="titolo-pagina" tabIndex={-1}>{testo('nav.puzzle')}</h1><StatoErrore onRiprova={() => { setErroreIndice(false); setTentaDi(tentaDi + 1); }} /></>;
+  if (!indice) return <><h1 id="titolo-pagina" tabIndex={-1}>{testo('nav.puzzle')}</h1><StatoCaricamento /></>;
 
-  if (fase === 'carico') return <><h1 id="titolo-pagina" tabIndex={-1}>Puzzle</h1><StatoCaricamento etichetta="Preparo i puzzle" /></>;
+  if (fase === 'carico') return <><h1 id="titolo-pagina" tabIndex={-1}>{testo('nav.puzzle')}</h1><StatoCaricamento etichetta="Preparo i puzzle" /></>;
   if (fase === 'errore') {
-    return <><h1 id="titolo-pagina" tabIndex={-1}>Puzzle</h1><StatoErrore frase="Non riesco a preparare i puzzle. Riprova." onRiprova={() => { void inizia(); }} /></>;
+    return <><h1 id="titolo-pagina" tabIndex={-1}>{testo('nav.puzzle')}</h1><StatoErrore frase="Non riesco a preparare i puzzle. Riprova." onRiprova={() => { void inizia(); }} /></>;
   }
   if (fase === 'vuoto') {
     return (
       <>
-        <h1 id="titolo-pagina" tabIndex={-1}>Puzzle</h1>
+        <h1 id="titolo-pagina" tabIndex={-1}>{testo('nav.puzzle')}</h1>
         <StatoVuoto
           illustrazione="scacchiera"
           frase="Nessun puzzle con questi filtri. Prova una difficoltà diversa."
@@ -222,7 +223,7 @@ export function Puzzle() {
     const alPrimo = sessione.esiti.filter((e) => e.alPrimo).length;
     return (
       <>
-        <h1 id="titolo-pagina" tabIndex={-1}>Puzzle</h1>
+        <h1 id="titolo-pagina" tabIndex={-1}>{testo('nav.puzzle')}</h1>
         <section class="puz-fine" aria-labelledby="puz-fine-t">
           <h2 id="puz-fine-t" class="puz-fine-titolo">Serie finita</h2>
           <p class="puz-fine-numero" data-testid="puz-riepilogo">Hai risolto {risolti} puzzle su {sessione.esiti.length}.</p>
@@ -300,7 +301,7 @@ function Selezione({ indice, livello, tentativi, mie, apertura, onApertura, diff
 
   return (
     <>
-      <h1 id="titolo-pagina" tabIndex={-1}>Puzzle</h1>
+      <h1 id="titolo-pagina" tabIndex={-1}>{testo('nav.puzzle')}</h1>
       <div class="puz-scelta">
         <p class="puz-nota" data-testid="puz-statistiche">
           {riepilogo.risolti === 0

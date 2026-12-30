@@ -127,7 +127,7 @@ export function Repertorio() {
   if (!contenuto) {
     return (
       <>
-        {id === null ? <TestaInAttesa pagina="repertorio" titolo="Repertorio" /> : <h1 id="titolo-pagina" tabIndex={-1}>Repertorio</h1>}
+        {id === null ? <TestaInAttesa pagina="repertorio" titolo={testo('nav.aperture')} /> : <h1 id="titolo-pagina" tabIndex={-1}>{testo('nav.aperture')}</h1>}
         {errore
           ? <StatoErrore frase={`${riprovo === 'fatto' ? 'Ho riprovato, ma non ci riesco ancora. ' : ''}${fraseErrore(errore)}`} onRiprova={riprova} />
           : <StatoCaricamento etichetta="Carico il repertorio" />}
@@ -158,8 +158,8 @@ function VistaAlbero({ id, ...vista }: PropsVista & { id: string }) {
     return () => { vivo = false; };
   }, [id, tentativo, !!scelto]);
   const albero = scelto?.albero ?? letto;
-  if (albero === 'carico') return <><h1 id="titolo-pagina" tabIndex={-1}>Repertorio</h1><StatoCaricamento /></>;
-  if (albero instanceof Error) return <><h1 id="titolo-pagina" tabIndex={-1}>Repertorio</h1><StatoErrore frase={fraseErrore(albero)} onRiprova={() => setTentativo(tentativo + 1)} /></>;
+  if (albero === 'carico') return <><h1 id="titolo-pagina" tabIndex={-1}>{testo('nav.aperture')}</h1><StatoCaricamento /></>;
+  if (albero instanceof Error) return <><h1 id="titolo-pagina" tabIndex={-1}>{testo('nav.aperture')}</h1><StatoErrore frase={fraseErrore(albero)} onRiprova={() => setTentativo(tentativo + 1)} /></>;
   if (!albero) return <Dettaglio id={id} {...vista} />;
   return <Albero key={id} albero={albero} scelto={scelto} aperture={c.aperture} onCambia={onCambia} />;
 }
@@ -494,7 +494,7 @@ function Elenco({ c, onCambia, onRiprova, riprovo }: PropsVista) {
   const azioni = useAzioni(c, onCambia);
   const notazione = impostazioni.value.notazione;
   const lato = colore === 'w' ? 'Bianco' : 'Nero';
-  useEffect(() => { document.title = 'Repertorio · Scacchi Aperture'; }, []);
+  useEffect(() => { document.title = `${testo('nav.aperture')} · Scacchi Aperture`; }, []);
   useEffect(() => {
     if (!dallElenco) return;
     dallElenco = false;
@@ -522,7 +522,7 @@ function Elenco({ c, onCambia, onRiprova, riprovo }: PropsVista) {
   return (
     <div class="rep" data-testid="repertorio">
       <div class="rep-testa">
-        <h1 id="titolo-pagina" tabIndex={-1}>Repertorio</h1>
+        <h1 id="titolo-pagina" tabIndex={-1}>{testo('nav.aperture')}</h1>
         <a class="pulsante pulsante-testuale rep-esplora" href="#/esplora">{testo('aperture.esplora')}</a>
       </div>
       <p class="intro" tabIndex={-1}>
@@ -595,10 +595,10 @@ function Dettaglio({ id, c, onCambia, onRiprova, riprovo }: PropsVista & { id: s
   const torna = (
     <a class="pulsante pulsante-testuale rep-indietro" href="#/repertorio" onClick={(e) => tornaSu(e, 'daElenco', '#/repertorio')}>
       <Icona nome="freccia" dimensione={20} />
-      Repertorio
+      {testo('nav.aperture')}
     </a>
   );
-  useTitolo(albero ? nomeAlbero(albero, c.aperture).nome : 'Repertorio');
+  useTitolo(albero ? nomeAlbero(albero, c.aperture).nome : testo('nav.aperture'));
   // Segna la voce di cronologia dell'albero, così il suo «indietro» torna qui senza aggiungere voci.
   const segnaDettaglio = (e: MouseEvent) => {
     if (clicSemplice(e)) window.addEventListener('hashchange', () => window.history.replaceState({ daDettaglio: true }, ''), { once: true });
@@ -612,7 +612,7 @@ function Dettaglio({ id, c, onCambia, onRiprova, riprovo }: PropsVista & { id: s
     return (
       <div class="rep">
         {torna}
-        <h1 id="titolo-pagina" tabIndex={-1}>Repertorio</h1>
+        <h1 id="titolo-pagina" tabIndex={-1}>{testo('nav.aperture')}</h1>
         <StatoNonDisponibile testo="Questo repertorio non è disponibile." />
       </div>
     );

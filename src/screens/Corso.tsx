@@ -1,6 +1,7 @@
 // Corso di fondamenti (DESIGN 3.10, P8; V1-057): indice dei moduli, lezione a passi, esercizi per tema.
 // Indirizzi: `#/corso`, `#/corso/<lezione>/<passo>` (da 1), `#/corso/<lezione>/fine`, `#/corso/tema/<tema>`: così «Indietro» e
 // la ricarica funzionano. I testi delle lezioni vengono solo dai dati; nessun testo scacchistico nuovo qui.
+import { testo } from '../testi';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { impostazioni, impostazioniPronte } from '../app/impostazioni';
 import { apriStorage } from '../app/motore-completo';
@@ -103,7 +104,7 @@ export function Corso() {
     return () => { schermoIntero.value = null; };
   }, [inLezione]);
 
-  const titolo = <h1 id="titolo-pagina" tabIndex={-1}>Corso</h1>;
+  const titolo = <h1 id="titolo-pagina" tabIndex={-1}>{testo('corso.titolo')}</h1>;
   if (errore) return <>{titolo}<StatoErrore onRiprova={() => { setErrore(false); setTentativo(tentativo + 1); }} /></>;
   if (!lezioni || !avanzamento || !impostazioniPronte.value || sconosciuto) return <>{titolo}<StatoCaricamento /></>;
 
@@ -146,7 +147,7 @@ function Indice({ lezioni, avanzamento }: { lezioni: Lesson[]; avanzamento: Avan
   const prossima = daContinuare(lezioni, avanzamento);
   return (
     <>
-      <h1 id="titolo-pagina" tabIndex={-1}>Corso</h1>
+      <h1 id="titolo-pagina" tabIndex={-1}>{testo('corso.titolo')}</h1>
       {lezioni.length === 0 ? (
         <div class="cor-indice">
           <StatoVuoto illustrazione="scacchiera" frase="Le lezioni sono in preparazione. Intanto puoi allenarti con gli esercizi." />
@@ -423,7 +424,7 @@ function Completata({ lezione, prossima }: { lezione: Lesson; prossima: Lesson |
   useEffect(() => { document.getElementById('titolo-pagina')?.focus({ preventScroll: true }); }, []);
   return (
     <>
-      <h1 id="titolo-pagina" tabIndex={-1}>Corso</h1>
+      <h1 id="titolo-pagina" tabIndex={-1}>{testo('corso.titolo')}</h1>
       <section class="puz-fine" aria-labelledby="cor-fine-t" data-testid="cor-completata">
         <h2 id="cor-fine-t" class="puz-fine-titolo">Lezione completata</h2>
         <p class="puz-nota">{lezione.title}</p>

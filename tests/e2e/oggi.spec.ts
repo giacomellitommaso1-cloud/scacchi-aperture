@@ -41,8 +41,8 @@ async function scrivi(page: Page, deposito: string, record: Record<string, unkno
   }), [deposito, record] as const);
 }
 
-/** `quanti` puzzle con punteggio `fa` giorni fa (il giorno locale della pagina). */
-async function studiato(page: Page, fa: number, quanti = 5) {
+/** `quanti` puzzle con punteggio `fa` giorni fa (il giorno locale della pagina). `giro` distingue più scritture. */
+async function studiato(page: Page, fa: number, quanti = 5, giro = 0) {
   const quando = await page.evaluate((n) => {
     const d = new Date();
     d.setDate(d.getDate() - n);
@@ -50,8 +50,8 @@ async function studiato(page: Page, fa: number, quanti = 5) {
     return { ts: d.toISOString(), day: `${d.getFullYear()}-${due(d.getMonth() + 1)}-${due(d.getDate())}` };
   }, fa);
   await scrivi(page, 'puzzleAttempts', Array.from({ length: quanti }, (_, i) => ({
-    id: `00000000-0000-4000-8000-${String(fa * 100 + i).padStart(12, '0')}`, createdAt: quando.ts, updatedAt: quando.ts, deleted: false,
-    puzzleId: `p${fa}-${i}`, ts: quando.ts, day: quando.day, solved: i > 0, firstTry: i > 0, ms: 9000, score: { r: 1000 + i * 8, rd: 90, vol: 0.06 },
+    id: `00000000-0000-4000-8000-${String(giro * 100000 + fa * 100 + i).padStart(12, '0')}`, createdAt: quando.ts, updatedAt: quando.ts, deleted: false,
+    puzzleId: `p${giro}-${fa}-${i}`, ts: quando.ts, day: quando.day, solved: i > 0, firstTry: i > 0, ms: 9000, score: { r: 1000 + i * 8, rd: 90, vol: 0.06 },
   })));
 }
 
@@ -165,6 +165,78 @@ test('finito: «Fatto per oggi» una volta sola, poi righe spuntate e «Continua
   await page.reload();
   await expect(programma(page)).toBeVisible();
   await expect(fine).toHaveCount(0);
+  expect(errori).toEqual([]);
+});
+
+test('finito, app riaperta il giorno dopo, finito di nuovo: la schermata torna, con i numeri nuovi', async ({ page }) => {
+  const errori = ascolta(page);
+  await page.clock.install({ time: new Date('2026-03-10T10:00:00') });
+  await page.clock.resume();
+  await apri(page);
+  await expect(programma(page)).toBeVisible();
+  await studiato(page, 0);
+  await ricarica(page);
+  const fine = page.getByTestId('oggi-finito');
+  await expect(fine.locator('.og-numeri')).toContainText('4/5');
+  await page.getByRole('button', { name: 'Chiudi' }).click();
+  await expect(fine).toHaveCount(0);
+  // L'app resta in secondo piano e torna domani: si ridisegna prima con i numeri di ieri.
+  await page.clock.setSystemTime(new Date('2026-03-11T10:00:00'));
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(righe(page).locator('[aria-label="fatto"]')).toHaveCount(0);
+  await expect(fine).toHaveCount(0);
+  await studiato(page, 0, 6, 1);
+  // Si finisce studiando altrove: tornando, Oggi è una schermata nuova.
+  await ricarica(page);
+  await expect(fine.locator('.og-numeri')).toContainText('5/6');
+  await expect(fine.getByRole('status')).toHaveText('Fatto per oggi');
+  expect(errori).toEqual([]);
+});
+
+test('«Indietro» e «Ho capito» non aggiungono voci alla cronologia', async ({ page }) => {
+  const errori = ascolta(page);
+  const voci = () => page.evaluate(() => history.length);
+  // Indirizzo aperto da fuori: la voce si sostituisce.
+  await page.goto(`${BASE}#/serie`);
+  await expect(page.getByRole('heading', { level: 1, name: 'Come conta la serie' })).toBeVisible();
+  const prima = await voci();
+  await page.getByRole('link', { name: 'Ho capito' }).click();
+  await expect(titolo(page)).toBeFocused();
+  expect(await voci()).toBe(prima);
+  // Dall'app: si torna indietro, e un altro «Indietro» del telefono non riapre la pagina lasciata.
+  for (const [apre, lascia] of [['Personalizza', 'Indietro'], [/Come conta la serie/, 'Ho capito'], [/Come conta la serie/, 'Indietro']] as const) {
+    await page.goto(`${BASE}#/puzzle`);
+    await expect(page.getByRole('heading', { level: 1, name: 'Puzzle' })).toBeVisible();
+    await page.locator('nav:visible').getByRole('link', { name: 'Oggi' }).click();
+    await page.getByRole('main').getByRole(apre === 'Personalizza' ? 'link' : 'button', { name: apre }).or(page.getByRole('link', { name: apre })).first().click();
+    await page.getByRole('link', { name: lascia }).click();
+    await expect(titolo(page)).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(/#\/puzzle$/);
+  }
+  expect(errori).toEqual([]);
+});
+
+test('con zero posizioni nuove al giorno la riga non c’è, e a programma finito «Continua» va oltre il limite', async ({ page }) => {
+  const errori = ascolta(page);
+  await scegliRepertorio(page);
+  await apri(page);
+  await expect(programma(page)).toBeVisible();
+  const ts = new Date().toISOString();
+  await scrivi(page, 'profile', [{ id: 'profile', createdAt: ts, updatedAt: ts, deleted: false, plan: { dailyNew: 0 } }]);
+  // Le quantità fissate alla prima apertura si rifanno.
+  await page.evaluate(() => localStorage.removeItem('scacchi-aperture:programma-oggi'));
+  await ricarica(page);
+  await expect(righe(page)).toHaveCount(1);
+  await expect(programma(page)).not.toContainText('Novità');
+  await expect(righe(page).first()).toContainText(/[1-9]\d* min/);
+  await studiato(page, 0);
+  await ricarica(page);
+  await page.getByRole('button', { name: 'Chiudi' }).click();
+  await programma(page).getByRole('link', { name: 'Continua' }).click();
+  await expect(page).toHaveURL(/ancora=1/);
+  await expect(all(page)).toBeVisible();
+  await expect(all(page)).toHaveAttribute('data-fase', /presentazione|domanda/);
   expect(errori).toEqual([]);
 });
 
@@ -377,6 +449,10 @@ test('360 e 740x360, chiaro e scuro, tocchi da 44 px, testo raddoppiato', async 
   await page.setViewportSize({ width: 360, height: 800 });
   await ricarica(page);
   await expect(inizia(page)).toBeInViewport({ ratio: 1 });
+  // Sul telefono più basso «Inizia» è in vista senza scorrere.
+  await page.setViewportSize({ width: 360, height: 740 });
+  await expect(inizia(page)).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 360, height: 800 });
   for (const e of await page.locator('main :is(a, button, summary)').all()) {
     const b = (await e.boundingBox())!;
     expect(Math.min(b.width, b.height), await e.innerHTML()).toBeGreaterThanOrEqual(44);

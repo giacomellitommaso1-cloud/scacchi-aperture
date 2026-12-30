@@ -2,6 +2,7 @@
 import type { Card, Color, Review } from '../core/model/types';
 import { ERROR_MAP } from '../core/params';
 import { giornoPrima, localDay } from '../core/srs/day';
+import { giorniLocali } from '../core/srs/serie';
 import { indicizza } from './indice';
 import type { AlberoLinee } from '../core/srs/linee';
 import { perStoria } from '../core/srs/ordine';
@@ -64,11 +65,16 @@ export function calcolaMappaErrori(o: OpzioniMappa): MappaErrori {
   const viste = new Set<string>();
   const perCard = new Map<string, Review[]>();
   let risposte = 0;
-  for (const r of [...o.reviews].sort(perStoria)) {
+  // Prima si scarta per data, con un margine di due giorni sul fuso: ordinare e convertire tutta la storia è lento.
+  const inizio = da ? Date.parse(`${da}T00:00:00Z`) - 2 * 86_400_000 : -Infinity;
+  const fine = Date.parse(`${oggi}T00:00:00Z`) + 3 * 86_400_000;
+  const recenti = o.reviews.filter((r) => { const t = Date.parse(r.ts); return t >= inizio && t < fine; });
+  const giornoDi = giorniLocali(o.timeZone);
+  for (const r of recenti.sort(perStoria)) {
     const p = indice.get(r.cardId);
     const quando = Date.parse(r.ts);
-    if (!p || !valide.has(r.cardId) || (o.colore && p.color !== o.colore) || !Number.isFinite(quando)) continue;
-    const giorno = localDay(quando, o.timeZone);
+    if (!p || !valide.has(r.cardId) || (o.colore && p.color !== o.colore)) continue;
+    const giorno = giornoDi(quando);
     const k = `${r.cardId} ${giorno}`;
     if (viste.has(k)) continue;
     viste.add(k);

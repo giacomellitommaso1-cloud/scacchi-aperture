@@ -155,3 +155,6 @@ export async function imparaFinoAlVoto(page: Page, albero: AlberoUnito): Promise
   }
   throw new Error('nessun voto');
 }
+
+/** Il titolo di Oggi è il giorno («Mercoledì 30»). */
+export const TITOLO_OGGI = /^\p{L}+ \d{1,2}$/u;

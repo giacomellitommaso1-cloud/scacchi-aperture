@@ -1,6 +1,7 @@
 // Caricamento di una schermata di progressi: si rifà tornando all'app e al cambio di giorno, senza far sparire ciò che c'è.
 import { useEffect, useState } from 'preact/hooks';
 import { DatiError } from '../data';
+import { testo as frase } from '../testi';
 import { msAlCambioGiorno } from './progressi-dati';
 import { AVVISI } from './repertorio-dati';
 
@@ -19,7 +20,7 @@ export function useDati<T>(carica: () => Promise<T>, dipendenze: readonly unknow
         if (!vivo) return;
         const testo = e instanceof DatiError ? e.testoUtente
           : e instanceof Error && (e.name === 'StorageError' || e.message === AVVISI.dati) ? e.message
-            : 'Non riesco ad aprire questi dati. Riprova.';
+            : frase('comune.datiGuasti');
         setEsito({ stato: 'errore', testo });
       },
     );

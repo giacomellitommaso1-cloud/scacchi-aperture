@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Card, Review } from '../core/model/types';
 import { createFsrsScheduler } from '../core/srs';
 import { openStorage } from '../storage';
@@ -79,6 +79,18 @@ describe('mappa degli errori', () => {
   it('«che cosa gioco invece»: la più frequente, a parità la più recente', () => {
     const x = ['a2a3', 'h2h3', 'a2a3', 'h2h3'].map((m, i) => r(P1, `2026-05-2${i}T10:00:00Z`, m));
     expect(calcola([...giuste(P2, 20), ...x]).posizioni[0]).toMatchObject({ giocata: 'h2h3', volteGiocata: 2 });
+  });
+});
+
+describe('mappa degli errori: costo', () => {
+  it('le risposte fuori dal periodo non costano conversioni di data', () => {
+    // Mille risposte di tre mesi prima, a due ore l'una dall'altra.
+    const vecchie = Array.from({ length: 1000 }, (_, i) => r(P1, new Date(Date.UTC(2026, 0, 1) + i * 7_200_000).toISOString()));
+    const spia = vi.spyOn(Intl.DateTimeFormat.prototype, 'formatToParts');
+    const m = calcola([...vecchie, ...errori(P1)]);
+    expect(m.risposte).toBe(2);
+    expect(spia.mock.calls.length).toBeLessThan(10);
+    spia.mockRestore();
   });
 });
 

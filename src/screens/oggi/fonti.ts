@@ -3,7 +3,7 @@
 import type { AlberoUnito, Card, Color, GameAnalysis, ImportedGame, Mistake, Opening, Review, Run } from '../../core/model/types';
 import { calcolaSerie, eventiDiStudio, type StatoSerie } from '../../core/srs/serie';
 import {
-  CHIAVE_PROGRAMMA, fattiOggi, fissaProgramma, programmaOggi, righeProgramma, riservaPuzzle, secondiPuzzle,
+  CHIAVE_PROGRAMMA, fattiOggi, fissaProgramma, programmaOggi, righeProgramma, riservaPuzzle, schedeDiOggi, secondiPuzzle,
   type MemoProgramma, type Quantita, type RigaProgramma,
 } from '../../core/srs/programma-oggi';
 import { localDay } from '../../core/srs/day';
@@ -14,11 +14,14 @@ import type { Storage } from '../../storage';
 import { indicizza } from '../../trainer/indice';
 import { preparaPiano } from '../../trainer/piano';
 import { calcolaStatistiche, type Statistiche } from '../../trainer/statistiche';
+import { calcolaMappaErrori, type MappaErrori } from '../../trainer/mappa-errori';
 import { fusoOrario, quante, type Limiti } from '../allenamento-dati';
 import { AVVISI, leggiScelti, studio } from '../repertorio-dati';
 import type { Fonte } from './registro';
 
 export interface FontePiano {
+  /** Il giorno locale a cui si riferiscono questi numeri: «Fatto per oggi» vale per quello, non per l'ora del ridisegno. */
+  giorno: string;
   stato: 'senza-repertorio' | 'senza-linee' | 'pronto';
   /** Le righe del programma (una riga vuota non c'è), con i minuti di tutta la riga. */
   righe: (RigaProgramma & { minuti: number })[];
@@ -42,6 +45,8 @@ export interface FonteSchede {
   cards: Card[];
   reviews: Review[];
   statistiche: Statistiche;
+  /** La mappa degli errori (SPEC_V2 5): calcolata qui una volta, la leggono «Da rivedere» ed «Errori». */
+  mappa: MappaErrori;
   avviso?: string;
 }
 export interface ValoriFonti {
@@ -113,7 +118,14 @@ export async function leggiFonti(fonti: Iterable<Fonte>, c: ContestoFonti): Prom
     let memo: MemoProgramma;
     if (conPiano) {
       const salvato = leggiMemo(c.memoria);
-      memo = fissaProgramma({ giorno, salvato, inCoda, fatti, minuti: limiti.minuti });
+      // Chi ha sbagliato oggi è ancora in coda ma sta già tra i fatti: nel totale del giorno si conta una volta sola.
+      const contate = schedeDiOggi(risposte, giorno, fuso);
+      const daContare = (ids: readonly string[]): number => ids.filter((id) => !contate.ripassi.has(id) && !contate.novita.has(id)).length;
+      const nonFatte = {
+        ripassi: daContare([...conPiano.piano.reviews, ...conPiano.daRiproporre.ripassi]),
+        novita: daContare([...conPiano.piano.news, ...conPiano.daRiproporre.nuove]),
+      };
+      memo = fissaProgramma({ giorno, salvato, inCoda: nonFatte, fatti, minuti: limiti.minuti });
       if (memo !== salvato) {
         try { (c.memoria ?? localStorage).setItem(CHIAVE_PROGRAMMA, JSON.stringify(memo)); } catch { /* vale per questa visita */ }
       }
@@ -129,6 +141,7 @@ export async function leggiFonti(fonti: Iterable<Fonte>, c: ContestoFonti): Prom
     const mosse = risposte.filter((r) => !r.log?.['passaggio'] && !r.log?.['partenza'] && diOggi(r));
     const tentati = puzzle.filter((t) => !t.deleted && t.score && diOggi(t));
     return {
+      giorno,
       stato: !scelto ? 'senza-repertorio' : conPiano ? 'pronto' : 'senza-linee',
       righe: righe.map((r) => ({
         ...r,
@@ -158,7 +171,8 @@ export async function leggiFonti(fonti: Iterable<Fonte>, c: ContestoFonti): Prom
       const { scelto, alberi, avviso } = await mie();
       const [schede, risposte, statistiche] = await Promise.all([cards(), reviews(), calcolaStatistiche({ storage: letto, alberi, now: adesso, timeZone: fuso })]);
       const aperture = alberi.length ? await dati.aperture() : [];
-      return { scelto, alberi, aperture, cards: schede, reviews: risposte, statistiche, ...(avviso ? { avviso } : {}) };
+      const mappa = calcolaMappaErrori({ alberi, cards: schede, reviews: risposte, now: adesso, timeZone: fuso });
+      return { scelto, alberi, aperture, cards: schede, reviews: risposte, statistiche, mappa, ...(avviso ? { avviso } : {}) };
     },
     puzzle: async () => {
       const [t, profilo] = await Promise.all([tentativi(), storage.profile.get()]);

@@ -210,39 +210,21 @@ async function allaDomanda(page: Page) {
   await giocabile(page);
 }
 
-/**
- * Risposta giusta e attesa della posizione dopo. A fine linea l'avversario può uscire dal repertorio (a sorte, con la
- * frequenza dei dati): lì la scheda resta la stessa finché non si torna alle proprie linee.
- */
-async function rispondi(page: Page, albero: AlberoUnito) {
-  const scheda = await all(page).getAttribute('data-scheda');
-  const nuova = page.locator(`[data-testid="all"]:not([data-fase="fuori"]):not([data-scheda="${scheda}"])`);
-  const uscito = page.locator('[data-testid="all"][data-fase="fuori"]');
-  await muovi(page, await giusta(page, albero));
-  await expect(nuova.or(uscito)).toBeVisible({ timeout: 10_000 });
-  if (await uscito.count()) {
-    await inPiedi(page);
-    await page.getByTestId('all-avanti').click();
-  }
-  await expect(nuova).toBeVisible({ timeout: 10_000 });
-}
-
-test('allenamento: «La mossa di prima»', async ({ page }) => {
+test('allenamento: «Di più» e «Varianti»', async ({ page }) => {
   soloTelefono();
-  test.setTimeout(90_000);
-  await page.clock.install();
   const { albero } = await inizia(page);
-  // La mossa di prima si offre tra due ripassi: posizioni già studiate e in scadenza.
-  await seminaRipassi(page, albero);
-  const indirizzo = page.url().replace(/&seme=1.*/, '&seme=1&modo=ripassa');
-  await page.goto(`${BASE}#/oggi`);
-  await page.goto(indirizzo);
-  await allaDomanda(page);
-  await rispondi(page, albero);
-  await expect(page.getByTestId('all-perche-prima')).toBeVisible();
   await testoDoppio(page);
-  await page.getByTestId('all-perche-prima').click();
-  await controlla(page, foglio(page));
+  const apri = async (nome: string) => {
+    await page.getByRole('button', { name: nome }).click();
+    await controlla(page, foglio(page));
+    await page.keyboard.press('Escape');
+    await expect(foglio(page)).toHaveCount(0);
+  };
+  await muovi(page, await giusta(page, albero));
+  await expect(all(page)).toHaveAttribute('data-fase', 'giusta');
+  await inPiedi(page);
+  await apri('Di più');
+  await apri('Varianti');
 });
 
 test('allenamento: «Uscire dall’allenamento?»', async ({ page }) => {

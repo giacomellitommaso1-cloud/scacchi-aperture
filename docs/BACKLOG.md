@@ -717,10 +717,10 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
   6. `scripts/build-size.mjs` deve contare i `.woff2`.
   7. `settimana.nome.uno` («1 giorni»); nome del riquadro calendario con il dato; punto isolato in `GraficoPartita.tsx:31`.
   8. Prove in `galleria.spec.ts`: testi arrivati davvero, movimento ridotto del sistema, 320 px e testo tagliato, Indietro e cambio mossa a foglio aperto, `data-colori` prima del JavaScript.
-- [x] H23 (manca revisione e collaudo)
-- [x] H24 (fatto con H23; manca revisione e collaudo)
+- [x] H23 (rivista e corretta; manca collaudo)
+- [x] H24 (rivista; manca collaudo)
 - [ ] H25
-- [ ] H26
+- [~] H26
 - [ ] H27
 - [~] H28 (poi: `allenamento-dati.ts:86-88` deve passare `riservaSecondi` a `preparaPiano` come fa Oggi, SPEC_HUB 2.3)
 - [ ] H29

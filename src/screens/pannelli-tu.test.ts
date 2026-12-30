@@ -7,8 +7,8 @@ describe('pannello delle spiegazioni nelle schermate', () => {
   it('riceve sempre `contestoColore`', () => {
     const usi = Object.entries(sorgenti)
       .filter(([file]) => !file.includes('.test.'))
-      .flatMap(([file, testo]) => testo.split('<PannelloSpiegazioni').slice(1).map((dopo) => ({ file, props: dopo.slice(0, dopo.indexOf('/>')) })));
-    expect(usi.length).toBeGreaterThanOrEqual(7);
+      .flatMap(([file, testo]) => testo.split(/<(?:PannelloSpiegazioni|FoglioSpiegazione)\b(?!>)/).slice(1).map((dopo) => ({ file, props: dopo.slice(0, dopo.indexOf('/>')) })));
+    expect(usi.length).toBeGreaterThanOrEqual(6);
     expect(usi.filter((u) => !u.props.includes('contestoColore=')).map((u) => u.file)).toEqual([]);
   });
 });

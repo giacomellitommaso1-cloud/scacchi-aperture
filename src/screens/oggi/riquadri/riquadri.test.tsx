@@ -8,9 +8,9 @@ import type { DatiFonti, ValoriFonti } from '../fonti';
 import { RIQUADRI, type Fonte } from '../registro';
 
 const VUOTI: DatiFonti = {
-  piano: { ok: true, valore: { stato: 'senza-repertorio', righe: [], finito: false, inCoda: { ripassi: 0, novita: 0 }, altro: false, resoconto: { mosse: { giuste: 0, totale: 0 }, nuove: 0, puzzle: { risolti: 0, totale: 0 } } } },
+  piano: { ok: true, valore: { giorno: '2026-12-30', stato: 'senza-repertorio', righe: [], finito: false, inCoda: { ripassi: 0, novita: 0 }, altro: false, resoconto: { mosse: { giuste: 0, totale: 0 }, nuove: 0, puzzle: { risolti: 0, totale: 0 } } } },
   serie: { ok: true, valore: { oggi: '2026-12-30', serie: 0, totale: 0, fatte: 0, valeOggi: false, riposiRimasti: 2, settimane: [[{ giorno: '2026-12-30', stato: 'in-corso' }]] } },
-  schede: { ok: true, valore: { scelto: false, alberi: [], aperture: [], cards: [], reviews: [], statistiche: { vuote: true, lineeImparate: 0, lineeTotali: 0, daRipassare: 0, posizioniNuove: 0, erroriFrequenti: [], giorni: [] } } },
+  schede: { ok: true, valore: { scelto: false, alberi: [], aperture: [], cards: [], reviews: [], statistiche: { vuote: true, lineeImparate: 0, lineeTotali: 0, daRipassare: 0, posizioniNuove: 0, erroriFrequenti: [], giorni: [] }, mappa: { risposte: 0, sufficiente: false, aperture: [], apertureConPocheRisposte: 0, posizioni: [] } } },
   puzzle: { ok: true, valore: { attuale: { r: 1500, rd: 350, vol: 0.06, provvisorio: true, giocati: 0 }, storia: [] } },
   partite: { ok: true, valore: { partite: [], analisi: [], errori: [] } },
   runs: { ok: true, valore: [] as ValoriFonti['runs'] },
