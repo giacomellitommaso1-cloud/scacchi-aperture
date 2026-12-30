@@ -94,7 +94,9 @@ export const it = {
   'oggi.continua': 'Continua',
   'oggi.programma': 'Programma di oggi: {fatte} parti su {totale} fatte',
   'oggi.personalizza': 'Personalizza',
+  'oggi.avviso': 'Alcune posizioni non si allenano',
   'settimana.nome': 'Questa settimana: {n} giorni fatti. Come conta la serie',
+  'settimana.nome.uno': 'Questa settimana: 1 giorno fatto. Come conta la serie',
   'settimana.iniziali': 'L M M G V S D',
   'settimana.lun': 'lunedì',
   'settimana.mar': 'martedì',
@@ -147,6 +149,8 @@ export const it = {
   'riquadro.andamento': 'Punti',
   'riquadro.partita': 'Ultima partita',
   'riquadro.giorni': 'Ultime 5 settimane',
+  'riquadro.giorniNome': '{n} giorni fatti',
+  'riquadro.giorniNome.uno': '1 giorno fatto',
   'riquadro.linea': 'Linea del giorno',
   'riquadro.nessunRivedere': 'Nessuna mossa da rivedere',
   'riquadro.pochiErrori': 'Ancora pochi dati',
@@ -159,6 +163,7 @@ export const it = {
   'riquadro.andamentoNome': 'Andamento dei punti: da {da} a {a}',
   'riquadro.rivedereNome': 'Posizione da rivedere. Allenala',
   'riquadro.sfidaNome': 'Gioca la sfida del giorno',
+  'riquadro.partitaNome': 'Ultima posizione della partita. Analizzala',
 
   // Personalizza e aspetto
   'pers.titolo': 'Personalizza',
@@ -408,6 +413,7 @@ export const it = {
   'elo.tu': 'Tu: {n}',
   'elo.confronto': 'Hai detto {tu}, era {vero}',
   'elo.rivedi': 'Rivedi la partita',
+  'gioco.altrove': 'Hai continuato questa partita in un’altra scheda.',
 
   // Linea del giorno
   'linea.titolo': 'Linea del giorno',

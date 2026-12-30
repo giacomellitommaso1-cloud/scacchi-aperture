@@ -33,7 +33,7 @@ function elementiFocalizzabili(radice: HTMLElement): HTMLElement[] {
  * Restituisce `poi(azione)`: toglie prima la voce di cronologia del pannello e solo dopo esegue l'azione, che così può
  * navigare (o sostituire la pagina) senza lasciare voci in più. Se il pannello resta aperto, la voce si rimette.
  */
-function useIndietro(chiudi: () => void): (azione: () => void) => void {
+export function useIndietro(chiudi: () => void): (azione: () => void) => void {
   const ultimo = useRef(chiudi);
   ultimo.current = chiudi;
   const strato = useRef<((poi?: () => void) => void) | null>(null);

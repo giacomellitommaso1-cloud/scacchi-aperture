@@ -3,13 +3,14 @@
 // (scripts/build-budget.test.ts). Nessuna dipendenza esterna.
 //
 // Budget: docs/SPEC.md sezione 5.
-// - primo caricamento <= 150 KB gzip;
+// - primo caricamento <= 90 KB gzip, caratteri compresi (SPEC_HUB);
 // - ogni pezzo JS caricato in una schermata <= 50 KB gzip;
 // - pezzo con la scacchiera (file assets/board-*.js, vedi vite.config.ts) <= 60 KB gzip.
 //
 // Cosa conta nel "primo caricamento": HTML, CSS e JS raggiunti dalla pagina iniziale,
-// cioè i src/href dell'HTML e gli import statici tra moduli (seguiti in catena).
-// Non conta: icone, manifest, font e immagini (non sono JS/CSS referenziati così),
+// cioè i src/href dell'HTML e gli import statici tra moduli (seguiti in catena), più i
+// caratteri `.woff2` nominati da quei CSS (il browser li scarica all'apertura).
+// Non conta: icone, manifest e immagini,
 // e non contano i import() dinamici, che sono i pezzi caricati dalle schermate.
 // Non sono pezzi di schermata: sw.js e i worker (vengono misurati ma senza budget).
 
@@ -21,7 +22,7 @@ import { BASE, BOARD_CHUNK } from './build-config.mjs';
 
 export const KB = 1024;
 export const LIMITS = {
-  firstLoadGzip: 150 * KB,
+  firstLoadGzip: 90 * KB,
   screenJsGzip: 50 * KB,
   boardJsGzip: 60 * KB,
 };
@@ -84,6 +85,12 @@ export function measureBuild(distDir) {
     const { path } = queue.shift();
     if (firstLoad.has(path)) continue;
     firstLoad.add(path);
+    if (path.endsWith('.css') && existsSync(join(distDir, path))) {
+      for (const [, url] of readFileSync(join(distDir, path), 'utf8').matchAll(/url\(\s*["']?([^"')]+\.woff2)["']?\s*\)/g)) {
+        const p = urlToDistPath(url);
+        if (p) queue.push({ path: url.startsWith('/') ? p : posix.normalize(posix.join(posix.dirname(path), p)), from: path });
+      }
+    }
     if (path.endsWith('.js')) {
       const full = join(distDir, path);
       if (!existsSync(full)) throw new Error(`File referenziato mancante: ${path}`);

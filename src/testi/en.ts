@@ -93,7 +93,9 @@ export const en: Testi = {
   'oggi.continua': 'Continue',
   'oggi.programma': 'Today’s plan: {fatte} of {totale} parts done',
   'oggi.personalizza': 'Customise',
+  'oggi.avviso': 'Some positions are not trained',
   'settimana.nome': 'This week: {n} days done. How the streak works',
+  'settimana.nome.uno': 'This week: 1 day done. How the streak works',
   'settimana.iniziali': 'M T W T F S S',
   'settimana.lun': 'Monday',
   'settimana.mar': 'Tuesday',
@@ -146,6 +148,8 @@ export const en: Testi = {
   'riquadro.andamento': 'Rating',
   'riquadro.partita': 'Last game',
   'riquadro.giorni': 'Last 5 weeks',
+  'riquadro.giorniNome': '{n} days done',
+  'riquadro.giorniNome.uno': '1 day done',
   'riquadro.linea': 'Line of the day',
   'riquadro.nessunRivedere': 'Nothing to review',
   'riquadro.pochiErrori': 'Not enough data yet',
@@ -158,6 +162,7 @@ export const en: Testi = {
   'riquadro.andamentoNome': 'Rating trend: from {da} to {a}',
   'riquadro.rivedereNome': 'Position to review. Train it',
   'riquadro.sfidaNome': 'Play the daily challenge',
+  'riquadro.partitaNome': 'Final position of the game. Analyse it',
 
   // Personalizza e aspetto
   'pers.titolo': 'Customise',
@@ -407,6 +412,7 @@ export const en: Testi = {
   'elo.tu': 'You: {n}',
   'elo.confronto': 'You said {tu}, it was {vero}',
   'elo.rivedi': 'Replay the game',
+  'gioco.altrove': 'This game continued in another tab.',
 
   // Linea del giorno
   'linea.titolo': 'Line of the day',

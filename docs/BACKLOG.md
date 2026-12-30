@@ -708,7 +708,7 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [x] H20
 - [x] H21
 - [x] H22 (`provvisorie.test.ts` blocca la pubblicazione finché restano schermate provvisorie)
-- [~] H21b Correzioni dalla revisione della base grafica (dopo H22, stessi file) — responsabile: frontend-dev
+- [x] H21b Correzioni dalla revisione della base grafica (dopo H22, stessi file) — responsabile: frontend-dev
   1. `FoglioSpiegazione.tsx:47-64`: `fondo` non si azzera quando cambia la spiegazione (PC: «non disponibile» con la base presente).
   2. `FraseMaestro.tsx:28`, `hub.css:80-82`: la frase tagliata a 3 righe deve comparire intera nel foglio; senza foglio non si taglia.
   3. `testi/index.ts:43`, `main.tsx:16`: se il pezzo della lingua non arriva, l'app resta senza testi: riserva o nuovo tentativo.
@@ -722,7 +722,7 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [ ] H25
 - [ ] H26
 - [ ] H27
-- [ ] H28
+- [~] H28
 - [ ] H29
 - [ ] H30
 - [ ] H31

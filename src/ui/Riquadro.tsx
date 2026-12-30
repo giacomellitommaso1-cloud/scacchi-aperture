@@ -20,6 +20,8 @@ export type DatoRiquadro =
   | { tipo: 'senza'; frase?: string }
   | { tipo: 'guasto' };
 
+const giorniFatti = (giorni: readonly StatoGiorno[]) => testo('riquadro.giorniNome', { n: giorni.filter((s) => s === 'vale').length });
+
 function Dato({ dato }: { dato: DatoRiquadro }) {
   switch (dato.tipo) {
     case 'numero':
@@ -60,9 +62,12 @@ function Dato({ dato }: { dato: DatoRiquadro }) {
       return <span class="riquadro-azione"><Icona nome="gioca" dimensione={34} /></span>;
     case 'calendario':
       return (
-        <span class="riquadro-calendario" aria-hidden="true">
-          {dato.giorni.map((s, i) => <CasellaGiorno key={i} stato={s} />)}
-        </span>
+        <>
+          <span class="riquadro-calendario" aria-hidden="true">
+            {dato.giorni.map((s, i) => <CasellaGiorno key={i} stato={s} />)}
+          </span>
+          <span class="solo-lettori">{giorniFatti(dato.giorni)}</span>
+        </>
       );
     case 'carico':
       return <span class="riquadro-attesa" role="img" aria-label={testo('stato.caricamento')} />;
@@ -89,7 +94,7 @@ export function Riquadro({ etichetta, dato, largo, href, onClick, nome }: Props)
   const dentro = <><span class="riquadro-etichetta">{etichetta}</span><Dato dato={dato} /></>;
   if (href !== undefined) return <a class={classe} href={href} aria-label={nome} onClick={onClick}>{dentro}</a>;
   if (onClick) return <button type="button" class={classe} aria-label={nome} onClick={onClick}>{dentro}</button>;
-  return <div class={classe} role="group" aria-label={nome ?? etichetta}>{dentro}</div>;
+  return <div class={classe} role="group" aria-label={nome ?? (dato.tipo === 'calendario' ? `${etichetta}: ${giorniFatti(dato.giorni)}` : etichetta)}>{dentro}</div>;
 }
 
 /** 2 colonne sul telefono, di più dove ci stanno; una sola con il testo molto ingrandito. */

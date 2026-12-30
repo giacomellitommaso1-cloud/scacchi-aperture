@@ -18,10 +18,18 @@ export function Maestro({ chi, espressione, lato = 64, testa = true, nome }: Pro
   const [caricato, setCaricato] = useState<{ chi: IdMaestro; d: Disegno }>();
   useEffect(() => {
     let vivo = true;
-    // Senza il disegno resta il riquadro vuoto: la frase accanto si legge comunque.
-    caricaMaestro(chi).then((d) => vivo && setCaricato({ chi, d }), () => {});
+    // Senza il disegno resta il riquadro vuoto (la frase accanto si legge comunque) e al ritorno della rete si riprova.
+    // Se il browser ricorda il fallimento, il disegno torna alla prossima apertura dell'app.
+    const prova = () => {
+      caricaMaestro(chi).then(
+        (d) => { if (vivo) setCaricato({ chi, d }); },
+        () => { if (vivo) window.addEventListener('online', prova, { once: true }); },
+      );
+    };
+    prova();
     return () => {
       vivo = false;
+      window.removeEventListener('online', prova);
     };
   }, [chi]);
   const d = caricato?.chi === chi ? caricato.d : undefined;

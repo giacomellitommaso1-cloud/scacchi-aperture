@@ -659,7 +659,7 @@ Serve a misurare quanto conta la versione completa rispetto alla leggera nelle c
 
 | Voce | Limite | Come si misura |
 |---|---|---|
-| Primo caricamento (rete, schermata Benvenuto/Oggi) | <= 150 KB compressi tra HTML, CSS e JS; nessun dato scacchistico, nessun motore | `reports/build-size.json` scritto dopo `vite build` (test che fallisce oltre il limite) |
+| Primo caricamento (rete, schermata Benvenuto/Oggi) | <= 90 KB compressi tra HTML, CSS, JS e caratteri (era 150 KB nella versione 1); nessun dato scacchistico, nessun motore | `reports/build-size.json` scritto dopo `vite build` (test che fallisce oltre il limite) |
 | Pezzo JS di una schermata | <= 50 KB compressi; scacchiera (Chessground + chess.js + codice) <= 60 KB, caricata quando serve | stesso report |
 | Motore leggero (base) | 1,2 MB compresso (wasm) + 28 KB; caricato al primo uso, poi in precache | — |
 | Motore completo (facoltativo, "Analisi più forte") | **fuori dal budget di base**: download circa 79 MB (5 pezzi gzip), spazio circa 99 MB dopo l'installazione [MISURATO sui file, 1.1]; mai nel primo caricamento né nella precache; avvio con CPU rallentata 4 volte <= 15 s, memoria aggiunta <= 400 MB (soglie della prova, 3.10.5). Banda di GitHub Pages: limite indicativo di 100 GB al mese (RESEARCH 7), circa 1.250 download completi | prova di fattibilità e test e2e del download |

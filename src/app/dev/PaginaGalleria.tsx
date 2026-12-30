@@ -35,6 +35,8 @@ const SPIEGAZIONE = {
 };
 const STATI: StatoGiorno[] = ['vale', 'riposo', 'vuoto', 'futuro', 'futuro', 'futuro', 'futuro'];
 const CALENDARIO: StatoGiorno[] = Array.from({ length: 35 }, (_, i) => (i > 30 ? 'futuro' : i % 6 === 5 ? 'riposo' : i % 4 === 3 ? 'vuoto' : 'vale'));
+const ALTRA = { ...SPIEGAZIONE, base: 'Secondo testo di prova: la spiegazione è cambiata.', deep: '' };
+const LUNGA = 'Frase di prova molto lunga che supera le tre righe e si vede intera solo aprendo il foglio. '.repeat(2);
 const nulla = () => {};
 
 export async function preparaGalleria(): Promise<void> {
@@ -59,7 +61,9 @@ function Sezione({ nome, children }: { nome: string; children: preact.ComponentC
 export function PaginaGalleria() {
   const [colori, setColori] = useState<Colori>(RACCOLTE.find((c) => c === document.documentElement.dataset['colori']) ?? 'registro');
   const [corrente, setCorrente] = useState(3);
-  const [foglio, setFoglio] = useState(false);
+  const [foglio, setFoglio] = useState<{ frase?: string } | null>(null);
+  const [altra, setAltra] = useState(false);
+  const apriFoglio = (frase?: string) => setFoglio({ frase });
   const [acceso, setAcceso] = useState(true);
   const [minuti, setMinuti] = useState('10');
   return (
@@ -148,11 +152,13 @@ export function PaginaGalleria() {
         </Sezione>
 
         <Sezione nome="Maestro con frase">
-          <FraseMaestro chi="bruno" espressione="spiega" frase={testo('maestro.bruno.saluto')} onDiPiu={() => setFoglio(true)} />
-          <FraseMaestro chi="ada" espressione="avverte" errore frase={testo('maestro.ada.sbagliato')} onDiPiu={() => setFoglio(true)} />
+          <FraseMaestro chi="bruno" espressione="spiega" frase={testo('maestro.bruno.saluto')} onDiPiu={() => apriFoglio()} />
+          <FraseMaestro chi="ada" espressione="avverte" errore frase={testo('maestro.ada.sbagliato')} onDiPiu={() => apriFoglio()} />
           <FraseMaestro chi="tasso" espressione="riflette" />
-          <FraseMaestro chi="bruno" espressione="approva" frase={'Frase di prova molto lunga che supera le tre righe e si vede intera solo aprendo il foglio. '.repeat(2)} onDiPiu={() => setFoglio(true)} />
-          <FoglioSpiegazione aperto={foglio} onChiudi={() => setFoglio(false)} chi="bruno" spiegazione={SPIEGAZIONE} />
+          <FraseMaestro chi="bruno" espressione="approva" frase={LUNGA} onDiPiu={() => apriFoglio(LUNGA)} />
+          <FraseMaestro chi="ada" espressione="spiega" frase={LUNGA} />
+          <Pulsante variante="testuale" class="galleria-cambia" onClick={() => setAltra(!altra)}>Cambia spiegazione</Pulsante>
+          <FoglioSpiegazione aperto={foglio !== null} onChiudi={() => setFoglio(null)} chi="bruno" frase={foglio?.frase} spiegazione={altra ? ALTRA : SPIEGAZIONE} />
         </Sezione>
 
         <Sezione nome="Maestri ed espressioni">

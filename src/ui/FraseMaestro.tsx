@@ -11,7 +11,10 @@ import './hub.css';
 interface Props {
   chi: IdMaestro;
   espressione: Espressione;
-  /** La frase dai dati, o un saluto. Assente = «Spiegazione non disponibile.». Oltre 3 righe si vede tutta nel foglio. */
+  /**
+   * La frase dai dati, o un saluto. Assente = «Spiegazione non disponibile.». Con «Di più» si ferma a 3 righe (va passata
+   * anche a `FoglioSpiegazione`, che la mostra intera); senza, non si taglia e il blocco cresce.
+   */
   frase?: ComponentChildren;
   /** Cornice e testo del colore dell'errore. */
   errore?: boolean;
@@ -22,7 +25,7 @@ interface Props {
 
 export function FraseMaestro({ chi, espressione, frase, errore = false, onDiPiu, refDiPiu }: Props) {
   return (
-    <div class={`frase-maestro${errore ? ' frase-errore' : ''}`}>
+    <div class={`frase-maestro${errore ? ' frase-errore' : ''}${onDiPiu ? '' : ' frase-intera'}`}>
       <Maestro chi={chi} espressione={espressione} lato={64} />
       <div class="frase-colonna">
         <p class="frase-testo" role="status">{frase ?? testo('stato.spiegazioneMancante')}</p>

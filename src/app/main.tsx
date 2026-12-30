@@ -1,5 +1,5 @@
 import { render } from 'preact';
-import { caricaLingua, linguaSalvata } from '../testi';
+import { linguaSalvata } from '../testi';
 import { avviaIndietro } from '../ui/indietro';
 import { proteggiTocchiRipetuti } from '../ui/tocco-ripetuto';
 import { App } from './App';
@@ -7,13 +7,14 @@ import './stili.css';
 import './primo-avvio.css';
 import '../ui/componenti.css';
 import { avviaInstallazione } from './installa';
+import { avviaLingua } from './lingua-avvio';
 import { avviaPwa } from './pwa';
 import { avviaTema } from './tema';
 
 const radice = document.getElementById('app')!;
 
 // La lingua scelta si scarica subito e da sola, senza far aspettare il primo disegno: i testi arrivano da un segnale.
-void caricaLingua(linguaSalvata());
+void avviaLingua(linguaSalvata());
 
 // Pagine di sviluppo (es. `?dev=scacchiera`): attive solo con `npm run dev` o con VITE_DEV_PAGES=1 in fase di build
 // (la usano i test e2e). Nella build di produzione questo ramo sparisce, pagina compresa.

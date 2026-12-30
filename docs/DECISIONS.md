@@ -1477,3 +1477,9 @@ L'utente vuole una modalità di competizione online sulle aperture, senza fine f
 - Palestra ha solo il Corso, Personalizza solo Impostazioni e Statistiche, finché H31 e H25 non le costruiscono. In testa ad Aperture c'è «Esplora».
 - Il riquadro del nome dell'app sopra le pagine e il marchio nel menù di lato sono tolti, come nelle immagini. Su PC il menù è largo 96 px, senza tasti scritti (li dirà il pannello «?», H40).
 - Pagine provvisorie in `PROVVISORIE` (`app/navigazione`): `provvisorie.test.ts` fallisce su `main` finché l'elenco non è vuoto, quindi **blocca la pubblicazione**.
+
+## 2026-12-30 — frontend-dev: H21b, correzioni alla base grafica — DA RIVEDERE
+- L'italiano sta nel pezzo iniziale ed è la riserva; si scarica a parte solo l'inglese (chi usa l'inglese ha anche l'italiano). Primo caricamento: 73,0 KB con i caratteri, più circa 2 KB del maestro.
+- Lingua non arrivata all'avvio: una ricarica sola per sessione; senza rete si riprova quando torna. Maestro non arrivato: si riprova al ritorno della rete.
+- `build-size.mjs`: conta i `.woff2` e il limite del primo caricamento passa da 150 KB (SPEC 5) a 90 KB (SPEC_HUB).
+- La frase del maestro si taglia a 3 righe solo se c'è «Di più»; chi apre il foglio gli passa la stessa `frase`.

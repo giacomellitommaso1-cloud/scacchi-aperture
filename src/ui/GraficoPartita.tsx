@@ -60,6 +60,7 @@ export function GraficoPartita({ valutazioni, corrente, onVai, giudizi = {} }: P
         <path class="grafico-zero" d={`M0 ${ALTO / 2}H100`} />
         <path class="grafico-corrente" d={`M${x(i)} 0V${ALTO}`} />
         <path class="grafico-linea" d={linea} />
+        {punti.map((p, k) => p && !punti[k - 1] && !punti[k + 1] && <path key={`s${k}`} class="grafico-solo" d={`M${p[0]} ${p[1]}h0`} />)}
         {/* Punti come tratti di lunghezza zero: restano tondi anche con il disegno stirato. */}
         {punti.map((p, k) => p && giudizi[k] && <path key={k} class={`grafico-punto grafico-${giudizi[k] === '?!' ? 'avviso' : 'errore'}`} d={`M${p[0]} ${p[1]}h0`} />)}
       </svg>

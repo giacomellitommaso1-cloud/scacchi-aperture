@@ -44,7 +44,7 @@ export const TITOLI: Record<Rotta, ChiaveTesto> = {
 
 /** Rotte senza la loro schermata: mostrano `screens/Provvisoria`. Chi ne costruisce una la toglie da qui. */
 export const PROVVISORIE = [
-  'partite', 'serie', 'giorno', 'gara', 'duello', 'botta', 'valuta', 'elo', 'linea', 'errori', 'maestri', 'errori-miei',
+  'partite', 'giorno', 'gara', 'duello', 'botta', 'valuta', 'elo', 'linea', 'errori', 'maestri', 'errori-miei',
   'analisi', 'primi-passi', 'da-dove-parti',
 ] as const satisfies readonly Rotta[];
 export type RottaProvvisoria = (typeof PROVVISORIE)[number];

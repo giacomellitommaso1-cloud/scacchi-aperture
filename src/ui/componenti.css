@@ -28,7 +28,8 @@
   color: var(--colore-testo);
   cursor: pointer;
 }
-.pulsante-icona:active:not(.pulsante-spento) { background: var(--colore-velo-premuto); transform: scale(0.98); }
+.pulsante-icona:active:not(.pulsante-spento) { background: var(--colore-velo-premuto); }
+@media (prefers-reduced-motion: no-preference) { .pulsante-icona:active:not(.pulsante-spento) { transform: scale(0.98); } }
 .pulsante-icona[aria-pressed='true'] { background: var(--colore-primario-tenue); }
 .pulsante-icona.pulsante-spento { color: var(--colore-testo-secondario); cursor: not-allowed; opacity: 0.7; }
 @media (hover: hover) { .pulsante-icona:hover:not(.pulsante-spento) { background: var(--colore-velo-hover); } }
@@ -487,7 +488,7 @@ html:has(.velo) { overscroll-behavior-y: none; }
 .anteprima-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spazio-2); }
 
 /* DESIGN_V3: aggiunte ai componenti */
-.pulsante:not(.pulsante-spento):active { transform: scale(0.98); }
+@media (prefers-reduced-motion: no-preference) { .pulsante:not(.pulsante-spento):active { transform: scale(0.98); } }
 :root[data-movimento='ridotto'] .pulsante:active, :root[data-movimento='ridotto'] .pulsante-icona:active { transform: none; }
 .scheda-valore { flex: none; max-width: 50%; color: var(--colore-testo-secondario); font-weight: 400; text-align: right; overflow-wrap: break-word; }
 .scheletro-scacchiera { width: 100%; height: auto; max-width: 400px; aspect-ratio: 1; }
