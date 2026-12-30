@@ -1,0 +1,159 @@
+{
+  "formatVersion": 1,
+  "status": "bozza",
+  "src": "team-chessjs",
+  "it": {
+    "tappa1.titolo": "La torre e l’alfiere",
+    "tappa1.spiegazione": "La torre va dritta, l’alfiere in diagonale, senza saltare. Per catturare, vai sulla casa del pezzo avversario.",
+    "tappa1.consegna": "Muovi la torre o l’alfiere.",
+    "tappa2.titolo": "Il cavallo",
+    "tappa2.spiegazione": "Il cavallo si muove a L: due case dritto e una di lato. Può saltare gli altri pezzi.",
+    "tappa2.consegna": "Fai saltare il cavallo oltre i pedoni.",
+    "tappa3.titolo": "La donna e il re",
+    "tappa3.spiegazione": "La donna va dritta o in diagonale, senza saltare. Il re fa un passo in ogni direzione, mai dove è attaccato.",
+    "tappa3.consegna": "Muovi la donna o il re.",
+    "tappa4.titolo": "Il pedone",
+    "tappa4.spiegazione": "Il pedone va avanti di una casa libera, dalla partenza anche di due. Cattura in diagonale, in avanti. Non torna indietro.",
+    "tappa4.consegna": "Avanza o cattura con il pedone.",
+    "tappa5.titolo": "Lo scacco",
+    "tappa5.spiegazione": "Scacco: il re è attaccato e va salvato subito. Si sposta, si cattura chi attacca o, a volte, si mette un pezzo in mezzo.",
+    "tappa5.consegna": "Dai scacco al re nero.",
+    "tappa6.titolo": "Lo scacco matto",
+    "tappa6.spiegazione": "Matto: il re è sotto scacco e non può salvarsi. Chi dà matto vince la partita.",
+    "tappa6.consegna": "Il re nero è chiuso dai suoi pedoni: trova il matto.",
+    "consegna.porta1": "Porta {pezzo} in {casa}.",
+    "consegna.porta2": "Porta {pezzo} in {casa} con due mosse.",
+    "consegna.cattura": "Con {pezzo}, cattura il pezzo in {casa}.",
+    "consegna.case": "Dove può andare {pezzo}? Tocca tutte le case.",
+    "consegna.scacco": "Dai scacco con {pezzo}.",
+    "pezzo.k": "il re",
+    "pezzo.q": "la donna",
+    "pezzo.r": "la torre",
+    "pezzo.b": "l’alfiere",
+    "pezzo.n": "il cavallo",
+    "pezzo.p": "il pedone",
+    "frase.giusto": "Bene, si fa così.",
+    "frase.sbagliato": "Non è quella. Prova ancora.",
+    "frase.casaSbagliata": "Lì non può andare.",
+    "frase.nonPermessa": "Questa mossa non si può fare.",
+    "chiusura": "Restano alcune regole speciali, come l’arrocco. Il resto si impara giocando."
+  },
+  "en": {
+    "tappa1.titolo": "Rook and bishop",
+    "tappa1.spiegazione": "Rooks move straight, bishops diagonally, without jumping. To capture, move onto the enemy piece’s square.",
+    "tappa1.consegna": "Move the rook or the bishop.",
+    "tappa2.titolo": "The knight",
+    "tappa2.spiegazione": "The knight moves in an L: two squares straight and one to the side. It can jump over other pieces.",
+    "tappa2.consegna": "Jump over the pawns with the knight.",
+    "tappa3.titolo": "Queen and king",
+    "tappa3.spiegazione": "The queen moves straight or diagonally, without jumping. The king steps one square any way, never into attack.",
+    "tappa3.consegna": "Move the queen or the king.",
+    "tappa4.titolo": "The pawn",
+    "tappa4.spiegazione": "Pawns go forward one empty square, or two from their start. They capture diagonally forward and never go back.",
+    "tappa4.consegna": "Advance or capture with the pawn.",
+    "tappa5.titolo": "Check",
+    "tappa5.spiegazione": "Check: the king is attacked and must be saved at once. Move it, capture the attacker or, sometimes, block the way.",
+    "tappa5.consegna": "Check the black king.",
+    "tappa6.titolo": "Checkmate",
+    "tappa6.spiegazione": "Checkmate: the king is in check and cannot be saved. Whoever gives checkmate wins.",
+    "tappa6.consegna": "The black king is boxed in by its pawns: find the mate.",
+    "consegna.porta1": "Move {pezzo} to {casa}.",
+    "consegna.porta2": "Get {pezzo} to {casa} in two moves.",
+    "consegna.cattura": "Use {pezzo} to capture the piece on {casa}.",
+    "consegna.case": "Where can {pezzo} go? Tap every square.",
+    "consegna.scacco": "Give check with {pezzo}.",
+    "pezzo.k": "the king",
+    "pezzo.q": "the queen",
+    "pezzo.r": "the rook",
+    "pezzo.b": "the bishop",
+    "pezzo.n": "the knight",
+    "pezzo.p": "the pawn",
+    "frase.giusto": "Yes, that’s how it works.",
+    "frase.sbagliato": "Not that one. Try again.",
+    "frase.casaSbagliata": "It can’t go there.",
+    "frase.nonPermessa": "That move isn’t allowed.",
+    "chiusura": "A few special rules remain, such as castling. The rest you learn by playing."
+  },
+  "esempi": [
+    {
+      "tappa": 1,
+      "fen": "4k3/8/8/8/8/8/8/R1B3K1 w - - 0 1",
+      "expect": [
+        "a1a2",
+        "a1a3",
+        "a1a4",
+        "a1a5",
+        "a1a6",
+        "a1a7",
+        "a1a8",
+        "a1b1",
+        "c1b2",
+        "c1a3",
+        "c1d2",
+        "c1e3",
+        "c1f4",
+        "c1g5",
+        "c1h6"
+      ]
+    },
+    {
+      "tappa": 2,
+      "fen": "4k3/8/8/8/8/8/PPPP4/1N4K1 w - - 0 1",
+      "expect": [
+        "b1a3",
+        "b1c3"
+      ]
+    },
+    {
+      "tappa": 3,
+      "fen": "7k/8/8/8/8/8/8/3QK3 w - - 0 1",
+      "expect": [
+        "d1c2",
+        "d1b3",
+        "d1a4",
+        "d1d2",
+        "d1d3",
+        "d1d4",
+        "d1d5",
+        "d1d6",
+        "d1d7",
+        "d1d8",
+        "d1e2",
+        "d1f3",
+        "d1g4",
+        "d1h5",
+        "d1c1",
+        "d1b1",
+        "d1a1",
+        "e1d2",
+        "e1e2",
+        "e1f2",
+        "e1f1"
+      ]
+    },
+    {
+      "tappa": 4,
+      "fen": "4k3/8/8/8/8/3n4/4P3/6K1 w - - 0 1",
+      "expect": [
+        "e2e3",
+        "e2e4",
+        "e2d3"
+      ]
+    },
+    {
+      "tappa": 5,
+      "fen": "4k3/8/8/8/8/8/8/R5K1 w - - 0 1",
+      "expect": [
+        "a1a8",
+        "a1e1"
+      ]
+    },
+    {
+      "tappa": 6,
+      "fen": "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1",
+      "expect": [
+        "a1a8"
+      ]
+    }
+  ]
+}
