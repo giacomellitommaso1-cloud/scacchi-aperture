@@ -724,7 +724,7 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [ ] H27
 - [~] H28 (poi: `allenamento-dati.ts:86-88` deve passare `riservaSecondi` a `preparaPiano` come fa Oggi, SPEC_HUB 2.3)
 - [ ] H29
-- [ ] H30
+- [~] H30
 - [ ] H31
 - [ ] H32
 - [ ] H33
@@ -744,5 +744,7 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [ ] H47
 
 - [x] V2-033 Scheda ripassata con l'orologio avanti: la scadenza resta lontana. Se l'ultimo ripasso è nel futuro, la scheda si considera da ripassare — responsabile: trainer-dev
+- [ ] V2-034 Nomi italiani delle varianti: il glossario copre 285 aperture su 3.865, negli elenchi quelle più comuni restano in inglese («Sicilian Defense: Open»). Regola proposta: famiglia dal glossario e variante originale («Difesa Siciliana: Open»), mai traduzioni inventate; estendere il glossario solo con nomi verificabili — responsabile: researcher (fonti), frontend-dev
+- [ ] V2-035 `tests/e2e/csp.spec.ts:99` instabile: il tema messo solo in `localStorage` è sovrascritto dal profilo; impostarlo nel profilo — responsabile: test-engineer
 - [ ] V2-015 Collaudo completo, controlli finali e pull request — dipende da: tutti i precedenti
 - [ ] V2-016 Nuove idee per l'utente in `docs/IDEE.md` — responsabile: director — dipende da: V2-015
