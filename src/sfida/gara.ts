@@ -40,9 +40,13 @@ export async function preparaGara(dati: Pick<Dati, 'indiceRepertori' | 'albero'>
   return { alberi, seq: indice.seq, domande: domandeDisponibili(alberi) };
 }
 
-/** Lo stesso invito: stesse aperture, regola, durata (`cat`) e seme. */
-export const stessoDuello = (a: Pick<Run, 'game' | 'cat' | 'seed'>, b: Pick<Run, 'game' | 'cat' | 'seed'>): boolean =>
-  a.game === 'duello' && b.game === 'duello' && a.cat === b.cat && a.seed === b.seed;
+type PartitaDuello = Pick<Run, 'game' | 'cat' | 'seed' | 'seq'>;
+/**
+ * Lo stesso invito sulle stesse posizioni: aperture, regola, durata (`cat`), seme e versione dei dati (`seq`). Con dati diversi
+ * lo stesso seme dà altre domande: i punti non si confrontano.
+ */
+export const stessoDuello = (a: PartitaDuello, b: PartitaDuello): boolean =>
+  a.game === 'duello' && b.game === 'duello' && a.cat === b.cat && a.seed === b.seed && a.seq === b.seq;
 
 export interface OpzioniGara extends Pick<OpzioniSfida, 'dati' | 'bozza' | 'orologio' | 'now' | 'attesaDatiMs'> {
   /** `runs.list` serve solo al duello. */
@@ -82,8 +86,34 @@ export function avviaGara(o: OpzioniGara): Sfida {
 }
 
 const CHIAVE_BOZZA = 'gara-in-corso';
-/** Le bozze in un deposito come `localStorage`, passato da chi chiama. Se è pieno o vietato si va avanti senza. */
-export function bozzaIn(deposito: Pick<globalThis.Storage, 'getItem' | 'setItem' | 'removeItem'>): BozzaGara {
+const CHIAVE_ATTIVA = 'gara-attiva:';
+/**
+ * Senza `navigator.locks`: ogni quanto una gara in corso si fa viva e dopo quanto silenzio si considera chiusa. Il margine è
+ * largo perché il browser rallenta i timer delle schede nascoste (anche a uno al minuto).
+ */
+export const BATTITO_MS = 5000;
+export const FERMA_DOPO_MS = 2 * 60_000;
+
+/**
+ * Le bozze in un deposito come `localStorage`, passato da chi chiama. Se è pieno o vietato si va avanti senza. Per sapere se una
+ * gara è ancora in corso in un'altra scheda si usa `navigator.locks` (il browser lo libera da sé quando la scheda muore);
+ * dove manca (`locks: null` nelle prove) resta nel deposito un segno di attività recente.
+ */
+export function bozzaIn(
+  deposito: Pick<globalThis.Storage, 'getItem' | 'setItem' | 'removeItem'>,
+  o: { locks?: Pick<LockManager, 'request'> | null; now?: () => number } = {},
+): BozzaGara {
+  const locks = o.locks === undefined ? globalThis.navigator?.locks ?? null : o.locks;
+  const now = o.now ?? Date.now;
+  const attiva = (id: string): boolean => {
+    try {
+      const segno = deposito.getItem(CHIAVE_ATTIVA + id);
+      // Un segno molto nel futuro (orologio spostato indietro) non blocca la bozza per sempre.
+      return segno !== null && Math.abs(now() - Number(segno)) < FERMA_DOPO_MS;
+    } catch {
+      return false;
+    }
+  };
   const tutte = (): RunNuovo[] => {
     try {
       const v = JSON.parse(deposito.getItem(CHIAVE_BOZZA) ?? '[]') as RunNuovo | RunNuovo[] | null;
@@ -110,19 +140,52 @@ export function bozzaIn(deposito: Pick<globalThis.Storage, 'getItem' | 'setItem'
     togli(id) {
       try { scrivi(tutte().filter((r) => r.id !== id)); } catch { /* resta: il `Run` c'è già */ }
     },
+    occupa(id) {
+      if (locks) {
+        let libera!: () => void;
+        const finita = new Promise<void>((ok) => { libera = ok; });
+        locks.request(CHIAVE_ATTIVA + id, () => finita).catch(() => { /* blocco vietato: si va avanti senza */ });
+        return libera;
+      }
+      const batti = (): void => {
+        try { deposito.setItem(CHIAVE_ATTIVA + id, String(now())); } catch { /* senza segno */ }
+      };
+      batti();
+      const timer = setInterval(batti, BATTITO_MS);
+      return () => {
+        clearInterval(timer);
+        try { deposito.removeItem(CHIAVE_ATTIVA + id); } catch { /* scade da sé */ }
+      };
+    },
+    async seLibera(id, f) {
+      if (!locks) {
+        if (!attiva(id)) await f();
+        return;
+      }
+      // Il blocco resta preso mentre si salva: due schede non recuperano la stessa bozza insieme.
+      await locks.request(CHIAVE_ATTIVA + id, { ifAvailable: true }, async (blocco) => {
+        if (blocco) await f();
+      });
+    },
   };
 }
 
 /**
  * Da chiamare all'avvio della Palestra: salva il `Run` delle gare rimaste in bozza (app chiusa a metà, scrittura fallita).
+ * Le gare ancora in corso, anche in un'altra scheda, non si toccano: il loro punteggio non è quello finale.
  * Restituisce l'ultimo record salvato ora, altrimenti `null`. Ciò che non si riesce a scrivere resta per la prossima volta.
  */
 export async function recuperaGara(archivio: { runs: Pick<Storage['runs'], 'add' | 'list'> }, bozza: BozzaGara): Promise<Run | null> {
   let ultimo: Run | null = null;
-  for (const run of bozza.tutte()) {
+  for (const { id } of bozza.tutte()) {
     try {
-      if (!(await archivio.runs.list()).some((r) => r.id === run.id || stessoDuello(r, run))) ultimo = await archivio.runs.add(run);
-      bozza.togli(run.id);
+      await bozza.seLibera(id, async () => {
+        // Riletta dopo il blocco: nel frattempo può essere cambiata o sparita.
+        const run = bozza.tutte().find((r) => r.id === id);
+        if (!run) return;
+        if (!(await archivio.runs.list()).some((r) => r.id === run.id || stessoDuello(r, run))) ultimo = await archivio.runs.add(run);
+        bozza.togli(run.id);
+      });
     } catch {
       // resta in bozza
     }

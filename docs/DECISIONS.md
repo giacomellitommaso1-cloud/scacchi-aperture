@@ -1441,3 +1441,10 @@ L'utente vuole una modalità di competizione online sulle aperture, senza fine f
 - La gara di un duello si salva con `game: 'duello'` e una sola volta per stesso invito (categoria e seme): vale la prima, anche per chi invita.
 - V2-033: ultimo ripasso nel futuro = scheda da ripassare adesso (dopo gli arretrati veri). Al nuovo voto si conta da adesso con zero giorni passati: stabilità e conteggi restano, la data torna quella vera.
 - V2-033: nel piano i ripassi datati nei giorni a venire non contano come fatti oggi (non consumano tetto né novità).
+
+## 2026-12-30 — puzzle-dev: correzioni dalla revisione — DA RIVEDERE
+- Duello: lo stesso invito vale solo sugli stessi dati (`seq` compreso). I punti si confrontano solo se il mio risultato ha la stessa `seq` del link.
+- Ripassi: un ultimo ripasso «nel futuro» conta solo oltre 24 ore (orologio poco preciso, backup da un dispositivo un po' avanti). **Limite:** se l'orologio del dispositivo è molto indietro (più di 24 ore) tutte le schede ripassate risultano da ripassare; il rimedio è correggere l'orologio, le schede non cambiano finché non si risponde.
+- Gare: una bozza si recupera solo se nessuna scheda tiene la gara (`navigator.locks`). Dove manca, segno di attività ogni 5 s e gara considerata chiusa dopo 2 minuti di silenzio: un browser che congela del tutto una scheda può ancora ingannarlo.
+- Indovina l'Elo: nomi, link e identificativi sono tolti, ma la partita resta ritrovabile nell'archivio cercando le mosse. Non è anonimato.
+- Cache di `data:elo`: le fette portano l'ETag nel nome; i byte si contano su disco prima della richiesta (se il processo muore, per eccesso).

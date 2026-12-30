@@ -14,12 +14,13 @@ export function primoRipasso(t: Date, posto: number, timeZone: string): Date {
 
 /**
  * Il posto da cui continuare lo scaglionamento: quello dopo l'ultima linea saputa oggi, anche in un'altra sessione o prima di
- * una ricarica (0 se oggi non ce ne sono).
+ * una ricarica (0 se oggi non ce ne sono). I ripassi datati nei giorni a venire (orologio andato avanti) non sono di oggi.
  */
 export async function postoLibero(storage: Storage, t: Date, timeZone: string): Promise<number> {
   const oggi = await storage.reviews.list({ since: startOfLocalDay(t, timeZone).toISOString() });
+  const fine = endOfLocalDay(t, timeZone).getTime();
   return oggi.reduce((max, r) => {
-    const posto = r.log?.['partenza'] ? r.log['posto'] : undefined;
+    const posto = r.log?.['partenza'] && Date.parse(r.ts) < fine ? r.log['posto'] : undefined;
     return typeof posto === 'number' ? Math.max(max, posto + 1) : max;
   }, 0);
 }

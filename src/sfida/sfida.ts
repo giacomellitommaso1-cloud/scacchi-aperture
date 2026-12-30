@@ -59,6 +59,10 @@ export interface BozzaGara {
   salva(run: RunNuovo): void;
   /** Toglie la bozza solo se è quella di `id`. */
   togli(id: string): void;
+  /** La gara `id` è in corso: finché non si chiama il risultato, `seLibera` la salta. */
+  occupa(id: string): () => void;
+  /** Esegue `f` solo se nessuna scheda tiene `id`. */
+  seLibera(id: string, f: () => Promise<void>): Promise<void>;
 }
 export type StatoSfida = { restanteMs: number | null } & (
   | { fase: 'domanda'; domanda: Domanda; numero: number }
@@ -147,6 +151,12 @@ export function creaSfida(o: OpzioniSfida): Sfida {
   let lineaChiusa: number | undefined;
   let senzaAnalisi = 0;
   let salvataggio: Promise<void> | null = null;
+  /** La bozza è «in corso» dalla prima domanda al salvataggio. */
+  let libera: (() => void) | null = null;
+  const rilascia = (): void => {
+    libera?.();
+    libera = null;
+  };
   let puzzle: StatoPuzzle | null = null;
   let domanda!: Domanda;
   let esito: EsitoSfida | null = null;
@@ -197,7 +207,8 @@ export function creaSfida(o: OpzioniSfida): Sfida {
   };
   /** Una volta sola per gara. Se la scrittura non riesce la bozza resta e ci riprova `recuperaGara`. */
   const salvaRun = (): void => {
-    if (!o.partita || !o.storage.runs || salvataggio || esiti.length === 0) return;
+    if (salvataggio) return;
+    if (!o.partita || !o.storage.runs || esiti.length === 0) return rilascia();
     const run = record();
     o.bozza?.salva(run);
     salvataggio = o.storage.runs.add(run).then(
@@ -207,7 +218,8 @@ export function creaSfida(o: OpzioniSfida): Sfida {
         // La schermata può essere già sullo stato finale.
         emetti();
       },
-    );
+    // Scrittura fallita compresa: la bozza si può recuperare.
+    ).finally(rilascia);
   };
   /** La gara è finita; il motivo già deciso (errore, terza senza analisi) non cambia. */
   const finisci = (m: RiepilogoSfida['motivo']): void => {
@@ -279,7 +291,7 @@ export function creaSfida(o: OpzioniSfida): Sfida {
   if (!pesca()) {
     crono = passa(crono, 'finita', orologio());
     motivo = 'contenuti';
-  }
+  } else if (o.partita && o.storage.runs) libera = o.bozza?.occupa(o.run) ?? null;
 
   return {
     stato: vista,

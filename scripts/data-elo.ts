@@ -4,7 +4,7 @@
 //  - Scrive public/data/giochi/elo.json.gz (nessun nome, link o identificativo), reports/data/elo.json e la fonte `lichess-games`.
 //  - Con --uscita <cartella> il file e la sua fonte (fonte.json) vanno lì: public/data e il registro delle fonti non si toccano.
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { BUDGET_HUB, ELO } from '../src/core/params';
@@ -13,6 +13,8 @@ import type { SourceRef } from '../src/core/model';
 import { dataDellaVersione } from './lib/bundle';
 import { filtra, FILTRI, MOTIVI, NUMERO_FASCE, nomeFascia, partiteIntere, riassunto, scegli } from './lib/elo';
 import type { Candidata, FileElo, Motivo } from './lib/elo';
+import { fettaDallaCache, leggiStato, salvaStato } from './lib/elo-cache';
+import type { Stato } from './lib/elo-cache';
 import { registraFonte, scriviRiepilogo } from './lib/fonti';
 import { ClientHttp } from './lib/http';
 import { jsonStabile, scriviSicuro } from './lib/segreti';
@@ -22,28 +24,18 @@ import { frameInteri } from './lib/zstd';
 const ID_FONTE = 'lichess-games';
 const URL_ARCHIVIO = `https://database.lichess.org/standard/lichess_db_standard_rated_${ELO.mese}.pgn.zst`;
 const CACHE = join(RADICE, '.cache', 'elo', ELO.mese);
-const STATO = join(CACHE, 'stato.json');
 const soloCache = process.argv.includes('--solo-cache');
 const iUscita = process.argv.indexOf('--uscita');
 const altrove = iUscita >= 0 ? process.argv[iUscita + 1] : undefined;
 if (iUscita >= 0 && (altrove === undefined || altrove.startsWith('--'))) throw new Error('--uscita vuole una cartella');
 const client = new ClientHttp({ soloCache, log: (m) => console.log(m), inattivitaMs: 60_000 });
 
-interface Stato {
-  dimensione: number;
-  etag: string;
-  scaricataIl: string;
-  /** Byte ricevuti dalla rete in tutte le esecuzioni, compresi i tentativi interrotti. */
-  byteScaricati: number;
-}
-const salvaStato = (s: Stato): void => writeFileSync(STATO, `${JSON.stringify(s, null, 1)}\n`);
-
 /** Scarica `bytes=da-a` contando i byte ricevuti; rifiuta una risposta che non sia la parte chiesta. */
 async function parte(da: number, a: number, conta: (n: number) => void, etag?: string): Promise<{ dati: Buffer; intestazioni: Headers }> {
   return client.flusso(
     URL_ARCHIVIO,
     async (corpo, intestazioni, stato) => {
-      if (stato !== 206) throw new Error(`Il server ha risposto ${stato} invece di 206: l'archivio è cambiato o non accetta richieste parziali`);
+      if (stato !== 206) throw new Error(`Il server ha risposto ${stato} invece di 206: l'archivio è cambiato o non accetta richieste parziali. Se è cambiato, cancellare .cache/elo/${ELO.mese}/stato.json e rilanciare`);
       const pezzi: Uint8Array[] = [];
       for await (const c of corpo) {
         pezzi.push(c);
@@ -59,14 +51,15 @@ async function parte(da: number, a: number, conta: (n: number) => void, etag?: s
 
 async function apriStato(): Promise<Stato> {
   mkdirSync(CACHE, { recursive: true });
-  if (existsSync(STATO)) return JSON.parse(readFileSync(STATO, 'utf8')) as Stato;
+  const salvato = leggiStato(CACHE);
+  if (salvato) return salvato;
   let ricevuti = 0;
   const { intestazioni } = await parte(0, 0, (n) => { ricevuti += n; });
   const dimensione = Number(intestazioni.get('content-range')?.split('/')[1]);
   const etag = intestazioni.get('etag') ?? '';
   if (!(dimensione > 0) || etag === '') throw new Error('Il server non ha dato dimensione o ETag dell\'archivio');
   const s: Stato = { dimensione, etag, scaricataIl: new Date().toISOString(), byteScaricati: ricevuti };
-  salvaStato(s);
+  salvaStato(CACHE, s);
   return s;
 }
 
@@ -78,18 +71,14 @@ function inizio(i: number, dimensione: number): number {
 
 async function fetta(i: number, s: Stato): Promise<{ dati: Buffer; da: number }> {
   const da = inizio(i, s.dimensione);
-  const file = join(CACHE, `fetta-${da}.bin`);
-  if (existsSync(file) && statSync(file).size === ELO.fettaBytes) return { dati: readFileSync(file), da };
-  if (s.byteScaricati + ELO.fettaBytes > ELO.scaricoMaxBytes) throw new Error(`Limite di ${ELO.scaricoMaxBytes} byte scaricati raggiunto`);
-  console.log(`fetta ${i + 1}: scarico ${ELO.fettaBytes / 1e6} MB da ${da}`);
-  try {
-    const { dati } = await parte(da, da + ELO.fettaBytes - 1, (n) => { s.byteScaricati += n; }, s.etag);
-    writeFileSync(`${file}.part`, dati);
-    renameSync(`${file}.part`, file);
-    return { dati, da };
-  } finally {
-    salvaStato(s);
-  }
+  const dati = await fettaDallaCache({
+    cartella: CACHE, stato: s, da, bytes: ELO.fettaBytes, limite: ELO.scaricoMaxBytes,
+    scarica: async (conta) => {
+      console.log(`fetta ${i + 1}: scarico ${ELO.fettaBytes / 1e6} MB da ${da}`);
+      return (await parte(da, da + ELO.fettaBytes - 1, conta, s.etag)).dati;
+    },
+  });
+  return { dati, da };
 }
 
 const stato = await apriStato();

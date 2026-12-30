@@ -1,8 +1,8 @@
 // I testi di Primi passi: stesse chiavi e segnaposto nelle due lingue, lunghezze, esempi legali.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { Chess } from 'chess.js';
-import { CHIAVI_CONSEGNA } from '../../src/course/generatore';
+import { mossaLegale } from '../core/srs/giudizio';
+import { CHIAVI_CONSEGNA } from './generatore';
 
 interface PrimiPassi {
   status: string;
@@ -39,9 +39,8 @@ describe('Primi passi', () => {
   it('ha un esempio per tappa, con posizione valida e mosse legali', () => {
     expect(dati.esempi.map((e) => e.tappa)).toEqual([1, 2, 3, 4, 5, 6]);
     for (const e of dati.esempi) {
-      const legali = new Chess(e.fen).moves({ verbose: true }).map((m) => m.lan);
       expect(e.expect.length).toBeGreaterThan(0);
-      for (const mossa of e.expect) expect(legali, `tappa ${e.tappa}`).toContain(mossa);
+      for (const mossa of e.expect) expect(mossaLegale(e.fen, mossa), `tappa ${e.tappa}`).toBe(mossa);
     }
   });
 });

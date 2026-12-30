@@ -3,7 +3,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { casuale32, intero, mescola, pesato } from '../core/caso';
 import { validateRun } from '../core/model';
 import type { AlberoUnito, IndiceRepertori } from '../core/model/types';
@@ -12,9 +12,10 @@ import { createFsrsScheduler } from '../core/srs';
 import { openStorage } from '../storage';
 import type { Storage } from '../storage';
 import { CAMPIONE_CASO, CAMPIONE_SEQUENZA, ITALIANA, SCOZZESE, sigla, unico } from './campione';
-import { aperturePredefinite, avviaGara, bozzaIn, categoria, preparaGara, recuperaGara } from './gara';
+import { aperturePredefinite, avviaGara, BATTITO_MS, bozzaIn, categoria, FERMA_DOPO_MS, preparaGara, recuperaGara, stessoDuello } from './gara';
 import type { OpzioniGara } from './gara';
 import { codiceApertura, domandeDisponibili, sequenza } from './sequenza';
+import { browserFinto } from './schede-finte';
 import type { Sfida } from './sfida';
 import { creaBotta } from './turni';
 
@@ -224,12 +225,14 @@ describe('fino all\'errore', () => {
   });
   it('app chiusa a metà: il Run si recupera dalla bozza, una volta sola', async () => {
     const s = await archivio();
-    const bozza = bozzaIn(deposito());
+    const scheda = browserFinto()();
+    const bozza = bozzaIn(deposito(), { locks: scheda.locks });
     const run = crypto.randomUUID();
     const c = gara(s, { bozza, run });
     await rispondi(c);
     await rispondi(c);
-    c.pausa(); // poi l'app viene chiusa
+    c.pausa();
+    scheda.chiudi(); // l'app viene chiusa
     expect(await s.runs.count()).toBe(0);
     const copia = bozza.leggi()!;
     expect(await recuperaGara(s, bozza)).toMatchObject({ id: run, score: 2, total: 2, end: 'chiusa' });
@@ -248,6 +251,66 @@ describe('fino all\'errore', () => {
     await c.salvata();
     expect(bozza.leggi()).toBeNull();
     expect(await s.runs.count()).toBe(1);
+  });
+});
+
+describe('gara in corso in un’altra scheda', () => {
+  const finale = async (s: Storage) => (await s.runs.list()).map((r) => [r.score, r.total, r.end]);
+
+  it('con `navigator.locks`: la bozza non si tocca e il punteggio finale resta', async () => {
+    const s = await archivio();
+    const dep = deposito(), scheda = browserFinto();
+    const a = bozzaIn(dep, { locks: scheda().locks }), b = bozzaIn(dep, { locks: scheda().locks });
+    const c = gara(s, { bozza: a, regola: 'tempo', minuti: 3 });
+    await rispondi(c);
+    expect(await recuperaGara(s, b)).toBeNull();
+    expect(await s.runs.count()).toBe(0);
+    expect(b.tutte()).toHaveLength(1);
+    await rispondi(c);
+    c.chiudi();
+    await c.salvata();
+    expect(await finale(s)).toEqual([[2, 2, 'chiusa']]);
+    expect(b.leggi()).toBeNull();
+  });
+  it('senza `navigator.locks`: la salva il segno di attività; dopo il silenzio si recupera', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    try {
+      const s = await archivio();
+      const dep = deposito();
+      let ora = 1_000_000;
+      const scheda = () => bozzaIn(dep, { locks: null, now: () => ora });
+      const c = gara(s, { bozza: scheda(), regola: 'tempo', minuti: 3 });
+      await rispondi(c);
+      // Gara lunga: il segno si rinnova da sé.
+      for (let i = 0; i < 100; i++) { ora += BATTITO_MS; vi.advanceTimersByTime(BATTITO_MS); }
+      expect(await recuperaGara(s, scheda())).toBeNull();
+      expect(await s.runs.count()).toBe(0);
+      // La scheda muore: niente più battiti.
+      vi.clearAllTimers();
+      ora += FERMA_DOPO_MS;
+      expect(await recuperaGara(s, scheda())).toMatchObject({ score: 1 });
+      expect(await finale(s)).toEqual([[1, 1, 'chiusa']]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it('dopo una scrittura fallita la gara non è più in corso: un’altra scheda la recupera', async () => {
+    const s = await archivio();
+    const dep = deposito(), scheda = browserFinto();
+    const storage = { answers: s.answers, runs: { add: async (): Promise<never> => { throw new Error('disco pieno'); } } };
+    const c = gara(s, { bozza: bozzaIn(dep, { locks: scheda().locks }), storage });
+    await rispondi(c);
+    c.chiudi();
+    await c.salvata();
+    expect(await recuperaGara(s, bozzaIn(dep, { locks: scheda().locks }))).toMatchObject({ score: 1 });
+  });
+});
+
+describe('stesso invito', () => {
+  it('con dati diversi non è la stessa gara', () => {
+    const a = { game: 'duello' as const, cat: 'errore:x', seed: 's', seq: '111111' };
+    expect(stessoDuello(a, { ...a })).toBe(true);
+    expect(stessoDuello(a, { ...a, seq: '222222' })).toBe(false);
   });
 });
 

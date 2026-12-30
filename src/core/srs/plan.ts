@@ -41,11 +41,17 @@ export interface Plan {
 }
 
 /**
- * Da quando una scheda è da ripassare (ms). Ultimo ripasso nel futuro = l'orologio era avanti: è da ripassare adesso, qualunque
- * sia la sua `due`. La scheda non cambia: la storia resta.
+ * Sotto questo scarto un ultimo ripasso «nel futuro» è solo un orologio poco preciso (o un backup da un dispositivo un po'
+ * avanti): non fa tornare la scheda appena ripassata.
+ */
+export const TOLLERANZA_OROLOGIO_MS = 86_400_000;
+
+/**
+ * Da quando una scheda è da ripassare (ms). Ultimo ripasso oltre `TOLLERANZA_OROLOGIO_MS` nel futuro = l'orologio era avanti:
+ * è da ripassare adesso, qualunque sia la sua `due`. La scheda non cambia: la storia resta.
  */
 export function scadenza(c: { due: string; last_review?: string }, now: Date): number {
-  return c.last_review !== undefined && Date.parse(c.last_review) > now.getTime() ? now.getTime() : Date.parse(c.due);
+  return c.last_review !== undefined && Date.parse(c.last_review) - now.getTime() > TOLLERANZA_OROLOGIO_MS ? now.getTime() : Date.parse(c.due);
 }
 
 /** Il massimo di posizioni nuove per un tetto di minuti (un valore fuori elenco prende quello del tetto più vicino sotto). */

@@ -12,6 +12,7 @@ import { caricaLingua, testo } from '../testi';
 import { ITALIANA, SCOZZESE } from './campione';
 import { avviaGara, bozzaIn, preparaGara } from './gara';
 import { apriDuello, avviaDuello, condivisioneDuello, leggiDuello, linkDuello, scriviDuello, TESTI_DUELLO } from './link';
+import { browserFinto } from './schede-finte';
 import type { Duello, InvitoDuello } from './link';
 import { codiceApertura, domandeDisponibili } from './sequenza';
 import type { Sfida } from './sfida';
@@ -173,18 +174,35 @@ describe('due dispositivi, stesso link', () => {
   });
   it('due schede aperte prima di giocare: una gara sola, anche passando dalla bozza', async () => {
     const s = await archivio();
-    const bozza = bozzaIn(deposito());
+    const dep = deposito(), scheda = browserFinto();
+    const prima = scheda();
+    const bozza = bozzaIn(dep, { locks: scheda().locks });
     const apri = async () => ok(await apriDuello({ link, dati: fintiDati(), storage: s }));
     const [a, b] = [await apri(), await apri()];
     // La prima viene chiusa a metà: resta solo la bozza.
-    const uno = avviaDuello(a, { ...opzioni(s), bozza });
+    const uno = avviaDuello(a, { ...opzioni(s), bozza: bozzaIn(dep, { locks: prima.locks }) });
     const domanda = uno.stato();
     if (domanda.fase !== 'domanda' || domanda.domanda.carta.tipo !== 'repertorio') throw new Error(domanda.fase);
     await uno.rispondi(domanda.domanda.carta.uci);
     await gioca(avviaDuello(b, { ...opzioni(s), bozza }));
+    prima.chiudi();
     await apriDuello({ link, dati: fintiDati(), storage: s, bozza });
     expect(await s.runs.count()).toBe(1);
     expect(bozza.leggi()).toBeNull();
+  });
+  it('dopo un aggiornamento dei dati, il risultato di prima non si confronta con punti fatti su altre posizioni', async () => {
+    // Ho già giocato questo seme con i dati vecchi; l'amico, aggiornato, mi rimanda i suoi punti sui dati nuovi.
+    const s = await archivio();
+    await gioca(avviaDuello(ok(await apriDuello({ link, dati: fintiDati(), storage: s })), opzioni(s)), 2);
+    const [mio] = await s.runs.list();
+    const ritorno = scriviDuello({ seq: '000000', minuti: 0, aperture: ['aa', 'bb'], seme: mio!.seed!, punti: 1 })!;
+    const nuovi = fintiDati(undefined, { ...INDICE, seq: '000000' });
+    const invito = ok(await apriDuello({ link: ritorno, dati: nuovi, storage: s }));
+    expect(invito).toMatchObject({ confronto: true, giocato: null });
+    await gioca(avviaDuello(invito, { ...opzioni(s), dati: nuovi }), 1);
+    expect((await s.runs.list()).map((r) => [r.seq, r.score, r.rival])).toEqual(expect.arrayContaining([['9f3a1c', 2, domandeInvito.length], ['000000', 1, 1]]));
+    // Il vecchio link, con l'app aggiornata: si vede il risultato fatto su quei dati.
+    expect(ok(await apriDuello({ link, dati: nuovi, storage: s }))).toMatchObject({ confronto: false, giocato: { seq: '9f3a1c', score: 2 } });
   });
   it('dati diversi: si gioca e si salva senza i punti dell’altro', async () => {
     const s = await archivio();

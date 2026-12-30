@@ -99,7 +99,10 @@ export type InvitoDuello =
   | { esito: 'non-disponibile' }
   | {
     esito: 'ok'; duello: Duello; confronto: boolean; pronta: GaraPronta;
-    /** Il mio risultato su questo invito, se l'ho già giocato: si mostra, e rigiocare non lo cambia. */
+    /**
+     * Il mio risultato su questo invito, se l'ho già giocato: si mostra, e rigiocare non lo cambia. I suoi punti si
+     * confrontano con `duello.punti` solo se `giocato.seq === duello.seq` (con `confronto` vero è sempre così).
+     */
     giocato: Run | null;
   };
 
@@ -126,7 +129,10 @@ export async function apriDuello(o: {
     const mio = { game: 'duello' as const, cat: categoria(regolaDuello(duello), duello.minuti, duello.aperture), seed: duello.seme };
     // Archivio illeggibile: si può giocare; il salvataggio ricontrolla e avvisa.
     const fatti = await o.storage.runs.list().catch((): Run[] => []);
-    return { esito: 'ok', duello, confronto, pronta, giocato: fatti.find((r) => stessoDuello(r, mio)) ?? null };
+    // Prima il risultato sui dati di chi invita, poi quello sui miei (giocato senza confronto). Uno fatto su altri dati ancora
+    // (per esempio il mio invito di prima dell'aggiornamento) è un'altra gara.
+    const trova = (seq: string | undefined): Run | undefined => fatti.find((r) => stessoDuello(r, { ...mio, seq }));
+    return { esito: 'ok', duello, confronto, pronta, giocato: trova(duello.seq) ?? trova(pronta.seq) ?? null };
   } catch {
     return nonDisponibile;
   }

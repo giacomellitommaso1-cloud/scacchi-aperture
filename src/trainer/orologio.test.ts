@@ -7,6 +7,7 @@ import { openStorage } from '../storage';
 import { alberoFinto } from '../core/srs/alberi-finti';
 import { indicizza } from './indice';
 import { preparaPiano } from './piano';
+import { postoLibero } from './saputa';
 import { calcolaStatistiche } from './statistiche';
 
 const AVANTI = new Date('2027-03-10T09:00:00Z');
@@ -46,5 +47,29 @@ describe('ultimo ripasso nel futuro', () => {
     expect(oggi.piano.news.length).toBeGreaterThan(0);
     const stat = await calcolaStatistiche({ storage, alberi: [ALBERO], now: VERO, timeZone: 'UTC' });
     expect(stat.daRipassare).toBe(1);
+  });
+});
+
+describe('tolleranza dell’orologio', () => {
+  const t = VERO.getTime();
+  const scheda = (ms: number) => ({ due: '2026-04-01T09:00:00.000Z', last_review: new Date(t + ms).toISOString() });
+
+  it('secondi o poche ore avanti: la scheda appena ripassata non torna; «futuro» solo oltre 24 ore', () => {
+    for (const ms of [2000, 3_600_000, 86_400_000]) expect(scadenza(scheda(ms), VERO), `${ms}`).toBe(Date.parse('2026-04-01T09:00:00.000Z'));
+    expect(scadenza(scheda(86_400_001), VERO)).toBe(t);
+  });
+});
+
+describe('scaglionamento', () => {
+  it('i ripassi datati nei giorni a venire non spostano il posto', async () => {
+    const storage = await openStorage({ factory: new IDBFactory(), name: 'posto' });
+    const registra = async (cardId: string, ts: Date, posto: number): Promise<void> => {
+      const { card, log } = f.review(f.newCard(cardId, 'e2e4', ts), 'good', ts);
+      await storage.recordReview(card, { cardId, ts: ts.toISOString(), rating: 3, answerUci: 'e2e4', correct: true, hintUsed: false, ms: 1, log: { ...log, partenza: 1, posto } });
+    };
+    const [a, b] = [...indicizza([ALBERO]).values()];
+    await registra(a!.cardId, VERO, 1);
+    await registra(b!.cardId, AVANTI, 5);
+    expect(await postoLibero(storage, VERO, 'UTC')).toBe(2);
   });
 });
