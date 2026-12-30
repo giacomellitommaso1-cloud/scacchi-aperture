@@ -157,6 +157,27 @@ export async function puzzleDelTentativo(lettore: Lettura, t: PuzzleAttempt): Pr
   return null;
 }
 
+/**
+ * Gli sbagliati che i dati di oggi non hanno più (raccolta cambiata, storia importata): non vanno contati né proposti.
+ * `noti` ricorda le risposte già date. Un file che non si legge non dice niente: il puzzle resta contato.
+ */
+export async function sbagliatiPersi(lettore: Lettura, tentativi: readonly PuzzleAttempt[], noti: Map<string, boolean>): Promise<string[]> {
+  const persi: string[] = [];
+  for (const t of daRivedere(tentativi)) {
+    let c = noti.get(t.puzzleId);
+    if (c === undefined) {
+      try {
+        const p = await puzzleDelTentativo(lettore, t);
+        noti.set(t.puzzleId, (c = p !== null && iniziaPuzzle(p) !== null));
+      } catch {
+        continue;
+      }
+    }
+    if (!c) persi.push(t.puzzleId);
+  }
+  return persi;
+}
+
 /** «Rivedi i puzzle sbagliati»: il più recente tra quelli non in `saltati` che si riesce a ritrovare. */
 export async function prossimoDaRivedere(lettore: Lettura, tentativi: readonly PuzzleAttempt[], saltati: ReadonlySet<string> = new Set()): Promise<Puzzle | null> {
   let mancato: unknown;

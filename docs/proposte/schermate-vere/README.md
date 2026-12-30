@@ -32,4 +32,3 @@ Sul PC, con la spiegazione aperta:
 
 ![Puzzle sul PC](puzzle-pc.png)
 
-I punti persi al primo errore (276) sono troppi: li stiamo riducendo.

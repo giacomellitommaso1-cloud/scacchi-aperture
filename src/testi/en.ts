@@ -466,6 +466,7 @@ export const en: Testi = {
   'puzzle.risolto': 'Solved',
   'puzzle.nonRisolto': 'Not solved',
   'puzzle.variazione': '{delta} rating, now {n}',
+  'puzzle.altroMatto': 'Your mate counts too.',
   'puzzle.finiti': 'You’ve seen all these puzzles.',
   'puzzle.risolti': '{n} solved',
   'puzzle.risolti.uno': 'One solved',

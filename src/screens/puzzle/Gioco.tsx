@@ -59,6 +59,8 @@ export function Gioco({ sessione, punti, modo, onEsci, onAvanti, onDeciso }: Pro
   const [cerchio, setCerchio] = useState<string | null>(null);
   const [fase, setFase] = useState<Fase>('gioco');
   const [mie, setMie] = useState<Mia[]>([]);
+  /** Risolto con un altro matto: la posizione raggiunta, diversa da quella dell'archivio. */
+  const [altro, setAltro] = useState<{ fen: string; uci: string } | null>(null);
   const [sbagliata, setSbagliata] = useState(false);
   const [nonSalvato, setNonSalvato] = useState(false);
   const [annuncio, setAnnuncio] = useState('');
@@ -132,6 +134,7 @@ export function Gioco({ sessione, punti, modo, onEsci, onAvanti, onDeciso }: Pro
           torna(() => undefined);
           return;
         case 'risolto':
+          if (r.fenDopoMossa !== intera(inizio.fenIniziale, puzzle.moves.slice(1)).fine) setAltro({ fen: r.fenDopoMossa, uci: m.uci });
           setMie((x) => [...x, { fen: prima.fen, uci: m.uci }]);
           setFase('risolto');
           return;
@@ -209,8 +212,8 @@ export function Gioco({ sessione, punti, modo, onEsci, onAvanti, onDeciso }: Pro
   const ripristina = (): void => {
     setAnteprima(false);
     setLinea(undefined);
-    setFen(intera(inizio.fenIniziale, puzzle.moves.slice(1)).fine);
-    setUltima(puzzle.moves.at(-1));
+    setFen(altro?.fen ?? intera(inizio.fenIniziale, puzzle.moves.slice(1)).fine);
+    setUltima(altro?.uci ?? puzzle.moves.at(-1));
     dopo(0, () => radice.current?.querySelector<HTMLElement>('[data-testid="puz-principale"]')?.focus({ preventScroll: true }));
   };
 
@@ -316,6 +319,7 @@ export function Gioco({ sessione, punti, modo, onEsci, onAvanti, onDeciso }: Pro
           {sbagliata && !esitoTimbro && <Timbro tipo="errore" parola={testo('puzzle.sbagliata')} />}
           {variazione && finito && <span class="pz-delta">{testo('puzzle.variazione', { delta: conSegno(variazione.delta), n: variazione.dopo })}</span>}
           {variazione && !finito && (sbagliata || fase === 'fallito' || cerchio) && <span class="pz-delta">{conSegno(variazione.delta)}</span>}
+          {altro && <span class="pz-nota" data-testid="puz-altro">{testo('puzzle.altroMatto')}</span>}
           {temi.length > 0 && <span class="pz-temi" data-testid="puz-temi">{temi.join(' · ')}</span>}
           {finito && spiegazione === null && <span class="pz-nota">{testo('stato.analisiMancante')}</span>}
           <span class="solo-lettori">{annuncio}</span>

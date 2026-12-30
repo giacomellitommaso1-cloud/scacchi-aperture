@@ -109,7 +109,7 @@ describe('sessione con punteggio', () => {
       await s.gioca('d1d8');
       expect(s.vista().variazione).toBeNull();
     }
-    expect(punteggioAttuale(await st.puzzleAttempts.list())).toMatchObject({ r: 1000, rd: 350, giocati: 0 });
+    expect(punteggioAttuale(await st.puzzleAttempts.list())).toMatchObject({ r: 1000, rd: 200, giocati: 0 });
   });
   it('parte da puzzleStart e la storia si ricostruisce, anche con l’orologio indietro', async () => {
     const st = await apri();

@@ -721,10 +721,10 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [x] H24 (rivista; manca collaudo)
 - [ ] H25
 - [x] H26 (rivista; manca collaudo; prova e2e dell'avviso `studio()` e dei progressi non a zero)
-- [ ] H27 (la scheda in `Esplora.tsx:314-409` ha testi solo in italiano: chiavi `aperture.piani`, `aperture.pianiAssenti`, `aperture.anteprima` già pronte; prova in inglese)
+- [~] H27 (la scheda in `Esplora.tsx:314-409` ha testi solo in italiano: chiavi `aperture.piani`, `aperture.pianiAssenti`, `aperture.anteprima` già pronte; prova in inglese)
 - [~] H28 (poi: `allenamento-dati.ts:86-88` deve passare `riservaSecondi` a `preparaPiano` come fa Oggi, SPEC_HUB 2.3)
 - [ ] H29
-- [x] H30 (manca revisione, collaudo; incertezza iniziale del punteggio da 350 a 200; prove dei puzzle in `tocco-e-scorrimento.spec.ts` da aggiornare dopo H28)
+- [x] H30 (rivista e corretta; manca collaudo; prove dei puzzle in `tocco-e-scorrimento.spec.ts` da aggiornare dopo H28)
 - [ ] H31
 - [ ] H32
 - [ ] H33
@@ -744,6 +744,7 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [ ] H47
 
 - [x] V2-033 Scheda ripassata con l'orologio avanti: la scadenza resta lontana. Se l'ultimo ripasso è nel futuro, la scheda si considera da ripassare — responsabile: trainer-dev
+- [ ] V2-036 Partenza dei puzzle: al primo «Risolvi» una sola domanda con quattro livelli (600, 1.000, 1.400, 1.800) e «Non lo so» = 1.000, che scrive `puzzleStart`. Senza, chi vale 1.800 impiega 37 puzzle ad arrivare al suo livello (simulazione) — responsabile: puzzle-dev
 - [ ] V2-034 Nomi italiani delle varianti: il glossario copre 285 aperture su 3.865, negli elenchi quelle più comuni restano in inglese («Sicilian Defense: Open»). Regola proposta: famiglia dal glossario e variante originale («Difesa Siciliana: Open»), mai traduzioni inventate; estendere il glossario solo con nomi verificabili — responsabile: researcher (fonti), frontend-dev
 - [ ] V2-035 `tests/e2e/csp.spec.ts:99` instabile: il tema messo solo in `localStorage` è sovrascritto dal profilo; impostarlo nel profilo — responsabile: test-engineer
 - [ ] V2-015 Collaudo completo, controlli finali e pull request — dipende da: tutti i precedenti

@@ -1,5 +1,6 @@
 // Nomi dei temi dei puzzle: copiati (non scritti da noi) dalle traduzioni di Lichess, repository `lichess-org/lila`
 // (`translation/source/puzzleTheme.xml` e `translation/dest/puzzleTheme/it-IT.xml`, AGPL-3.0), presi il 2026-12-30.
+// Unica correzione: per `enPassant` Lichess scrive «Wenn Passant (presa al varco)» (anche nel file di oggi), qui «Presa al varco».
 // Mancano apposta i temi che dicono lunghezza, origine o quanto si guadagna: non sono un tipo di problema.
 export const NOMI_TEMI: Readonly<Record<string, readonly [it: string, en: string]>> = {
   advancedPawn: ["Pedone avanzato", "Advanced pawn"],
@@ -24,7 +25,7 @@ export const NOMI_TEMI: Readonly<Record<string, readonly [it: string, en: string
   doubleBishopMate: ["Matto dei due alfieri", "Double bishop mate"],
   doubleCheck: ["Doppio scacco", "Double check"],
   dovetailMate: ["Matto a coda di rondine", "Dovetail mate"],
-  enPassant: ["Wenn Passant (presa al varco)", "En passant"],
+  enPassant: ["Presa al varco", "En passant"],
   endgame: ["Finale", "Endgame"],
   epauletteMate: ["Matto di controspallina", "Epaulette mate"],
   exposedKing: ["Re esposto", "Exposed king"],

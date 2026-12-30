@@ -467,6 +467,7 @@ export const it = {
   'puzzle.risolto': 'Risolto',
   'puzzle.nonRisolto': 'Non risolto',
   'puzzle.variazione': '{delta} punti, ora {n}',
+  'puzzle.altroMatto': 'Anche il tuo matto vale.',
   'puzzle.finiti': 'Hai visto tutti questi puzzle.',
   'puzzle.risolti': '{n} risolti',
   'puzzle.risolti.uno': 'Uno risolto',

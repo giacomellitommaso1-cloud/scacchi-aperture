@@ -21,13 +21,18 @@ function Grafico({ storia }: { storia: readonly PuntoStoria[] }) {
   );
 }
 
-function Voce({ nome, dato, onClick, testid }: { nome: string; dato?: number; onClick: () => void; testid?: string }) {
+/** La freccia, o «Carico…» mentre la voce lavora. */
+const Coda = ({ inCorso }: { inCorso: boolean }) =>
+  inCorso ? <span class="pz-nota" role="status">{testo('stato.caricamento')}</span> : <Icona nome="avanti" dimensione={20} />;
+
+/** `carico`: il comando che sta caricando; intanto gli altri non rispondono. */
+function Voce({ nome, dato, onClick, testid, carico }: { nome: string; dato?: number; onClick: () => void; testid: string; carico: string | null }) {
   return (
     <li>
-      <button type="button" class="pz-voce" onClick={onClick} data-testid={testid}>
+      <button type="button" class="pz-voce" onClick={onClick} data-testid={testid} aria-busy={carico === testid || undefined} aria-disabled={carico !== null || undefined}>
         <span class="pz-voce-nome">{nome}</span>
         {dato !== undefined && <span class="pz-voce-dato">{dato}</span>}
-        <Icona nome="avanti" dimensione={20} />
+        <Coda inCorso={carico === testid} />
       </button>
     </li>
   );
@@ -40,7 +45,7 @@ interface Props {
   risolti: number;
   sbagliati: number;
   conAperture: boolean;
-  carico: boolean;
+  carico: string | null;
   onRisolvi: () => void;
   onTema: () => void;
   onAperture: () => void;
@@ -58,11 +63,11 @@ export function Ingresso(p: Props) {
           <Grafico storia={p.storia} />
           {p.risolti > 0 && <p class="pz-nota" data-testid="puz-statistiche">{testo('puzzle.risolti', { n: p.risolti })}</p>}
         </div>
-        <Pulsante variante="primario" largo inCorso={p.carico} onClick={p.onRisolvi} data-testid="puz-inizia">{testo('puzzle.risolvi')}</Pulsante>
+        <Pulsante variante="primario" largo inCorso={p.carico !== null} onClick={p.onRisolvi} data-testid="puz-inizia">{testo(p.carico === 'puz-inizia' ? 'stato.caricamento' : 'puzzle.risolvi')}</Pulsante>
         <ul class="pz-voci">
-          <Voce nome={testo('puzzle.tema')} onClick={p.onTema} testid="puz-tema" />
-          {p.conAperture && <Voce nome={testo('puzzle.mieAperture')} onClick={p.onAperture} testid="puz-aperture" />}
-          {p.sbagliati > 0 && <Voce nome={testo('puzzle.sbagliati')} dato={p.sbagliati} onClick={p.onSbagliati} testid="puz-sbagliati" />}
+          <Voce nome={testo('puzzle.tema')} carico={p.carico} onClick={p.onTema} testid="puz-tema" />
+          {p.conAperture && <Voce nome={testo('puzzle.mieAperture')} carico={p.carico} onClick={p.onAperture} testid="puz-aperture" />}
+          {p.sbagliati > 0 && <Voce nome={testo('puzzle.sbagliati')} dato={p.sbagliati} carico={p.carico} onClick={p.onSbagliati} testid="puz-sbagliati" />}
         </ul>
       </div>
     </>
@@ -74,18 +79,19 @@ interface PropsScelta {
   voci: readonly { id: string; nome: string; originale?: string }[];
   onScegli: (id: string) => void;
   onIndietro: () => void;
+  carico: string | null;
 }
 
-export function Scelta({ titolo, voci, onScegli, onIndietro }: PropsScelta) {
+export function Scelta({ titolo, voci, carico, onScegli, onIndietro }: PropsScelta) {
   return (
     <>
       <Barra titolo={titolo} onIndietro={onIndietro} />
       <ul class="pz-voci pz-scelte">
         {voci.map((v) => (
           <li key={v.id}>
-            <button type="button" class="pz-voce" onClick={() => onScegli(v.id)} data-voce={v.id}>
+            <button type="button" class="pz-voce" onClick={() => onScegli(v.id)} data-voce={v.id} aria-busy={carico === v.id || undefined} aria-disabled={carico !== null || undefined}>
               <span class="pz-voce-nome">{v.nome}{v.originale !== undefined && <span class="pz-originale" lang="en">{v.originale}</span>}</span>
-              <Icona nome="avanti" dimensione={20} />
+              <Coda inCorso={carico === v.id} />
             </button>
           </li>
         ))}

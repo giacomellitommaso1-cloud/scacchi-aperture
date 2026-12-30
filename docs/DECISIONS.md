@@ -1518,3 +1518,11 @@ L'utente vuole una modalità di competizione online sulle aperture, senza fine f
 
 ## 2026-12-30 — Punteggio dei puzzle meno brusco (director) — DA RIVEDERE
 Con incertezza iniziale 350 il primo puzzle sbagliato toglieva 276 punti su 1.000. Si parte da 200: i primi passi restano ampi ma non scoraggiano. Prezzo: chi vale molto più o molto meno di 1.000 impiega qualche puzzle in più ad arrivare al suo livello; resta la proposta della partenza dopo le prime risposte.
+
+## 2026-12-30 — frontend-dev: correzioni ai Puzzle dopo la revisione — DA RIVEDERE
+- Partenza con incertezza 200. Simulazione (`core/punteggio/simulazione.test.ts`, modello di Elo): primo errore −85 (era −175); «provvisorio» sparisce dopo 9 puzzle; per arrivare entro 100 punti, mediana (9 su 10): 700 → 6 (21), 1.400 → 10 (27), 1.800 → 37 (57). Proposta non applicata per chi è lontano: una sola domanda al primo «Risolvi» che scrive `puzzleStart`.
+- «Presa al varco» al posto del testo di Lichess «Wenn Passant (presa al varco)».
+- Gli sbagliati non più nei dati non si contano: il controllo gira all'ingresso e legge i file che servono.
+- Temi rari: nessuna lettura in meno, perché l'indice non dice in quale fascia stanno (i conteggi per tema sono solo totali).
+
+- 2026-12-30 (director) — **Partenza dei puzzle:** una domanda sola al primo «Risolvi» (V2-036), saltabile. Motivo: con il punteggio più morbido chi è molto sopra 1.000 impiega troppo ad arrivare. **DA RIVEDERE**.

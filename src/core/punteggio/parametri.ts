@@ -2,7 +2,7 @@
 export const PUNTEGGIO = {
   /** Partenza: punteggio, incertezza, volatilità. */
   r: 1000,
-  rd: 350,
+  rd: 200,
   vol: 0.06,
   /** Costante di sistema di Glicko-2: quanto può cambiare la volatilità (Glickman consiglia 0,3-1,2; l'esempio usa 0,5). */
   tau: 0.5,

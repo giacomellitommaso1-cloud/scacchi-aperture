@@ -15,16 +15,16 @@ describe('Glicko-2', () => {
   });
   it('partenza provvisoria; vincere alza, perdere abbassa, l’incertezza cala', () => {
     const p = punteggioIniziale();
-    expect(p).toEqual({ r: 1000, rd: 350, vol: 0.06 });
+    expect(p).toEqual({ r: 1000, rd: 200, vol: 0.06 });
     expect(provvisorio(p)).toBe(true);
     const su = aggiornaPunteggio(p, [{ r: 1000, rd: 80, esito: 1 }]);
     const giu = aggiornaPunteggio(p, [{ r: 1000, rd: 80, esito: 0 }]);
-    expect(su.r).toBeGreaterThan(1100);
+    expect(su.r).toBeGreaterThan(1080);
     expect(giu.r).toBeCloseTo(2000 - su.r, 3);
-    expect(su.rd).toBeLessThan(350);
+    expect(su.rd).toBeLessThan(200);
   });
-  it('senza partite cresce solo l’incertezza, fino a 350', () => {
+  it('senza partite cresce solo l’incertezza, fino a 200', () => {
     expect(aggiornaPunteggio({ r: 1200, rd: 60, vol: 0.06 }, []).rd).toBeGreaterThan(60);
-    expect(aggiornaPunteggio(punteggioIniziale(), []).rd).toBe(350);
+    expect(aggiornaPunteggio(punteggioIniziale(), []).rd).toBe(200);
   });
 });
