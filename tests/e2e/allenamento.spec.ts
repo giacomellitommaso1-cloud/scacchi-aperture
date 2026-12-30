@@ -8,7 +8,7 @@ import { candidatesWithinTolerance, clampToleranceCp, usableEval } from '../../s
 import { sideToMove } from '../../src/core/repertoire/score';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 import { ALBERI } from './alberi';
-import { risposte, seminaRipassi } from './allenare';
+import { posizioniPrincipali, risposte, seminaRipassi } from './allenare';
 
 const BASE = '/scacchi-aperture/';
 // I dati si rigenerano: le mosse giuste si ricavano dagli stessi file che l'app legge, senza nomi o numeri fissi.
@@ -203,9 +203,10 @@ test('giro completo: presentazione, risposta giusta, errore con confutazione, ri
   await muovi(page, male);
   await expect(all(page)).toHaveAttribute('data-fase', 'errore');
   await expect(messaggio(page)).toContainText(/Non è questa|Nel repertorio c’è un’altra mossa/);
+  let grave = false;
   await expect(page.locator('.all-linea, [data-testid="all-senza-analisi"]').first()).toBeVisible({ timeout: 15_000 });
   if (await page.locator('.all-linea').count()) {
-    const grave = (await page.locator('.all .timbro').allTextContents()).join().includes('Sbagliata');
+    grave = (await page.locator('.all .timbro').allTextContents()).join().includes('Sbagliata');
     await expect(page.getByTestId('descrizioni-segni')).toContainText(grave ? 'rossa' : 'blu');
     await expect.poll(async () => posizione(page)).not.toBe(applicaUci(fen, male));
     await expect(page.locator('.all-messaggio > .solo-lettori')).toContainText('Risposta dell');
@@ -221,7 +222,9 @@ test('giro completo: presentazione, risposta giusta, errore con confutazione, ri
   await page.getByTestId('all-riprova').click();
   await giocabile(page);
   await muovi(page, male);
-  await expect(messaggio(page)).toContainText('Non è questa. Prova ancora.');
+  // Rosso solo con l'errore provato; se è lieve (o senza analisi) la stessa mossa è solo diversa.
+  await expect(messaggio(page)).toContainText(grave ? 'Non è questa. Prova ancora.' : 'Non è la mossa del repertorio. Prova ancora.');
+  await expect(messaggio(page)).toHaveClass(grave ? /all-messaggio-errore/ : /all-messaggio-info/);
   // La mossa torna indietro: si gioca di nuovo solo quando la posizione è tornata quella di prima.
   await expect.poll(async () => posizione(page)).toBe(fen);
   await giocabile(page);
@@ -450,7 +453,7 @@ test('errore lieve: «Nel repertorio c’è un’altra mossa», nel messaggio e 
   const errori = ascolta(page);
   const { albero, id } = await scegliRepertorio(page);
   await inizia(page, id);
-  const { fen } = await sbagliaCon(page, albero, (f, u) => {
+  const { fen, uci } = await sbagliaCon(page, albero, (f, u) => {
     const e = RECORD.get(positionKey(f))?.eval;
     const dopo = CONFUTAZIONI.get(positionKey(f))?.byMove[u]?.pvs[0];
     if (!dopo || !usableEval(e) || dopo.cp === undefined || e.pvs[0]!.cp === undefined) return false;
@@ -467,6 +470,14 @@ test('errore lieve: «Nel repertorio c’è un’altra mossa», nel messaggio e 
   await expect(page.locator('.all .timbro')).toContainText('Vicino');
   await expect(page.getByTestId('descrizioni-segni')).toContainText('blu puntinata');
   await expect(page.getByTestId('descrizioni-segni')).not.toContainText('rossa');
+  // «Rigiocala» con la stessa mossa lieve: non diventa un errore.
+  await inPiedi(page);
+  await page.getByTestId('all-riprova').click();
+  await giocabile(page);
+  await muovi(page, uci);
+  await expect(messaggio(page)).toContainText('Non è la mossa del repertorio. Prova ancora.');
+  await expect(messaggio(page)).not.toContainText('Non è questa');
+  await expect(messaggio(page)).not.toHaveClass(/errore/);
   expect(errori).toEqual([]);
 });
 
@@ -911,5 +922,90 @@ test('al massimo 20 parole, scacchiera ferma anche con testi lunghissimi, nessun
   // Un avviso che arriva durante la sessione è annunciato ma non si disegna.
   const area = (await page.locator('.toast-area').boundingBox())!;
   expect(area.width * area.height).toBeLessThanOrEqual(1);
+  expect(errori).toEqual([]);
+});
+
+/** Cambia nel repertorio salvato la mia mossa della posizione `n` della linea principale con una che i dati non hanno. */
+async function cambiaMossa(page: Page, albero: AlberoUnito, n: number) {
+  const { cardId, uci } = posizioniPrincipali(albero, n + 1)[n]!;
+  const key = cardId.slice(2);
+  const altra = mosseLegali(`${key} 0 1`).find((u) => u !== uci && u.length === 4 && u[0] === 'h') ?? mosseLegali(`${key} 0 1`).find((u) => u !== uci)!;
+  await page.evaluate((scelta) => new Promise<void>((ok, ko) => {
+    const r = indexedDB.open('scacchi-aperture');
+    r.onerror = () => ko(r.error);
+    r.onsuccess = () => {
+      const tx = r.result.transaction('repertoires', 'readwrite');
+      const g = tx.objectStore('repertoires').getAll();
+      g.onsuccess = () => tx.objectStore('repertoires').put({ ...g.result[0], choices: [scelta] });
+      tx.oncomplete = () => { r.result.close(); ok(); };
+      tx.onerror = () => ko(tx.error);
+    };
+  }), { key, uci: altra });
+}
+
+/** Il testo si legge tutto: nessun riquadro intorno lo taglia e sta per intero nella finestra, scorrendo se serve. */
+async function intero(page: Page, testid: string) {
+  const nota = page.getByTestId(testid);
+  await nota.scrollIntoViewIfNeeded();
+  await expect(nota).toBeInViewport({ ratio: 0.99 });
+  expect(await nota.evaluate((e) => {
+    const b = e.getBoundingClientRect();
+    for (let x: HTMLElement | null = e as HTMLElement; x && x !== document.body; x = x.parentElement) {
+      const stile = getComputedStyle(x);
+      if (stile.overflowY === 'visible' && stile.overflowX === 'visible') continue;
+      const c = x.getBoundingClientRect();
+      if (b.top < c.top - 1 || b.bottom > c.bottom + 1 || b.right > c.right + 1) return x.className || x.tagName;
+    }
+    return '';
+  })).toBe('');
+}
+
+test('mossa cambiata: l’avviso si legge per intero sotto la scacchiera', async ({ page }) => {
+  const errori = ascolta(page);
+  const { albero, id } = await scegliRepertorio(page);
+  await cambiaMossa(page, albero, 1);
+  await inizia(page, id);
+  await expect(page.locator('.all-maestro [data-testid="all-avviso"]')).toHaveCount(0);
+  await intero(page, 'all-avviso');
+  await senzaScorrimento(page, false);
+  expect(errori).toEqual([]);
+});
+
+test('tutte le linee ferme per mossa cambiata: la fine dice perché', async ({ page }) => {
+  const errori = ascolta(page);
+  const { albero, id } = await scegliRepertorio(page);
+  await cambiaMossa(page, albero, 0);
+  await page.goto(`${BASE}#/allenamento?repertorio=${id}&modo=piano&seme=1`);
+  await expect(page.getByTestId('all-fine')).toContainText('Niente da ripassare');
+  await expect(page.getByTestId('all-fine-nota')).toContainText(/non si (allenano|possono)/);
+  expect(errori).toEqual([]);
+});
+
+test('«Nuova versione pronta» durante l’allenamento non sposta la scacchiera: arriva quando si esce', async ({ page }) => {
+  const errori = ascolta(page);
+  const { id } = await scegliRepertorio(page);
+  await inizia(page, id);
+  await allaDomanda(page);
+  const prima = await page.locator('.all-campo').boundingBox();
+  await page.evaluate(() => window.__pwaProva!.segnalaAggiornamento());
+  await page.waitForTimeout(300);
+  expect(await page.locator('.all-campo').boundingBox()).toEqual(prima);
+  await expect(page.locator('.avviso-aggiornamento')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Esci' }).click();
+  await expect(page.locator('.avviso-aggiornamento')).toBeVisible();
+  expect(errori).toEqual([]);
+});
+
+test('«Nuova versione pronta» durante un puzzle non sposta la scacchiera', async ({ page }) => {
+  const errori = ascolta(page);
+  await page.goto(`${BASE}#/puzzle`);
+  await page.getByTestId('puz-inizia').click();
+  await expect(page.locator('.pz[data-fase="gioco"]')).toBeVisible();
+  await page.waitForTimeout(800); // la disposizione finisce di assestarsi (scambi di un pixel)
+  const prima = await page.locator('.pz-campo').boundingBox();
+  await page.evaluate(() => window.__pwaProva!.segnalaAggiornamento());
+  await page.waitForTimeout(300);
+  expect(await page.locator('.pz-campo').boundingBox()).toEqual(prima);
+  await expect(page.locator('.avviso-aggiornamento')).toHaveCount(0);
   expect(errori).toEqual([]);
 });

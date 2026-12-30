@@ -1,5 +1,7 @@
-// Una mossa dentro una frase: icone o lettere a schermo, nome italiano per il lettore di schermo.
+// Una mossa dentro una frase dell'interfaccia: icone o lettere a schermo; per il lettore di schermo il nome italiano, in
+// inglese la notazione (niente parole italiane a metà frase).
 import { uciToSan } from '../core/chess';
+import { linguaAttiva } from '../testi';
 import { MossaSan } from './MossaSan';
 import { descriviSan, type Notazione } from './notazione';
 
@@ -12,7 +14,7 @@ export function Mossa({ fen, uci, notazione }: { fen: string; uci: string; notaz
   return (
     <span class="all-mossa">
       <span aria-hidden="true"><MossaSan san={s} notazione={notazione} /></span>
-      <span class="solo-lettori">{descriviSan(s)}</span>
+      <span class="solo-lettori">{linguaAttiva.value === 'en' ? s : descriviSan(s)}</span>
     </span>
   );
 }

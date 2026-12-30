@@ -1,11 +1,13 @@
 // Allenamento (V1-043): indirizzo, caricamento del repertorio e del piano, date e frasi di servizio.
 // Nessun testo scacchistico: mosse, nomi e valutazioni arrivano dai dati e da `trainer`.
+import { ANALISI_NON_DISPONIBILE } from '../core/explain';
 import type { AlberoUnito } from '../core/model/types';
 import { lineeDi, localDay, scadenza, startOfLocalDay } from '../core/srs';
 import { riservaPuzzle, secondiPuzzle } from '../core/srs/programma-oggi';
 import type { Dati } from '../data';
 import type { Storage } from '../storage';
-import { linguaAttiva, testo } from '../testi';
+import { linguaAttiva, testo, type ChiaveTesto } from '../testi';
+import { descriviSan, etichettaMosse, type Notazione } from '../ui/notazione';
 import { indicizza, nomiLinee, preparaPiano, type NomeLinea, type Indice, type Modo, type OggiPreparato, type PrincipioCalcolato } from '../trainer';
 import { AVVISI, leggiScelti, nomeAlbero, studio, type Scelto } from './repertorio-dati';
 
@@ -52,6 +54,8 @@ export const hashAllenamento = (p: Parametri): string => {
 export interface Pronto {
   stato: 'pronto';
   storage: Storage;
+  /** Quando si è fatto il piano: i voti dati dopo da un'altra scheda del browser non si ripetono. */
+  dal?: Date;
   alberi: AlberoUnito[];
   indice: Indice;
   oggi: OggiPreparato;
@@ -76,6 +80,7 @@ export const fusoOrario = (): string => Intl.DateTimeFormat().resolvedOptions().
 export async function carica(
   p: Parametri, storage: Storage, dati: Dati, limiti: Limiti,
 ): Promise<Caricato> {
+  const dal = new Date();
   const scelti: Scelto[] = await leggiScelti(storage, dati);
   if (scelti.length === 0) return { stato: 'senza-repertorio' };
   const miei = p.repertorio ? scelti.filter((s) => s.record.id === p.repertorio) : scelti;
@@ -101,7 +106,7 @@ export async function carica(
   const fatte = p.scheda ? [] : await storage.reviews.list({ since: startOfLocalDay(adesso, fusoOrario()).toISOString() });
   const giaOggi = new Set(fatte.map((r) => r.cardId).filter((id) => indice.has(id) && !daRifare.has(id))).size;
   return {
-    stato: 'pronto', storage, alberi, indice, oggi, giaOggi,
+    stato: 'pronto', storage, alberi, indice, oggi, giaOggi, dal,
     nomi: new Map(alberi.map((a) => [a.id, nomeAlbero(a, aperture)])),
     linee: nomiLinee(lineeDi(alberi, (id) => indice.get(id)?.uci), aperture),
     famiglie: new Map(aperture.flatMap((a) => (a.nameIt && a.name === a.family ? [[a.family, a.nameIt] as const] : []))),
@@ -156,30 +161,41 @@ export async function prossimoRipasso(storage: Storage, indice: Indice, adesso =
   return new Date(quando).toLocaleDateString(linguaAttiva.value === 'en' ? 'en-GB' : 'it-IT', { day: 'numeric', month: 'long' });
 }
 
-const elencoCase = (c: readonly string[]): string => (c.length ? c.join(', ') : 'nessuno');
+/** Una mossa detta in una frase dell'interfaccia: in inglese la notazione dei dati, mai parole italiane a metà frase. */
+export const dettaMossa = (san: string): string => (linguaAttiva.value === 'en' ? san : descriviSan(san));
+export const dettaLinea = (sans: readonly string[], notazione: Notazione): string =>
+  (linguaAttiva.value === 'en' ? sans.join(' ') : etichettaMosse(sans, notazione));
+
+/** I messaggi di dati mancanti arrivano in italiano da `core` e `data`: in inglese si dice «analisi non disponibile». */
+export const fraseDati = (t: string): string =>
+  (linguaAttiva.value === 'en' || t === ANALISI_NON_DISPONIBILE ? testo('stato.analisiMancante') : t);
+
+const elencoCase = (c: readonly string[]): string => (c.length ? c.join(', ') : testo('all.pr.nessuno'));
 
 /** Il risultato del controllo di un principio, come semplice conteggio: nessun giudizio. */
 export function valorePrincipio(p: PrincipioCalcolato): string {
   switch (p.check) {
-    case 'sviluppo': return `Cavalli e alfieri sviluppati: ${p.sviluppati} su 4`;
-    case 'centro': return `Pedoni al centro: ${elencoCase(p.pedoni)}. Attacchi sulle case centrali: ${p.attacchi}`;
+    case 'sviluppo': return testo('all.pr.sviluppo', { fatti: p.sviluppati });
+    case 'centro': return testo('all.pr.centro', { case: elencoCase(p.pedoni), attacchi: p.attacchi });
     case 'sicurezzaRe': {
-      if (p.haArroccato) return 'Hai arroccato';
-      const diritti = [p.dirittoCorto ? 'corto' : '', p.dirittoLungo ? 'lungo' : ''].filter(Boolean);
-      return `${p.suCasaIniziale ? 'Re sulla casa iniziale' : 'Re spostato'}. Arrocco ancora permesso: ${diritti.join(' e ') || 'nessuno'}`;
+      if (p.haArroccato) return testo('all.pr.arroccato');
+      const diritti = testo(p.dirittoCorto && p.dirittoLungo ? 'all.pr.entrambi'
+        : p.dirittoCorto ? 'all.pr.corto' : p.dirittoLungo ? 'all.pr.lungo' : 'all.pr.nessuno');
+      return testo(p.suCasaIniziale ? 'all.pr.reIniziale' : 'all.pr.reSpostato', { diritti });
     }
     case 'stessoPezzo': return p.occorrenze.length
-      ? `Pezzi mossi di nuovo: ${p.occorrenze.map((o) => `${o.da}-${o.a}`).join(', ')}`
-      : 'Nessun pezzo mosso di nuovo';
-    case 'donnaPresto': return p.presto ? 'La donna è uscita presto' : 'La donna non è uscita presto';
-    case 'pezziIndifesi': return p.case === null ? 'Ora non si può stabilire' : `Pezzi senza difesa: ${elencoCase(p.case)}`;
-    case 'torriCollegate': return p.collegate ? 'Torri collegate' : 'Torri non ancora collegate';
+      ? testo('all.pr.ripetuti', { elenco: p.occorrenze.map((o) => `${o.da}-${o.a}`).join(', ') })
+      : testo('all.pr.nessunRipetuto');
+    case 'donnaPresto': return testo(p.presto ? 'all.pr.donnaPresto' : 'all.pr.donnaNo');
+    case 'pezziIndifesi': return p.case === null ? testo('all.pr.indifesiIgnoti') : testo('all.pr.indifesi', { case: elencoCase(p.case) });
+    case 'torriCollegate': return testo(p.collegate ? 'all.pr.torriSi' : 'all.pr.torriNo');
   }
 }
 
-export const PAROLE_VALUTAZIONE = {
-  equilibrio: 'posizione in equilibrio',
-  'leggero-vantaggio': 'leggero vantaggio',
-  'vantaggio-chiaro': 'vantaggio chiaro',
-  'vantaggio-decisivo': 'vantaggio decisivo',
-} as const;
+const VALUTAZIONI = {
+  equilibrio: 'all.val.equilibrio',
+  'leggero-vantaggio': 'all.val.leggero',
+  'vantaggio-chiaro': 'all.val.chiaro',
+  'vantaggio-decisivo': 'all.val.decisivo',
+} as const satisfies Record<string, ChiaveTesto>;
+export const paroleValutazione = (scala: keyof typeof VALUTAZIONI): string => testo(VALUTAZIONI[scala]);

@@ -27,7 +27,6 @@ import { apriStrato } from '../ui/indietro';
 import type { Espressione } from '../ui/maestri/tipi';
 import { Mossa, sanDi as san } from '../ui/Mossa';
 import { MossaSan } from '../ui/MossaSan';
-import { descriviSan, etichettaMosse } from '../ui/notazione';
 import { pannelloAperto } from '../ui/pila';
 import { Scacchiera } from '../ui/Scacchiera';
 import { segmentiDaMarkup } from '../ui/spiegazioni';
@@ -37,7 +36,8 @@ import { svuotaToast } from '../ui/toast';
 import { Timbro, type TipoTimbro } from '../ui/Timbro';
 import { Avanzamento, Barra } from '../ui/Titoli';
 import {
-  carica, fusoOrario, hashAllenamento, leggiParametri, nomeInBarra, PAROLE_VALUTAZIONE, prossimoRipasso, quante, valorePrincipio,
+  carica, dettaLinea, dettaMossa, fraseDati, fusoOrario, hashAllenamento, leggiParametri, nomeInBarra, paroleValutazione, prossimoRipasso,
+  quante, valorePrincipio,
   type Parametri, type Pronto, type Caricato,
 } from './allenamento-dati';
 import { movimentoRidotto, useRegista, type Tavola } from './allenamento-regista';
@@ -114,9 +114,10 @@ function Corsa({ parametri }: { parametri: ReturnType<typeof leggiParametri> }) 
         if (vivo) setEsito(r);
       } catch (e) {
         // Si mostrano solo messaggi scritti per l'utente: mai quelli tecnici del browser.
-        const frase = e instanceof DatiError ? e.testoUtente
-          : e instanceof Error && (e.name === 'StorageError' || e.message === AVVISI.dati) ? e.message
-            : testo('all.erroreDati');
+        // I messaggi di dati e archivio sono scritti in italiano: in inglese vale la frase generica.
+        const scritta = e instanceof DatiError ? e.testoUtente
+          : e instanceof Error && (e.name === 'StorageError' || e.message === AVVISI.dati) ? e.message : null;
+        const frase = scritta && (linguaAttiva.value !== 'en' || scritta === AVVISI.dati) ? scritta : testo('all.erroreDati');
         if (vivo) setEsito({ stato: 'errore', testo: frase });
       }
     })();
@@ -361,6 +362,8 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
           regia.cambia(a ? { frecce: [freccia(da + a, 'giusta')], cerchi: [] } : { cerchi: [{ casa: da, tipo: 'giusta' }], frecce: [] });
         }
       } else if (n.fase === 'errore' && prima?.fase === 'errore' && prima.confutazione !== n.confutazione && vistaRef.current === 'esito') {
+        // Suono e vibrazione di errore solo quando i dati lo provano: non per «Vicino» né per le mosse non giudicate.
+        if (n.confutazione.stato === 'pronta' && n.confutazione.grave) { suonaEsito('errore'); vibra(); }
         if (n.confutazione.stato === 'non-disponibile') annullaMossa(n);
         else mostraPunizione(n);
       }
@@ -411,8 +414,6 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
         break;
       case 'errore':
         regia.cambia({ cerchi: [{ casa: n.mossaGiocata.slice(2, 4), tipo: segnoDi(n) }], frecce: [], bloccata: true });
-        suonaEsito('errore');
-        vibra();
         if (n.confutazione.stato === 'pronta') mostraPunizione(n);
         else if (n.confutazione.stato === 'non-disponibile') annullaMossa(n);
         break;
@@ -427,7 +428,7 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
 
   useEffect(() => {
     const se = creaSessione({
-      storage: pronto.storage, alberi: pronto.alberi, oggi: pronto.oggi, modo, dati: dati(), motore, timeZone: fusoOrario(),
+      storage: pronto.storage, alberi: pronto.alberi, oggi: pronto.oggi, dal: pronto.dal, modo, dati: dati(), motore, timeZone: fusoOrario(),
       toleranceCp: impostazioni.value.tolleranzaCp, ...(parametri.seme !== undefined ? { seme: parametri.seme } : {}),
     });
     sessione.current = se;
@@ -480,10 +481,12 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
     if (vistaRef.current === 'prova') {
       posa();
       if (giusta) { cambiaVista('prova-ok'); setNota(null); riarma(); } else {
-        setNota(n.fase === 'non-giudicata' ? { testo: testo('all.nonRepertorioAncora'), errore: false }
+        // Rosso solo con la prova: la mossa è quella già confutata come errore grave. Di ogni altra non si sa: testo neutro.
+        const provata = n.fase === 'errore' && uci === n.mossaGiocata && n.confutazione.stato === 'pronta' && n.confutazione.grave;
+        setNota(provata ? { testo: testo('all.provaAncora'), errore: true }
           : (n.fase === 'alternativa' || n.fase === 'errore') && n.buone.includes(uci)
             ? { testo: testo('all.buonaAltra'), errore: false }
-            : { testo: testo('all.provaAncora'), errore: true });
+            : { testo: testo('all.nonRepertorioAncora'), errore: false });
         regia.avvia([{ dopo: 500, fai: () => regia.cambia({ fen: n.passo.fen, ultima: n.passo.mosse.at(-1), bloccata: false }) }]);
       }
       return true;
@@ -531,6 +534,8 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
     const n = stato.current;
     if (!n || !('passo' in n)) return;
     cambiaVista('prova');
+    // La colonna «Di più» del PC si chiude: altrimenti sparisce con il testo e ricompare da sola a mossa giocata.
+    setFoglio(null);
     scacchieraInVista();
     setNota(null);
     setAnteprima(false);
@@ -624,12 +629,16 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
     />
   );
   const chi = imp.maestro;
+  const nomeLinea = (id: string): string | undefined => {
+    const n = pronto.linee?.get(id);
+    return n && (linguaAttiva.value === 'en' ? n.originale ?? n.nome : n.nome);
+  };
+  const ripresa = pronto.giaOggi > 0 ? testo('all.ripresa', { n: pronto.giaOggi }) : null;
 
   if (s.fase === 'fine') {
-    const imparate = s.riepilogo.lineeImparate.flatMap((id) => {
-      const n = pronto.linee?.get(id);
-      return n ? (linguaAttiva.value === 'en' ? n.originale ?? n.nome : n.nome) : [];
-    });
+    const imparate = s.riepilogo.lineeImparate.flatMap((id) => nomeLinea(id) ?? []);
+    // Le posizioni ferme per mossa cambiata si dicono anche qui; «Riprendi» se non c'è stata nemmeno una domanda.
+    const note = [s.motivo === 'vuota' ? ripresa : null, pronto.avviso].flatMap((x) => x || []);
     return (
       <Cornice onEsci={esci}>
         <div class="all-fine" data-testid="all-fine" data-armato={armato ? 'si' : 'no'}>
@@ -638,6 +647,7 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
             chi={chi}
             notazione={notazione}
             imparate={imparate}
+            note={note}
             prossimo={prossimo}
             onFatto={() => lascia(uscita)}
             altro={(
@@ -660,10 +670,10 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
   const nomeDati = (p.lineaId ? pronto.linee?.get(p.lineaId) : undefined) ?? pronto.nomi.get(p.alberoId);
   const nome = nomeDati ? nomeInBarra(nomeDati, pronto.famiglie) : undefined;
   const ultimaAvversario = p.mosse.length ? { fen: fenDopo(p.mosse.slice(0, -1), p.fenPartenza), uci: p.mosse.at(-1)! } : null;
-  const detta = (fen: string, uci: string) => descriviSan(san(fen, uci));
+  const detta = (fen: string, uci: string) => dettaMossa(san(fen, uci));
   const mossa = (fen: string, uci: string) => <Mossa fen={fen} uci={uci} notazione={notazione} />;
   const spiegazioneDi = (x: SpiegazioneMossa | { tipo: 'in-arrivo' }): Explanation | null => (x.tipo === 'ok' ? x.spiegazione : null);
-  const mancante = (x: SpiegazioneMossa): string | undefined => (x.tipo === 'ok' ? undefined : x.testo);
+  const mancante = (x: SpiegazioneMossa): string | undefined => (x.tipo === 'ok' ? undefined : fraseDati(x.testo));
 
   // Perdita piccola: non si dice che la mossa non funziona. «Sbagliata» solo se i fatti lo provano (Regola n.1).
   const grave = s.fase === 'errore' && s.confutazione.stato === 'pronta' && s.confutazione.grave;
@@ -686,12 +696,14 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
     // Finché i dati non dicono se è un errore o una buona alternativa, l'esito resta neutro.
     if (risposta === 'giusta') { voce = { attacco: testo('all.giusto'), tono: 'giusto', espressione: 'approva' }; timbro = GIUSTA; }
     else if (risposta === 'no') voce = { attacco: testo('all.nonRepertorio'), espressione: 'riflette' };
-    else if (avviso) voce = { attacco: avviso, tono: 'errore', espressione: 'avverte' };
+    // L'aiuto chiesto dopo un salvataggio fallito si vede e si annuncia; l'avviso resta sotto.
     else if (s.suggerimento) {
-      voce = { attacco: s.suggerimento.a
+      const aiuto = s.suggerimento.a
         ? <>{testo('all.laMossaE')} {mossa(p.fen, attesaUci)}. {testo('all.giocala')}</>
-        : testo('all.muoviDa', { casa: s.suggerimento.da }) };
-    } else {
+        : testo('all.muoviDa', { casa: s.suggerimento.da });
+      voce = { attacco: avviso ? <>{aiuto}<span class="all-nota all-blocco all-messaggio-errore">{avviso}</span></> : aiuto };
+    } else if (avviso) voce = { attacco: avviso, tono: 'errore', espressione: 'avverte' };
+    else {
       voce = {
         attacco: (
           <>
@@ -707,11 +719,13 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
     const annuncio = <>{testo('all.nuovaPosizione')} {mossa(p.fen, s.mossaGiusta)}. </>;
     voce = s.spiegazione.tipo === 'ok' ? { annuncio, x }
       : s.spiegazione.tipo === 'in-arrivo' ? { annuncio, attacco: testo('all.carico'), espressione: 'riflette' }
-        : { attacco: <>{annuncio}{s.spiegazione.testo}</> };
+        : { attacco: <>{annuncio}{fraseDati(s.spiegazione.testo)}</> };
   } else if (s.fase === 'giusta') {
     timbro = GIUSTA;
+    const nomeImparata = s.lineaImparata ? nomeLinea(s.lineaImparata) : undefined;
+    const imparata = !s.lineaImparata ? '' : `${nomeImparata ? testo('all.lineaImparataNome', { nome: nomeImparata }) : testo('all.lineaImparata')}. `;
     voce = {
-      annuncio: `${testo('all.giusto')} ${testo('all.haiGiocato', { mossa: detta(p.fen, s.mossa) })} ${s.lineaImparata ? `${testo('all.lineaImparata')}. ` : ''}`,
+      annuncio: `${testo('all.giusto')} ${testo('all.haiGiocato', { mossa: detta(p.fen, s.mossa) })} ${imparata}`,
       attacco: mancante(s.spiegazione),
       x: spiegazioneDi(s.spiegazione), espressione: 'approva', tono: 'giusto',
     };
@@ -734,7 +748,7 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
       const annuncio = `${grave ? `${testo('all.nonQuesta')} ` : ''}${giocata}${risposto} `;
       if (c.stato === 'in-arrivo') voce = { annuncio, attacco: <>{testo('all.nonRepertorio')} {testo('all.analizzo')}</>, espressione: 'riflette' };
       else if (c.stato === 'non-disponibile') {
-        voce = { annuncio, attacco: <>{testo('all.nonRepertorio')} <span data-testid="all-senza-analisi">{c.testo}</span></>, espressione: 'riflette' };
+        voce = { annuncio, attacco: <>{testo('all.nonRepertorio')} <span data-testid="all-senza-analisi">{fraseDati(c.testo)}</span></>, espressione: 'riflette' };
       } else {
         voce = {
           annuncio, x: c.spiegazione,
@@ -751,7 +765,7 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
         x: giustaX, soloAttacco: true, espressione: 'approva',
       };
     } else {
-      voce = { attacco: <>{s.testo.replace(/\.$/, '')}. {testo('all.mossaE')} {mossa(p.fen, s.mossaGiusta)}.</>, x: giustaX, soloAttacco: true, espressione: 'riflette' };
+      voce = { attacco: <>{fraseDati(s.testo).replace(/\.$/, '')}. {testo('all.mossaE')} {mossa(p.fen, s.mossaGiusta)}.</>, x: giustaX, soloAttacco: true, espressione: 'riflette' };
     }
   }
 
@@ -761,7 +775,14 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
   const breve = x ? fraseBreve(x) : undefined;
   const nienteDaDire = voce.attacco === undefined && !corpo;
   // Chi riprende lo deve sapere, e così per le mosse cambiate nei dati: all'inizio della sessione.
+  // Stanno sotto la scacchiera, al posto delle mosse: nel blocco del maestro il testo si taglia.
   const inizioSessione = !fuori && s.progresso.fatte === 0 && (s.fase === 'domanda' || s.fase === 'presentazione');
+  const note = inizioSessione && (ripresa || pronto.avviso) ? (
+    <div class="all-note" role="status" data-testid="all-note">
+      {ripresa && <p class="all-nota" data-testid="all-ripresa">{ripresa}</p>}
+      {pronto.avviso && <p class="all-nota" data-testid="all-avviso">{pronto.avviso}</p>}
+    </div>
+  ) : null;
   const tono = voce.tono ?? 'info';
   const frase = (
     <span class={`all-messaggio all-messaggio-${tono}`} data-testid="all-messaggio">
@@ -770,8 +791,6 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
       {voce.attacco}{voce.attacco !== undefined && corpo ? ' ' : ''}
       {corpo && <span data-testid="all-frase">{corpo}</span>}
       {nienteDaDire && testo('stato.spiegazioneMancante')}
-      {inizioSessione && pronto.giaOggi > 0 && <span class="all-nota all-blocco" data-testid="all-ripresa">{testo('all.ripresa', { n: pronto.giaOggi })}</span>}
-      {inizioSessione && pronto.avviso && <span class="all-nota all-blocco">{pronto.avviso}</span>}
     </span>
   );
 
@@ -866,7 +885,7 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
       <>
         <div class="all-linea">
           <span class="solo-lettori">{testo('all.risposta')}</span>
-          <Chip class="chip-linea" etichetta={testo('all.guardaLinea', { mosse: etichettaMosse(sans, notazione) })} onClick={() => mostraLinea({ fen: confutazione.fenDopo, mosse: confutazione.linea })}>
+          <Chip class="chip-linea" etichetta={testo('all.guardaLinea', { mosse: dettaLinea(sans, notazione) })} onClick={() => mostraLinea({ fen: confutazione.fenDopo, mosse: confutazione.linea })}>
             {sans.slice(0, NEL_CHIP).map((y, i) => <span key={i}>{i > 0 && ' '}<MossaSan san={y} notazione={notazione} /></span>)}
             {sans.length > NEL_CHIP && ' …'}
           </Chip>
@@ -882,8 +901,10 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
         </Pulsante>
       </>
     );
-  } else if (!fuori && s.fase === 'giusta' && s.lineaImparata) striscia = <p class="all-imparata">{testo('all.lineaImparata')}</p>;
-  else striscia = <Striscia storia={mostrate} notazione={notazione} />;
+  } else if (!fuori && s.fase === 'giusta' && s.lineaImparata) {
+    const n = nomeLinea(s.lineaImparata);
+    striscia = <p class="all-imparata">{n ? testo('all.lineaImparataNome', { nome: n }) : testo('all.lineaImparata')}</p>;
+  } else if (!note) striscia = <Striscia storia={mostrate} notazione={notazione} />;
 
   // ---- Disposizione ------------------------------------------------------------------------------
 
@@ -947,7 +968,8 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
   const sottoScacchiera = (
     <div key="striscia" class="all-striscia">
       {dueColonne && bollo && <p class="all-bollo">{bollo}</p>}
-      <div class="all-striscia-riga">{striscia}</div>
+      {note}
+      {striscia && <div class="all-striscia-riga">{striscia}</div>}
       {/* Sul PC si apre qui, al posto delle mosse; altrove è un foglio dal basso. */}
       <FoglioSpiegazione
         key={approfondita ? 'a' : 'b'}
@@ -990,8 +1012,8 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
             {!consiglio && <Pulsante onClick={() => setConsiglio(true)} data-testid="all-consiglio">{testo('all.consiglio')}</Pulsante>}
             {consiglio && (
               <p data-testid="all-consiglio-testo" role="status">
-                {fuori.suggerimento.stato === 'in-arrivo' ? testo('all.motoreGuarda') : fuori.suggerimento.stato === 'non-disponibile' ? fuori.suggerimento.testo : (
-                  <>{testo('all.motoreGiocherebbe')} {mossa(fuori.fen, fuori.suggerimento.uci)}: {PAROLE_VALUTAZIONE[fuori.suggerimento.valutazione.scala]}
+                {fuori.suggerimento.stato === 'in-arrivo' ? testo('all.motoreGuarda') : fuori.suggerimento.stato === 'non-disponibile' ? fraseDati(fuori.suggerimento.testo) : (
+                  <>{testo('all.motoreGiocherebbe')} {mossa(fuori.fen, fuori.suggerimento.uci)}: {paroleValutazione(fuori.suggerimento.valutazione.scala)}
                     {fuori.suggerimento.valutazione.scala === 'equilibrio' ? '' : ` ${testo('all.del', { colore: testo(fuori.suggerimento.valutazione.lato === 'w' ? 'colore.bianco' : 'colore.nero') })}`}.</>
                 )}
               </p>

@@ -161,8 +161,9 @@ export function App() {
           </a>
         ) : null}
       </header>}
-      {/* Nel flusso della pagina, sotto la testata: ha un posto suo e non copre mai comandi o testo. */}
-      {fatto && <AvvisoAggiornamento />}
+      {/* Nel flusso della pagina, sotto la testata: ha un posto suo e non copre mai comandi o testo. Con la scacchiera in uso
+          (allenamento, puzzle, lezione) la sposterebbe: aspetta che si esca. */}
+      {fatto && !senzaBarra && <AvvisoAggiornamento />}
       {fatto && (
         <main id="contenuto" class="contenuto" key={rotta}>
           <Sezione rotta={rotta} />

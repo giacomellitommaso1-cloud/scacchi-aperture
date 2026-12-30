@@ -67,7 +67,10 @@
 
 .all-striscia { display: flex; flex-direction: column; min-width: 0; min-height: var(--h-striscia); }
 .all-striscia-riga { display: flex; align-items: center; justify-content: center; gap: var(--spazio-2); min-height: var(--h-striscia); min-width: 0; }
-.all-imparata { font-weight: 600; color: var(--colore-giusto); }
+.all-note { display: flex; flex-direction: column; justify-content: center; gap: var(--spazio-1); min-height: var(--h-striscia); text-align: center; }
+/* Due righe stanno nella striscia senza far scorrere la pagina. */
+.all-note .all-nota { line-height: 1.25; }
+.all-imparata { font-weight: 600; color: var(--colore-giusto); line-height: 1.25; text-align: center; }
 .all-striscia-riga .pulsante { flex: none; width: auto; min-height: 44px; margin: -4px 0; }
 .all-mosse { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--spazio-1) var(--spazio-3); margin: 0; padding: 0; list-style: none; }
 .all-mosse li { display: flex; align-items: baseline; gap: var(--spazio-1); }

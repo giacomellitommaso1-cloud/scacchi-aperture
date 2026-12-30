@@ -97,9 +97,13 @@ test.describe('service worker', () => {
 });
 
 test('tema salvato e stili in linea: nessuna violazione', async ({ page, controlloCsp }) => {
-  await page.addInitScript(() => localStorage.setItem('scacchi-aperture:tema', 'scuro'));
   await saltaPrimoAvvio(page);
+  // Il tema si sceglie nelle impostazioni (profilo e `localStorage`): il profilo vince su ciò che è rimasto fuori.
+  await page.goto(`${BASE}#/impostazioni`);
+  await page.getByRole('radio', { name: 'Scuro' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-tema', 'scuro');
   await page.goto(`${BASE}#/oggi`);
+  await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-tema', 'scuro');
   await expect(page.locator('.guscio')).toBeVisible();
   expect(controlloCsp.violazioni).toEqual([]);

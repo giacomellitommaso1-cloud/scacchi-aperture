@@ -16,6 +16,7 @@ import { DatiError } from '../data';
 import type { Dati } from '../data';
 import type { Motore } from '../engine';
 import type { Storage } from '../storage';
+import { linguaAttiva, testo as frase } from '../testi';
 import { calcolaConfutazione } from './confutazione';
 import type { Confutazione } from './confutazione';
 import { creaFuoriRepertorio, scegliUscita } from './fuori';
@@ -128,6 +129,8 @@ export interface OpzioniSessione {
   motore: Pick<Motore, 'analizza' | 'annulla'> | null;
   timeZone: string;
   now?: () => Date;
+  /** Da quando contano i voti di un'altra scheda del browser (quando si è fatto il piano). Predefinito: adesso. */
+  dal?: Date;
   /** Seme delle mosse dell'avversario (fisso nei test). */
   seme?: number;
   toleranceCp?: number;
@@ -197,6 +200,9 @@ const nonLetti = (testo: string): DatiRisposta => ({ letti: false, spiegazione: 
 export function creaSessione(o: OpzioniSessione): SessioneAllenamento {
   const now = o.now ?? (() => new Date());
   const rnd = casuale(o.seme ?? now().getTime());
+  const dal = (o.dal ?? now()).getTime();
+  /** Le risposte salvate da questa sessione («scheda istante»): quelle non sue vengono da un'altra scheda del browser. */
+  const mie = new Set<string>();
   const scheduler = o.scheduler ?? createFsrsScheduler();
   const lessico = o.lessico ?? lessicoGiudizi;
   const tolleranza = clampToleranceCp(o.toleranceCp);
@@ -606,28 +612,34 @@ export function creaSessione(o: OpzioniSessione): SessioneAllenamento {
         try {
           const t = now();
           const [scheda, storia] = await Promise.all([o.storage.cards.get(passo.cardId), o.storage.reviews.list({ cardId: passo.cardId })]);
-          const ultimo = storia[storia.length - 1];
-          primo = !(ultimo && ultimo.rating === 1 && stessoGiorno(ultimo.ts, t, o.timeZone));
-          // Sbagliata in questa sessione (anche prima di mezzanotte) = non è più il primo tentativo. Per una nuova conta il
-          // richiamo: `good` solo se era riuscita al primo giro.
-          const alPrimo = momento === 'finale' ? g?.lavoro?.alPrimoGiro.has(passo.cardId) === true : primo && !sbagliate.has(passo.cardId);
-          voto = gradeFor({ correct: giusta, firstTry: alPrimo, hintUsed: conAiuto });
-          const base = scheda && !scheda.deleted && scheda.uci === attesaUci ? { ...scheda, suspended: false } : scheduler.newCard(passo.cardId, attesaUci, t);
-          const esito = scheduler.review(base, voto, t);
-          // Il primo ripasso è al più tardi il giorno dopo il primo voto (stabilità e resto restano di ts-fsrs).
-          const domani = endOfLocalDay(t, o.timeZone);
-          const primoGiorno = !storia[0] || stessoGiorno(storia[0].ts, t, o.timeZone);
-          const card = primoGiorno && Date.parse(esito.card.due) > domani.getTime() ? { ...esito.card, due: domani.toISOString() } : esito.card;
-          const ms = Math.max(0, Math.round(opz.ms ?? t.getTime() - chiesta));
-          await o.storage.recordReview(card, {
-            cardId: passo.cardId, ts: t.toISOString(), rating: GRADE_RATING[voto], answerUci: uci, correct: giusta, hintUsed: conAiuto,
-            ms: Number.isFinite(ms) ? ms : 0,
-            // Da non contare tra gli errori: `alternativa` (buona mossa fuori repertorio) e `nonGiudicata` (dati non letti).
-            log: { ...esito.log, ...(buona ? { alternativa: 1 } : {}), ...(incerta ? { nonGiudicata: 1 } : {}), ...(dimenticata ? { passaggio: 1 } : {}) },
-          // Una scheda che all'inizio aveva un'altra mossa riparte con questa; una cambiata nel frattempo non si tocca.
-          }, { sostituisci: !studiate.has(passo.cardId) });
+          // Già votata oggi, dopo l'inizio, da un'altra scheda del browser: la risposta vale qui ma non dà un secondo voto.
+          const altrove = storia.some((r) => Date.parse(r.ts) > dal && !mie.has(`${r.cardId} ${r.ts}`) && stessoGiorno(r.ts, t, o.timeZone));
+          if (!altrove) {
+            const ultimo = storia[storia.length - 1];
+            primo = !(ultimo && ultimo.rating === 1 && stessoGiorno(ultimo.ts, t, o.timeZone));
+            // Sbagliata in questa sessione (anche prima di mezzanotte) = non è più il primo tentativo. Per una nuova conta il
+            // richiamo: `good` solo se era riuscita al primo giro.
+            const alPrimo = momento === 'finale' ? g?.lavoro?.alPrimoGiro.has(passo.cardId) === true : primo && !sbagliate.has(passo.cardId);
+            voto = gradeFor({ correct: giusta, firstTry: alPrimo, hintUsed: conAiuto });
+            const base = scheda && !scheda.deleted && scheda.uci === attesaUci ? { ...scheda, suspended: false } : scheduler.newCard(passo.cardId, attesaUci, t);
+            const esito = scheduler.review(base, voto, t);
+            // Il primo ripasso è al più tardi il giorno dopo il primo voto (stabilità e resto restano di ts-fsrs).
+            const domani = endOfLocalDay(t, o.timeZone);
+            const primoGiorno = !storia[0] || stessoGiorno(storia[0].ts, t, o.timeZone);
+            const card = primoGiorno && Date.parse(esito.card.due) > domani.getTime() ? { ...esito.card, due: domani.toISOString() } : esito.card;
+            const ms = Math.max(0, Math.round(opz.ms ?? t.getTime() - chiesta));
+            await o.storage.recordReview(card, {
+              cardId: passo.cardId, ts: t.toISOString(), rating: GRADE_RATING[voto], answerUci: uci, correct: giusta, hintUsed: conAiuto,
+              ms: Number.isFinite(ms) ? ms : 0,
+              // Da non contare tra gli errori: `alternativa` (buona mossa fuori repertorio) e `nonGiudicata` (dati non letti).
+              log: { ...esito.log, ...(buona ? { alternativa: 1 } : {}), ...(incerta ? { nonGiudicata: 1 } : {}), ...(dimenticata ? { passaggio: 1 } : {}) },
+            // Una scheda che all'inizio aveva un'altra mossa riparte con questa; una cambiata nel frattempo non si tocca.
+            }, { sostituisci: !studiate.has(passo.cardId) });
+            mie.add(`${passo.cardId} ${t.toISOString()}`);
+          }
         } catch (e) {
-          const testo = e instanceof Error && e.name === 'StorageError' ? e.message : 'Risposta non salvata: riprova.';
+          // I messaggi dell'archivio sono in italiano: in inglese vale la frase generica.
+          const testo = linguaAttiva.value !== 'en' && e instanceof Error && e.name === 'StorageError' ? e.message : frase('all.nonSalvata');
           const adesso = stato as StatoSessione;
           if (adesso.fase === 'fine') emetti({ ...adesso, avviso: testo });
           else if (mio === turno && adesso.fase === 'domanda') emetti({ ...adesso, avviso: testo });

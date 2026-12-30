@@ -18,12 +18,14 @@ interface Props {
   /** Nomi delle linee imparate, dai dati. */
   imparate: string[];
   prossimo: string | null;
+  /** «Riprendi…» e l'avviso delle posizioni che non si allenano. */
+  note: string[];
   onFatto: () => void;
   /** «Ancora 5 minuti», «Impara nuove posizioni». */
   altro: ComponentChildren;
 }
 
-export function Fine({ s, chi, notazione, imparate, prossimo, onFatto, altro }: Props) {
+export function Fine({ s, chi, notazione, imparate, prossimo, note, onFatto, altro }: Props) {
   const r = s.riepilogo;
   const vuota = s.motivo === 'vuota';
   return (
@@ -37,6 +39,7 @@ export function Fine({ s, chi, notazione, imparate, prossimo, onFatto, altro }: 
       </h2>
       {s.motivo === 'fermata' && <p>{testo('all.haiFatto', { fatte: r.posizioni, totale: r.totale })}</p>}
       {vuota && <p>{testo('all.perAdesso')}</p>}
+      {note.map((n) => <p key={n} class="all-nota" role="status" data-testid="all-fine-nota">{n}</p>)}
       {!vuota && <p class="all-risultato" data-testid="all-risultato">{testo('all.risultato', { g: r.giusteAlPrimoColpo, t: r.posizioni })}</p>}
       {imparate.map((n) => <p key={n}>{testo('all.lineaImparataNome', { nome: n })}</p>)}
       {s.avviso && <p class="all-nota" role="alert">{s.avviso}</p>}

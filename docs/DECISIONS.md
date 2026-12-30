@@ -1532,3 +1532,19 @@ Con incertezza iniziale 350 il primo puzzle sbagliato toglieva 276 punti su 1.00
 - Rosso (freccia, cerchio) solo con «Sbagliata»; con «Vicino» o analisi mancante blu puntinato.
 - Meno parole: «Fermati qui» e «Gira» sono icone con etichetta; «Mostra la mossa» si vede come «Mostra»; «La risposta:» resta solo per il lettore di schermo.
 - In allenamento gli avvisi brevi non si disegnano (coprirebbero comandi o scacchiera): li annuncia il lettore di schermo.
+
+## 2026-12-30 — frontend-dev: H27, scheda, linee, posizione e albero — DA RIVEDERE
+- **Nomi (V2-034):** `screens/nomi-aperture` (nome italiano; se manca ma c’è quello della famiglia, «famiglia: variante originale»; altrimenti inglese). Allenamento ha ancora la sua regola (`nomeInBarra`): da unificare.
+- **«Obiettivo e piani»** sta dietro un pulsante (tetto di parole); il testo si apre con «Di più» del maestro, non più con il segmentato Base/Approfondita.
+- **Mosse della posizione:** sotto i 1024 px in un foglio dal pulsante «Mosse», che si chiude alla scelta; sul PC restano in colonna. La striscia mostra tutta la linea, anche le mosse dopo quella corrente.
+- **Linee:** sulla scheda, se l’apertura sta in un repertorio scelto; nell’albero dietro «Linee». Ordine: giro, poi le più giocate; 5 alla volta. «Gioca l’apertura» compare solo con almeno una posizione studiata.
+- **«Impara questa linea» e «Gioca»** puntano ad `allenamento?…&modo=impara&linea=<id>` e `&modo=gioca`: Allenamento non li legge ancora (aggiungere `gioca` ai modi e `linea`, con `pianoImpara`).
+- **Testo del maestro:** frase = campo `frase` se c’è, altrimenti il testo base fermo a 3 righe. In Posizione il titolo «Perché non funziona» è sostituito dall’espressione del maestro; nell’albero resta il pannello di prima, con il testo subito leggibile.
+- **Solo in italiano** (moduli fuori da questo compito): `FiltroPartite`, `partiteContate`, `etichettaValutazione`, nomi dei pezzi nelle mosse.
+
+## 2026-12-30 — frontend-dev: Allenamento dopo la revisione — DA RIVEDERE
+- «Rigiocala»: rosso solo ripetendo la mossa confutata come grave; ogni altra mossa ha testo neutro. Suono e vibrazione di errore arrivano con la confutazione, solo se grave.
+- «Riprendi…» e l'avviso delle posizioni ferme stanno sotto la scacchiera, al posto delle mosse, e nella fine sessione.
+- Due schede del browser: una scheda già votata oggi dall'altra, dopo l'apertura, non riceve un secondo voto (la sessione va avanti). Non copre due risposte nello stesso istante.
+- «Nuova versione pronta» aspetta che si esca da allenamento, puzzle e lezione.
+- In inglese le mosse dette nelle frasi usano la notazione (Nf3); le spiegazioni e i principi dai dati restano in italiano.

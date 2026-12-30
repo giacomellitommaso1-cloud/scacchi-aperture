@@ -17,7 +17,7 @@ async function puzzle(page: Page) {
   await saltaPrimoAvvio(page);
   await page.goto(`${BASE}#/puzzle`);
   await page.getByTestId('puz-inizia').click();
-  await expect(page.getByTestId('puz-progresso')).toHaveText('Puzzle 1 di 5');
+  await expect(page.locator('.pz[data-fase="gioco"]')).toBeVisible();
 }
 const tentativi = (page: Page) => page.evaluate(() => new Promise<{ puzzleId: string }[]>((ok) => {
   const r = indexedDB.open('scacchi-aperture');
@@ -32,22 +32,25 @@ for (const attesa of [60, 300, 600]) {
     test.skip(!info.project.name.startsWith('telefono'), 'tocco');
     await puzzle(page);
     await page.getByTestId('puz-soluzione').tap();
-    await expect(page.locator('.puz-gioco')).toHaveAttribute('data-fase', 'soluzione');
+    await expect(page.locator('.pz')).toHaveAttribute('data-fase', 'soluzione');
     await page.waitForTimeout(800);
     const p = await centroDi(page.getByTestId('puz-principale'));
     await page.touchscreen.tap(p.x, p.y);
     await page.waitForTimeout(attesa);
-    await expect(page.getByTestId('puz-progresso')).toHaveText('Puzzle 2 di 5');
+    await expect(page.locator('.pz')).toHaveAttribute('data-fase', 'gioco');
     // Il comando nuovo sta sotto il dito (altrimenti la prova non direbbe niente).
-    const sotto = await page.getByTestId('puz-soluzione').boundingBox();
-    await page.touchscreen.tap(sotto!.x + sotto!.width / 2, p.y);
+    const sotto = (await page.getByTestId('puz-aiuto').boundingBox())!;
+    expect(p.y).toBeGreaterThanOrEqual(sotto.y);
+    expect(p.y).toBeLessThanOrEqual(sotto.y + sotto.height);
+    await page.touchscreen.tap(sotto.x + sotto.width / 2, p.y);
     await page.waitForTimeout(300);
-    await expect(page.locator('.puz-gioco')).toHaveAttribute('data-fase', 'gioco');
+    await expect(page.locator('.pz')).toHaveAttribute('data-fase', 'gioco');
+    await expect(page.locator('.pz [data-testid="descrizioni-segni"] li')).toHaveCount(0);
     expect(await tentativi(page)).toHaveLength(1);
     // Passato il doppio tocco, il pulsante risponde.
     await page.waitForTimeout(800);
     await page.getByTestId('puz-soluzione').tap();
-    await expect(page.locator('.puz-gioco')).toHaveAttribute('data-fase', 'soluzione');
+    await expect(page.locator('.pz')).toHaveAttribute('data-fase', 'soluzione');
   });
 }
 
@@ -55,18 +58,19 @@ test('puzzle: un doppio clic su «Prossimo» non preme «Vedi la soluzione»', a
   test.skip(info.project.name !== 'pc', 'mouse');
   await puzzle(page);
   await page.getByTestId('puz-soluzione').click();
-  await expect(page.locator('.puz-gioco')).toHaveAttribute('data-fase', 'soluzione');
+  await expect(page.locator('.pz')).toHaveAttribute('data-fase', 'soluzione');
   await page.waitForTimeout(800);
   const p = await centroDi(page.getByTestId('puz-principale'));
   await page.mouse.click(p.x, p.y);
-  await expect(page.getByTestId('puz-progresso')).toHaveText('Puzzle 2 di 5');
-  const sotto = (await page.getByTestId('puz-soluzione').boundingBox())!;
+  await expect(page.locator('.pz')).toHaveAttribute('data-fase', 'gioco');
+  const sotto = (await page.getByTestId('puz-aiuto').boundingBox())!;
   // Il secondo clic di un doppio clic (`detail` 2), dove ora c'è il comando nuovo.
   await page.mouse.move(sotto.x + sotto.width / 2, p.y);
   await page.mouse.down({ clickCount: 2 });
   await page.mouse.up({ clickCount: 2 });
   await page.waitForTimeout(200);
-  await expect(page.locator('.puz-gioco')).toHaveAttribute('data-fase', 'gioco');
+  await expect(page.locator('.pz')).toHaveAttribute('data-fase', 'gioco');
+  await expect(page.locator('.pz [data-testid="descrizioni-segni"] li')).toHaveCount(0);
 });
 
 test('primo avvio: un doppio tocco su «Inizia» non sceglie il colore', async ({ page }, info) => {
@@ -128,9 +132,17 @@ test('scorrimento sopra il testo di una spiegazione: Puzzle', async ({ page }, i
   if (info.project.name === 'pc') await page.setViewportSize({ width: 1280, height: 500 });
   await puzzle(page);
   await page.getByTestId('puz-soluzione').click();
-  await expect(testoSpiegazione(page)).toBeVisible();
+  await page.getByTestId('puz-perche').click();
+  const spiegazione = page.locator('.spiega-testo p').first();
+  await expect(spiegazione).toBeVisible();
   await testoDoppio(page);
-  await scorre(page, testoSpiegazione(page), info.project.name === 'pc');
+  // La spiegazione di un puzzle è breve e il puzzle cambia da un giro all'altro: si allunga, così c'è sempre da scorrere.
+  await spiegazione.evaluate((e) => {
+    const sotto = document.createElement('div');
+    sotto.style.height = '400px';
+    e.parentElement!.append(sotto);
+  });
+  await scorre(page, spiegazione, info.project.name === 'pc');
 });
 
 test('scorrimento sopra il testo di una spiegazione: Posizione', async ({ page }, info) => {
@@ -260,7 +272,8 @@ test('segmentati con caratteri più larghi: in fila oppure in colonna, mai spezz
   await inPiedi(page);
   await page.getByRole('button', { name: 'Di più' }).click();
   await prova('allenamento');
-  for (const s of ['impostazioni', 'repertorio', 'statistiche', 'puzzle']) {
+  // Aperture e Puzzle non hanno più un segmentato.
+  for (const s of ['impostazioni', 'statistiche']) {
     await page.goto(`${BASE}#/oggi`);
     await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
     await page.goto(`${BASE}#/${s}`);

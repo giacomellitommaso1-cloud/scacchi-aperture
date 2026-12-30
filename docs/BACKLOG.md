@@ -719,10 +719,10 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
   8. Prove in `galleria.spec.ts`: testi arrivati davvero, movimento ridotto del sistema, 320 px e testo tagliato, Indietro e cambio mossa a foglio aperto, `data-colori` prima del JavaScript.
 - [x] H23 (rivista e corretta; manca collaudo)
 - [x] H24 (rivista; manca collaudo)
-- [ ] H25 (compreso il comando «maestro sopra / sotto», che oggi non c'è da nessuna parte)
+- [~] H25 (compreso il comando «maestro sopra / sotto», che oggi non c'è da nessuna parte)
 - [x] H26 (rivista; manca collaudo; prova e2e dell'avviso `studio()` e dei progressi non a zero)
 - [~] H27 (la scheda in `Esplora.tsx:314-409` ha testi solo in italiano: chiavi `aperture.piani`, `aperture.pianiAssenti`, `aperture.anteprima` già pronte; prova in inglese)
-- [~] H28 (fatta; correzioni dalla revisione in corso)
+- [x] H28 (rivista e corretta; manca collaudo; prove da stabilizzare: «mossa cambiata» di Oggi su tablet e PC, «tutte le linee ferme» su tablet)
 - [ ] H29
 - [x] H30 (rivista e corretta; manca collaudo; prove dei puzzle in `tocco-e-scorrimento.spec.ts` da aggiornare dopo H28)
 - [ ] H31
@@ -746,6 +746,6 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [x] V2-033 Scheda ripassata con l'orologio avanti: la scadenza resta lontana. Se l'ultimo ripasso è nel futuro, la scheda si considera da ripassare — responsabile: trainer-dev
 - [ ] V2-036 Partenza dei puzzle: al primo «Risolvi» una sola domanda con quattro livelli (600, 1.000, 1.400, 1.800) e «Non lo so» = 1.000, che scrive `puzzleStart`. Senza, chi vale 1.800 impiega 37 puzzle ad arrivare al suo livello (simulazione) — responsabile: puzzle-dev
 - [ ] V2-034 Nomi italiani delle varianti: il glossario copre 285 aperture su 3.865, negli elenchi quelle più comuni restano in inglese («Sicilian Defense: Open»). Regola proposta: famiglia dal glossario e variante originale («Difesa Siciliana: Open»), mai traduzioni inventate; estendere il glossario solo con nomi verificabili — responsabile: researcher (fonti), frontend-dev
-- [ ] V2-035 `tests/e2e/csp.spec.ts:99` instabile: il tema messo solo in `localStorage` è sovrascritto dal profilo; impostarlo nel profilo — responsabile: test-engineer
+- [x] V2-035 `tests/e2e/csp.spec.ts:99` instabile: il tema messo solo in `localStorage` è sovrascritto dal profilo; impostarlo nel profilo — responsabile: test-engineer
 - [ ] V2-015 Collaudo completo, controlli finali e pull request — dipende da: tutti i precedenti
 - [ ] V2-016 Nuove idee per l'utente in `docs/IDEE.md` — responsabile: director — dipende da: V2-015

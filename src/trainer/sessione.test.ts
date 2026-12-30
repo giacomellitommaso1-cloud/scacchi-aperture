@@ -9,6 +9,7 @@ import type { Evaluation, Explanation, Fact, PositionRecord, RefutationSet, Repe
 import { INITIAL_FEN } from '../core/repertoire';
 import { DatiError } from '../data';
 import type { EsitoAnalisi } from '../engine';
+import { caricaLingua } from '../testi';
 import { exportBackup, importBackup, openStorage } from '../storage';
 import type { Storage } from '../storage';
 import { createFsrsScheduler } from '../core/srs';
@@ -674,5 +675,56 @@ describe('fine, ancora, vuota', () => {
     const storage = await nuovo(false);
     const s = await sessione(storage, { modo: 'ripassa' });
     expect(in_(s, 'fine')).toMatchObject({ motivo: 'vuota', puoAncora: false });
+  });
+});
+
+describe('due schede del browser', () => {
+  it('la stessa scheda votata altrove dopo l’inizio non riceve un secondo voto, e la sessione va avanti', async () => {
+    const storage = await nuovo();
+    const prima = await sessione(storage);
+    const seconda = await sessione(storage);
+    avanza(1000);
+    await prima.rispondi('e2e4');
+    avanza(1000);
+    await seconda.rispondi('e2e4');
+    expect(await storage.reviews.count()).toBe(1);
+    expect(in_(seconda, 'giusta').voto).toBeUndefined();
+    expect(in_(seconda, 'giusta').progresso.fatte).toBe(1);
+  });
+
+  it('il voto di ieri, dato dopo l’apertura di una sessione rimasta aperta, non blocca la risposta di oggi', async () => {
+    const storage = await nuovo();
+    const aperta = await sessione(storage);
+    const altra = await sessione(storage);
+    avanza(1000);
+    await altra.rispondi('e2e4');
+    avanza(48 * 3_600_000);
+    await aperta.rispondi('e2e4');
+    expect(await storage.reviews.count()).toBe(2);
+  });
+
+  it('«dal»: conta anche il voto dato mentre si sceglieva come iniziare', async () => {
+    const storage = await nuovo();
+    const caricata = now();
+    avanza(1000);
+    await (await sessione(storage)).rispondi('e2e4');
+    avanza(1000);
+    await (await sessione(storage, { dal: caricata })).rispondi('e2e4');
+    expect(await storage.reviews.count()).toBe(1);
+  });
+});
+
+describe('salvataggio fallito in inglese', () => {
+  it('l’avviso non è il messaggio italiano dell’archivio', async () => {
+    const storage = await nuovo();
+    vi.spyOn(storage, 'recordReview').mockRejectedValueOnce(Object.assign(new Error('Spazio esaurito'), { name: 'StorageError' }));
+    const s = await sessione(storage);
+    await caricaLingua('en');
+    try {
+      await s.rispondi('e2e4');
+      expect(domanda(s).avviso).toBe('Answer not saved: try again.');
+    } finally {
+      await caricaLingua('it');
+    }
   });
 });
