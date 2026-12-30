@@ -8,6 +8,8 @@ import type { Color, ExplanationDepth, Notation, Profile } from '../core/model/t
 import { nuoveMassime } from '../core/srs/plan';
 import type { Storage } from '../storage';
 import { apriStorage } from './archivio';
+import { conPreferenze, leggiPreferenza, type Preferenze } from './preferenze';
+import type { VoceOggi } from '../screens/oggi/registro';
 import { CHIAVE_ENTRAMBI, codaScritture, scelteEffettive, segnaEntrambi } from './primo-avvio';
 import type { SceltaColore } from './primo-avvio';
 import { caricaLingua, CHIAVE_LINGUA, linguaSalvata, type Lingua } from '../testi';
@@ -24,6 +26,15 @@ export interface Impostazioni {
   colori: Colori;
   /** Lingua dei testi (`prefs.lingua`). */
   lingua: Lingua;
+  /** Che cosa mostra Oggi (`prefs.oggi`). */
+  modello: Preferenze['oggi'];
+  /** Ordine e accensione dei riquadri di «La mia» (`profile.oggi`); `null` = mai cambiati («Ripristina» li toglie). */
+  riquadri: VoceOggi[] | null;
+  maestro: Preferenze['maestro'];
+  /** Dove sta il maestro in allenamento (`prefs.allenamento`). */
+  allenamento: Preferenze['allenamento'];
+  momento: Preferenze['momento'];
+  voce: Preferenze['voce'];
   spiegazione: ExplanationDepth;
   suoni: boolean;
   /** Da 0 a 1. */
@@ -38,18 +49,14 @@ export interface Impostazioni {
   maxMosse: number;
 }
 
-/** Raccolta di colori di un profilo. Chi aveva scelto uno stile di scacchiera (`boardStyle`) lo ritrova nella raccolta corrispondente. */
-export function coloriDaProfilo(p: Profile | undefined): Colori {
-  const scelta = RACCOLTE.find((c) => c === p?.prefs?.['colori']);
-  if (scelta) return scelta;
-  return p?.boardStyle === 'classico' ? 'legno' : p?.boardStyle === 'contrasto' ? 'contrasto' : PREFERENZE.colori.predefinito;
-}
 export const VOLUME_PREDEFINITO = 0.5;
 
 /** Valori predefiniti dell'app, senza profilo. */
 export function predefinite(): Impostazioni {
   return {
     colore: scelteEffettive(undefined).colore, notazione: 'simboli', tema: 'automatico', colori: PREFERENZE.colori.predefinito, lingua: PREFERENZE.lingua.predefinito, spiegazione: 'base',
+    modello: PREFERENZE.oggi.predefinito, riquadri: null, maestro: PREFERENZE.maestro.predefinito,
+    allenamento: PREFERENZE.allenamento.predefinito, momento: PREFERENZE.momento.predefinito, voce: PREFERENZE.voce.predefinito,
     suoni: true, volume: VOLUME_PREDEFINITO, riduciAnimazioni: false,
     minuti: TETTO.predefinito, nuoveAlGiorno: nuoveMassime(TETTO.predefinito), ripassiAlGiorno: DAILY_REVIEWS.default,
     tolleranzaCp: TOLERANCE_CP.default, maxMosse: MAX_MOVES.default,
@@ -97,8 +104,14 @@ export function daProfilo(p: Profile | undefined, entrambi = false): Impostazion
     colore: p?.color ?? (entrambi ? 'entrambi' : eff.colore),
     notazione: p?.notation ?? d.notazione,
     tema: p?.theme === 'sistema' ? 'automatico' : p?.theme ?? d.tema,
-    colori: coloriDaProfilo(p),
-    lingua: PREFERENZE.lingua.valori.find((l) => l === p?.prefs?.['lingua']) ?? d.lingua,
+    colori: leggiPreferenza(p, 'colori'),
+    lingua: leggiPreferenza(p, 'lingua'),
+    modello: leggiPreferenza(p, 'oggi'),
+    riquadri: p?.oggi ?? null,
+    maestro: leggiPreferenza(p, 'maestro'),
+    allenamento: leggiPreferenza(p, 'allenamento'),
+    momento: leggiPreferenza(p, 'momento'),
+    voce: leggiPreferenza(p, 'voce'),
     spiegazione: p?.explanation ?? d.spiegazione,
     suoni: p?.sound?.enabled ?? d.suoni,
     volume: p?.sound?.volume ?? d.volume,
@@ -125,8 +138,17 @@ export function applicaAlProfilo(attuale: Profile | undefined, patch: Partial<Im
   if (patch.notazione !== undefined) n['notation'] = patch.notazione;
   if (patch.tema !== undefined) n['theme'] = patch.tema === 'automatico' ? 'sistema' : patch.tema;
   // Le preferenze si aggiornano una a una: le chiavi che questa versione non conosce restano. `boardStyle` non si tocca più.
-  if (patch.colori !== undefined) n['prefs'] = { ...sotto('prefs'), colori: patch.colori };
-  if (patch.lingua !== undefined) n['prefs'] = { ...sotto('prefs'), lingua: patch.lingua };
+  const scelte: Partial<Preferenze> = {
+    ...(patch.colori !== undefined ? { colori: patch.colori } : {}),
+    ...(patch.lingua !== undefined ? { lingua: patch.lingua } : {}),
+    ...(patch.modello !== undefined ? { oggi: patch.modello } : {}),
+    ...(patch.maestro !== undefined ? { maestro: patch.maestro } : {}),
+    ...(patch.allenamento !== undefined ? { allenamento: patch.allenamento } : {}),
+    ...(patch.momento !== undefined ? { momento: patch.momento } : {}),
+    ...(patch.voce !== undefined ? { voce: patch.voce } : {}),
+  };
+  if (Object.keys(scelte).length > 0) n['prefs'] = conPreferenze(n['prefs'] as Record<string, string> | undefined, scelte);
+  if (patch.riquadri === null) delete n['oggi']; else if (patch.riquadri !== undefined) n['oggi'] = patch.riquadri;
   if (patch.spiegazione !== undefined) n['explanation'] = patch.spiegazione;
   if (patch.suoni !== undefined || patch.volume !== undefined) {
     const s = sotto('sound');

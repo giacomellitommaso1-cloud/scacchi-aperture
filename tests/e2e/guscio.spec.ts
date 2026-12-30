@@ -2,6 +2,7 @@ import { expect, test, type Page } from './csp';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 
 const BASE = '/scacchi-aperture/';
+const VOCI = ['Oggi', 'Aperture', 'Puzzle', 'Palestra', 'Partite'];
 
 test.beforeEach(({ page }) => saltaPrimoAvvio(page));
 
@@ -27,15 +28,17 @@ test.describe('guscio', () => {
     if (larghezza < 600) {
       await expect(inferiore).toBeVisible();
       await expect(laterale).toBeHidden();
-      await expect(inferiore.getByRole('link')).toHaveCount(5);
+      await expect(inferiore.getByRole('link')).toHaveText(VOCI);
       const box = (await inferiore.boundingBox())!;
-      expect(box.height).toBeGreaterThanOrEqual(64);
+      expect(box.height).toBeGreaterThanOrEqual(60);
+      expect(Math.round(box.y + box.height)).toBe(page.viewportSize()!.height); // in basso
     } else {
       await expect(laterale).toBeVisible();
       await expect(inferiore).toBeHidden();
-      await expect(laterale.getByRole('link', { name: /^(Oggi|Esplora|Repertorio|Puzzle|Corso|Statistiche|Impostazioni)/ })).toHaveCount(7);
+      await expect(laterale.getByRole('link')).toHaveText(VOCI);
       const box = (await laterale.boundingBox())!;
-      expect(Math.round(box.width)).toBe(larghezza >= 1024 ? 232 : 88);
+      expect(Math.round(box.width)).toBe(96);
+      expect(box.x).toBe(0); // a sinistra
     }
     await expect(page.getByRole('link', { name: 'Oggi', exact: true })).toHaveAttribute('aria-current', 'page');
     await expect(page.getByRole('heading', { level: 1, name: 'Oggi' })).toBeVisible();
@@ -58,57 +61,89 @@ test.describe('guscio', () => {
     await page.goto(BASE);
     const telefono = page.viewportSize()!.width < 600;
     const nav = page.locator(telefono ? 'nav.nav-inferiore' : 'nav.nav-laterale');
-    await nav.getByRole('link', { name: /^Esplora/ }).click();
-    await expect(page).toHaveURL(/#\/esplora$/);
-    await expect(page.getByRole('heading', { level: 1, name: 'Esplora' })).toBeVisible();
-    await expect(nav.getByRole('link', { name: /^Esplora/ })).toHaveAttribute('aria-current', 'page');
-    await nav.getByRole('link', { name: /^Puzzle/ }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Puzzle' })).toBeVisible();
+    const titolo = (name: string) => page.getByRole('heading', { level: 1, name, exact: true });
+    for (const [voce, hash, h1] of [['Aperture', 'repertorio', 'Repertorio'], ['Palestra', 'palestra', 'Palestra'], ['Partite', 'partite', 'Partite'], ['Puzzle', 'puzzle', 'Puzzle']] as const) {
+      await nav.getByRole('link', { name: voce }).click();
+      await expect(page).toHaveURL(new RegExp(`#/${hash}$`));
+      await expect(titolo(h1)).toBeVisible();
+      await expect(nav.getByRole('link', { name: voce })).toHaveAttribute('aria-current', 'page');
+      await senzaScorrimento(page);
+    }
     await page.reload();
-    await expect(page.getByRole('heading', { level: 1, name: 'Puzzle' })).toBeVisible();
-    if (telefono) {
-      await nav.getByRole('link', { name: /^Altro/ }).click();
-      await expect(page.getByRole('heading', { level: 1, name: 'Altro' })).toBeVisible();
-      await page.getByRole('link', { name: 'Statistiche' }).click();
-      await expect(page.getByRole('heading', { level: 1, name: 'Statistiche' })).toBeVisible();
-      await expect(nav.getByRole('link', { name: /^Altro/ })).toHaveAttribute('aria-current', 'page');
-    } else {
-      await nav.getByRole('link', { name: /^Impostazioni/ }).click();
-      await expect(page.getByRole('heading', { level: 1, name: 'Impostazioni' })).toBeVisible();
+    await expect(titolo('Puzzle')).toBeVisible();
+    expect(errori).toEqual([]);
+  });
+
+  test('ogni pagina di prima si raggiunge dal menù', async ({ page }) => {
+    const errori = ascolta(page);
+    await page.goto(BASE);
+    const nav = page.locator(page.viewportSize()!.width < 600 ? 'nav.nav-inferiore' : 'nav.nav-laterale');
+    const titolo = (name: string) => page.getByRole('heading', { level: 1, name, exact: true });
+    // Corso in Palestra.
+    await nav.getByRole('link', { name: 'Palestra' }).click();
+    await page.getByRole('link', { name: 'Corso' }).click();
+    await expect(titolo('Corso')).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'Palestra' })).toHaveAttribute('aria-current', 'page');
+    // Esplora in Aperture.
+    await nav.getByRole('link', { name: 'Aperture' }).click();
+    await page.getByRole('main').getByRole('link', { name: 'Esplora' }).click();
+    await expect(titolo('Esplora')).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'Aperture' })).toHaveAttribute('aria-current', 'page');
+    // Impostazioni e Statistiche in Personalizza, che si apre da Oggi.
+    for (const pagina of ['Impostazioni', 'Statistiche']) {
+      await nav.getByRole('link', { name: 'Oggi' }).click();
+      await page.getByRole('link', { name: 'Personalizza' }).click();
+      await expect(titolo('Personalizza')).toBeFocused();
+      await page.getByRole('main').getByRole('link', { name: pagina }).click();
+      await expect(titolo(pagina)).toBeVisible();
+      await expect(nav.getByRole('link', { name: 'Oggi' })).toHaveAttribute('aria-current', 'page');
     }
     await senzaScorrimento(page);
     expect(errori).toEqual([]);
   });
 
-  test('indirizzo sconosciuto porta a Oggi; #/altro su schermi larghi porta a Oggi', async ({ page }) => {
+  test('ogni rotta apre una pagina con un titolo, senza scorrimento di lato', async ({ page }) => {
+    const errori = ascolta(page);
+    await page.goto(BASE);
+    for (const r of ['partite', 'serie', 'giorno', 'gara/errore', 'duello/1.abc', 'botta', 'valuta', 'elo', 'linea', 'errori', 'maestri', 'errori-miei', 'analisi/x', 'primi-passi', 'da-dove-parti', 'personalizza/aspetto', 'palestra']) {
+      await page.goto(`${BASE}#/${r}`);
+      await expect(page.locator('main h1'), r).not.toBeEmpty();
+      await expect(page).toHaveURL(new RegExp(`#/${r.replace(/\./g, '\\.')}$`));
+      await senzaScorrimento(page);
+    }
+    expect(errori).toEqual([]);
+  });
+
+  test('indirizzo sconosciuto porta a Oggi; il vecchio #/altro porta a Personalizza', async ({ page }) => {
     await page.goto(BASE + '#/non-esiste');
     await expect(page.getByRole('heading', { level: 1, name: 'Oggi' })).toBeVisible();
     await page.goto(BASE + '#/altro');
-    if (page.viewportSize()!.width < 600) {
-      await expect(page.getByRole('heading', { level: 1, name: 'Altro' })).toBeVisible();
-    } else {
-      await expect(page.getByRole('heading', { level: 1, name: 'Oggi' })).toBeVisible();
-    }
+    await expect(page.getByRole('heading', { level: 1, name: 'Personalizza' })).toBeVisible();
+    await expect(page).toHaveURL(/#\/personalizza$/);
   });
 
   test('uso da tastiera con focus visibile e scorciatoie', async ({ page }) => {
     await page.goto(BASE);
+    await expect(page.getByRole('link', { name: 'Personalizza' })).toBeVisible();
     await page.keyboard.press('Tab'); // salta al contenuto
     await expect(page.getByRole('link', { name: 'Salta al contenuto' })).toBeFocused();
-    await page.keyboard.press('Tab');
-    const nav = page.locator(page.viewportSize()!.width < 600 ? 'nav.nav-inferiore' : 'nav.nav-laterale');
-    // sul PC il marchio viene prima delle voci
-    while (!(await page.evaluate(() => document.activeElement?.getAttribute('href') === '#/esplora'))) {
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { level: 1, name: 'Oggi' })).toBeFocused();
+    await page.goto(BASE);
+    await expect(page.getByRole('link', { name: 'Personalizza' })).toBeVisible();
+    while (!(await page.evaluate(() => document.activeElement?.getAttribute('href') === '#/repertorio' && !!document.activeElement.closest('nav')))) {
       await page.keyboard.press('Tab');
     }
     const contorno = await page.evaluate(() => getComputedStyle(document.activeElement!).outlineStyle);
     expect(contorno).toBe('solid');
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('heading', { level: 1, name: 'Esplora' })).toBeVisible();
-    await expect(page.getByRole('heading', { level: 1, name: 'Esplora' })).toBeFocused();
-    await page.keyboard.press('g');
-    await page.keyboard.press('p');
-    await expect(page.getByRole('heading', { level: 1, name: 'Puzzle' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Repertorio' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Repertorio' })).toBeFocused();
+    for (const [tasto, h1] of [['p', 'Puzzle'], ['l', 'Palestra'], ['t', 'Partite'], ['a', 'Repertorio'], ['o', 'Oggi']] as const) {
+      await page.keyboard.press('g');
+      await page.keyboard.press(tasto);
+      await expect(page.getByRole('heading', { level: 1, name: h1, exact: true })).toBeFocused();
+    }
   });
 
   test('nessuna etichetta della navigazione e tagliata', async ({ page }) => {
@@ -183,15 +218,35 @@ test('Shift+G non fa partire la scorciatoia', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Puzzle' })).toBeVisible();
 });
 
+test('testo al 200% a 360 px: menù e pagine nuove stanno nello schermo, voci da 44 px', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) !== 360, 'solo 360 px');
+  const titolo = page.locator('main h1');
+  for (const r of ['oggi', 'palestra', 'personalizza', 'partite', 'duello']) {
+    await page.goto(`${BASE}#/${r}`);
+    await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+    await expect(titolo, r).not.toBeEmpty();
+    await senzaScorrimento(page);
+    const nav = page.locator('nav.nav-inferiore');
+    for (const link of await nav.getByRole('link').all()) {
+      const b = (await link.boundingBox())!;
+      expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(44);
+    }
+    const tagliate = await nav.locator('.nav-etichetta').evaluateAll((l) => l.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent));
+    expect(tagliate, r).toEqual([]);
+  }
+});
+
 test('etichette della barra tablet con testo più grande restano dentro la barra', async ({ page }) => {
   test.skip((page.viewportSize()?.width ?? 0) < 600 || (page.viewportSize()?.width ?? 0) >= 1024, 'solo tablet');
   await page.goto(BASE);
   await page.addStyleTag({ content: '.nav-laterale .nav-voce { font-size: 14px !important; }' });
   const nav = page.locator('nav.nav-laterale');
   const l = (await nav.boundingBox())!;
-  const e = (await nav.getByRole('link', { name: /^Impostazioni/ }).locator('.nav-etichetta').boundingBox())!;
-  expect(e.x - l.x).toBeGreaterThanOrEqual(4);
-  expect(l.x + l.width - (e.x + e.width)).toBeGreaterThanOrEqual(4);
+  for (const voce of VOCI) {
+    const e = (await nav.getByRole('link', { name: voce }).locator('.nav-etichetta').boundingBox())!;
+    expect(e.x - l.x, voce).toBeGreaterThanOrEqual(4);
+    expect(l.x + l.width - (e.x + e.width), voce).toBeGreaterThanOrEqual(4);
+  }
 });
 
 test.describe('tasto Indietro con un foglio o un dialogo aperto (V1-041)', () => {

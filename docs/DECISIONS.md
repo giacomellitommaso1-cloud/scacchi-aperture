@@ -1469,3 +1469,11 @@ L'utente vuole una modalità di competizione online sulle aperture, senza fine f
 - Risultato che non si salva: passa in `gioco-da-salvare:<gioco>`, si riprova a ogni ingresso e si comincia una partita nuova con l'avviso `risultato`.
 - La domanda non porta la risposta: tolti `voce`, `difficolta` (con il conto dei pezzi la direbbe) e `partita`.
 - `elo.spiega` in inglese: «Lichess rapid average».
+
+## 2026-12-30 — frontend-dev: H04 e H22 — DA RIVEDERE
+- «Completa» è quella di DESIGN_V3 4.1: `partita`, `giorni` e `linea` si accendono solo in «La mia» (SPEC_HUB 3.1 metteva le prime due in «Completa»).
+- `gravi` legge la fonte `partite`. Senza repertorio il programma è di soli puzzle e le quantità del giorno non si fissano.
+- Aperture è `#/repertorio` (indirizzo di prima); `#/altro` porta a `#/personalizza`. Scorciatoie: G poi O, A, P, L, T; restano E, R, S.
+- Palestra ha solo il Corso, Personalizza solo Impostazioni e Statistiche, finché H31 e H25 non le costruiscono. In testa ad Aperture c'è «Esplora».
+- Il riquadro del nome dell'app sopra le pagine e il marchio nel menù di lato sono tolti, come nelle immagini. Su PC il menù è largo 96 px, senza tasti scritti (li dirà il pannello «?», H40).
+- Pagine provvisorie in `PROVVISORIE` (`app/navigazione`): `provvisorie.test.ts` fallisce su `main` finché l'elenco non è vuoto, quindi **blocca la pubblicazione**.

@@ -693,7 +693,7 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [x] H01
 - [x] H02
 - [x] H03
-- [~] H04
+- [x] H04
 - [x] H05
 - [x] H06
 - [x] H07
@@ -707,8 +707,8 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [ ] H15
 - [x] H20
 - [x] H21
-- [~] H22
-- [ ] H21b Correzioni dalla revisione della base grafica (dopo H22, stessi file) — responsabile: frontend-dev
+- [x] H22 (`provvisorie.test.ts` blocca la pubblicazione finché restano schermate provvisorie)
+- [~] H21b Correzioni dalla revisione della base grafica (dopo H22, stessi file) — responsabile: frontend-dev
   1. `FoglioSpiegazione.tsx:47-64`: `fondo` non si azzera quando cambia la spiegazione (PC: «non disponibile» con la base presente).
   2. `FraseMaestro.tsx:28`, `hub.css:80-82`: la frase tagliata a 3 righe deve comparire intera nel foglio; senza foglio non si taglia.
   3. `testi/index.ts:43`, `main.tsx:16`: se il pezzo della lingua non arriva, l'app resta senza testi: riserva o nuovo tentativo.
@@ -717,7 +717,7 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
   6. `scripts/build-size.mjs` deve contare i `.woff2`.
   7. `settimana.nome.uno` («1 giorni»); nome del riquadro calendario con il dato; punto isolato in `GraficoPartita.tsx:31`.
   8. Prove in `galleria.spec.ts`: testi arrivati davvero, movimento ridotto del sistema, 320 px e testo tagliato, Indietro e cambio mossa a foglio aperto, `data-colori` prima del JavaScript.
-- [ ] H23
+- [~] H23
 - [ ] H24
 - [ ] H25
 - [ ] H26
@@ -735,7 +735,7 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [ ] H38
 - [ ] H39
 - [ ] H40
-- [ ] H41
+- [ ] H41 (il link di un duello deve sopravvivere al primo avvio)
 - [ ] H42
 - [ ] H43
 - [ ] H44

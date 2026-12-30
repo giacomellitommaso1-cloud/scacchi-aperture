@@ -2,25 +2,52 @@ import type { ComponentType } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Pigra, Sezione } from '../screens/Sezione';
 import { Icona } from '../ui/Icona';
-import { Marchio } from '../ui/Marchio';
 import { avviaIndietro } from '../ui/indietro';
 import { AreaToast } from '../ui/Sovrapposti';
 import { AvvisoAggiornamento } from './AvvisoAggiornamento';
 import { avviaImpostazioni, impostazioni } from './impostazioni';
 import { Navigazione } from './Navigazione';
 import { dimenticaPasso, primoAvvioFatto, segnaPrimoAvvioFatto } from './primo-avvio';
-import { TITOLI } from './navigazione';
-import { avviaRouter, eraAutomatica, rottaCorrente, vai } from './router';
-import { fermatiQui, schermoIntero } from './schermo-intero';
+import { TITOLI, VOCI } from './navigazione';
+import { avviaRouter, eraAutomatica, rottaCorrente, vai, type Rotta } from './router';
+import { barraPropria, fermatiQui, schermoIntero } from './schermo-intero';
+import { testo } from '../testi';
 import { avviaTema } from './tema';
 
-const SCORCIATOIE: Record<string, 'oggi' | 'esplora' | 'repertorio' | 'puzzle' | 'statistiche'> = {
-  o: 'oggi',
+/** «G» poi il tasto della voce; «e», «r» e «s» restano dai tasti di prima. */
+const SCORCIATOIE: Partial<Record<string, Rotta>> = {
+  ...Object.fromEntries(VOCI.map((v) => [v.tasto, v.rotta])),
   e: 'esplora',
   r: 'repertorio',
-  p: 'puzzle',
   s: 'statistiche',
 };
+
+/**
+ * Porta il fuoco sul titolo, anche se la schermata lo disegna dopo o lo sostituisce caricando (il segnaposto lascia il
+ * posto al titolo vero). Dopo la prima volta lo rimette solo se è finito su BODY: non lo toglie a chi si è già mosso.
+ */
+function fuocoSulTitolo(): () => void {
+  let messo: HTMLElement | null = null;
+  let subito = true;
+  const prova = () => {
+    const t = document.getElementById('titolo-pagina');
+    if (!t || t === messo) return;
+    const ora = document.activeElement;
+    const libero = messo ? ora === document.body : subito || !document.getElementById('contenuto')?.contains(ora);
+    if (!libero) return;
+    messo = t;
+    t.focus({ preventScroll: true });
+  };
+  prova();
+  subito = false;
+  const guarda = new MutationObserver(prova);
+  guarda.observe(document.body, { childList: true, subtree: true });
+  const fine = window.setTimeout(() => guarda.disconnect(), 10_000);
+  return () => {
+    guarda.disconnect();
+    clearTimeout(fine);
+  };
+}
 
 function inCampoDiTesto(t: EventTarget | null): boolean {
   const el = t as HTMLElement | null;
@@ -49,14 +76,8 @@ export function App() {
   // Finito il primo avvio il pulsante premuto sparisce: il fuoco va al titolo di Oggi (non resta su BODY).
   useEffect(() => {
     if (!fatto || !dopoPrimoAvvio.current) return;
-    let prove = 0;
-    let id = 0;
-    const prova = () => {
-      const t = document.getElementById('titolo-pagina');
-      if (t) { dopoPrimoAvvio.current = false; t.focus({ preventScroll: true }); } else if (++prove < 30) id = requestAnimationFrame(prova);
-    };
-    prova();
-    return () => cancelAnimationFrame(id);
+    dopoPrimoAvvio.current = false;
+    return fuocoSulTitolo();
   }, [fatto]);
 
   // Il motore completo (e il suo indicatore) arriva dopo il primo disegno: non pesa sul caricamento.
@@ -78,40 +99,32 @@ export function App() {
     };
   }, []);
 
-  // «Altro» esiste solo sul telefono: su schermi più larghi si torna a Oggi.
+  // Titolo della scheda (nella lingua scelta) e fuoco sul titolo dopo un cambio di pagina (non al primo caricamento).
+  const nomePagina = testo(TITOLI[rotta]);
   useEffect(() => {
-    const mq = window.matchMedia('(min-width: 600px)');
-    const controlla = () => {
-      if (mq.matches && rottaCorrente.value === 'altro') vai('oggi', true);
-    };
-    controlla();
-    mq.addEventListener('change', controlla);
-    return () => mq.removeEventListener('change', controlla);
-  }, [rotta]);
-
-  // Titolo della scheda e focus sul titolo dopo un cambio di sezione (non al primo caricamento).
+    document.title = nomePagina ? `${nomePagina} · Scacchi Aperture` : 'Scacchi Aperture';
+  }, [rotta, nomePagina]);
   useEffect(() => {
-    document.title = `${TITOLI[rotta]} · Scacchi Aperture`;
     const automatica = eraAutomatica(rotta); // letto sempre, così il flag si azzera anche al primo render
     if (primaVolta.current) {
       primaVolta.current = false;
       return;
     }
     if (automatica) return;
-    document.getElementById('titolo-pagina')?.focus({ preventScroll: true });
+    return fuocoSulTitolo();
   }, [rotta]);
 
-  // Scorciatoie: «G» poi O, E, R, P, S (DESIGN 7). Non durante il primo avvio.
+  // Scorciatoie: «G» poi O, A, P, L, T (DESIGN_V3 4.28). Non durante il primo avvio.
   useEffect(() => {
     if (!fatto) return;
     let attesa = 0;
     const giu = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.repeat || e.isComposing || inCampoDiTesto(e.target)) return;
       const k = e.key.toLowerCase();
-      if (attesa && Date.now() < attesa && SCORCIATOIE[k]) {
+      if (attesa && Date.now() < attesa && Object.hasOwn(SCORCIATOIE, k)) {
         attesa = 0;
         e.preventDefault();
-        vai(SCORCIATOIE[k]);
+        vai(SCORCIATOIE[k]!);
       } else if (k === 'g') {
         attesa = Date.now() + 1500;
       } else {
@@ -123,34 +136,31 @@ export function App() {
   }, [fatto]);
 
   const inAllenamento = fatto && rotta === 'allenamento';
-  const esciSchermo = fatto ? schermoIntero.value : null; // puzzle in corso: niente barra, resta «Esci»
-  const senzaBarra = inAllenamento || esciSchermo !== null;
+  const esciSchermo = fatto ? schermoIntero.value : null; // puzzle o lezione in corso: niente menù, resta «Esci»
+  const propria = fatto && barraPropria.value;
+  const senzaBarra = inAllenamento || esciSchermo !== null || propria;
   return (
     <div class={!fatto ? 'guscio senza-nav guscio-primo-avvio' : senzaBarra ? 'guscio senza-nav' : 'guscio'}>
-      <a class="salta" href="#contenuto" onClick={(e) => { e.preventDefault(); document.getElementById('titolo-pagina')?.focus(); }}>
-        Salta al contenuto
+      <a class="salta" href="#contenuto" onClick={(e) => { e.preventDefault(); (document.getElementById('titolo-pagina') ?? document.querySelector<HTMLElement>('main h1'))?.focus(); }}>
+        {testo('comune.saltaContenuto') || 'Salta al contenuto'}
       </a>
       {!fatto && <AvvisoAggiornamento />}
       {!fatto && <Pigra carica={() => import('../screens/PrimoAvvio').then((m) => () => <m.PrimoAvvio onFine={fineAvvio} />)} />}
       {fatto && !senzaBarra && <Navigazione rotta={rotta} />}
+      {/* Solo per «Esci» e «Fermati qui»: senza comandi la testata non si vede. */}
       {fatto && <header class="testata">
-        {esciSchermo ? (
+        {propria ? null : esciSchermo ? (
           <button type="button" class="pulsante pulsante-testuale" onClick={esciSchermo}>
             <Icona nome="chiudi" dimensione={20} />
-            Esci
+            {testo('comune.esci')}
           </button>
         ) : inAllenamento ? (
           <a class="pulsante pulsante-testuale" href="#/oggi">
             <Icona nome="chiudi" dimensione={20} />
-            Esci
+            {testo('comune.esci')}
           </a>
-        ) : (
-          <span class="testata-marchio">
-            <Marchio dimensione={28} />
-            <span>Scacchi Aperture</span>
-          </span>
-        )}
-        {inAllenamento && fermatiQui.value && (
+        ) : null}
+        {!propria && inAllenamento && fermatiQui.value && (
           <button type="button" class="pulsante pulsante-testuale testata-ferma" onClick={fermatiQui.value} data-testid="all-ferma">Fermati qui</button>
         )}
       </header>}

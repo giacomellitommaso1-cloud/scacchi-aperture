@@ -237,7 +237,7 @@ export function PaginaComponenti() {
         </Sezione>
 
         <Sezione id="gal-navigazione" titolo="Barra di navigazione">
-          <p class="gal-nota">Telefono (barra inferiore) e tablet/PC (barra laterale), con la voce «Esplora» attiva.</p>
+          <p class="gal-nota">Telefono (barra inferiore) e tablet/PC (barra laterale), con la voce «Aperture» attiva.</p>
           <div class="gal-nav gal-nav-sotto"><Navigazione rotta="esplora" /></div>
           <div class="gal-nav gal-nav-lato"><Navigazione rotta="esplora" /></div>
         </Sezione>

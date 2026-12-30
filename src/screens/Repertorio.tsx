@@ -4,6 +4,7 @@
 import { computed } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { testo } from '../testi';
 import { impostazioni, impostazioniPronte } from '../app/impostazioni';
 import { apriStorage } from '../app/motore-completo';
 import type { AlberoUnito, Color, IndiceRepertori, Opening, PlanRecord, PropostaUnita, VoceIndiceRepertorio } from '../core/model/types';
@@ -522,6 +523,7 @@ function Elenco({ c, onCambia, onRiprova, riprovo }: PropsVista) {
     <div class="rep" data-testid="repertorio">
       <div class="rep-testa">
         <h1 id="titolo-pagina" tabIndex={-1}>Repertorio</h1>
+        <a class="pulsante pulsante-testuale rep-esplora" href="#/esplora">{testo('aperture.esplora')}</a>
       </div>
       <p class="intro" tabIndex={-1}>
         {INTRO.repertorio}

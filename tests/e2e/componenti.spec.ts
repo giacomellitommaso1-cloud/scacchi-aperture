@@ -358,8 +358,8 @@ test.describe('galleria dei componenti', () => {
   test('barra di navigazione nella galleria: voce attiva con aria-current', async ({ page }) => {
     await apri(page);
     const sez = page.locator('#gal-navigazione');
-    await expect(sez.locator('.gal-nav-sotto .nav-inferiore a[aria-current=page]')).toHaveText(/Esplora/);
-    await expect(sez.locator('.gal-nav-lato .nav-laterale a[aria-current=page]')).toHaveText(/Esplora/);
+    await expect(sez.locator('.gal-nav-sotto .nav-inferiore a[aria-current=page]')).toHaveText(/Aperture/);
+    await expect(sez.locator('.gal-nav-lato .nav-laterale a[aria-current=page]')).toHaveText(/Aperture/);
     await expect(sez.locator('.gal-nav-sotto .nav-inferiore')).toBeVisible();
     // Sotto i 600 px la barra laterale non ci sta e la galleria la nasconde (collaudo V1-035).
     const lato = sez.locator('.gal-nav-lato .nav-laterale');

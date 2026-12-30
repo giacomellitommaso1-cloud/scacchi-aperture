@@ -1,60 +1,50 @@
-import type { NomeIcona } from '../ui/icone';
+// Menù e nomi delle rotte (DESIGN_V3 4.0): cinque voci, in basso sul telefono e a sinistra su tablet e PC.
+import type { ChiaveTesto } from '../testi';
+import type { NomeSegno } from '../ui/Icona';
 import type { Rotta } from './router';
 
+export type VoceMenu = 'oggi' | 'repertorio' | 'puzzle' | 'palestra' | 'partite';
+
 export interface Voce {
-  rotta: Rotta;
-  etichetta: string;
-  icona: NomeIcona;
-  /** Tasto dopo «G» (scorciatoia, DESIGN 7). */
-  tasto?: string;
+  rotta: VoceMenu;
+  etichetta: ChiaveTesto;
+  icona: NomeSegno;
+  /** Tasto dopo «G» (scorciatoia, DESIGN_V3 4.28). */
+  tasto: string;
 }
 
-/** Telefono (< 600 px): 5 voci. */
-export const VOCI_TELEFONO: Voce[] = [
-  { rotta: 'oggi', etichetta: 'Oggi', icona: 'casa' },
-  { rotta: 'esplora', etichetta: 'Esplora', icona: 'bussola' },
-  { rotta: 'repertorio', etichetta: 'Repertorio', icona: 'libro' },
-  { rotta: 'puzzle', etichetta: 'Puzzle', icona: 'puzzle' },
-  { rotta: 'altro', etichetta: 'Altro', icona: 'altro' },
+export const VOCI: readonly Voce[] = [
+  { rotta: 'oggi', etichetta: 'nav.oggi', icona: 'oggi', tasto: 'o' },
+  { rotta: 'repertorio', etichetta: 'nav.aperture', icona: 'aperture', tasto: 'a' },
+  { rotta: 'puzzle', etichetta: 'nav.puzzle', icona: 'puzzlePezzo', tasto: 'p' },
+  { rotta: 'palestra', etichetta: 'nav.palestra', icona: 'palestra', tasto: 'l' },
+  { rotta: 'partite', etichetta: 'nav.partite', icona: 'partite', tasto: 't' },
 ];
 
-/** Tablet e PC: tutte le voci. */
-export const VOCI_LATERALI: Voce[] = [
-  { rotta: 'oggi', etichetta: 'Oggi', icona: 'casa', tasto: 'O' },
-  { rotta: 'esplora', etichetta: 'Esplora', icona: 'bussola', tasto: 'E' },
-  { rotta: 'repertorio', etichetta: 'Repertorio', icona: 'libro', tasto: 'R' },
-  { rotta: 'puzzle', etichetta: 'Puzzle', icona: 'puzzle', tasto: 'P' },
-  { rotta: 'corso', etichetta: 'Corso', icona: 'corso' },
-  { rotta: 'statistiche', etichetta: 'Statistiche', icona: 'statistiche', tasto: 'S' },
-  { rotta: 'impostazioni', etichetta: 'Impostazioni', icona: 'impostazioni' },
-];
-
-/** Voci raccolte sotto «Altro» sul telefono. */
-export const VOCI_ALTRO: Voce[] = VOCI_LATERALI.filter((v) =>
-  ['corso', 'statistiche', 'impostazioni'].includes(v.rotta),
-);
-
-const SOTTO_ALTRO: Rotta[] = ['altro', 'corso', 'statistiche', 'impostazioni'];
-
-/** Voce della barra inferiore da evidenziare per una rotta. */
-export function rottaEvidenziataTelefono(r: Rotta): Rotta {
-  if (SOTTO_ALTRO.includes(r)) return 'altro';
-  if (r === 'allenamento') return 'oggi';
-  return r;
-}
-
-export function rottaEvidenziataLaterale(r: Rotta): Rotta {
-  return r === 'allenamento' ? 'oggi' : r === 'altro' ? 'impostazioni' : r;
-}
-
-export const TITOLI: Record<Rotta, string> = {
-  oggi: 'Oggi',
-  esplora: 'Esplora',
-  repertorio: 'Repertorio',
-  allenamento: 'Allenamento',
-  puzzle: 'Puzzle',
-  corso: 'Corso',
-  statistiche: 'Statistiche',
-  impostazioni: 'Impostazioni',
-  altro: 'Altro',
+/** La voce del menù da evidenziare per ogni rotta (la sezione da cui ci si arriva). */
+export const VOCE_DI: Record<Rotta, VoceMenu> = {
+  oggi: 'oggi', allenamento: 'oggi', serie: 'oggi', personalizza: 'oggi', impostazioni: 'oggi', statistiche: 'oggi',
+  errori: 'oggi', 'da-dove-parti': 'oggi', 'primi-passi': 'oggi',
+  repertorio: 'repertorio', esplora: 'repertorio',
+  puzzle: 'puzzle',
+  palestra: 'palestra', corso: 'palestra', giorno: 'palestra', gara: 'palestra', duello: 'palestra', botta: 'palestra',
+  valuta: 'palestra', elo: 'palestra', linea: 'palestra', maestri: 'palestra',
+  partite: 'partite', analisi: 'partite', 'errori-miei': 'partite',
 };
+
+/** Titolo della scheda del browser (e delle pagine provvisorie). */
+export const TITOLI: Record<Rotta, ChiaveTesto> = {
+  oggi: 'nav.oggi', repertorio: 'nav.aperture', esplora: 'esplora.titolo', allenamento: 'all.titolo', puzzle: 'nav.puzzle',
+  palestra: 'pal.titolo', partite: 'partite.titolo', corso: 'corso.titolo', statistiche: 'stat.titolo',
+  impostazioni: 'imp.titolo', personalizza: 'pers.titolo', serie: 'serie.titolo', giorno: 'giorno.titolo', gara: 'pal.titolo',
+  duello: 'duello.titolo', botta: 'botta.titolo', valuta: 'pal.valuta', elo: 'pal.elo', linea: 'linea.titolo',
+  errori: 'mappa.titolo', maestri: 'maestri.titolo', 'errori-miei': 'errori.titolo', analisi: 'analisi.titolo',
+  'primi-passi': 'passi.titolo', 'da-dove-parti': 'parti.titolo',
+};
+
+/** Rotte senza la loro schermata: mostrano `screens/Provvisoria`. Chi ne costruisce una la toglie da qui. */
+export const PROVVISORIE = [
+  'partite', 'serie', 'giorno', 'gara', 'duello', 'botta', 'valuta', 'elo', 'linea', 'errori', 'maestri', 'errori-miei',
+  'analisi', 'primi-passi', 'da-dove-parti',
+] as const satisfies readonly Rotta[];
+export type RottaProvvisoria = (typeof PROVVISORIE)[number];

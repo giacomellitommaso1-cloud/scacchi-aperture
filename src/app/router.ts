@@ -1,16 +1,13 @@
 import { signal } from '@preact/signals';
 
 export const ROTTE = [
-  'oggi',
-  'esplora',
-  'repertorio',
-  'allenamento',
-  'puzzle',
-  'corso',
-  'statistiche',
-  'impostazioni',
-  'altro',
+  'oggi', 'repertorio', 'esplora', 'puzzle', 'palestra', 'partite',
+  'allenamento', 'corso', 'statistiche', 'impostazioni', 'personalizza', 'serie', 'primi-passi', 'da-dove-parti',
+  'giorno', 'gara', 'duello', 'botta', 'valuta', 'elo', 'linea', 'errori', 'maestri', 'errori-miei', 'analisi',
 ] as const;
+
+/** Indirizzi di prima che ora portano altrove: la pagina «Altro» del telefono non c'è più. */
+const VECCHI = new Map<string, Rotta>([['altro', 'personalizza']]);
 
 export type Rotta = (typeof ROTTE)[number];
 
@@ -24,7 +21,7 @@ export function primoSegmento(hash: string): string {
 /** Converte un hash (es. `#/esplora`, `#/puzzle/qualcosa`) in una rotta nota; altrimenti Oggi. */
 export function rottaDaHash(hash: string): Rotta {
   const primo = primoSegmento(hash);
-  return (ROTTE as readonly string[]).includes(primo) ? (primo as Rotta) : ROTTA_INIZIALE;
+  return (ROTTE as readonly string[]).includes(primo) ? (primo as Rotta) : VECCHI.get(primo) ?? ROTTA_INIZIALE;
 }
 
 export function hashDaRotta(rotta: Rotta): string {

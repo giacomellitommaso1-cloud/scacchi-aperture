@@ -39,8 +39,8 @@
   --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-titoli: Titoli, 'Times New Roman', Tinos, 'Liberation Serif', 'Noto Serif', serif;
   --font-numeri: Numeri, ui-monospace, 'Roboto Mono', 'Cascadia Mono', Consolas, monospace;
-  --altezza-barra: 4rem;
-  --larghezza-laterale: 88px;
+  --altezza-barra: clamp(60px, 3.75rem, 5rem);
+  --larghezza-laterale: 96px;
   --altezza-testata: 3rem;
   --area-sicura-sotto: env(safe-area-inset-bottom, 0px);
 }
@@ -89,7 +89,7 @@ kbd { font: inherit; }
 .guscio { min-height: 100dvh; }
 /* Telefono: testata e barra inferiore sono fisse, quindi un elemento portato in vista dal fuoco o da uno scorrimento non deve restarci sotto (WCAG 2.4.11). */
 @media (max-width: 599px) {
-  html { scroll-padding-top: 64px; scroll-padding-bottom: calc(var(--altezza-barra) + var(--area-sicura-sotto) + var(--spazio-4)); }
+  html { scroll-padding-top: 8px; scroll-padding-bottom: calc(var(--altezza-barra) + var(--area-sicura-sotto) + var(--spazio-4)); }
 }
 
 .testata {
@@ -103,14 +103,13 @@ kbd { font: inherit; }
   background: var(--colore-sfondo);
   border-bottom: 1px solid var(--colore-bordo);
 }
-.testata-marchio {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spazio-2);
-  font-weight: 700;
-  color: var(--colore-primario);
-}
-.testata-marchio span { color: var(--colore-testo); }
+/* La testata serve solo per «Esci» e «Fermati qui»: alta 48 px bordo compreso (le schermate a tutta altezza la contano così). */
+.testata .pulsante { min-height: 44px; }
+.testata:not(:has(a, button)) { display: none; }
+/* Pagine con `TitoloPagina` (DESIGN_V3 3.1 e 4.0): margine 20, 32, 48; su tablet centrate, al massimo 640. */
+.contenuto:has(> .titolo-pagina) { padding-inline: var(--margine-pagina); }
+@media (min-width: 600px) and (max-width: 1023px) { .contenuto:has(> .titolo-pagina) > * { max-width: 640px; margin-inline: auto; } }
+
 /* Con testo grande o font largo le parole di «Fermati qui» vanno a capo nel pulsante: la testata non si allarga. */
 .testata .testata-ferma { margin: 0 0 0 auto; min-height: 44px; width: auto; min-width: 0; text-align: right; }
 .marchio { flex: none; color: var(--colore-primario); }
@@ -149,8 +148,9 @@ kbd { font: inherit; }
 }
 .nav-voce:focus-visible { outline-offset: -3px; }
 .nav-etichetta { min-width: 0; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } /* con il testo ingrandito si accorcia, non si sovrappone */
-.nav-attiva { color: var(--colore-testo); font-weight: 700; }
-.nav-attiva .icona { color: var(--colore-primario); }
+.nav-attiva { color: var(--colore-testo); font-weight: 700; background: var(--colore-primario-tenue); }
+/* La riga della voce attiva: sopra nella barra in basso, a sinistra in quella di lato. */
+.nav-attiva::before { content: ''; position: absolute; background: var(--colore-primario); }
 .icona { flex: none; }
 .icona-piena { stroke-width: 2.5; }
 
@@ -162,60 +162,33 @@ kbd { font: inherit; }
   border-top: 1px solid var(--colore-bordo);
 }
 .nav-inferiore li { flex: 1; min-width: 0; }
-/* «Repertorio» è la parola più lunga: colonna un poco più larga, così sta intera anche con un carattere del telefono più largo. */
-.nav-inferiore li:has(> [href='#/repertorio']) { flex-grow: 1.25; }
 .nav-inferiore .nav-voce { height: var(--altezza-barra); padding: 0 2px; }
-.nav-inferiore .nav-voce::before {
-  content: '';
-  position: absolute;
-  top: 6px;
-  width: 56px;
-  height: 32px;
-  border-radius: var(--raggio-pillola);
-  background: transparent;
-  transition: background var(--durata-media) var(--curva-esce);
-}
-.nav-inferiore .nav-attiva::before { background: var(--colore-primario-tenue); border: 1px solid var(--colore-bordo-attiva); }
-.nav-inferiore .icona, .nav-inferiore .nav-etichetta { position: relative; }
-.nav-inferiore .nav-voce { justify-content: flex-start; padding-top: 10px; gap: 6px; }
+.nav-inferiore .nav-attiva::before { inset: 0 0 auto 0; height: 4px; }
 /* Cinque voci in 360 px: l'etichetta cresce con il testo del browser solo finché la parola ci sta intera. */
 .nav-inferiore .nav-voce { font-size: min(0.75rem, 3.55vw); line-height: 1.35; }
 
 .nav-laterale { display: none; }
 
-/* Tablet: barra laterale stretta */
+/* Tablet e PC: barra di lato, 96 px (DESIGN_V3 4.0) */
 @media (min-width: 600px) {
-  .nav-inferiore, .testata:not(:has(a, button)) { display: none; }
+  .nav-inferiore { display: none; }
   .testata { position: static; margin-left: var(--larghezza-laterale); border: 0; padding: var(--spazio-4) var(--spazio-5) 0; min-height: 0; }
   .senza-nav .testata { margin-left: 0; }
   .nav-laterale {
     position: fixed;
     inset: 0 auto 0 0;
     z-index: 20;
-    display: flex;
-    flex-direction: column;
+    display: block;
     width: var(--larghezza-laterale);
     padding: var(--spazio-3) 0;
-    gap: var(--spazio-4);
     border-right: 1px solid var(--colore-bordo);
     overflow-y: auto;
   }
-  .nav-laterale ul { flex-direction: column; gap: var(--spazio-1); padding: 0 var(--spazio-1); }
-  .marchio-riga {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--spazio-3);
-    min-height: 44px;
-    text-decoration: none;
-  }
-  .marchio-nome { display: none; }
-  /* 88 px: l'etichetta cresce finché «Impostazioni» ci sta intera, senza spezzare le parole. */
-  .nav-laterale .nav-voce { padding: var(--spazio-2) 2px; border: 1px solid transparent; border-radius: var(--raggio-pulsante); font-size: min(0.75rem, 13px); line-height: 1.35; }
-  .nav-laterale .nav-voce:focus-visible { outline-offset: -3px; }
-  .nav-laterale .nav-etichetta { letter-spacing: -0.01em; white-space: normal; overflow-wrap: anywhere; hyphens: auto; text-align: center; }
-  .nav-laterale .nav-tasto { display: none; }
-  .nav-laterale .nav-attiva { background: var(--colore-primario-tenue); border-color: var(--colore-bordo-attiva); }
+  .nav-laterale ul { flex-direction: column; gap: var(--spazio-1); }
+  /* L'etichetta cresce finché la parola ci sta intera, senza spezzarla. */
+  .nav-laterale .nav-voce { min-height: 72px; padding: var(--spazio-2) 4px; font-size: min(0.75rem, 13px); line-height: 1.35; }
+  .nav-laterale .nav-etichetta { white-space: normal; overflow-wrap: anywhere; hyphens: auto; text-align: center; }
+  .nav-laterale .nav-attiva::before { inset: 0 auto 0 0; width: 4px; }
   .contenuto {
     margin-left: var(--larghezza-laterale);
     padding: var(--spazio-5);
@@ -227,33 +200,9 @@ kbd { font: inherit; }
   .nav-laterale .nav-voce:hover:not(.nav-attiva) { background: var(--colore-velo-hover); }
 }
 
-/* PC: barra laterale larga con scorciatoie */
+/* PC */
 @media (min-width: 1024px) {
-  /* In rem: con il testo ingrandito la barra si allarga, così le voci non si spezzano dentro le parole. */
-  :root { --larghezza-laterale: min(14.5rem, max(232px, 32vw)); }
   body { font-size: 1.0625rem; line-height: 1.625rem; }
-  .nav-laterale { padding: var(--spazio-5) var(--spazio-3); }
-  .nav-laterale ul { padding: 0; gap: var(--spazio-1); }
-  .marchio-riga { justify-content: flex-start; padding: 0 var(--spazio-2); font-weight: 700; color: var(--colore-testo); }
-  .marchio-nome { display: inline; font-size: 1rem; line-height: 1.5rem; white-space: nowrap; }
-  .nav-laterale .nav-voce {
-    flex-direction: row;
-    justify-content: flex-start;
-    gap: var(--spazio-3);
-    min-height: 44px;
-    padding: var(--spazio-2) var(--spazio-3);
-    font-size: 1rem;
-    line-height: 1.5rem;
-  }
-  .nav-laterale .nav-etichetta { flex: 1; text-align: left; letter-spacing: 0; }
-  .nav-laterale .nav-tasto { display: inline-flex; gap: var(--spazio-1); color: var(--colore-testo-secondario); font-size: 0.75rem; }
-  .nav-laterale kbd {
-    min-width: 20px;
-    padding: 0 4px;
-    border: 1px solid var(--colore-bordo-controlli);
-    border-radius: 6px;
-    text-align: center;
-  }
   .testata { padding: var(--spazio-6) var(--spazio-6) 0; }
   .contenuto { padding: var(--spazio-6); }
 }

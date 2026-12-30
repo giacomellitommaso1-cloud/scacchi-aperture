@@ -1,7 +1,7 @@
 // La gara è uguale per tutti: il campione salvato (lo stesso di `src/sfida/gara.test.ts`, che gira in Node) deve uscire
 // identico anche in Chromium vero. Non usa l'app: impacchetta solo il generatore e lo esegue nella pagina.
 import { resolve } from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './csp';
 import { build } from 'vite';
 import { CAMPIONE_CASO, CAMPIONE_SEQUENZA } from '../../src/sfida/campione';
 

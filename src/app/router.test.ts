@@ -26,6 +26,13 @@ describe('router con #', () => {
     expect(primoSegmento('#')).toBe('');
   });
 
+  it('gli indirizzi di prima restano validi; il duello tiene il suo codice', () => {
+    for (const r of ['esplora', 'repertorio', 'corso', 'statistiche', 'impostazioni', 'allenamento', 'puzzle']) expect(rottaDaHash(`#/${r}`)).toBe(r);
+    expect(rottaDaHash('#/altro')).toBe('personalizza');
+    expect(rottaDaHash('#/duello/1.abc.3.xyz')).toBe('duello');
+    expect(rottaDaHash('#/errori-miei')).toBe('errori-miei');
+  });
+
   describe('nel browser', () => {
     beforeEach(() => {
       window.location.hash = '';
@@ -37,8 +44,8 @@ describe('router con #', () => {
       await new Promise((r) => setTimeout(r, 20));
       expect(window.location.hash).toBe('#/puzzle');
       expect(rottaCorrente.value).toBe('puzzle');
-      vai('altro', true);
-      expect(rottaCorrente.value).toBe('altro');
+      vai('palestra', true);
+      expect(rottaCorrente.value).toBe('palestra');
       stop();
     });
     it('indirizzo sconosciuto: reindirizzamento automatico, letto una sola volta', () => {
