@@ -242,7 +242,9 @@ test('segmentati con caratteri più larghi: in fila oppure in colonna, mai spezz
   await tieniAvanzamento(page); // il «Perché?» si tocca con calma
   const { albero, id } = await scegliRepertorio(page);
   const prova = async (dove: string) => {
-    await expect(page.locator('.segmentato').first()).toBeVisible();
+    // La spiegazione dell'allenamento non ha più un segmentato: lì si controlla che nulla esca di lato.
+    if (dove !== 'allenamento') await expect(page.locator('.segmentato').first()).toBeVisible();
+    else await expect(page.getByRole('dialog')).toBeVisible();
     await page.addStyleTag({ content: '.segmentato-parte, .impo-stile-nome { font-family: "DejaVu Sans", Verdana, sans-serif !important; letter-spacing: 0.15em !important; }' });
     for (const testo of ['100%', '200%']) {
       await page.evaluate((t) => { document.documentElement.style.fontSize = t; }, testo);

@@ -32,3 +32,13 @@ Sul PC, con la spiegazione aperta:
 
 ![Puzzle sul PC](puzzle-pc.png)
 
+
+## Allenamento
+
+| Impara | «Di più» | Mossa buona ma diversa |
+|---|---|---|
+| ![Imparare una mossa](allenamento-impara.png) | ![Spiegazione completa](allenamento-di-piu.png) | ![Mossa vicina](allenamento-vicino.png) |
+
+Sul PC:
+
+![Allenamento sul PC](allenamento-pc.png)

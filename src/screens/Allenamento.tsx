@@ -11,7 +11,7 @@ import { applicaUci, arroccoUciStandard } from '../core/chess';
 import { INITIAL_FEN } from '../core/repertoire';
 import { minutiPiano } from '../core/srs';
 import { dati, DatiError } from '../data';
-import { testo, type ChiaveTesto } from '../testi';
+import { linguaAttiva, testo, type ChiaveTesto } from '../testi';
 import {
   creaSessione, fenDopo, type FuoriRepertorio, type Sezione as ParteSessione, type SessioneAllenamento, type SpiegazioneMossa,
   type StatoFuori, type StatoSessione,
@@ -22,6 +22,7 @@ import { Comprimibile } from '../ui/Controlli';
 import { useDoppioTocco } from '../ui/doppio-tocco';
 import { FoglioSpiegazione } from '../ui/FoglioSpiegazione';
 import { FraseMaestro } from '../ui/FraseMaestro';
+import { Icona } from '../ui/Icona';
 import { apriStrato } from '../ui/indietro';
 import type { Espressione } from '../ui/maestri/tipi';
 import { Mossa, sanDi as san } from '../ui/Mossa';
@@ -32,10 +33,11 @@ import { Scacchiera } from '../ui/Scacchiera';
 import { segmentiDaMarkup } from '../ui/spiegazioni';
 import { Dialogo, FoglioInferiore } from '../ui/Sovrapposti';
 import { StatoVuoto } from '../ui/StatoVuoto';
+import { svuotaToast } from '../ui/toast';
 import { Timbro, type TipoTimbro } from '../ui/Timbro';
 import { Avanzamento, Barra } from '../ui/Titoli';
 import {
-  carica, fusoOrario, hashAllenamento, leggiParametri, PAROLE_VALUTAZIONE, prossimoRipasso, quante, valorePrincipio,
+  carica, fusoOrario, hashAllenamento, leggiParametri, nomeInBarra, PAROLE_VALUTAZIONE, prossimoRipasso, quante, valorePrincipio,
   type Parametri, type Pronto, type Caricato,
 } from './allenamento-dati';
 import { movimentoRidotto, useRegista, type Tavola } from './allenamento-regista';
@@ -77,6 +79,8 @@ export function Allenamento() {
   const [giro, setGiro] = useState(0);
   useLayoutEffect(() => {
     barraPropria.value = true;
+    // Gli avvisi di prima (per esempio «Repertorio salvato») non si portano qui, sopra comandi e scacchiera.
+    svuotaToast();
     return () => { barraPropria.value = false; };
   }, []);
   useEffect(() => {
@@ -320,13 +324,16 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
     regia.avvia([{ dopo: 600, fai: () => regia.cambia({ fen: n.passo.fen, ultima: n.passo.mosse.at(-1), frecce: [], cerchi: [] }) }]);
   }
 
+  /** Rosso solo se i dati provano l'errore; altrimenti (perdita piccola, analisi mancante) la mossa è solo diversa. */
+  const segnoDi = (n: Extract<StatoSessione, { fase: 'errore' }>) => (n.confutazione.stato === 'pronta' && n.confutazione.grave ? 'errore' : 'alternativa') as 'errore' | 'alternativa';
+
   function mostraPunizione(n: Extract<StatoSessione, { fase: 'errore' }>): void {
     if (n.confutazione.stato !== 'pronta') return;
     const da = applicaUci(n.passo.fen, n.mossaGiocata);
     const linea = n.confutazione.linea.slice(0, PUNIZIONE_MAX);
     regia.cambia({ fen: da, ultima: n.mossaGiocata, frecce: [], cerchi: [], bloccata: true });
     regia.avvia([
-      { dopo: 300, fai: () => regia.cambia({ frecce: [freccia(linea[0]!, 'errore')] }) },
+      { dopo: 300, fai: () => regia.cambia({ frecce: [freccia(linea[0]!, segnoDi(n))] }) },
       ...regia.mosse(da, linea, 400, 400),
     ]);
   }
@@ -403,7 +410,7 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
         }]);
         break;
       case 'errore':
-        regia.cambia({ cerchi: [{ casa: n.mossaGiocata.slice(2, 4), tipo: 'errore' }], frecce: [], bloccata: true });
+        regia.cambia({ cerchi: [{ casa: n.mossaGiocata.slice(2, 4), tipo: segnoDi(n) }], frecce: [], bloccata: true });
         suonaEsito('errore');
         vibra();
         if (n.confutazione.stato === 'pronta') mostraPunizione(n);
@@ -619,7 +626,10 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
   const chi = imp.maestro;
 
   if (s.fase === 'fine') {
-    const imparate = s.riepilogo.lineeImparate.flatMap((id) => pronto.linee?.get(id)?.nome ?? []);
+    const imparate = s.riepilogo.lineeImparate.flatMap((id) => {
+      const n = pronto.linee?.get(id);
+      return n ? (linguaAttiva.value === 'en' ? n.originale ?? n.nome : n.nome) : [];
+    });
     return (
       <Cornice onEsci={esci}>
         <div class="all-fine" data-testid="all-fine" data-armato={armato ? 'si' : 'no'}>
@@ -647,7 +657,8 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
 
   const p = s.passo;
   const attesaUci = pronto.indice.get(p.cardId)!.uci;
-  const nome = (p.lineaId ? pronto.linee?.get(p.lineaId) : undefined) ?? pronto.nomi.get(p.alberoId);
+  const nomeDati = (p.lineaId ? pronto.linee?.get(p.lineaId) : undefined) ?? pronto.nomi.get(p.alberoId);
+  const nome = nomeDati ? nomeInBarra(nomeDati, pronto.famiglie) : undefined;
   const ultimaAvversario = p.mosse.length ? { fen: fenDopo(p.mosse.slice(0, -1), p.fenPartenza), uci: p.mosse.at(-1)! } : null;
   const detta = (fen: string, uci: string) => descriviSan(san(fen, uci));
   const mossa = (fen: string, uci: string) => <Mossa fen={fen} uci={uci} notazione={notazione} />;
@@ -734,7 +745,9 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
     } else if (s.fase === 'alternativa') {
       const segmenti = segmentiDaMarkup(s.testo, p.key)?.flatMap((x) => x.segmenti) ?? [];
       voce = {
-        attacco: segmenti.map((x, i) => (x.tipo === 'testo' ? <span key={i}>{x.testo}</span> : x.mosse.map((m) => <Mossa key={m.uci} fen={x.fen} uci={m.uci} notazione={notazione} />))),
+        attacco: linguaAttiva.value === 'en'
+          ? <>{testo('all.buonaAltra')} {testo('all.mossaE')} {mossa(p.fen, s.mossaGiusta)}.</>
+          : segmenti.map((x, i) => (x.tipo === 'testo' ? <span key={i}>{x.testo}</span> : x.mosse.map((m) => <Mossa key={m.uci} fen={x.fen} uci={m.uci} notazione={notazione} />))),
         x: giustaX, soloAttacco: true, espressione: 'approva',
       };
     } else {
@@ -774,6 +787,9 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
   const piccolo = (etichetta: ChiaveTesto, f: (e?: Event) => void, id: string) => (
     <Pulsante key={id} variante="testuale" onClick={f} data-testid={id}>{testo(etichetta)}</Pulsante>
   );
+  const mostra = () => (
+    <Pulsante key="all-giusta" onClick={vediGiusta} data-testid="all-giusta" aria-label={testo('all.mostra')}>{testo('all.mostraBreve')}</Pulsante>
+  );
   const varianti = secondario('mosse.varianti', () => setFoglio('varianti'), 'all-varianti');
   const avantiF = primario('comune.avanti', avanti, 'all-avanti');
   let azioni: ComponentChildren;
@@ -789,7 +805,11 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
     azioni = (
       <>
         {piccolo('comune.salta', salta, 'all-salta')}
-        {!s.suggerimento?.a && secondario(s.suggerimento ? 'all.mostra' : 'all.suggerimento', indizio, 'all-indizio')}
+        {!s.suggerimento?.a && (
+          <Pulsante key="all-indizio" variante="testuale" onClick={indizio} data-testid="all-indizio" aria-label={testo(s.suggerimento ? 'all.mostra' : 'all.suggerimento')}>
+            {testo(s.suggerimento ? 'all.mostraBreve' : 'all.suggerimento')}
+          </Pulsante>
+        )}
       </>
     );
   } else if (s.fase === 'presentazione') {
@@ -797,7 +817,7 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
   } else if (s.fase === 'giusta') {
     azioni = <>{varianti}{avantiF}</>;
   } else if (vista === 'prova') {
-    azioni = <>{secondario('all.mostra', vediGiusta, 'all-giusta')}{avantiF}</>;
+    azioni = <>{mostra()}{avantiF}</>;
   } else if (vista === 'prova-ok') {
     azioni = <>{varianti}{avantiF}</>;
   } else if (vista === 'soluzione') {
@@ -805,13 +825,13 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
   } else if (s.fase === 'errore') {
     azioni = (
       <>
-        {secondario('all.mostra', vediGiusta, 'all-giusta')}
+        {mostra()}
         {secondario('comune.avanti', avanti, 'all-avanti')}
         {primario('all.rigioca', riprova, 'all-riprova')}
       </>
     );
   } else {
-    azioni = <>{secondario('all.mostra', vediGiusta, 'all-giusta')}{secondario('all.rigioca', riprova, 'all-riprova')}{avantiF}</>;
+    azioni = <>{mostra()}{secondario('all.rigioca', riprova, 'all-riprova')}{avantiF}</>;
   }
 
   // ---- Striscia sotto la scacchiera ---------------------------------------------------------------
@@ -845,7 +865,7 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
     striscia = (
       <>
         <div class="all-linea">
-          <span>{testo('all.risposta')}</span>
+          <span class="solo-lettori">{testo('all.risposta')}</span>
           <Chip class="chip-linea" etichetta={testo('all.guardaLinea', { mosse: etichettaMosse(sans, notazione) })} onClick={() => mostraLinea({ fen: confutazione.fenDopo, mosse: confutazione.linea })}>
             {sans.slice(0, NEL_CHIP).map((y, i) => <span key={i}>{i > 0 && ' '}<MossaSan san={y} notazione={notazione} /></span>)}
             {sans.length > NEL_CHIP && ' …'}
@@ -869,21 +889,20 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
 
   const { fatte, totale } = s.progresso;
   const bollo = timbro && <Timbro tipo={timbro.tipo} parola={testo(timbro.parola)} />;
-  const lungo = nome ? nome.nome.length + (nome.originale?.length ?? 0) : 0;
   const sotto = imp.allenamento === 'maestro-sotto';
   const testa = (
-    <header key="testa" class={`barra-pagina all-testa${lungo > 44 ? ' all-testa-lunga' : lungo > 18 ? ' all-testa-media' : ''}`}>
+    <header key="testa" class={`barra-pagina all-testa${(nome?.titolo.length ?? 0) > 18 ? ' all-testa-lunga' : ''}`}>
       <div class="barra-lato all-esci"><PulsanteIcona icona="chiudi" etichetta={testo('comune.esci')} onClick={esci} /></div>
       <div class="barra-centro">
-        <h1 id="titolo-pagina" tabIndex={-1}>
-          {nome?.nome ?? testo('all.titolo')}
-          {nome?.originale && <span class="all-originale" lang="en"> ({nome.originale})</span>}
-        </h1>
-        <p>{testo(FASI[p.sezione] ?? 'all.ripassi')}</p>
+        <h1 id="titolo-pagina" tabIndex={-1} lang={nome?.inglese ? 'en' : undefined}>{nome?.titolo ?? testo('all.titolo')}</h1>
+        <p>
+          {nome?.variante && <><span class="all-variante" lang="en" title={nome.variante}>{nome.variante}</span><span class="solo-lettori">, </span></>}
+          <span class="all-fase">{testo(FASI[p.sezione] ?? 'all.ripassi')}</span>
+        </p>
       </div>
       <div class="barra-lato barra-destra">
         {dueColonne
-          ? <Pulsante variante="testuale" class="all-gira" onClick={() => setGirata(!girata)} aria-pressed={girata} data-testid="all-gira">{testo('all.gira')}</Pulsante>
+          ? <PulsanteIcona icona="gira" etichetta={testo('all.gira')} onClick={() => setGirata(!girata)} premuto={girata} class="all-gira" />
           : bollo}
       </div>
     </header>
@@ -892,7 +911,9 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
     <div key="avanzamento" class="all-avanzamento">
       <Avanzamento fatte={fatte} totale={totale} />
       <span class="solo-lettori" data-testid="all-progresso" aria-hidden="true">{fatte}/{totale}</span>
-      <Pulsante variante="testuale" class="all-ferma" onClick={fermati} data-testid="all-ferma">{testo('all.fermati')}</Pulsante>
+      <button type="button" class="pulsante-icona all-ferma" aria-label={testo('all.fermati')} title={testo('all.fermati')} onClick={fermati} data-testid="all-ferma">
+        <Icona nome="ferma" dimensione={20} />
+      </button>
     </div>
   );
   const maestro = (
@@ -939,7 +960,12 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
         notazione={notazione}
         onLinea={mostraLinea}
         contestoColore={p.color}
-        frase={breve ?? voce.attacco}
+        frase={(
+          <>
+            {nome && <span class="all-nome-intero">{nome.intero}</span>}
+            <span class="all-frase-foglio">{breve ?? voce.attacco}</span>
+          </>
+        )}
       />
     </div>
   );

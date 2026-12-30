@@ -1526,3 +1526,9 @@ Con incertezza iniziale 350 il primo puzzle sbagliato toglieva 276 punti su 1.00
 - Temi rari: nessuna lettura in meno, perché l'indice non dice in quale fascia stanno (i conteggi per tema sono solo totali).
 
 - 2026-12-30 (director) — **Partenza dei puzzle:** una domanda sola al primo «Risolvi» (V2-036), saltabile. Motivo: con il punteggio più morbido chi è molto sopra 1.000 impiega troppo ad arrivare. **DA RIVEDERE**.
+
+## H28, Allenamento: scelte di chiusura (DA RIVEDERE)
+- Nome nella barra: se i dati hanno il nome italiano della linea è il titolo; altrimenti l'originale si divide al primo «: » (famiglia sopra, in italiano se i dati ce l'hanno; variante sotto, su una riga sola su telefono). Il nome intero sta nel foglio. Nulla si traduce.
+- Rosso (freccia, cerchio) solo con «Sbagliata»; con «Vicino» o analisi mancante blu puntinato.
+- Meno parole: «Fermati qui» e «Gira» sono icone con etichetta; «Mostra la mossa» si vede come «Mostra»; «La risposta:» resta solo per il lettore di schermo.
+- In allenamento gli avvisi brevi non si disegnano (coprirebbero comandi o scacchiera): li annuncia il lettore di schermo.

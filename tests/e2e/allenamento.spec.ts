@@ -205,7 +205,8 @@ test('giro completo: presentazione, risposta giusta, errore con confutazione, ri
   await expect(messaggio(page)).toContainText(/Non è questa|Nel repertorio c’è un’altra mossa/);
   await expect(page.locator('.all-linea, [data-testid="all-senza-analisi"]').first()).toBeVisible({ timeout: 15_000 });
   if (await page.locator('.all-linea').count()) {
-    await expect(page.getByTestId('descrizioni-segni')).toContainText('rossa');
+    const grave = (await page.locator('.all .timbro').allTextContents()).join().includes('Sbagliata');
+    await expect(page.getByTestId('descrizioni-segni')).toContainText(grave ? 'rossa' : 'blu');
     await expect.poll(async () => posizione(page)).not.toBe(applicaUci(fen, male));
     await expect(page.locator('.all-messaggio > .solo-lettori')).toContainText('Risposta dell');
   } else await expect(page.getByTestId('all-senza-analisi')).toContainText('Analisi non disponibile');
@@ -345,7 +346,9 @@ test('errore col Nero con «Riduci animazioni»: freccia sulla risposta e posizi
   await expect.poll(async () => posizione(page)).toBe(dopoRisposta);
   const frecce = page.getByTestId('descrizioni-segni').locator('li').filter({ hasText: 'Freccia' });
   await expect(frecce).toHaveCount(1);
-  await expect(frecce).toContainText('rossa');
+  // Stesso verdetto per timbro e freccia: rossa solo con «Sbagliata».
+  const grave = (await page.locator('.all .timbro').textContent())!.includes('Sbagliata');
+  await expect(frecce).toContainText(grave ? 'rossa' : 'blu');
   await expect(frecce).toContainText(new RegExp(`${linea[0]!.slice(0, 2)}.*${linea[0]!.slice(2, 4)}`));
   expect(errori).toEqual([]);
 });
@@ -461,7 +464,9 @@ test('errore lieve: «Nel repertorio c’è un’altra mossa», nel messaggio e 
   await expect(messaggio(page)).toContainText('Nel repertorio c’è un’altra mossa');
   await expect(messaggio(page)).not.toContainText('Non è questa');
   await expect(messaggio(page)).not.toHaveClass(/errore/);
-  await expect(page.locator('.all .timbro')).not.toContainText('Sbagliata');
+  await expect(page.locator('.all .timbro')).toContainText('Vicino');
+  await expect(page.getByTestId('descrizioni-segni')).toContainText('blu puntinata');
+  await expect(page.getByTestId('descrizioni-segni')).not.toContainText('rossa');
   expect(errori).toEqual([]);
 });
 
@@ -477,7 +482,9 @@ test('dopo l’errore si anima solo la risposta; «Ripristina» è in vista dopo
   expect(await posizione(page)).toBe(dopoRisposta);
   const frecce = page.getByTestId('descrizioni-segni').locator('li').filter({ hasText: 'Freccia' });
   await expect(frecce).toHaveCount(1);
-  await expect(frecce).toContainText('rossa');
+  // Stesso verdetto per timbro e freccia: rossa solo con «Sbagliata».
+  const grave = (await page.locator('.all .timbro').allTextContents()).join().includes('Sbagliata');
+  await expect(frecce).toContainText(grave ? 'rossa' : 'blu');
   await expect(frecce).toContainText(new RegExp(`${linea[0]!.slice(0, 2)}.*${linea[0]!.slice(2, 4)}`));
 
   // Toccata la linea, il seguito si vede e «Ripristina» è nello schermo senza scorrere.
@@ -818,5 +825,91 @@ test('telefono 360x740 e 740x360, testo raddoppiato, animazioni ridotte, tema sc
   await page.getByTestId('all-giusta').scrollIntoViewIfNeeded();
   await expect(page.getByTestId('all-giusta')).toBeInViewport();
   await foto(page, info, 'testo-200');
+  expect(errori).toEqual([]);
+});
+
+/** Le parole in vista (DESIGN_V3 4.0): senza mosse, scacchiera e testi che vengono dai dati (spiegazione, variante). */
+const parole = (page: Page) => page.evaluate(() => {
+  const fuori = '.solo-lettori, .scacchiera-radice, svg, .all-mosse, .chip, .all-mossa, .all-variante, [data-testid="all-frase"]';
+  const gira = document.createTreeWalker(document.querySelector('.all')!, NodeFilter.SHOW_TEXT);
+  const tutte: string[] = [];
+  for (let n = gira.nextNode(); n; n = gira.nextNode()) {
+    const e = n.parentElement!;
+    if (e.closest(fuori) || !e.checkVisibility()) continue;
+    tutte.push(...(n.textContent ?? '').split(/\s+/).filter((p) => /\p{L}/u.test(p)));
+  }
+  return tutte;
+});
+
+test('al massimo 20 parole, scacchiera ferma anche con testi lunghissimi, nessun avviso sopra i comandi', async ({ page }, info) => {
+  test.skip(info.project.name !== 'telefono-piccolo', 'le misure si impostano qui: una volta sola');
+  test.setTimeout(90_000);
+  const errori = ascolta(page);
+  const { albero, id } = await scegliRepertorio(page);
+  for (const [width, height, sotto] of [[360, 640, false], [360, 800, false], [1366, 768, false], [360, 640, true]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto(`${BASE}#/oggi`);
+    if (sotto) {
+      // «Maestro sotto» si scrive nel profilo, poi si ricarica.
+      await page.evaluate(() => new Promise<void>((ok, ko) => {
+        const r = indexedDB.open('scacchi-aperture');
+        r.onsuccess = () => {
+          const tx = r.result.transaction('profile', 'readwrite');
+          const g = tx.objectStore('profile').get('profile');
+          g.onsuccess = () => {
+            const t = new Date().toISOString();
+            const p = g.result ?? { id: 'profile', createdAt: t, updatedAt: t, deleted: false };
+            tx.objectStore('profile').put({ ...p, prefs: { ...p.prefs, allenamento: 'maestro-sotto' } });
+          };
+          tx.oncomplete = () => { r.result.close(); ok(); };
+          tx.onerror = () => ko(tx.error);
+        };
+      }));
+      await page.reload();
+    }
+    await ripassa(page, albero, id);
+    await allaDomanda(page);
+    if (sotto) await expect(all(page)).toHaveClass(/all-sotto/);
+    const tavola = () => page.locator('.all-campo').boundingBox();
+    const prima = await tavola();
+    const controlla = async (dove: string) => {
+      const p = await parole(page);
+      expect(p.length, `${dove}: ${p.join(' ')}`).toBeLessThanOrEqual(20);
+      expect(await tavola(), dove).toEqual(prima);
+      expect(await page.evaluate(() => Math.max(document.documentElement.scrollWidth, window.innerWidth)), dove).toBeLessThanOrEqual(width);
+      // Titolo su due righe al massimo.
+      expect((await page.locator('.all-testa h1').boundingBox())!.height, dove).toBeLessThan(64);
+      // Testi molto più lunghi di quelli veri: la scacchiera non si sposta.
+      await page.evaluate(() => {
+        for (const s of ['.all-messaggio', '.all-testa h1', '.all-variante']) {
+          const t = document.createElement('span');
+          t.className = 'prova-lunga';
+          t.textContent = ' parola lunghissima'.repeat(40);
+          document.querySelector(s)?.append(t);
+        }
+      });
+      expect(await tavola(), `${dove}, testo lungo`).toEqual(prima);
+      await page.evaluate(() => document.querySelectorAll('.prova-lunga').forEach((e) => e.remove()));
+    };
+    await controlla('domanda');
+    await muovi(page, await giusta(page, albero));
+    await expect(all(page)).toHaveAttribute('data-fase', 'giusta');
+    await controlla('giusta');
+    await inPiedi(page);
+    await page.getByTestId('all-avanti').click();
+    await allaDomanda(page);
+    await muovi(page, await sbagliata(page, albero));
+    await expect(page.locator('.all-linea, [data-testid="all-senza-analisi"]').first()).toBeVisible({ timeout: 15_000 });
+    await controlla('errore');
+    await inPiedi(page);
+    await page.getByTestId('all-giusta').click();
+    await controlla('soluzione');
+    await inPiedi(page);
+    await page.getByTestId('all-riprova').click();
+    await controlla('riprova');
+  }
+  // Un avviso che arriva durante la sessione è annunciato ma non si disegna.
+  const area = (await page.locator('.toast-area').boundingBox())!;
+  expect(area.width * area.height).toBeLessThanOrEqual(1);
   expect(errori).toEqual([]);
 });

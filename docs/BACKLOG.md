@@ -719,10 +719,10 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
   8. Prove in `galleria.spec.ts`: testi arrivati davvero, movimento ridotto del sistema, 320 px e testo tagliato, Indietro e cambio mossa a foglio aperto, `data-colori` prima del JavaScript.
 - [x] H23 (rivista e corretta; manca collaudo)
 - [x] H24 (rivista; manca collaudo)
-- [ ] H25
+- [ ] H25 (compreso il comando «maestro sopra / sotto», che oggi non c'è da nessuna parte)
 - [x] H26 (rivista; manca collaudo; prova e2e dell'avviso `studio()` e dei progressi non a zero)
 - [~] H27 (la scheda in `Esplora.tsx:314-409` ha testi solo in italiano: chiavi `aperture.piani`, `aperture.pianiAssenti`, `aperture.anteprima` già pronte; prova in inglese)
-- [~] H28 (poi: `allenamento-dati.ts:86-88` deve passare `riservaSecondi` a `preparaPiano` come fa Oggi, SPEC_HUB 2.3)
+- [x] H28 (manca revisione e collaudo)
 - [ ] H29
 - [x] H30 (rivista e corretta; manca collaudo; prove dei puzzle in `tocco-e-scorrimento.spec.ts` da aggiornare dopo H28)
 - [ ] H31

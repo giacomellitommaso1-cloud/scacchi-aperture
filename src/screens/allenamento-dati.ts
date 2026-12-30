@@ -2,8 +2,10 @@
 // Nessun testo scacchistico: mosse, nomi e valutazioni arrivano dai dati e da `trainer`.
 import type { AlberoUnito } from '../core/model/types';
 import { lineeDi, localDay, scadenza, startOfLocalDay } from '../core/srs';
+import { riservaPuzzle, secondiPuzzle } from '../core/srs/programma-oggi';
 import type { Dati } from '../data';
 import type { Storage } from '../storage';
+import { linguaAttiva, testo } from '../testi';
 import { indicizza, nomiLinee, preparaPiano, type NomeLinea, type Indice, type Modo, type OggiPreparato, type PrincipioCalcolato } from '../trainer';
 import { AVVISI, leggiScelti, nomeAlbero, studio, type Scelto } from './repertorio-dati';
 
@@ -57,6 +59,8 @@ export interface Pronto {
   nomi: Map<string, { nome: string; originale?: string }>;
   /** Nome di ogni linea (SPEC_MEMORIA 7): il più specifico lungo il percorso, dai dati. */
   linee?: Map<string, NomeLinea>;
+  /** Nome italiano delle famiglie che i dati ne hanno uno: per la barra. */
+  famiglie: Map<string, string>;
   /** Posizioni già fatte oggi (prima di questa sessione) e non da rifare: chi riprende viene avvisato. */
   giaOggi: number;
   /** Posizioni che non si allenano per le mosse cambiate: lo si dice. */
@@ -83,8 +87,10 @@ export async function carica(
   const aperture = await dati.aperture().catch(() => []);
   const indice = indicizza(alberi);
   if (p.scheda && !indice.has(p.scheda)) return { stato: 'posizione-assente' };
+  // Stessa riserva per i puzzle che fa Oggi, così i minuti coincidono (SPEC_HUB 2.3); non per «Ancora» e per la posizione sola.
+  const riservaSecondi = p.scheda || p.ancora ? 0 : riservaPuzzle(limiti.minuti, secondiPuzzle(await storage.puzzleAttempts.list()));
   const preparato = await preparaPiano({
-    storage, alberi, now: new Date(), timeZone: fusoOrario(), dailyNew: limiti.nuoveAlGiorno, dailyReviews: limiti.ripassiAlGiorno, minutes: limiti.minuti,
+    storage, alberi, now: new Date(), timeZone: fusoOrario(), dailyNew: limiti.nuoveAlGiorno, dailyReviews: limiti.ripassiAlGiorno, minutes: limiti.minuti, riservaSecondi,
   });
   // Una posizione sola: stessa sessione, con la coda fatta solo di lei.
   const oggi: OggiPreparato = p.scheda
@@ -98,7 +104,38 @@ export async function carica(
     stato: 'pronto', storage, alberi, indice, oggi, giaOggi,
     nomi: new Map(alberi.map((a) => [a.id, nomeAlbero(a, aperture)])),
     linee: nomiLinee(lineeDi(alberi, (id) => indice.get(id)?.uci), aperture),
+    famiglie: new Map(aperture.flatMap((a) => (a.nameIt && a.name === a.family ? [[a.family, a.nameIt] as const] : []))),
     ...(avviso ? { avviso } : {}),
+  };
+}
+
+export interface NomeInBarra {
+  titolo: string;
+  /** Il titolo è il nome originale inglese. */
+  inglese: boolean;
+  /** Sotto il titolo, su una riga: la variante, in inglese com'è nei dati. */
+  variante?: string;
+  /** Il nome per intero (con l'originale se diverso): nel foglio della spiegazione. */
+  intero: string;
+}
+
+/**
+ * La regola della barra: se i dati hanno il nome italiano della linea, è il titolo. Altrimenti il nome originale si divide al
+ * primo «: »: sopra la famiglia (in italiano se i dati lo hanno), sotto la variante com'è. Nulla si traduce né si riscrive.
+ */
+export function nomeInBarra(n: Pick<NomeLinea, 'nome' | 'originale'>, famiglie: ReadonlyMap<string, string>): NomeInBarra {
+  const it = linguaAttiva.value !== 'en';
+  const originale = n.originale ?? n.nome;
+  if (it && n.originale) return { titolo: n.nome, inglese: false, intero: `${n.nome} (${n.originale})` };
+  const taglio = originale.indexOf(': ');
+  const famiglia = taglio < 0 ? originale : originale.slice(0, taglio);
+  const italiana = it ? famiglie.get(famiglia) : undefined;
+  const titolo = italiana ?? famiglia;
+  return {
+    titolo,
+    inglese: it && (!italiana || italiana === famiglia),
+    ...(taglio < 0 ? {} : { variante: originale.slice(taglio + 2) }),
+    intero: italiana && italiana !== famiglia ? `${italiana} (${originale})` : originale,
   };
 }
 
@@ -114,9 +151,9 @@ export async function prossimoRipasso(storage: Storage, indice: Indice, adesso =
   const quando = Math.min(...schede.map((c) => scadenza(c, adesso)).filter(Number.isFinite));
   if (!Number.isFinite(quando)) return null;
   const fuso = fusoOrario();
-  if (localDay(quando, fuso) <= localDay(adesso, fuso)) return 'oggi';
-  if (localDay(quando, fuso) === localDay(adesso.getTime() + 86_400_000, fuso)) return 'domani';
-  return new Date(quando).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' });
+  if (localDay(quando, fuso) <= localDay(adesso, fuso)) return testo('all.quandoOggi');
+  if (localDay(quando, fuso) === localDay(adesso.getTime() + 86_400_000, fuso)) return testo('all.quandoDomani');
+  return new Date(quando).toLocaleDateString(linguaAttiva.value === 'en' ? 'en-GB' : 'it-IT', { day: 'numeric', month: 'long' });
 }
 
 const elencoCase = (c: readonly string[]): string => (c.length ? c.join(', ') : 'nessuno');
