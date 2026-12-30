@@ -1,65 +1,22 @@
 import { gunzipSync } from 'node:zlib';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { Chess } from 'chess.js';
-import { expect, test, type Page } from './csp';
-import { LEVELS } from '../../src/core/params';
-import { difficoltaDi } from '../../src/puzzles/filtri';
+import { expect, test, type Page, type TestInfo } from './csp';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 
 const BASE = '/scacchi-aperture/';
-const FAMIGLIA = 'sicilian_defense';
+const CARTELLA = 'public/data/puzzles';
 
 interface PuzzleDati { id: string; fen: string; moves: string[]; themes: string[]; rating: number }
-const caricati = new Map<string, PuzzleDati[]>();
-/** I puzzle dello stesso file che l'app legge (public/data/puzzles): servono a conoscere la soluzione. */
-function puzzleDi(file: string): PuzzleDati[] {
-  if (!caricati.has(file)) caricati.set(file, JSON.parse(gunzipSync(readFileSync(`public/data/puzzles/${file}.json.gz`)).toString()).puzzles);
-  return caricati.get(file)!;
-}
-
-/** Il rating di un puzzle: si cerca nei file dei temi e delle famiglie (a richiesta, uno alla volta). */
-function ratingDi(id: string): number {
-  const cartella = 'public/data/puzzles';
-  const file = readdirSync(cartella).filter((f) => /^[tf]-.*\.json\.gz$/.test(f)).map((f) => f.replace('.json.gz', ''));
-  for (const f of file) {
-    if (!existsSync(`${cartella}/${f}.json.gz`)) continue;
-    const p = puzzleDi(f).find((x) => x.id === id);
-    if (p) return p.rating;
-  }
-  throw new Error(`puzzle ${id} non trovato`);
+const leggiFile = (f: string): PuzzleDati[] => JSON.parse(gunzipSync(readFileSync(`${CARTELLA}/${f}`)).toString()).puzzles;
+let raccolta: Map<string, PuzzleDati> | null = null;
+/** I puzzle degli stessi file che l'app legge: servono a conoscere la soluzione. */
+function puzzleDi(id: string): PuzzleDati {
+  if (!raccolta) raccolta = new Map(readdirSync(CARTELLA).filter((f) => f !== 'index.json.gz' && f.endsWith('.gz')).flatMap(leggiFile).map((p) => [p.id, p]));
+  return raccolta.get(id)!;
 }
 
 test.beforeEach(({ page }) => saltaPrimoAvvio(page));
-
-const SCHEMA = '2026-12-20T10:00:00.000Z';
-/** Scrive nel database dell'app (dopo che l'app l'ha creato) e ricarica: punteggio di partenza dei puzzle e, se serve, un repertorio vero. */
-async function preparaDati(page: Page, livello: 1 | 2 | 3 | 4 | 5, repertorio = false) {
-  await page.goto(`${BASE}#/puzzle`);
-  await expect(page.getByRole('heading', { level: 1, name: 'Puzzle' })).toBeVisible();
-  await page.evaluate(
-    ([punteggio, rep, ts]) => new Promise<void>((ok, ko) => {
-      const r = indexedDB.open('scacchi-aperture');
-      r.onerror = () => ko(r.error);
-      r.onsuccess = () => {
-        const db = r.result;
-        const t = db.transaction(['profile', 'repertoires'], 'readwrite');
-        t.objectStore('profile').put({ id: 'profile', createdAt: ts, updatedAt: ts, deleted: false, puzzleStart: punteggio });
-        if (rep) {
-          // Scelte come in `RepertoireRecord`: dopo 1.e4 il Nero gioca c5 (Difesa Siciliana).
-          t.objectStore('repertoires').put({
-            id: '3f1c2b7e-5a4d-4e8b-9c1a-2d3e4f5a6b7c', createdAt: ts, updatedAt: ts, deleted: false, color: 'b', treeId: 'b-sicilian-defense-e2e4',
-            choices: [{ key: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -', uci: 'c7c5' }], dataVersion: 'prova',
-          });
-        }
-        t.oncomplete = () => { db.close(); ok(); };
-        t.onerror = () => ko(t.error);
-      };
-    }),
-    [LEVELS[livello].puzzleCenter, repertorio, SCHEMA] as const,
-  );
-  await page.reload();
-  await expect(page.getByTestId('puz-inizia')).toBeVisible();
-}
 
 function ascolta(page: Page): string[] {
   const errori: string[] = [];
@@ -68,60 +25,46 @@ function ascolta(page: Page): string[] {
   return errori;
 }
 
-async function senzaScorrimento(page: Page) {
-  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
-}
-
-async function scegliFamiglia(page: Page, ricerca: string, nome: string) {
-  await page.getByRole('searchbox', { name: "Cerca un'apertura" }).fill(ricerca);
-  await page.getByRole('radio', { name: new RegExp(`(^|\\s)${nome}`) }).check({ force: true });
-}
-
-async function inizia(page: Page, ricerca = 'Sicilian', nome = 'Sicilian Defense') {
+const ingresso = async (page: Page): Promise<void> => {
   await page.goto(`${BASE}#/puzzle`);
-  await expect(page.getByRole('heading', { level: 1, name: 'Puzzle' })).toBeVisible();
-  await scegliFamiglia(page, ricerca, nome);
+  await expect(page.getByTestId('puz-inizia')).toBeVisible();
+};
+async function risolviInizia(page: Page): Promise<string> {
+  await ingresso(page);
   await page.getByTestId('puz-inizia').click();
-  await expect(page.locator('.puz-gioco')).toBeVisible();
-  await expect(page.locator('cg-board piece').first()).toBeVisible();
+  return pronto(page);
 }
-
-const idCorrente = (page: Page) => page.locator('.puz-gioco').getAttribute('data-puzzle-id');
-const soluzione = (id: string) => puzzleDi(`f-${FAMIGLIA}`).find((p) => p.id === id)!;
+async function pronto(page: Page): Promise<string> {
+  await expect(page.locator('.pz .scacchiera-tavola piece').first()).toBeVisible();
+  await expect(page.getByTestId('scacchiera')).toHaveAttribute('data-bloccata', 'no');
+  return (await page.locator('.pz').getAttribute('data-puzzle-id'))!;
+}
 
 async function scrivi(page: Page, uci: string) {
   await expect(page.getByTestId('scacchiera')).toHaveAttribute('data-bloccata', 'no');
   const campo = page.getByTestId('campo-mosse');
   if (!(await campo.isVisible())) await page.keyboard.press('/'); // dopo una mossa il campo può essere ancora aperto
-  const ingresso = campo.getByRole('textbox');
-  await expect(ingresso).toBeFocused();
-  await ingresso.fill(uci);
+  const dentro = campo.getByRole('textbox');
+  await expect(dentro).toBeFocused();
+  await dentro.fill(uci);
   await page.keyboard.press('Enter');
 }
 
-/** Gioca tutte le mosse di chi risolve (quelle in posizione pari dopo la prima mossa dell'archivio). */
+const mieMosse = (id: string) => puzzleDi(id).moves.slice(1).filter((_, i) => i % 2 === 0);
 async function risolvi(page: Page, id: string) {
-  const p = soluzione(id);
-  const mie = p.moves.slice(1).filter((_, i) => i % 2 === 0);
-  for (const [i, m] of mie.entries()) {
-    await scrivi(page, m);
-    if (i < mie.length - 1) {
-      // Mossa giusta: risponde l'avversario, poi tocca di nuovo a chi risolve (la scacchiera è bloccata nel frattempo).
-      await expect(page.getByTestId('puz-messaggio')).toHaveText('Giusto! Continua.');
-      await expect(page.getByTestId('puz-messaggio')).toContainText(/^Tocca al (Bianco|Nero)/);
-    }
-  }
-  await expect(page.getByTestId('puz-messaggio')).toHaveText('Giusto! Puzzle risolto.');
+  for (const m of mieMosse(id)) await scrivi(page, m);
+  await expect(page.locator('.pz')).toHaveAttribute('data-fase', 'risolto');
 }
 
 /** Una mossa legale che non è quella della soluzione e non dà matto (per sbagliare apposta). */
 async function mossaSbagliata(page: Page, id: string): Promise<string> {
+  // Dopo un errore il pezzo torna indietro: si guarda la posizione a scacchiera di nuovo libera.
+  await expect(page.getByTestId('scacchiera')).toHaveAttribute('data-bloccata', 'no');
   const fen = (await page.getByTestId('scacchiera').getAttribute('data-fen'))!;
-  const giusta = soluzione(id).moves[1]!;
-  const g = new Chess(fen);
-  for (const m of g.moves({ verbose: true })) {
-    const uci = `${m.from}${m.to}${m.promotion ?? ''}`;
-    if (uci === giusta || m.promotion) continue;
+  const giusta = puzzleDi(id).moves[1]!;
+  for (const m of new Chess(fen).moves({ verbose: true })) {
+    const uci = `${m.from}${m.to}`;
+    if (m.promotion || giusta.startsWith(uci)) continue;
     const h = new Chess(fen);
     h.move(m);
     if (!h.isCheckmate()) return uci;
@@ -129,304 +72,370 @@ async function mossaSbagliata(page: Page, id: string): Promise<string> {
   throw new Error('nessuna mossa sbagliata');
 }
 
+interface Tentativo { puzzleId: string; solved: boolean; score?: { r: number }; themes?: string[] }
+const tentativi = (page: Page) => page.evaluate(() => new Promise<Tentativo[]>((ok, ko) => {
+  const r = indexedDB.open('scacchi-aperture');
+  r.onerror = () => ko(r.error);
+  r.onsuccess = () => {
+    const g = r.result.transaction('puzzleAttempts').objectStore('puzzleAttempts').getAll();
+    g.onsuccess = () => { r.result.close(); ok(g.result as Tentativo[]); };
+    g.onerror = () => ko(g.error);
+  };
+}));
+
+const scrivi_dati = (page: Page, store: string, record: unknown[]) => page.evaluate(([s, dati]) => new Promise<void>((ok, ko) => {
+  const r = indexedDB.open('scacchi-aperture');
+  r.onerror = () => ko(r.error);
+  r.onsuccess = () => {
+    const t = r.result.transaction(s as string, 'readwrite');
+    for (const d of dati as unknown[]) t.objectStore(s as string).put(d);
+    t.oncomplete = () => { r.result.close(); ok(); };
+    t.onerror = () => ko(t.error);
+  };
+}), [store, record] as const);
+
+const scorre = (page: Page) => page.evaluate(() => ({
+  lato: document.documentElement.scrollWidth - window.innerWidth,
+  giu: document.documentElement.scrollHeight - window.innerHeight,
+}));
+const tavola = async (page: Page) => (await page.locator('.scacchiera-tavola').boundingBox())!;
+const punti = async (page: Page) => Number(await page.getByTestId('puz-punti').locator('b').textContent());
+
+/** Come in `oggi.spec`: testi visibili con una lettera; esclusi mosse, scacchiera e solo-lettori. I temi sono nomi, come le aperture. */
+const parole = (page: Page) => page.evaluate(() => {
+  const fuori = '.solo-lettori, .scacchiera-radice, .pz-righe, .pz-temi, svg, nav, .salta';
+  const gira = document.createTreeWalker(document.querySelector('main')!, NodeFilter.SHOW_TEXT);
+  const tutte: string[] = [];
+  for (let n = gira.nextNode(); n; n = gira.nextNode()) {
+    const e = n.parentElement!;
+    if (e.closest(fuori) || !e.checkVisibility()) continue;
+    tutte.push(...(n.textContent ?? '').split(/\s+/).filter((p) => /\p{L}/u.test(p)));
+  }
+  return tutte;
+});
+async function entroIlTetto(page: Page, tetto = 8) {
+  const p = await parole(page);
+  expect(p.length, p.join(' ')).toBeLessThanOrEqual(tetto);
+}
+const foto = (page: Page, info: TestInfo, nome: string) => page.screenshot({ path: info.outputPath(`${nome}.png`) });
+
 test.describe('puzzle', () => {
-  test('risolto giusto: «Perché» si apre a richiesta, «Prossimo» resta il pulsante principale', async ({ page }) => {
+  test('ingresso: punteggio di partenza, «Risolvi», nessuna voce senza dati', async ({ page }) => {
     const errori = ascolta(page);
-    await inizia(page);
-    await risolvi(page, (await idCorrente(page))!);
-    const prossimo = page.getByTestId('puz-principale');
-    await expect(prossimo).toBeFocused();
-    const perche = page.getByTestId('puz-perche');
-    const pannello = page.getByRole('region', { name: 'Perché' });
-    await expect(pannello).toHaveCount(0);
-    await perche.click();
-    await expect(perche).toHaveAttribute('aria-expanded', 'true');
-    await expect(pannello.getByTestId('pannello-corpo')).toContainText(/\S/);
-    await expect(prossimo).toBeInViewport();
-    await prossimo.click();
-    await expect(page.getByTestId('puz-progresso')).toHaveText('Puzzle 2 di 5');
-    await expect(pannello).toHaveCount(0);
-    expect(errori).toEqual([]);
-  });
-
-  test('«Le mie aperture» con un repertorio vero: i puzzle sono della famiglia del repertorio', async ({ page }) => {
-    const errori = ascolta(page);
-    await preparaDati(page, 3, true);
-    await expect(page.getByRole('heading', { name: 'Le mie aperture' })).toBeVisible();
-    await page.getByRole('radio', { name: /^Tutte le mie aperture/ }).check({ force: true });
-    await page.getByRole('radiogroup', { name: 'Difficoltà' }).getByRole('radio', { name: 'Facile' }).click();
-    await page.getByTestId('puz-inizia').click();
-    await expect(page.locator('.puz-gioco')).toBeVisible();
-    const id = (await idCorrente(page))!;
-    const famiglie = new Set(puzzleDi('f-sicilian_defense').map((p) => p.id));
-    expect(famiglie.has(id)).toBe(true);
-    expect(difficoltaDi(ratingDi(id), LEVELS[3].puzzleCenter)).toBe('easy');
-    await senzaScorrimento(page);
-    expect(errori).toEqual([]);
-  });
-
-  for (const [livello, diff, chiave] of [[3, 'Facile', 'easy'], [3, 'Difficile', 'hard'], [4, 'Medio', 'medium'], [4, 'Difficile', 'hard'], [5, 'Medio', 'medium'], [5, 'Difficile', 'hard']] as const) {
-    test(`«Qualsiasi apertura», punteggio attorno a ${LEVELS[livello].puzzleCenter}, ${diff}: mostra puzzle veri di quella difficoltà`, async ({ page }) => {
-      const errori = ascolta(page);
-      await preparaDati(page, livello);
-      await page.getByRole('radiogroup', { name: 'Difficoltà' }).getByRole('radio', { name: diff }).click();
-      await page.getByTestId('puz-inizia').click();
-      await expect(page.locator('.puz-gioco')).toBeVisible();
-      await expect(page.getByTestId('puz-progresso')).toHaveText('Puzzle 1 di 5');
-      await expect(page.locator('cg-board piece').first()).toBeVisible();
-      const id = (await idCorrente(page))!;
-      expect(difficoltaDi(ratingDi(id), LEVELS[livello].puzzleCenter)).toBe(chiave);
-      await senzaScorrimento(page);
-      expect(errori).toEqual([]);
-    });
-  }
-
-  test('«Esci» a metà puzzle dopo una mossa: tentativo salvato come non risolto', async ({ page }) => {
-    await inizia(page);
-    const id = (await idCorrente(page))!;
-    await scrivi(page, await mossaSbagliata(page, id));
-    await expect(page.getByTestId('puz-messaggio')).toHaveText('Non è questa. Prova ancora.');
-    await page.getByRole('button', { name: 'Esci' }).click();
-    await expect(page.getByTestId('puz-inizia')).toBeVisible();
-    const tentativi = () => page.evaluate(
-      () => new Promise<[string, boolean][]>((ok, ko) => {
-        const r = indexedDB.open('scacchi-aperture');
-        r.onerror = () => ko(r.error);
-        r.onsuccess = () => {
-          const g = r.result.transaction('puzzleAttempts').objectStore('puzzleAttempts').getAll();
-          g.onsuccess = () => { r.result.close(); ok((g.result as { puzzleId: string; solved: boolean }[]).map((t) => [t.puzzleId, t.solved])); };
-          g.onerror = () => ko(g.error);
-        };
-      }),
-    );
-    // Il salvataggio è in sottofondo: si attende che arrivi, e dopo una ricarica deve essercene ancora uno solo.
-    await expect.poll(tentativi).toEqual([[id, false]]);
-    await page.reload();
-    await expect(page.getByTestId('puz-inizia')).toBeVisible();
-    expect(await tentativi()).toEqual([[id, false]]);
-    await expect(page.getByTestId('puz-statistiche')).toHaveText('Non hai ancora risolto nessun puzzle.');
-  });
-
-  test('scelta dei filtri: apertura, difficoltà, nessun gruppo «Le mie aperture» senza repertorio', async ({ page }) => {
-    const errori = ascolta(page);
-    await page.goto(`${BASE}#/puzzle`);
+    await ingresso(page);
     await expect(page.getByRole('heading', { level: 1, name: 'Puzzle' })).toBeVisible();
-    const larghezza = page.viewportSize()!.width;
-    await expect(page.locator(larghezza < 600 ? 'nav.nav-inferiore' : 'nav.nav-laterale')).toBeVisible();
-    await expect(page.getByTestId('puz-statistiche')).toHaveText('Non hai ancora risolto nessun puzzle.');
-    await expect(page.getByRole('radio', { name: /^Qualsiasi apertura/ })).toBeChecked();
-    await expect(page.getByRole('heading', { name: 'Le mie aperture' })).toHaveCount(0);
-    const diff = page.getByRole('radiogroup', { name: 'Difficoltà' });
-    await expect(diff.getByRole('radio')).toHaveCount(3);
-    await expect(diff.getByRole('radio', { name: 'Medio' })).toBeChecked();
-    await diff.getByRole('radio', { name: 'Facile' }).click();
-    await expect(diff.getByRole('radio', { name: 'Facile' })).toBeChecked();
-    await page.getByRole('searchbox', { name: "Cerca un'apertura" }).fill('sicil');
-    await expect(page.getByRole('radio', { name: /Sicilian Defense/ })).toBeVisible();
-    await expect(page.getByRole('radio', { name: /^Qualsiasi apertura/ })).toHaveCount(0);
-    await senzaScorrimento(page);
+    await expect(page.getByTestId('puz-punti')).toHaveText('1000 punti');
+    await expect(page.getByText('provvisorio')).toBeVisible();
+    await expect(page.getByTestId('puz-tema')).toBeVisible();
+    await expect(page.getByTestId('puz-aperture')).toHaveCount(0);
+    await expect(page.getByTestId('puz-sbagliati')).toHaveCount(0);
+    await expect(page.locator(page.viewportSize()!.width < 600 ? 'nav.nav-inferiore' : 'nav.nav-laterale')).toBeVisible();
+    expect((await scorre(page)).lato).toBeLessThanOrEqual(0);
     expect(errori).toEqual([]);
   });
 
-  test('nessun puzzle con questi filtri', async ({ page }) => {
+  test('risolto: punti in più, tema solo dopo, «Avanti» lo sceglie l’utente, la scacchiera non si sposta', async ({ page }, info) => {
     const errori = ascolta(page);
-    await page.goto(`${BASE}#/puzzle`);
-    await scegliFamiglia(page, 'Amsterdam', 'Amsterdam Attack');
-    await page.getByTestId('puz-inizia').click();
-    await expect(page.getByText('Nessun puzzle con questi filtri. Prova una difficoltà diversa.')).toBeVisible();
-    await page.getByRole('button', { name: 'Cambia i filtri' }).click();
-    await expect(page.getByTestId('puz-inizia')).toBeVisible();
-    await senzaScorrimento(page);
-    expect(errori).toEqual([]);
-  });
-
-  test('serie da 5 risolta mossa per mossa, «Ancora 5», tentativi salvati', async ({ page }) => {
-    test.setTimeout(120_000);
-    const errori = ascolta(page);
-    await inizia(page);
-    const primi: string[] = [];
-    // Durante il puzzle la barra non c'è e resta «Esci».
+    const id = await risolviInizia(page);
     await expect(page.locator('nav.nav-inferiore, nav.nav-laterale')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Esci' })).toBeVisible();
-    await expect(page.getByTestId('puz-messaggio')).toContainText(/^Tocca al (Bianco|Nero): trova la mossa migliore$/);
-    for (let i = 1; i <= 5; i++) {
-      await expect(page.getByTestId('puz-progresso')).toHaveText(`Puzzle ${i} di 5`);
-      const id = (await idCorrente(page))!;
-      primi.push(id);
-      await risolvi(page, id);
-      await page.getByTestId('puz-principale').click();
-    }
-    await expect(page.getByTestId('puz-riepilogo')).toHaveText('Hai risolto 5 puzzle su 5.');
-    expect(new Set(primi).size).toBe(5);
-    await senzaScorrimento(page);
-    await page.getByTestId('puz-ancora').click();
-    await expect(page.getByTestId('puz-progresso')).toHaveText('Puzzle 1 di 5');
-    const nuovo = (await idCorrente(page))!;
-    expect(primi).not.toContain(nuovo);
+    const lato = puzzleDi(id).fen.split(' ')[1] === 'w' ? 'Nero' : 'Bianco'; // la prima mossa è dell'avversario
+    await expect(page.getByRole('heading', { level: 1, name: `Muove il ${lato}` })).toBeVisible();
+    await expect(page.locator('.pz-riga')).toHaveCount(mieMosse(id).length);
+    await expect(page.getByTestId('puz-temi')).toHaveCount(0);
+    await entroIlTetto(page);
+    const prima = await tavola(page);
+    await foto(page, info, 'gioco');
+    await risolvi(page, id);
+    await expect(page.getByTestId('puz-timbro')).toHaveText('Risolto');
+    await expect(page.getByTestId('puz-esito')).toContainText(/\+\d+ punti, ora \d+/);
+    expect(await punti(page)).toBeGreaterThan(1000);
+    await expect(page.getByTestId('puz-temi')).toBeVisible();
+    await expect(page.getByTestId('puz-principale')).toBeFocused();
+    await expect(page.locator('.pz-riga-fatta')).toHaveCount(mieMosse(id).length);
+    expect(await tavola(page)).toEqual(prima);
+    await entroIlTetto(page);
+    await foto(page, info, 'risolto');
+    await page.waitForTimeout(1500);
+    await expect(page.locator('.pz')).toHaveAttribute('data-puzzle-id', id); // niente avanzamento da solo
+    const salvati = await tentativi(page);
+    expect(salvati).toHaveLength(1);
+    expect(salvati[0]).toMatchObject({ puzzleId: id, solved: true });
+    expect(salvati[0]!.score!.r).toBeGreaterThan(1000);
+    await page.getByTestId('puz-principale').click();
+    await expect(page.locator('.pz')).not.toHaveAttribute('data-puzzle-id', id);
+    await pronto(page);
+    expect(await tavola(page)).toEqual(prima);
+    expect(errori).toEqual([]);
+  });
+
+  test('sbagliata: punti tolti subito e una volta sola, tema ancora nascosto, poi si può finire', async ({ page }) => {
+    const errori = ascolta(page);
+    const id = await risolviInizia(page);
+    await scrivi(page, await mossaSbagliata(page, id));
+    await expect(page.getByTestId('puz-esito')).toContainText('Sbagliata');
+    await expect(page.getByTestId('puz-esito')).toContainText(/−\d+/);
+    await expect(page.getByTestId('puz-temi')).toHaveCount(0);
+    await entroIlTetto(page);
+    const dopoErrore = await punti(page);
+    expect(dopoErrore).toBeLessThan(1000);
+    await risolvi(page, id);
+    expect(await punti(page)).toBe(dopoErrore);
+    expect((await tentativi(page)).map((t) => [t.puzzleId, t.solved])).toEqual([[id, false]]);
+    expect(errori).toEqual([]);
+  });
+
+  test('due errori: «Soluzione», le mie mosse sulle righe, spiegazione dai dati e linea sulla scacchiera', async ({ page }) => {
+    const errori = ascolta(page);
+    const id = await risolviInizia(page);
+    await scrivi(page, await mossaSbagliata(page, id));
+    await expect(page.getByTestId('puz-esito')).toContainText('Sbagliata');
+    await scrivi(page, await mossaSbagliata(page, id));
+    await expect(page.locator('.pz')).toHaveAttribute('data-fase', 'fallito');
+    await expect(page.getByTestId('puz-temi')).toHaveCount(0);
+    await expect(page.getByTestId('puz-aiuto')).toHaveCount(0);
+    await page.getByTestId('puz-principale').click();
+    await expect(page.locator('.pz')).toHaveAttribute('data-fase', 'soluzione');
+    await expect(page.locator('.pz-riga-fatta')).toHaveCount(mieMosse(id).length);
+    const p = puzzleDi(id);
+    const fine = new Chess(p.fen);
+    for (const m of p.moves) fine.move({ from: m.slice(0, 2), to: m.slice(2, 4), ...(m[4] ? { promotion: m[4] } : {}) });
+    await expect(page.getByTestId('scacchiera')).toHaveAttribute('data-fen', fine.fen(), { timeout: 15_000 });
+    const perche = page.getByTestId('puz-perche');
+    if (await perche.count()) {
+      await page.waitForTimeout(400);
+      await perche.click();
+      await expect(page.locator('.spiega-testo')).toContainText('La soluzione');
+      await page.locator('.spiega-testo .chip-linea').first().click();
+      await expect(page.getByTestId('puz-ripristina')).toBeVisible();
+      await page.waitForTimeout(400);
+      await page.getByTestId('puz-ripristina').click();
+      await expect(page.getByTestId('scacchiera')).toHaveAttribute('data-fen', fine.fen());
+    } else await expect(page.getByTestId('puz-esito')).toContainText('Analisi non disponibile.');
+    expect(await tentativi(page)).toHaveLength(1);
+    expect(errori).toEqual([]);
+  });
+
+  test('tastiera: S dà l’aiuto (conta come errore), Invio va avanti', async ({ page }) => {
+    const errori = ascolta(page);
+    const id = await risolviInizia(page);
+    await page.keyboard.press('s');
+    await expect(page.getByTestId('puz-esito')).toContainText(/−\d+/);
+    await expect(page.getByTestId('puz-esito')).toContainText(`muovi il pezzo in ${mieMosse(id)[0]!.slice(0, 2)}`);
+    await risolvi(page, id);
+    await expect(page.getByTestId('puz-principale')).toBeFocused();
+    await page.locator('#titolo-pagina').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.pz')).not.toHaveAttribute('data-puzzle-id', id);
+    expect(errori).toEqual([]);
+  });
+
+  test('doppio tocco o doppio clic su «Avanti»: il secondo non preme «Aiuto» (costerebbe punti)', async ({ page }, info) => {
+    const id = await risolviInizia(page);
+    await risolvi(page, id);
+    const b = (await page.getByTestId('puz-principale').boundingBox())!;
+    const [x, y] = [b.x + b.width / 2, b.y + b.height / 2];
+    const tocco = info.project.name.startsWith('telefono');
+    if (tocco) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y);
+    await expect(page.locator('.pz')).not.toHaveAttribute('data-puzzle-id', id);
+    const sotto = (await page.getByTestId('puz-aiuto').boundingBox())!;
+    // Il comando nuovo sta sotto il dito (altrimenti la prova non direbbe niente).
+    expect(x >= sotto.x && x <= sotto.x + sotto.width).toBe(true);
+    if (tocco) await page.touchscreen.tap(x, y);
+    else { await page.mouse.down({ clickCount: 2 }); await page.mouse.up({ clickCount: 2 }); }
+    await page.waitForTimeout(400);
+    expect(await tentativi(page)).toHaveLength(1);
+  });
+
+  test('uscita a metà: senza errori torna lo stesso puzzle, con un errore il punto è contato e se ne propone un altro', async ({ page }) => {
+    const id = await risolviInizia(page);
     await page.getByRole('button', { name: 'Esci' }).click();
-    await expect(page.getByTestId('puz-statistiche')).toHaveText('Puzzle risolti: 5, di cui 5 al primo tentativo.');
-    // I tentativi sono salvati: dopo aver ricaricato la pagina ci sono ancora.
+    await expect(page.getByTestId('puz-inizia')).toBeVisible();
     await page.reload();
-    await expect(page.getByTestId('puz-statistiche')).toHaveText('Puzzle risolti: 5, di cui 5 al primo tentativo.');
-    expect(errori).toEqual([]);
+    expect(await risolviInizia(page)).toBe(id);
+    await scrivi(page, await mossaSbagliata(page, id));
+    await expect(page.getByTestId('puz-esito')).toContainText('Sbagliata');
+    await page.goBack(); // «Indietro» del telefono: all'ingresso, non alla sezione di prima
+    await expect(page.getByTestId('puz-inizia')).toBeVisible();
+    await expect(page.getByTestId('puz-sbagliati')).toContainText('1');
+    await page.getByTestId('puz-inizia').click();
+    expect(await pronto(page)).not.toBe(id);
+    expect(await tentativi(page)).toHaveLength(1);
   });
 
-  test('due errori: «Vedi la soluzione» con la soluzione animata e la spiegazione', async ({ page }) => {
+  test('un tema: senza punteggio, soltanto quel tema', async ({ page }) => {
     const errori = ascolta(page);
-    await inizia(page);
-    const id = (await idCorrente(page))!;
-    await scrivi(page, await mossaSbagliata(page, id));
-    await expect(page.getByTestId('puz-messaggio')).toHaveText('Non è questa. Prova ancora.');
-    await expect(page.getByTestId('puz-principale')).toHaveCount(0);
-    await scrivi(page, await mossaSbagliata(page, id));
-    await expect(page.getByTestId('puz-messaggio')).toHaveText('Non è questa. Puoi vedere la soluzione.');
-    await page.getByTestId('puz-principale').click();
-    await expect(page.getByTestId('puz-messaggio')).toHaveText('Ecco la soluzione.');
-    // La spiegazione viene solo dai fatti verificati: dice «La soluzione è» e cita le mosse dell'archivio.
-    const corpo = page.getByTestId('pannello-corpo');
-    await expect(corpo).toContainText('La soluzione');
-    await expect(corpo).not.toContainText('Analisi non disponibile');
-    const mosse = soluzione(id).moves.slice(1);
-    await expect(page.getByTestId('scacchiera')).toHaveAttribute('data-fen', /./);
-    await expect(page.locator('.chip-linea').first()).toBeVisible();
-    // La linea si ferma sull'ultima posizione della soluzione.
-    const finale = new Chess(soluzione(id).fen);
-    finale.move({ from: soluzione(id).moves[0]!.slice(0, 2), to: soluzione(id).moves[0]!.slice(2, 4), promotion: soluzione(id).moves[0]![4] });
-    for (const m of mosse) finale.move({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] });
-    await expect(page.getByTestId('scacchiera')).toHaveAttribute('data-fen', finale.fen(), { timeout: 15_000 });
-    await senzaScorrimento(page);
-    await expect(page.getByTestId('puz-principale')).toHaveText(/Prossimo/);
-    await page.getByTestId('puz-principale').click();
-    await expect(page.getByTestId('puz-progresso')).toHaveText('Puzzle 2 di 5');
-    expect(errori).toEqual([]);
-  });
-
-  test('«Vedi la soluzione» durante il puzzle: soluzione mostrata, puzzle non risolto', async ({ page }) => {
-    const errori = ascolta(page);
-    await inizia(page);
-    const id = (await idCorrente(page))!;
-    const tentativi = () => page.evaluate(() => new Promise<{ puzzleId: string; solved: boolean }[]>((ok, ko) => {
-      const r = indexedDB.open('scacchi-aperture');
-      r.onerror = () => ko(r.error);
-      r.onsuccess = () => {
-        const g = r.result.transaction('puzzleAttempts').objectStore('puzzleAttempts').getAll();
-        g.onsuccess = () => { r.result.close(); ok(g.result.map(({ puzzleId, solved }: { puzzleId: string; solved: boolean }) => ({ puzzleId, solved }))); };
-      };
-    }));
-    await page.getByTestId('puz-soluzione').click();
-    await expect(page.getByTestId('puz-messaggio')).toHaveText('Ecco la soluzione.');
-    await expect(page.getByTestId('pannello-corpo')).toBeVisible();
-    await expect(page.getByTestId('puz-soluzione')).toHaveCount(0);
-    await page.waitForTimeout(500);
-    await page.getByTestId('puz-principale').click();
-    await expect(page.getByTestId('puz-progresso')).toHaveText('Puzzle 2 di 5');
+    await ingresso(page);
+    await page.getByTestId('puz-tema').click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Scegli un tema' })).toBeVisible();
+    expect((await scorre(page)).lato).toBeLessThanOrEqual(0);
+    await page.getByRole('button', { name: 'Forchetta' }).click();
+    const id = await pronto(page);
+    expect(puzzleDi(id).themes).toContain('fork');
+    await expect(page.getByTestId('puz-punti')).toHaveCount(0);
+    await expect(page.locator('.pz-modo')).toHaveText('Forchetta');
+    await risolvi(page, id);
+    const t = await tentativi(page);
+    expect(t).toHaveLength(1);
+    expect(t[0]!.score).toBeUndefined();
     await page.getByRole('button', { name: 'Esci' }).click();
-    await expect(page.getByTestId('puz-statistiche')).toHaveText('Non hai ancora risolto nessun puzzle.');
-    // Un solo tentativo, non risolto: né «Prossimo» né «Esci» ne aggiungono.
-    expect(await tentativi()).toEqual([{ puzzleId: id, solved: false }]);
+    await expect(page.getByTestId('puz-punti')).toHaveText('1000 punti');
     expect(errori).toEqual([]);
   });
 
-  test('doppio tocco su «Vedi la soluzione»: la soluzione non viene saltata', async ({ page }) => {
-    await inizia(page);
-    const id = (await idCorrente(page))!;
-    await scrivi(page, await mossaSbagliata(page, id));
-    await scrivi(page, await mossaSbagliata(page, id));
-    await expect(page.getByTestId('puz-messaggio')).toHaveText('Non è questa. Puoi vedere la soluzione.');
-    await page.getByTestId('puz-principale').dblclick();
-    await expect(page.getByTestId('puz-messaggio')).toHaveText('Ecco la soluzione.');
-    await expect(page.getByTestId('puz-progresso')).toHaveText('Puzzle 1 di 5');
-    await expect(page.getByTestId('pannello-corpo')).toBeVisible();
-    await page.waitForTimeout(500);
-    await page.getByTestId('puz-principale').click();
-    await expect(page.getByTestId('puz-progresso')).toHaveText('Puzzle 2 di 5');
+  test('«Dalle mie aperture»: con un repertorio, puzzle della sua famiglia, senza punteggio', async ({ page }) => {
+    const errori = ascolta(page);
+    await ingresso(page);
+    const ts = '2026-12-20T10:00:00.000Z';
+    await scrivi_dati(page, 'repertoires', [{
+      id: '3f1c2b7e-5a4d-4e8b-9c1a-2d3e4f5a6b7c', createdAt: ts, updatedAt: ts, deleted: false, color: 'b', treeId: 'b-sicilian-defense-e2e4',
+      choices: [{ key: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -', uci: 'c7c5' }], dataVersion: 'prova',
+    }]);
+    await page.reload();
+    await page.getByTestId('puz-aperture').click();
+    const id = await pronto(page);
+    expect(leggiFile('f-sicilian_defense.json.gz').map((p) => p.id)).toContain(id);
+    await expect(page.getByTestId('puz-punti')).toHaveCount(0);
+    expect(errori).toEqual([]);
   });
 
-  // Telefono orizzontale (DESIGN, layout generale): scacchiera intera a sinistra (>= 240 px), pulsante principale visibile, nessuno scorrimento.
-  for (const [w, h] of [[740, 360], [844, 390]] as const) {
-    test(`telefono in orizzontale ${w}x${h}: scacchiera intera, pulsante visibile, pagina ferma (in corso, soluzione, riepilogo)`, async ({ page }, info) => {
-      test.skip(info.project.name !== 'telefono', 'Il viewport si imposta qui: basta un progetto.');
-      test.setTimeout(120_000);
-      await page.setViewportSize({ width: w, height: h });
-      await inizia(page);
-      const controlla = async (principale: boolean) => {
-        const tavola = (await page.locator('.scacchiera-tavola').boundingBox())!;
-        expect(tavola.width).toBeGreaterThanOrEqual(240);
-        expect(tavola.height).toBeGreaterThanOrEqual(240);
-        expect(tavola.x).toBeGreaterThanOrEqual(0);
-        expect(tavola.y).toBeGreaterThanOrEqual(0);
-        expect(tavola.y + tavola.height).toBeLessThanOrEqual(h);
-        expect(tavola.x + tavola.width).toBeLessThanOrEqual(w);
-        if (principale) {
-          const b = (await page.getByTestId('puz-principale').boundingBox())!;
-          expect(b.y).toBeGreaterThanOrEqual(0);
-          expect(b.y + b.height).toBeLessThanOrEqual(h);
-          expect(b.x + b.width).toBeLessThanOrEqual(w);
-          expect(b.x).toBeGreaterThanOrEqual(tavola.x + tavola.width);
-        }
-        await senzaScorrimento(page);
-        expect(await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight)).toBe(false);
+  test('chi viene dalla versione 1: lo storico resta, non dà punti, gli sbagliati si rivedono', async ({ page }) => {
+    const errori = ascolta(page);
+    await ingresso(page);
+    const vecchi = leggiFile('t-fork.json.gz').slice(0, 2);
+    await scrivi_dati(page, 'puzzleAttempts', vecchi.map((p, i) => ({
+      id: `00000000-0000-4000-8000-00000000000${i}`, puzzleId: p.id, ts: `2026-11-0${i + 1}T10:00:00.000Z`, solved: i === 0, firstTry: i === 0, ms: 4000,
+      createdAt: '2026-11-01T10:00:00.000Z', updatedAt: '2026-11-01T10:00:00.000Z', deleted: false,
+    })));
+    await page.reload();
+    await expect(page.getByTestId('puz-punti')).toHaveText('1000 punti');
+    await expect(page.getByTestId('puz-statistiche')).toHaveText('Uno risolto');
+    await page.getByTestId('puz-sbagliati').click();
+    const id = await pronto(page);
+    expect(id).toBe(vecchi[1]!.id);
+    await risolvi(page, id);
+    await page.getByTestId('puz-principale').click();
+    await expect(page.getByText('Hai visto tutti questi puzzle.')).toBeVisible();
+    await page.getByRole('button', { name: 'Indietro' }).last().click();
+    await expect(page.getByTestId('puz-punti')).toHaveText('1000 punti');
+    await expect(page.getByTestId('puz-statistiche')).toHaveText('2 risolti');
+    await expect(page.getByTestId('puz-sbagliati')).toHaveCount(0);
+    expect(errori).toEqual([]);
+  });
+
+  test('salvataggio fallito: lo dice, la posizione resta, si riprova', async ({ page }) => {
+    const id = await risolviInizia(page);
+    await page.evaluate(() => {
+      const w = window as unknown as { rimetti: () => void };
+      const vero = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = function (this: IDBObjectStore, ...a: Parameters<IDBObjectStore['put']>) {
+        if (this.name === 'puzzleAttempts') throw new DOMException('pieno', 'QuotaExceededError');
+        return vero.apply(this, a);
       };
-      await controlla(false); // puzzle in corso
-      const id = (await idCorrente(page))!;
+      w.rimetti = () => { IDBObjectStore.prototype.put = vero; };
+    });
+    const fen = (await page.getByTestId('scacchiera').getAttribute('data-fen'))!;
+    await scrivi(page, await mossaSbagliata(page, id));
+    await expect(page.getByRole('alert')).toHaveText('Non riesco a salvare questo risultato.');
+    await expect(page.getByTestId('scacchiera')).toHaveAttribute('data-fen', fen);
+    await expect(page.getByTestId('puz-punti')).toContainText('1000');
+    expect(await tentativi(page)).toEqual([]);
+    await page.evaluate(() => (window as unknown as { rimetti: () => void }).rimetti());
+    await risolvi(page, id);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    expect(await tentativi(page)).toHaveLength(1);
+  });
+
+  for (const [w, h] of [[360, 640], [360, 800], [1366, 768]] as const) {
+    test(`${w}x${h}: senza scorrere durante il puzzle, scacchiera ferma, tocchi da 44 px`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'telefono', 'Il viewport si imposta qui: basta un progetto.');
+      await page.setViewportSize({ width: w, height: h });
+      const id = await risolviInizia(page);
+      const prima = await tavola(page);
+      const ferma = async () => {
+        expect(await scorre(page)).toEqual({ lato: 0, giu: 0 });
+        expect(await tavola(page)).toEqual(prima);
+        for (const b of await page.locator('.pz button:visible:not(.scacchiera-tavola button)').all()) {
+          const r = (await b.boundingBox())!;
+          if (!(await b.evaluate((e) => !!e.closest('.scacchiera-radice')))) expect(Math.min(r.width, r.height)).toBeGreaterThanOrEqual(44);
+          expect(r.y + r.height).toBeLessThanOrEqual(h);
+        }
+      };
+      await ferma();
       await scrivi(page, await mossaSbagliata(page, id));
-      await scrivi(page, await mossaSbagliata(page, id));
-      await expect(page.getByTestId('puz-principale')).toHaveText('Vedi la soluzione');
-      await controlla(true);
-      await page.getByTestId('puz-principale').click();
-      await expect(page.getByTestId('puz-messaggio')).toHaveText('Ecco la soluzione.');
-      await expect(page.getByTestId('pannello-corpo')).toBeVisible();
-      await page.waitForTimeout(500);
-      await controlla(true); // «Vedi la soluzione» con il pannello
-      await page.getByTestId('puz-principale').click();
-      for (let i = 2; i <= 5; i++) {
-        await expect(page.getByTestId('puz-progresso')).toHaveText(`Puzzle ${i} di 5`);
-        await risolvi(page, (await idCorrente(page))!);
-        await page.getByTestId('puz-principale').click();
-      }
-      await expect(page.getByTestId('puz-riepilogo')).toBeVisible();
-      await senzaScorrimento(page);
-      expect(await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight)).toBe(false);
-      for (const b of [page.getByTestId('puz-ancora'), page.getByRole('button', { name: 'Fatto' })]) {
-        const r = (await b.boundingBox())!;
-        expect(r.y + r.height).toBeLessThanOrEqual(h);
-      }
+      await expect(page.getByTestId('puz-esito')).toContainText('Sbagliata');
+      await ferma();
+      await page.getByTestId('puz-soluzione').click();
+      await expect(page.locator('.pz')).toHaveAttribute('data-fase', 'soluzione');
+      await ferma();
+      await foto(page, info, `${w}x${h}-soluzione`);
     });
   }
 
-  test('secondo tentativo giusto dopo un errore: il puzzle è risolto ma non al primo tentativo', async ({ page }) => {
-    await inizia(page);
-    const id = (await idCorrente(page))!;
-    await scrivi(page, await mossaSbagliata(page, id));
-    await expect(page.getByTestId('puz-messaggio')).toHaveText('Non è questa. Prova ancora.');
+  test('telefono in orizzontale: scacchiera intera a sinistra e comandi visibili', async ({ page }, info) => {
+    test.skip(info.project.name !== 'telefono', 'Il viewport si imposta qui: basta un progetto.');
+    await page.setViewportSize({ width: 740, height: 360 });
+    await risolviInizia(page);
+    const t = await tavola(page);
+    expect(t.width).toBeGreaterThanOrEqual(240);
+    expect(t.y + t.height).toBeLessThanOrEqual(360);
+    const aiuto = (await page.getByTestId('puz-aiuto').boundingBox())!;
+    expect(aiuto.x).toBeGreaterThanOrEqual(t.x + t.width);
+    expect(await scorre(page)).toEqual({ lato: 0, giu: 0 });
+  });
+
+  test('testo al 200%: nessuno scorrimento di lato e i comandi si raggiungono', async ({ page }) => {
+    await ingresso(page);
+    await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+    expect((await scorre(page)).lato).toBeLessThanOrEqual(0);
+    await page.getByTestId('puz-inizia').click();
+    const id = await pronto(page);
+    expect((await scorre(page)).lato).toBeLessThanOrEqual(0);
+    await page.getByTestId('puz-soluzione').click();
+    await expect(page.locator('.pz')).toHaveAttribute('data-puzzle-id', id);
+    await page.getByTestId('puz-principale').scrollIntoViewIfNeeded();
+    await expect(page.getByTestId('puz-principale')).toBeInViewport();
+    expect((await scorre(page)).lato).toBeLessThanOrEqual(0);
+  });
+
+  test('in inglese, tema scuro e movimento ridotto', async ({ page }) => {
+    const errori = ascolta(page);
+    await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+    await ingresso(page);
+    const ts = '2026-12-20T10:00:00.000Z';
+    await scrivi_dati(page, 'profile', [{ id: 'profile', createdAt: ts, updatedAt: ts, deleted: false, prefs: { lingua: 'en' } }]);
+    await page.evaluate(() => localStorage.setItem('scacchi-aperture:lingua', 'en'));
+    await page.reload();
+    await page.getByRole('button', { name: 'Solve' }).click();
+    const id = await pronto(page);
+    await entroIlTetto(page);
     await risolvi(page, id);
-    await page.getByRole('button', { name: 'Esci' }).click();
-    await expect(page.getByTestId('puz-statistiche')).toHaveText('Puzzle risolti: 1, di cui 0 al primo tentativo.');
+    await expect(page.getByTestId('puz-timbro')).toHaveText('Solved');
+    expect(await page.locator('.timbro').evaluate((e) => getComputedStyle(e).animationName)).toBe('none');
+    await entroIlTetto(page);
+    expect(errori).toEqual([]);
+  });
+});
+
+test.describe('puzzle senza service worker', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test('file non ancora scaricato: «senza rete», con «Riprova»', async ({ page }) => {
+    await ingresso(page);
+    await page.route('**/data/puzzles/g-*', (r) => r.abort());
+    await page.getByTestId('puz-inizia').click();
+    await expect(page.getByText('Non è ancora sul dispositivo. Collegati una volta.')).toBeVisible();
+    await page.unroute('**/data/puzzles/g-*');
+    await page.getByRole('button', { name: 'Riprova' }).click();
+    await pronto(page);
   });
 
-  test('«Esci» torna alla scelta con la navigazione', async ({ page }) => {
-    await inizia(page);
-    await page.getByRole('button', { name: 'Esci' }).click();
-    await expect(page.getByTestId('puz-inizia')).toBeVisible();
-    await expect(page.locator(page.viewportSize()!.width < 600 ? 'nav.nav-inferiore' : 'nav.nav-laterale')).toBeVisible();
-  });
-
-  test('disposizione: scacchiera a filo sul telefono, spiegazione accanto sul PC, nessuno scorrimento orizzontale', async ({ page }) => {
-    await inizia(page);
-    const larghezza = page.viewportSize()!.width;
-    const id = (await idCorrente(page))!;
-    const tavola = (await page.locator('.scacchiera-tavola').boundingBox())!;
-    if (larghezza < 600) expect(tavola.width).toBeGreaterThanOrEqual(larghezza - 16);
-    else expect(tavola.width).toBeLessThanOrEqual(640);
-    expect(tavola.x).toBeGreaterThanOrEqual(0);
-    await scrivi(page, await mossaSbagliata(page, id));
-    await scrivi(page, await mossaSbagliata(page, id));
-    await page.getByTestId('puz-principale').click();
-    await expect(page.getByTestId('pannello-corpo')).toBeVisible();
-    const pannello = (await page.locator('.puz-colonna-pannello').boundingBox())!;
-    const scacchiera = (await page.locator('.puz-colonna-scacchiera').boundingBox())!;
-    if (larghezza >= 900) expect(pannello.x).toBeGreaterThanOrEqual(scacchiera.x + scacchiera.width - 1);
-    else expect(pannello.y).toBeGreaterThanOrEqual(scacchiera.y + scacchiera.height - 1);
-    await senzaScorrimento(page);
+  test('raccolta mancante nei dati: nessun puzzle inventato', async ({ page }) => {
+    const indice = JSON.parse(gunzipSync(readFileSync(`${CARTELLA}/index.json.gz`)).toString());
+    delete indice.general;
+    await page.route('**/data/puzzles/index.json.gz', (r) => r.fulfill({ body: JSON.stringify(indice) }));
+    await ingresso(page);
+    await page.getByTestId('puz-inizia').click();
+    await expect(page.getByText('Nessun puzzle disponibile.')).toBeVisible();
+    await expect(page.locator('.pz')).toHaveCount(0);
   });
 });

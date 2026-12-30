@@ -8,7 +8,7 @@ Richiesta dell'utente (2026-12-28): «i problemi non devono essere solo sulle ap
 - File `public/data/puzzles/g-<rating>.json.gz`, uno per fascia (<= 400 KB), voce `general` nell'indice con conteggi per fascia e per tema. Obiettivo <= 5 MB in tutto. Le raccolte per apertura e per tema restano.
 
 ## 2. Punteggio personale
-- **Glicko-2** (algoritmo pubblico di Glickman, registrare la fonte): partenza 1000, incertezza 350, volatilità 0,06; ogni puzzle vale come una partita contro il suo rating. Risolto = tutte le mosse giuste al primo tentativo senza aiuto; altrimenti sbagliato. Conta solo il primo tentativo di ciascun puzzle. Finché l'incertezza è sopra 110 si mostra «provvisorio».
+- **Glicko-2** (algoritmo pubblico di Glickman, registrare la fonte): partenza 1000, incertezza 200 (era 350: il primo errore toglieva 276 punti, scoraggiante), volatilità 0,06; ogni puzzle vale come una partita contro il suo rating. Risolto = tutte le mosse giuste al primo tentativo senza aiuto; altrimenti sbagliato. Conta solo il primo tentativo di ciascun puzzle. Finché l'incertezza è sopra 110 si mostra «provvisorio».
 - Il punteggio è interno all'app: si dice che non equivale al rating delle partite né a quello di altri siti.
 - Si salva con ogni tentativo il punteggio dopo la risposta; i tentativi v1 restano nella storia ma non danno punteggio.
 

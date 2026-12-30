@@ -348,6 +348,9 @@ export const it = {
   'all.avanzamento': '{fatte} di {totale}',
   'all.suggerimento': 'Aiuto',
   'all.mostra': 'Mostra la mossa',
+  'all.mostraBreve': 'Mostra',
+  'all.quandoOggi': 'oggi',
+  'all.quandoDomani': 'domani',
   'all.rigioca': 'Rigiocala',
   'all.lineaImparata': 'Linea imparata',
   'all.laSoGia': 'La so già',
@@ -465,6 +468,12 @@ export const it = {
   'puzzle.nonRisolto': 'Non risolto',
   'puzzle.variazione': '{delta} punti, ora {n}',
   'puzzle.finiti': 'Hai visto tutti questi puzzle.',
+  'puzzle.risolti': '{n} risolti',
+  'puzzle.risolti.uno': 'Uno risolto',
+  'puzzle.sbagliata': 'Sbagliata',
+  'puzzle.tutte': 'Tutte',
+  'puzzle.nessuno': 'Nessun puzzle disponibile.',
+  'puzzle.daTrovare': 'Mosse da trovare',
 
   // Palestra
   'pal.titolo': 'Palestra',

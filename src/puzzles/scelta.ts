@@ -147,7 +147,8 @@ export async function puzzleDelTentativo(lettore: Lettura, t: PuzzleAttempt): Pr
     .filter((b) => b.rating <= riferimento + margine && b.rating + 99 >= riferimento - margine)
     .sort((a, b) => Math.abs(a.rating + 50 - riferimento) - Math.abs(b.rating + 50 - riferimento))
     .map((b) => b.file);
-  file.push(...indice.themes.filter((v) => t.themes?.includes(v.theme)).map((v) => v.file));
+  // I tentativi della versione 1 non hanno i temi: i loro puzzle potevano venire da qualsiasi file dei temi.
+  file.push(...indice.themes.filter((v) => !t.themes || t.themes.includes(v.theme)).map((v) => v.file));
   file.push(...indice.families.map((v) => v.file));
   for (const f of file) {
     const p = (await lettore.file(f)).puzzles.find((x) => x.id === t.puzzleId);
@@ -158,10 +159,39 @@ export async function puzzleDelTentativo(lettore: Lettura, t: PuzzleAttempt): Pr
 
 /** «Rivedi i puzzle sbagliati»: il più recente tra quelli non in `saltati` che si riesce a ritrovare. */
 export async function prossimoDaRivedere(lettore: Lettura, tentativi: readonly PuzzleAttempt[], saltati: ReadonlySet<string> = new Set()): Promise<Puzzle | null> {
+  let mancato: unknown;
   for (const t of daRivedere(tentativi)) {
     if (saltati.has(t.puzzleId)) continue;
-    const p = await puzzleDelTentativo(lettore, t);
-    if (p && iniziaPuzzle(p) !== null) return p;
+    try {
+      const p = await puzzleDelTentativo(lettore, t);
+      if (p && iniziaPuzzle(p) !== null) return p;
+    } catch (e) {
+      mancato = e; // un file che non si legge non nasconde gli altri errori da rivedere
+    }
   }
+  if (mancato !== undefined) throw mancato;
   return null;
+}
+
+/**
+ * «Dalle mie aperture»: un puzzle mai visto dai file delle famiglie date (`f-<id>`), vicino al punteggio; se vicino non ce n'è,
+ * il più vicino. `ripetuto` solo se non ce n'è più di nuovi. Deterministico come `prossimoPuzzle`.
+ */
+export async function prossimoDelleAperture(
+  lettore: Lettura, o: Omit<RichiestaPuzzle, 'tema' | 'bersaglio'> & { famiglie: readonly string[] },
+): Promise<Scelta | null> {
+  const voci = (await lettore.indice()).families.filter((f) => o.famiglie.includes(f.id));
+  const tutti = new Map<string, Puzzle>();
+  for (const v of voci) for (const p of (await lettore.file(v.file)).puzzles) if (iniziaPuzzle(p) !== null) tutti.set(p.id, p);
+  if (tutti.size === 0) return null;
+  const stato = punteggioAttuale(o.tentativi, o.partenza);
+  const visti = new Set([...o.tentativi.map((t) => t.puzzleId), ...(o.giaVisti ?? [])]);
+  const nuovi = [...tutti.values()].filter((p) => !visti.has(p.id));
+  const finestra = Math.min(PUNTEGGIO.finestraMax, Math.max(PUNTEGGIO.finestraMin, stato.rd));
+  const lontano = (p: Puzzle): number => Math.max(0, Math.abs(p.rating - stato.r) - finestra);
+  const seme = `${o.seme}:${o.tentativi.length}:mie`;
+  const inFila = (nuovi.length ? nuovi : [...tutti.values()])
+    .map((p) => [lontano(p), posto(`${seme}:${p.id}`), p] as const)
+    .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  return { puzzle: inFila[0]![2], ripetuto: nuovi.length === 0 };
 }

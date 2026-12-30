@@ -1507,3 +1507,14 @@ L'utente vuole una modalità di competizione online sulle aperture, senza fine f
 - Come nel disegno, in Esplora restano la ricerca e l'elenco: tolti i filtri per prima mossa e il codice ECO dalle voci (si cerca ancora per codice).
 - «Togli», linee e albero stanno nel dettaglio, aperto toccando la tessera.
 - Nel conto delle parole i nomi delle aperture (italiano e inglese) sono dati, come le mosse. Senza aperture il tetto di 10 non si rispetta: ci sono le tre «Per cominciare» con i loro pulsanti.
+
+## 2026-12-30 — frontend-dev: H30, schermata Puzzle — DA RIVEDERE
+- Ingresso: punteggio, grafico degli ultimi 40 puzzle, «N risolti» (con quelli della versione 1), «Risolvi», poi «Scegli un tema», «Dalle mie aperture» (solo con un repertorio) e «Sbagliati» (solo se ce ne sono). La difficoltà Facile/Medio/Difficile e la ricerca tra tutte le aperture non ci sono più.
+- Deciso il puzzle, il timbro prende il posto di «Muove il …», così la scacchiera non si sposta. Con un errore si vede solo il numero dei punti persi.
+- Uscita a metà senza errori: non si salva niente e torna lo stesso puzzle. Con un errore o un aiuto il risultato è già salvato e se ne propone un altro (regola di `puzzles/sessione`; prima una mossa giusta contava come tentativo).
+- «Sbagliati» cerca i tentativi vecchi (senza temi) anche nei file dei temi.
+- Nomi dei temi: traduzioni di Lichess (`screens/puzzle/temi.ts`); per gli otto del corso valgono i nomi del corso, gli stessi delle spiegazioni. Aggiunti in Crediti e in LICENSES.
+- Gli esercizi del corso usano ancora la schermata di prima (`screens/puzzle/Esercizio.tsx`).
+
+## 2026-12-30 — Punteggio dei puzzle meno brusco (director) — DA RIVEDERE
+Con incertezza iniziale 350 il primo puzzle sbagliato toglieva 276 punti su 1.000. Si parte da 200: i primi passi restano ampi ma non scoraggiano. Prezzo: chi vale molto più o molto meno di 1.000 impiega qualche puzzle in più ad arrivare al suo livello; resta la proposta della partenza dopo le prime risposte.

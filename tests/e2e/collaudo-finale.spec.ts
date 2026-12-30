@@ -85,19 +85,19 @@ test.describe('primo avvio: le scelte valgono subito', () => {
 test.describe('puzzle: Indietro', () => {
   test.beforeEach(({ page }) => saltaPrimoAvvio(page));
 
-  test('durante una serie torna ai filtri, poi alla sezione precedente', async ({ page }) => {
+  test('durante un puzzle torna all’ingresso, poi alla sezione precedente', async ({ page }) => {
     const errori = ascolta(page);
     await page.goto(`${BASE}#/oggi`);
     await expect(titolo(page, TITOLO_OGGI)).toBeVisible();
     await vai(page, '#/puzzle');
     await page.getByTestId('puz-inizia').click();
-    await expect(page.getByTestId('puz-progresso')).toHaveText('Puzzle 1 di 5');
+    await expect(page.locator('.pz')).toBeVisible();
     await page.goBack();
     await expect(page.getByTestId('puz-inizia')).toBeVisible();
     await expect(page).toHaveURL(/#\/puzzle$/);
     // «Esci» non lascia voci in più: un solo Indietro porta a Oggi.
     await page.getByTestId('puz-inizia').click();
-    await expect(page.getByTestId('puz-progresso')).toBeVisible();
+    await expect(page.locator('.pz')).toBeVisible();
     await page.getByRole('button', { name: 'Esci' }).click();
     await expect(page.getByTestId('puz-inizia')).toBeVisible();
     await page.waitForTimeout(300);
@@ -106,19 +106,13 @@ test.describe('puzzle: Indietro', () => {
     expect(errori).toEqual([]);
   });
 
-  test('a serie finita, toccare «Puzzle» torna ai filtri senza voci doppie', async ({ page }) => {
+  test('dalla scelta del tema, toccare «Puzzle» torna all’ingresso senza voci doppie', async ({ page }) => {
     const errori = ascolta(page);
     await page.goto(`${BASE}#/oggi`);
     await expect(titolo(page, TITOLO_OGGI)).toBeVisible();
     await vai(page, '#/puzzle');
-    await page.getByTestId('puz-inizia').click();
-    for (let n = 1; n <= 5; n++) {
-      await expect(page.getByTestId('puz-progresso')).toHaveText(`Puzzle ${n} di 5`);
-      await page.getByTestId('puz-soluzione').click();
-      // Da tastiera: il blocco del doppio tocco vale solo per tocco e clic.
-      await page.getByTestId('puz-principale').press('Enter');
-    }
-    await expect(page.getByTestId('puz-riepilogo')).toBeVisible();
+    await page.getByTestId('puz-tema').click();
+    await expect(titolo(page, 'Scegli un tema')).toBeVisible();
     await page.locator('a.nav-voce[href="#/puzzle"]:visible').click();
     await expect(page.getByTestId('puz-inizia')).toBeVisible();
     await page.waitForTimeout(300);

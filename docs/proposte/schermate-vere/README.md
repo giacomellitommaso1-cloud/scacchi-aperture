@@ -21,3 +21,15 @@ Sul PC:
 Sul PC:
 
 ![Aperture sul PC](aperture-pc.png)
+
+## Puzzle
+
+| Ingresso | Durante | Dopo un errore |
+|---|---|---|
+| ![Ingresso dei puzzle](puzzle-ingresso.png) | ![Un puzzle](puzzle-gioco.png) | ![Puzzle non risolto](puzzle-fine.png) |
+
+Sul PC, con la spiegazione aperta:
+
+![Puzzle sul PC](puzzle-pc.png)
+
+I punti persi al primo errore (276) sono troppi: li stiamo riducendo.

@@ -1,7 +1,7 @@
 // Ogni schermata che mostra un pannello delle spiegazioni deve dire quale colore si studia (nota sul «tu»).
 import { describe, expect, it } from 'vitest';
 
-const sorgenti = import.meta.glob<string>('./*.tsx', { query: '?raw', import: 'default', eager: true });
+const sorgenti = import.meta.glob<string>(['./*.tsx', './*/*.tsx'], { query: '?raw', import: 'default', eager: true });
 
 describe('pannello delle spiegazioni nelle schermate', () => {
   it('riceve sempre `contestoColore`', () => {

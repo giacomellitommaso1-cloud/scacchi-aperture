@@ -347,6 +347,9 @@ export const en: Testi = {
   'all.avanzamento': '{fatte} of {totale}',
   'all.suggerimento': 'Hint',
   'all.mostra': 'Show the move',
+  'all.quandoOggi': 'today',
+  'all.quandoDomani': 'tomorrow',
+  'all.mostraBreve': 'Show',
   'all.rigioca': 'Play it again',
   'all.lineaImparata': 'Line learned',
   'all.laSoGia': 'I know it',
@@ -464,6 +467,12 @@ export const en: Testi = {
   'puzzle.nonRisolto': 'Not solved',
   'puzzle.variazione': '{delta} rating, now {n}',
   'puzzle.finiti': 'You’ve seen all these puzzles.',
+  'puzzle.risolti': '{n} solved',
+  'puzzle.risolti.uno': 'One solved',
+  'puzzle.sbagliata': 'Wrong',
+  'puzzle.tutte': 'All',
+  'puzzle.nessuno': 'No puzzles available.',
+  'puzzle.daTrovare': 'Moves to find',
 
   // Palestra
   'pal.titolo': 'Gym',
