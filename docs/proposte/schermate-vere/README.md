@@ -56,3 +56,9 @@ Sul PC, con le linee da imparare:
 | Riquadri di Oggi | Aspetto e maestro |
 |---|---|
 | ![Personalizza](personalizza.png) | ![Aspetto](aspetto.png) |
+
+## Partite
+
+| Le mie partite | Importa, quando Chess.com non risponde |
+|---|---|
+| ![Partite](partite.png) | ![Importa](partite-importa.png) |

@@ -728,8 +728,8 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [ ] H31
 - [ ] H32
 - [ ] H33
-- [~] H34
-- [ ] H35
+- [x] H34 (manca revisione e collaudo; Chess.com dal telefono dell'utente ancora non verificato)
+- [~] H35
 - [ ] H36
 - [ ] H37
 - [ ] H38

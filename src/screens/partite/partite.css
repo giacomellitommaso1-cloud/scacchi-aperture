@@ -1,0 +1,52 @@
+/* Partite (DESIGN_V3 4.23). Colonna di lettura anche su schermi larghi. */
+.partite { display: flex; flex-direction: column; gap: var(--spazio-4); max-width: 640px; min-width: 0; }
+.partite > * { margin: 0; }
+.partite > .titolo-pagina { margin: 0; }
+.partite > .pulsante { align-self: flex-start; }
+.partite-filtri { display: flex; flex-wrap: wrap; gap: var(--spazio-3); }
+.partite-filtri select { flex: 1 1 10rem; min-width: 0; }
+.partite select, .campo input, .campo textarea {
+  box-sizing: border-box; width: 100%; min-height: 48px; padding: var(--spazio-2) var(--spazio-3);
+  border: 1.5px solid var(--colore-bordo-controlli); border-radius: var(--raggio-pulsante);
+  background: var(--colore-superficie); color: var(--colore-testo); font: inherit; font-size: max(1rem, 16px);
+}
+.campo { display: grid; gap: var(--spazio-2); font-weight: 600; }
+.campo textarea { resize: vertical; font-weight: 400; font-family: var(--font-numeri); }
+
+.elenco-partite, .importa-trovate .elenco-partite { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--colore-bordo-forte); }
+.elenco-partite:empty { display: none; }
+.partita { display: flex; align-items: center; gap: var(--spazio-2); border-bottom: 1px solid var(--colore-bordo); content-visibility: auto; contain-intrinsic-size: auto 92px; }
+.partita-apri {
+  display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: var(--spazio-1); min-width: 0; min-height: 64px;
+  padding: var(--spazio-3) var(--spazio-1); border: 0; background: none; color: var(--colore-testo); font: inherit; text-align: left;
+  text-decoration: none; overflow-wrap: anywhere;
+}
+a.partita-apri, button.partita-apri { cursor: pointer; }
+a.partita-apri:active, button.partita-apri:active { background: var(--colore-velo-premuto); }
+.partita-ferma { color: var(--colore-testo-secondario); }
+.partita-testa { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spazio-2); font-weight: 600; }
+.partita-esito { padding: 0 var(--spazio-2); border: 2px solid currentColor; font: 700 var(--t-piccolo) / 1.6 var(--font-numeri); }
+.partita-vinta { color: var(--colore-giusto); }
+.partita-persa { color: var(--colore-errore); }
+/* Il colore con cui giocavo: un quadrato pieno o vuoto, uguale nei due temi. */
+.partita-colore { flex: none; box-sizing: border-box; width: 16px; height: 16px; border: 1.5px solid var(--colore-bordo-forte); }
+.partita-colore-w { background: #ffffff; }
+.partita-colore-b { background: #14181f; }
+.partita-nomi { font-weight: 600; }
+.partita-apertura { font-size: var(--t-piccolo); line-height: 1.35; }
+.partita-coda { display: flex; flex-wrap: wrap; column-gap: var(--spazio-3); font-size: var(--t-piccolo); line-height: 1.35; color: var(--colore-testo-secondario); }
+.partite-fondo .pulsante-testuale { color: var(--colore-errore); }
+
+.importa-modulo { display: flex; flex-direction: column; gap: var(--spazio-3); }
+.importa-avvisi { display: flex; flex-direction: column; align-items: flex-start; gap: var(--spazio-2); }
+.importa-avvisi:empty { display: none; }
+.importa-avvisi p { margin: 0; }
+.partite-avviso { color: var(--colore-errore); font-weight: 600; }
+.importa-attesa { font-family: var(--font-numeri); }
+.importa-azioni { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spazio-3); }
+.importa-azioni .pulsante-testuale { margin: 0; }
+.importa-nota { font-size: var(--t-piccolo); line-height: 1.4; color: var(--colore-testo-secondario); }
+.importa-trovate { display: flex; flex-direction: column; align-items: stretch; gap: var(--spazio-3); }
+.importa-trovate > p { margin: 0; }
+.importa-trovate > .pulsante { align-self: flex-start; }
+.importa-colori { display: grid; gap: var(--spazio-3); }

@@ -1553,3 +1553,16 @@ Con incertezza iniziale 350 il primo puzzle sbagliato toglieva 276 punti su 1.00
 - Personalizza: in vista gli 8 riquadri di «Completa», gli altri dietro «Altri»; sotto i 1024 px l’anteprima è un foglio dal pulsante «Anteprima».
 - Impostazioni: «Analisi più forte» sta dentro «Avanzate» (tetto di 25 parole). Restano «Colore» e «Spiegazioni», che nel disegno non ci sono. Backup e Crediti si aprono solo da qui, non anche da Personalizza.
 - «Ripassi» (tutta la linea / solo la posizione) non è in Impostazioni: Allenamento non legge ancora la scelta.
+
+## 2026-12-30 — frontend-dev: chiusura H29, ingressi alle linee e prove instabili — DA RIVEDERE
+- Scegli e «Aggiungi al repertorio» non mostrano più l'avviso in basso (copriva il contenuto): resta per il lettore di schermo. Il pulsante dice «Nel tuo repertorio».
+- «Gioca l'apertura» senza nulla di studiato dice solo «Prima impara una linea.».
+- «Da dove parti», passo 3: c'è il conto dei puzzle (1/6) al posto dell'avanzamento 1-3, perché il puzzle usa la sua schermata.
+- Prove instabili «mossa cambiata» e «linee ferme»: la scelta che non si applica non veniva ricordata e ogni schermata rileggeva 251 file (circa 3 s). Ora si salva in `treeCache`. Il primo calcolo resta di circa 3 s: le due prove aspettano il risultato fino a 30 s.
+
+## 2026-12-31 — frontend-dev: H34, Partite — DA RIVEDERE
+- Nell’elenco salvato l’avversario è il suo punteggio («Avversario 1020»): i nomi non si salvano (SPEC_ANALISI 6.3). I nomi si vedono solo nei risultati della ricerca, finché l’app è aperta.
+- In elenco ci sono solo le partite toccate (quelle salvate), con «Da analizzare» finché l’analisi non c’è.
+- Tetto di 20 parole: vale per la pagina senza le righe (né nomi, aperture, date, cadenze). Sotto il campo «Il nome va solo a {sito}»; il testo completo sulla privacy sta dietro «Privacy».
+- Profilo chiuso: i siti non lo distinguono in modo verificato; il messaggio del nome non trovato dice che «potrebbe essere chiuso».
+- «Elimina partite e nomi» sta in fondo a Partite. Filtri: risultato e colore. Righe a 30 alla volta, «Mostra altre».

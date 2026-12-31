@@ -18,6 +18,7 @@ export function useSotto(): string {
   useEffect(() => {
     const aggiorna = () => setSotto(leggiSotto());
     window.addEventListener('hashchange', aggiorna);
+    aggiorna(); // l'indirizzo può essere cambiato tra il primo disegno e l'ascolto
     return () => window.removeEventListener('hashchange', aggiorna);
   }, []);
   useEffect(() => {

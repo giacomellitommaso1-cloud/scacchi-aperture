@@ -22,6 +22,8 @@ export class ErroreImportazione extends Error {
     messaggio: string,
     /** Per `troppe-richieste`: quanto manca prima di poter riprovare. */
     readonly attesaMs?: number,
+    /** Per `pgn-illeggibile`: il posto della partita nel testo. */
+    readonly numero?: number,
   ) {
     super(messaggio);
     this.name = 'ErroreImportazione';
@@ -35,7 +37,7 @@ export const nonDisponibile = (sito: Sito) =>
   new ErroreImportazione('sito-non-disponibile', `${NOME_SITO[sito]} non è disponibile in questo momento. Riprova più tardi.`);
 
 export const partitaIlleggibile = (n?: number) =>
-  new ErroreImportazione('pgn-illeggibile', n ? `Non riesco a leggere la partita ${n}.` : 'Non riesco a leggere questa partita.');
+  new ErroreImportazione('pgn-illeggibile', n ? `Non riesco a leggere la partita ${n}.` : 'Non riesco a leggere questa partita.', undefined, n);
 
 /** I campi dei siti si tengono solo se hanno il tipo atteso e sono corti. */
 export const testoCorto = (v: unknown): string | undefined =>
