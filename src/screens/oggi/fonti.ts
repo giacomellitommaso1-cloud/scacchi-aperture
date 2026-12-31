@@ -14,7 +14,7 @@ import type { Storage } from '../../storage';
 import { indicizza } from '../../trainer/indice';
 import { preparaPiano } from '../../trainer/piano';
 import { calcolaStatistiche, type Statistiche } from '../../trainer/statistiche';
-import { erroriDiOggi } from '../../partite/errori-oggi';
+import { erroriDiOggi } from '../../partite/esercizi-di-oggi';
 import { calcolaMappaErrori, type MappaErrori } from '../../trainer/mappa-errori';
 import { fusoOrario, quante, type Limiti } from '../allenamento-dati';
 import { AVVISI, leggiScelti, studio } from '../repertorio-dati';

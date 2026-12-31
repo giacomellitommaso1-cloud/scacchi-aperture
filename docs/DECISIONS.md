@@ -1591,3 +1591,12 @@ Quando il motore conosce la mossa più forte ma nessun fatto verificato spiega p
 - La scelta delle aperture si mostra ogni volta, già compilata con l'ultima (DESIGN_V3 4.13 diceva «una volta»): così si può cambiare senza un comando in più.
 - Fine gara: «Rivedi» rifà la linea dell'errore; «Ripassa» c'è solo se la posizione è già tra le mie schede. Manca «condividi» (duello, H41).
 - «Ripassi» in Impostazioni è senza valore a destra, per restare nelle 25 parole.
+
+## 2026-12-31 — frontend-dev: H36, «I tuoi errori», ed errori senza motivo — DA RIVEDERE
+- **Perdita che si ferma tardi** (`core/explain/partita.ts`): se un pezzo intero risulta già perso entro 8 semimosse, si aspetta fino a 12 che il conto si fermi. Senza, 5.Cxf7 (torre persa) restava senza motivo. `verify` controlla come prima.
+- «Spiegazione non disponibile» anche quando la linea del motore è illegale o comincia con la mossa giocata (dato non usabile); un errore così non diventa esercizio nel secondo caso.
+- La domanda è «Trova una mossa migliore» (SPEC_ANALISI 5.2), non più «Trova di meglio» (DESIGN_V3 4.25).
+- Oggi: una riga «I tuoi errori» con il numero, sotto «Inizia», solo se ce ne sono in scadenza; non entra nel programma né in «Fatto per oggi».
+- «Togli» cancella l'esercizio (con conferma); «Allena gli errori» lo può riproporre.
+- Spiegazione dopo la risposta: è quella dell'errore fatto in partita, con «In partita: [mossa]»; dopo una risposta sbagliata si può riprovare, il voto resta il primo.
+- Analisi su telefono alto fino a 735 px: maestro più basso e grafico sotto i pulsanti. Con il testo molto grande la fila dei pulsanti non resta fissa.

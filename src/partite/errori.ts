@@ -213,4 +213,4 @@ export async function registraRisposta(
   });
 }
 
-export { erroriDiOggi } from './errori-oggi';
+export { erroriDiOggi } from './esercizi-di-oggi';

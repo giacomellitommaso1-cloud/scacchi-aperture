@@ -730,7 +730,7 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [ ] H33
 - [x] H34 (manca revisione e collaudo; Chess.com dal telefono dell'utente ancora non verificato)
 - [x] H35 (manca revisione e collaudo)
-- [~] H36
+- [x] H36 (revisione in corso; manca collaudo; collegare il campo `frase` in `analisi/errore.tsx`)
 - [ ] H37
 - [~] H38
 - [ ] H39
