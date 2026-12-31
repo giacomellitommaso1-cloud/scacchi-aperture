@@ -732,7 +732,7 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [x] H35 (manca revisione e collaudo)
 - [~] H36
 - [ ] H37
-- [ ] H38
+- [~] H38
 - [ ] H39
 - [ ] H40
 - [ ] H41 (il link di un duello deve sopravvivere al primo avvio)
