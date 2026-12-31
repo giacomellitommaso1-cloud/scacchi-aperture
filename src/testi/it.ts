@@ -218,6 +218,8 @@ export const it = {
   'imp.crediti': 'Crediti',
   'imp.daDoveParti': 'Da dove parti',
   'imp.ripassi': 'Ripassi',
+  'imp.ripassiLinea': 'Linea',
+  'imp.ripassiPosizione': 'Posizione',
   'imp.tuttaLinea': 'Tutta la linea',
   'imp.soloPosizione': 'Solo la posizione',
   'imp.scorciatoie': 'Scorciatoie',
@@ -1006,7 +1008,6 @@ export const it = {
   'analisi.allaMossa': 'Mossa {n}',
   'analisi.vediPosizione': 'Vedi la posizione',
   'analisi.nota': 'Ottima e Buona sono provvisorie.',
-  'analisi.tue': 'Le tue mosse',
 
   // I tuoi errori (esercizi)
   'errori.titolo': 'I tuoi errori',

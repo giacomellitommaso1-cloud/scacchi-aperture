@@ -62,3 +62,13 @@ Sul PC, con le linee da imparare:
 | Le mie partite | Importa, quando Chess.com non risponde |
 |---|---|
 | ![Partite](partite.png) | ![Importa](partite-importa.png) |
+
+## Analisi di una partita
+
+| Un errore spiegato | Riepilogo |
+|---|---|
+| ![Analisi](analisi-telefono.png) | ![Riepilogo](analisi-riepilogo.png) |
+
+Sul PC:
+
+![Analisi sul PC](analisi-pc.png)

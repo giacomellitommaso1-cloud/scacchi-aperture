@@ -143,11 +143,11 @@ Stesso codice dell'allenamento (`spiegaConfutazione`, `dalVivo: true`): solo fat
 | Guadagno mancato | `materiale` dalla posizione prima | «Con [mossa] vincevi un alfiere» | 19 |
 | Matto concesso | `matto` dopo la mossa | «Il Nero può dare matto in due mosse» | 6 |
 | Matto mancato | `matto` prima della mossa, non dopo | «Qui avevi matto in tre mosse» | 5 |
-| **Nessuno di questi** | — | la linea e «Spiegazione non disponibile» | **35 (35%)** |
+| **Nessuno di questi** | — | «Per il motore era più forte [mossa]» e la linea | **35 (35%)** |
 
 I casi si sovrappongono. Con il motore leggero a profondità 18: 21 senza motivo su 61 (34%).
 
-- **Oggi il generatore scrive sempre qualcosa** (101 su 101), ma in un terzo dei casi dice solo la risposta migliore e la valutazione. È vero, ma non spiega l'errore. Serve quindi una funzione nuova, `motivoConcreto(fatti)`: se è vuota, si mostra «La risposta più forte per il motore era [linea]. Spiegazione non disponibile.»
+- **Oggi il generatore scrive sempre qualcosa** (101 su 101), ma in un terzo dei casi dice solo la risposta migliore e la valutazione. È vero, ma non spiega l'errore. Serve quindi una funzione nuova, `motivoConcreto(fatti)`: se è vuota, si mostra «Per il motore era più forte [mossa].» e in «Di più» la linea con «Non ho un motivo sicuro da spiegarti.» (cambiato il 2026-12-31)
 - **Da aggiungere:** guadagno e matto mancati (tipo `occasione`, solo dal vivo) e «era già attaccato». Ognuno con la sua verifica.
 - **«Minaccia ignorata»** si dice solo nella forma «era già attaccato e indifeso». Le altre minacce richiedono un'analisi a tratto invertito, che qui non c'è.
 - **«La mossa migliore»** diventa «per il motore era più forte»: a profondità 18 il leggero sceglie la stessa mossa del completo nel 75% dei casi.
@@ -165,7 +165,7 @@ Si scorre la partita cercando ogni posizione negli alberi scelti del mio colore,
 - L'analisi non scrive mai in `cards` o `reviews`: una partita non è un ripasso.
 
 ### 5.2 I miei errori come esercizi
-- A fine analisi: «Vuoi allenare questi [n] errori?». Al massimo 3 per partita, solo **miei**, «Errore grave» **certi**, con motivo concreto; prima il calo più grande. Mai automatico.
+- A fine analisi: «Vuoi allenare questi [n] errori?». Al massimo 3 per partita, solo **miei**, «Errore grave» **certi**; prima quelli con motivo concreto, poi il calo più grande (cambiato il 2026-12-31). Mai automatico.
 - Esercizio: la posizione prima dell'errore, «Trova una mossa migliore». La prima scelta del motore è giusta subito. Un'altra mossa si analizza dal vivo a profondità 18: calo < 0,1 → «Va bene anche questa»; altrimenti sbagliata; se non si arriva a 18 → «Non riesco a giudicarla», senza voto.
 - Ripasso con lo `Scheduler` di `core/srs`, in un archivio separato (stessa posizione e colore = un solo esercizio). In Oggi una voce sola, «I tuoi errori», massimo 5 al giorno, fuori dal conteggio delle mosse nuove.
 

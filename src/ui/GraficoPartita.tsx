@@ -12,6 +12,8 @@ interface Props {
   corrente: number;
   onVai: (indice: number) => void;
   giudizi?: Readonly<Record<number, Giudizio>>;
+  /** Giudizi non ancora certi: il punto è vuoto. */
+  provvisori?: ReadonlySet<number>;
 }
 
 const ALTO = 100;
@@ -23,7 +25,7 @@ export function altezzaGrafico(v: DatoValutazione): number {
   return Math.sign(cp) * Math.sqrt(Math.min(Math.abs(cp), 1000) / 1000);
 }
 
-export function GraficoPartita({ valutazioni, corrente, onVai, giudizi = {} }: Props) {
+export function GraficoPartita({ valutazioni, corrente, onVai, giudizi = {}, provvisori }: Props) {
   const n = valutazioni.length;
   if (n === 0) return null;
   const x = (i: number) => (n === 1 ? 50 : (i / (n - 1)) * 100);
@@ -63,6 +65,7 @@ export function GraficoPartita({ valutazioni, corrente, onVai, giudizi = {} }: P
         {punti.map((p, k) => p && !punti[k - 1] && !punti[k + 1] && <path key={`s${k}`} class="grafico-solo" d={`M${p[0]} ${p[1]}h0`} />)}
         {/* Punti come tratti di lunghezza zero: restano tondi anche con il disegno stirato. */}
         {punti.map((p, k) => p && giudizi[k] && <path key={k} class={`grafico-punto grafico-${giudizi[k] === '?!' ? 'avviso' : 'errore'}`} d={`M${p[0]} ${p[1]}h0`} />)}
+        {punti.map((p, k) => p && giudizi[k] && provvisori?.has(k) && <path key={`v${k}`} class="grafico-vuoto" d={`M${p[0]} ${p[1]}h0`} />)}
       </svg>
     </div>
   );

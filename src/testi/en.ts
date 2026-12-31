@@ -217,6 +217,8 @@ export const en: Testi = {
   'imp.crediti': 'Credits',
   'imp.daDoveParti': 'Starting point',
   'imp.ripassi': 'Reviews',
+  'imp.ripassiLinea': 'Line',
+  'imp.ripassiPosizione': 'Position',
   'imp.tuttaLinea': 'Whole line',
   'imp.soloPosizione': 'Position only',
   'imp.scorciatoie': 'Shortcuts',
@@ -1005,7 +1007,6 @@ export const en: Testi = {
   'analisi.allaMossa': 'Move {n}',
   'analisi.vediPosizione': 'See the position',
   'analisi.nota': 'Excellent and Good are provisional.',
-  'analisi.tue': 'Your moves',
 
   // I tuoi errori (esercizi)
   'errori.titolo': 'Your mistakes',

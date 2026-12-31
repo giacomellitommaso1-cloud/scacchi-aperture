@@ -529,4 +529,8 @@ button.striscia-mossa { cursor: pointer; }
 .striscia-mossa[aria-current] { background: var(--colore-primario); color: var(--colore-su-primario); }
 .striscia-giudizio { color: var(--colore-errore); }
 .striscia-avviso { color: var(--colore-avviso); }
+/* Giudizio non certo: segno vuoto. */
+.striscia-vuoto > [aria-hidden] { color: transparent; -webkit-text-stroke: 1px var(--colore-errore); font-weight: 700; }
+.striscia-vuoto.striscia-avviso > [aria-hidden] { -webkit-text-stroke-color: var(--colore-avviso); }
+.striscia-mossa[aria-current] .striscia-vuoto > [aria-hidden] { -webkit-text-stroke-color: currentcolor; -webkit-text-stroke-color: var(--colore-su-primario); }
 .striscia-mossa[aria-current] .striscia-giudizio { color: inherit; }

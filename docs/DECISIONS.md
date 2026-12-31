@@ -1572,3 +1572,15 @@ Con incertezza iniziale 350 il primo puzzle sbagliato toglieva 276 punti su 1.00
 - **Frasi riscritte (7, da far rivedere al coach-writer):** `w2-three-knights-opening` #3 e #8, `b2-king-s-pawn-game-e2e4` #5, #7, #10, #11, #19.
 - **`npm run validate`:** un processo per controllo, tre insieme; stessi controlli e stesso rapporto.
 - **Valuta (H08):** `npm run data:giochi`. 400 per classe, prima le più giocate, con almeno 10 per grado assicurate per prime; mai due a una mossa (in nessuna classe).
+
+## 2026-12-31 — frontend-dev: H35, Analisi — DA RIVEDERE
+- Barra: indietro, avanzamento con «Ferma» (o «Riprendi l’analisi»), valutazione. Il pulsante in mezzo alla fila è «Riprova» sul mio errore certo, altrimenti «Riepilogo» (non durante l’analisi). Il riepilogo si apre da solo quando l’analisi finisce sotto gli occhi.
+- Ripresa: uscendo o con l’app nascosta si ferma. Al ritorno in primo piano riparte da sola; riaprendo la partita aspetta «Riprendi l’analisi» (batteria).
+- Partita già analizzata: si apre sul mio primo errore certo, altrimenti dall’inizio.
+- «Riprova» è la stessa domanda di «I tuoi errori» (`giudicaRisposta`), senza salvare nulla; non c’è mentre il motore sta analizzando.
+- Freccia rossa (la risposta che punisce) solo se i fatti dicono materiale perso o matto concesso. Niente freccia verde.
+- Non certo = segno vuoto su scacchiera, mosse, elenco e grafico (le imprecisioni sempre).
+- Il menù in basso sparisce solo sul telefono. «Disegna» resta a H37; sul telefono «Gira la scacchiera» sta nel riepilogo (tasto F).
+
+## 2026-12-31 — Errori senza un motivo certo (director) — DA RIVEDERE
+Quando il motore conosce la mossa più forte ma nessun fatto verificato spiega perché la mia era un errore (circa un caso su tre), il maestro dice «Per il motore era più forte [mossa].» e in «Di più» mostra la linea con «Non ho un motivo sicuro da spiegarti.». «Spiegazione non disponibile» resta solo quando mancano i dati. Questi errori possono diventare esercizi: la risposta la giudica il motore, non serve il motivo; prima vengono quelli con il motivo. Cambia SPEC_ANALISI 4 e 5.2.

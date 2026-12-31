@@ -17,8 +17,10 @@ interface Props {
   onScegli: (indice: number) => void;
   /** `auto`: chip sotto i 600 px, tabella oltre. `striscia`: la riga di DESIGN_V3 3.10. */
   forma?: 'auto' | 'tabella' | 'fila' | 'striscia';
-  /** Solo striscia: giudizi per indice di mossa. */
+  /** Striscia e tabella: giudizi per indice di mossa. */
   giudizi?: Readonly<Record<number, Giudizio>>;
+  /** Giudizi non ancora certi: il segno è vuoto e si dice «Provvisorio». */
+  provvisori?: ReadonlySet<number>;
   /** Solo striscia: mosse da leggere, non da toccare (allenamento). */
   soloLettura?: boolean;
 }
@@ -28,7 +30,7 @@ const NOMI_GIUDIZI = { '?!': 'analisi.imprecisione', '?': 'analisi.errore', '??'
 // Telefono, anche in orizzontale.
 const QUERY = `(max-width: 599px), ${TELEFONO_ORIZZONTALE}`;
 
-export function ElencoMosse({ mosse, notazione, corrente, onScegli, forma = 'auto', giudizi = {}, soloLettura = false }: Props) {
+export function ElencoMosse({ mosse, notazione, corrente, onScegli, forma = 'auto', giudizi = {}, provvisori, soloLettura = false }: Props) {
   const [stretto, setStretto] = useState(() => typeof window.matchMedia === 'function' && window.matchMedia(QUERY).matches);
   const fila = useRef<HTMLOListElement>(null);
   useEffect(() => {
@@ -60,16 +62,26 @@ export function ElencoMosse({ mosse, notazione, corrente, onScegli, forma = 'aut
   }, [corrente, forma, mosse]);
 
   const coppie = Array.from({ length: Math.ceil(mosse.length / 2) }, (_, i) => i);
+  const segno = (i: number) => {
+    const g = giudizi[i];
+    if (!g) return null;
+    const vuoto = provvisori?.has(i) ?? false;
+    return (
+      <span class={`striscia-giudizio${g === '?!' ? ' striscia-avviso' : ''}${vuoto ? ' striscia-vuoto' : ''}`}>
+        <span aria-hidden="true">{g}</span>
+        <span class="solo-lettori">, {testo(NOMI_GIUDIZI[g])}{vuoto && g !== '?!' ? `, ${testo('analisi.provvisorio')}` : ''}</span>
+      </span>
+    );
+  };
 
   if (forma === 'striscia') {
     return (
       <ol class="striscia" ref={striscia} aria-label={testo('mosse.striscia')} tabIndex={soloLettura ? 0 : undefined}>
         {mosse.map((san, i) => {
-          const g = giudizi[i];
           const dentro = (
             <>
               <MossaSan san={san} notazione={notazione} />
-              {g && <span class={`striscia-giudizio${g === '?!' ? ' striscia-avviso' : ''}`}><span aria-hidden="true">{g}</span><span class="solo-lettori">, {testo(NOMI_GIUDIZI[g])}</span></span>}
+              {segno(i)}
             </>
           );
           const ora = i === corrente ? 'step' : undefined;
@@ -120,10 +132,12 @@ export function ElencoMosse({ mosse, notazione, corrente, onScegli, forma = 'aut
                     type="button"
                     class="mosse-cella"
                     aria-current={i === corrente ? 'step' : undefined}
-                    aria-label={etichettaMosse([mosse[i]!], notazione)}
+                    aria-label={giudizi[i]
+                      ? `${etichettaMosse([mosse[i]!], notazione)}, ${testo(NOMI_GIUDIZI[giudizi[i]!])}${provvisori?.has(i) && giudizi[i] !== '?!' ? `, ${testo('analisi.provvisorio')}` : ''}`
+                      : etichettaMosse([mosse[i]!], notazione)}
                     onClick={() => onScegli(i)}
                   >
-                    <MossaSan san={mosse[i]!} notazione={notazione} />
+                    <MossaSan san={mosse[i]!} notazione={notazione} />{segno(i)}
                   </button>
                 )}
               </td>

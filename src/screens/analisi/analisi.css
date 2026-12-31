@@ -1,0 +1,106 @@
+/* Analisi (DESIGN_V3 4.24). Diversa dalle schermate di gioco: barra con la valutazione, barra accanto alla scacchiera,
+   mosse, grafico e il maestro sotto. Tutte le fasce hanno un posto fisso: la scacchiera non si sposta. */
+.contenuto > .ana { max-width: 640px; margin-inline: auto; }
+.ana { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'testa' 'campo' 'mosse' 'grafico' 'maestro' 'fila'; gap: var(--spazio-2); align-content: start; }
+
+.ana-testa { grid-area: testa; display: flex; align-items: center; gap: var(--spazio-2); min-width: 0; min-height: 4rem; }
+.ana-stato { display: flex; flex: 1; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: var(--spazio-2); min-width: 0; font-size: var(--t-piccolo); line-height: 1.25; text-align: center; }
+.ana-stato .pulsante { min-width: 44px; min-height: 44px; margin: 0; padding-inline: var(--spazio-2); }
+.ana-avanti { display: flex; flex: 1 1 6rem; flex-direction: column; gap: var(--spazio-1); min-width: 0; font-variant-numeric: tabular-nums; }
+.ana-numero { min-width: 4.5rem; margin: 0; text-align: right; font: 700 1.75rem / 1.1 var(--font-numeri); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ana-numero-errore { color: var(--colore-errore); }
+.ana-senza { display: block; max-width: 7rem; font: 400 var(--t-piccolo) / 1.25 var(--font); white-space: normal; color: var(--colore-testo-secondario); }
+.ana-guasto { color: var(--colore-errore); font-weight: 600; }
+
+/* La scacchiera è larga quanto un multiplo di 8, così il segno del giudizio cade sulla sua casella. */
+.ana-campo { grid-area: campo; container-type: inline-size; min-width: 0; }
+.ana-tavola { --lato: calc(100cqw - 16px); display: flex; align-items: flex-start; justify-content: center; gap: 4px; }
+@supports (width: round(down, 100px, 8px)) {
+  .ana-tavola { --lato: round(down, calc(100cqw - 16px), 8px); }
+}
+.ana-barra { display: flex; flex: none; width: 12px; height: var(--lato); }
+.ana-barra .barra-val-verticale { width: 12px; min-height: 0; }
+.ana-posto { position: relative; flex: none; width: var(--lato); }
+.ana-posto .scacchiera { padding: 0; background: none; }
+.ana-segno { position: absolute; z-index: 3; display: grid; place-items: center; width: 7.5%; aspect-ratio: 1; translate: -75% -15%; border: 2px solid #fff; border-radius: 50%; background: var(--colore-errore); color: var(--colore-su-primario); font: 700 clamp(11px, 3.4cqw, 20px) / 1 var(--font-numeri); pointer-events: none; }
+.ana-segno-avviso { background: var(--colore-avviso); }
+/* Non certo: segno vuoto. */
+.ana-segno-vuoto { border: 3px solid var(--colore-errore); background: #fff; color: #7d1f17; }
+.ana-segno-vuoto.ana-segno-avviso { border-color: var(--colore-avviso); color: #5c3b00; }
+
+.ana-mosse { position: relative; grid-area: mosse; min-width: 0; min-height: 52px; }
+.ana-grafico { grid-area: grafico; min-width: 0; }
+.ana-grafico .grafico { border: 0; background: none; }
+.ana-maestro { grid-area: maestro; min-width: 0; min-height: 8rem; }
+.ana-maestro .frase-intera { height: 8rem; min-height: 8rem; overflow-y: auto; }
+.ana-sotto { display: block; margin-top: var(--spazio-1); font-size: var(--t-base); font-weight: 400; color: var(--colore-testo); }
+.ana-san { display: inline-block; margin-right: 0.4em; white-space: nowrap; }
+
+.ana-fila { grid-area: fila; flex-wrap: nowrap; padding-block: var(--spazio-2) var(--area-sicura-sotto); }
+.ana-fila > .pulsante { flex: 1 1 auto; width: auto; min-width: 0; min-height: 52px; margin: 0; }
+.ana-fila > .pulsante-icona { flex: none; width: 56px; min-height: 52px; }
+.ana-vuoto { flex: 1; }
+
+.ana-riepilogo { display: flex; flex-direction: column; gap: var(--spazio-3); }
+.ana-riepilogo p { margin: 0; }
+.ana-conti { margin: 0; }
+.ana-conti > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--spazio-3); padding-block: var(--spazio-2); border-bottom: 1px solid var(--colore-bordo); }
+.ana-conti dd { margin: 0; font: 700 1.125rem / 1.4 var(--font-numeri); }
+.ana-precisione dd { font-size: 1.5rem; }
+.ana-uscita { display: flex; flex-direction: column; align-items: flex-start; gap: var(--spazio-2); }
+.ana-nota { font-size: var(--t-piccolo); color: var(--colore-testo-secondario); }
+.ana-manca { display: flex; flex-direction: column; align-items: flex-start; gap: var(--spazio-4); }
+
+/* Telefono: tutto in una schermata, fila in fondo. */
+@media (max-width: 599px) and (orientation: portrait) {
+  .contenuto:has(> .ana) { padding: var(--spazio-1) var(--spazio-1) var(--spazio-2); }
+  .contenuto > .ana { min-height: calc(100dvh - var(--spazio-1) - var(--spazio-2)); grid-template-rows: auto auto auto auto auto 1fr; }
+  .ana-fila { align-self: end; position: sticky; bottom: 0; z-index: 2; background: var(--colore-sfondo); }
+  .ana-testa, .ana-maestro, .ana-fila { padding-inline: var(--spazio-2); }
+}
+
+/* Tablet in verticale: sotto la scacchiera il maestro a sinistra, mosse e pulsanti a destra. */
+@media (min-width: 600px) and (max-width: 1023px) and (orientation: portrait) {
+  .ana { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: 'testa testa' 'campo campo' 'maestro mosse' 'maestro grafico' 'maestro fila'; column-gap: var(--spazio-4); }
+}
+
+/* PC e schermi orizzontali: scacchiera a sinistra alta quanto lo schermo, il resto in una colonna a destra. */
+@media (min-width: 1024px) and (min-height: 501px), (min-width: 700px) and (orientation: landscape) {
+  .contenuto:has(> .ana) { padding-block: 20px; }
+  .contenuto > .ana { max-width: none; }
+  .ana {
+    --lato-pc: min(100dvh - 40px, 728px, 100vw - var(--larghezza-laterale) - 440px);
+    height: calc(100dvh - 40px);
+    min-height: 30rem;
+    grid-template-columns: calc(var(--lato-pc) + 16px) minmax(0, 30rem);
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+    grid-template-areas: 'campo testa' 'campo grafico' 'campo mosse' 'campo maestro' 'campo fila';
+    column-gap: var(--spazio-5);
+    justify-content: center;
+  }
+  .ana-campo { align-self: start; }
+  .ana-mosse { min-height: 4rem; overflow-y: auto; }
+  .ana-grafico .grafico { height: 100px; }
+  .ana-fila { padding-block: 0; }
+  .ana-testa .ana-numero { order: -1; min-width: 7rem; text-align: left; font-size: 2.6rem; }
+  .ana-testa .ana-indietro { order: 1; }
+  /* La spiegazione prende il posto dell'elenco. */
+  .ana[data-spiega] .ana-mosse, .ana[data-spiega] .frase-maestro { display: none; }
+  .ana[data-spiega] .ana-maestro { grid-row: 3 / 5; display: flex; flex-direction: column; min-height: 0; overflow-y: auto; }
+}
+
+/* Telefono in orizzontale. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .contenuto:has(> .ana) { padding: var(--spazio-2) var(--spazio-4); }
+  .ana {
+    --lato-pc: min(100dvh - 1rem, 100vw - 22rem);
+    height: auto;
+    min-height: calc(100dvh - 1rem);
+    grid-template-rows: auto auto auto auto auto;
+  }
+  .ana-testa { min-height: 3rem; }
+  .ana-testa .ana-numero { font-size: 1.5rem; min-width: 4rem; }
+  .ana-mosse { min-height: 52px; }
+  .ana-grafico .grafico { height: 42px; }
+  .ana-campo { position: sticky; top: var(--spazio-2); }
+}

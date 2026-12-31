@@ -26,9 +26,11 @@ const SCHERMATE: Record<Exclude<Rotta, RottaProvvisoria | 'oggi' | 'statistiche'
   impostazioni: { titolo: 'imp.titolo', carica: () => import('./Impostazioni').then((m) => m.Impostazioni) },
   'da-dove-parti': { carica: () => import('./DaDoveParti').then((m) => m.DaDoveParti) },
   palestra: { carica: () => import('./Palestra').then((m) => m.Palestra) },
+  gara: { carica: () => import('./Gara').then((m) => m.Gara) },
   serie: { carica: () => import('./oggi/Regole').then((m) => m.Regole) },
   personalizza: { carica: () => import('./Personalizza').then((m) => m.Personalizza) },
   partite: { carica: () => import('./Partite').then((m) => m.Partite) },
+  analisi: { carica: () => import('./Analisi').then((m) => m.Analisi) },
 };
 
 const provvisoria = (rotta: Rotta): rotta is RottaProvvisoria => (PROVVISORIE as readonly Rotta[]).includes(rotta);

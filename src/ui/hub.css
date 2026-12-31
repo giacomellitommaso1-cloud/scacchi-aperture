@@ -119,6 +119,7 @@ a.riquadro:active, button.riquadro:active { transform: scale(0.98); }
 .grafico-punto { stroke-width: 8; stroke-linecap: round; }
 .grafico-avviso { stroke: var(--colore-avviso); }
 .grafico-errore { stroke: var(--colore-errore); }
+.grafico .grafico-vuoto { stroke: var(--colore-superficie); stroke-width: 4; stroke-linecap: round; }
 @media (min-width: 1024px) { .grafico { height: 100px; } }
 
 /* Movimento ridotto: dal sistema o da «Riduci animazioni». */
