@@ -171,6 +171,7 @@ export function Impostazioni() {
   if (!pronte) return <Pagina titolo={titolo} indietro="personalizza"><StatoCaricamento /></Pagina>;
 
   const colori = { w: testo('imp.bianco'), b: testo('imp.nero'), entrambi: testo('imp.entrambi') };
+  const ripassi = { linea: testo('imp.ripassiLinea'), posizione: testo('imp.ripassiPosizione') };
   const spiegazioni = { base: testo('imp.base'), approfondita: testo('imp.approfondita') };
   return (
     <Pagina titolo={titolo} indietro="personalizza">
@@ -180,6 +181,13 @@ export function Impostazioni() {
         <Piano i={i} salva={salva} />
         <Suoni i={i} salva={salva} />
         <li><VoceSiNo nome={testo('imp.movimento')} acceso={i.riduciAnimazioni} onCambia={(riduciAnimazioni) => salva({ riduciAnimazioni })} /></li>
+        {/* Senza valore a destra: con questa voce l'elenco sta nel tetto di 25 parole (DESIGN_V3 4.5). */}
+        <VoceApribile nome={testo('imp.ripassi')}>
+          <Segmentato
+            etichetta={testo('imp.ripassi')} valore={i.ripassi} onCambia={(v) => salva({ ripassi: v })}
+            opzioni={(['linea', 'posizione'] as const).map((valore) => ({ valore, etichetta: ripassi[valore] }))}
+          />
+        </VoceApribile>
         <VoceApribile nome={testo('imp.colore')} valore={colori[i.colore]}>
           <Segmentato
             etichetta={testo('imp.coloreStudio')} valore={i.colore} onCambia={(colore) => salva({ colore })}

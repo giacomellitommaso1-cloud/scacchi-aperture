@@ -719,14 +719,14 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
   8. Prove in `galleria.spec.ts`: testi arrivati davvero, movimento ridotto del sistema, 320 px e testo tagliato, Indietro e cambio mossa a foglio aperto, `data-colori` prima del JavaScript.
 - [x] H23 (rivista e corretta; manca collaudo)
 - [x] H24 (rivista; manca collaudo)
-- [x] H25 (manca revisione e collaudo; manca la scelta «Ripassi» di DESIGN_V3 4.5: `ripassi` in `creaSessione`, poi la voce che scrive `plan.ripassi`)
+- [x] H25 (con l'opzione «Ripassi»; manca revisione e collaudo)
 - [x] H26 (rivista; manca collaudo; prova e2e dell'avviso `studio()` e dei progressi non a zero)
 - [x] H27 (manca revisione e collaudo)
 - [x] H28 (rivista e corretta; manca collaudo; prove da stabilizzare: «mossa cambiata» di Oggi su tablet e PC, «tutte le linee ferme» su tablet)
 - [x] H29 (manca revisione e collaudo)
 - [x] H30 (rivista e corretta; manca collaudo; prove dei puzzle in `tocco-e-scorrimento.spec.ts` da aggiornare dopo H28)
-- [~] H31 (Palestra; la sfida del giorno dopo H08-H09)
-- [~] H32
+- [~] H31 (Palestra fatta; resta la sfida del giorno, dopo H08-H09)
+- [x] H32 (manca revisione e collaudo)
 - [ ] H33
 - [x] H34 (manca revisione e collaudo; Chess.com dal telefono dell'utente ancora non verificato)
 - [x] H35 (manca revisione e collaudo)

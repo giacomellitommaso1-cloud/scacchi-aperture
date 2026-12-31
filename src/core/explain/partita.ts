@@ -1,6 +1,6 @@
 // Il maestro sugli errori di una partita (SPEC_ANALISI 4, compito A6).
 // Regola n.1: un testo vero che non spiega l'errore NON è un motivo. Senza un motivo concreto (`motivoConcreto`) si mostra
-// solo la linea e «Spiegazione non disponibile». I fatti nascono qui e li ricontrolla `verificaPartita` (verify.ts),
+// solo la linea con «Non ho un motivo sicuro da spiegarti»; «Spiegazione non disponibile» se mancano i dati. I fatti nascono qui e li ricontrolla `verificaPartita` (verify.ts),
 // che non usa nulla di questo file. I testi già pubblicati non passano da qui.
 import { applicaUci, caricaPosizione, positionKey, uciToSan } from '../chess';
 import { caloDi, giudica, valoreDa, type Valore } from '../analisi/formule';
@@ -11,6 +11,7 @@ import { saldoQuiete } from './quiete';
 import { verificaPartita } from './verify';
 
 export const SPIEGAZIONE_NON_DISPONIBILE = 'Spiegazione non disponibile';
+export const SENZA_MOTIVO = 'Non ho un motivo sicuro da spiegarti';
 
 export type Pezzo = 'p' | 'n' | 'b' | 'r' | 'q';
 
@@ -66,7 +67,7 @@ export type SpiegazionePartita =
   | { disponibile: true; base: string; deep: string; fatti: FattoPartita[] }
   | { disponibile: false; base: string; deep: string; fatti: FattoPartita[]; motivo: string };
 
-/** I fatti che spiegano davvero l'errore. Vuoto = «Spiegazione non disponibile». */
+/** I fatti che spiegano davvero l'errore. Vuoto = nessun motivo da dire. */
 export function motivoConcreto(fatti: readonly FattoPartita[]): FattoPartita[] {
   return fatti.filter((f) => f.tipo === 'matto-concesso' || f.tipo === 'perdita-materiale' || f.tipo === 'occasione');
 }
@@ -76,6 +77,8 @@ export function motivoConcreto(fatti: readonly FattoPartita[]): FattoPartita[] {
 /** Semimosse guardate lungo una linea; per meno di un pezzo ne contano solo le prime. */
 const ORIZZONTE = LIVE_ENGINE.liveMaxPlies;
 const ORIZZONTE_POCO = 4;
+/** Fin dove si aspetta che il conto si fermi, se un pezzo intero risulta già perso entro `ORIZZONTE`. */
+const ORIZZONTE_LUNGO = 12;
 const UN_PEZZO = MATERIAL_VALUES.n;
 const PEZZI: readonly Pezzo[] = ['q', 'r', 'b', 'n', 'p'];
 
@@ -166,6 +169,9 @@ function ripresa(x: IngressoPartita): { casa: string; pezzo: Pezzo } | undefined
   return pz && pz.type !== 'k' ? { casa, pezzo: pz.type as Pezzo } : undefined;
 }
 
+/** I dati ci sono tutti, ma niente spiega l'errore. */
+const SENZA_FATTI = 'nessun fatto spiega l’errore';
+
 export function fattiPartita(x: IngressoPartita): { fatti: FattoPartita[]; motivo?: string } {
   const niente = (motivo: string): { fatti: FattoPartita[]; motivo: string } => ({ fatti: [], motivo });
   const P = fenDi(x.p);
@@ -210,7 +216,11 @@ export function fattiPartita(x: IngressoPartita): { fatti: FattoPartita[]; motiv
     const conMigliore = migliori.at(-1);
     // Quanto in più si perde rispetto alla prima scelta: se la perdita c'era comunque, non è colpa di questa mossa.
     const inPerdita = (y: { delta: number }): number => Math.min(-y.delta, conMigliore!.delta - y.delta);
-    const persa = conMigliore ? stabili(mie, -1).find((y) => y.n <= ORIZZONTE && spiega(inPerdita(y), y.n, caloCp, ORIZZONTE_POCO)) : undefined;
+    // Se un pezzo intero manca già presto ma poi torna qualche pedone, il conto si ferma più in là: si cita fino a lì.
+    const presto = !!conMigliore && mie.some((y) => y.n <= ORIZZONTE && inPerdita(y) >= UN_PEZZO);
+    const persa = conMigliore
+      ? stabili(mie, -1).find((y) => (y.n <= ORIZZONTE || (presto && y.n <= ORIZZONTE_LUNGO && inPerdita(y) >= UN_PEZZO)) && spiega(inPerdita(y), y.n, caloCp, ORIZZONTE_POCO))
+      : undefined;
     if (persa) {
       const linea = pvQ.slice(0, persa.n);
       const fine_ = gioca(Q, linea).at(-1)!;
@@ -253,7 +263,7 @@ export function fattiPartita(x: IngressoPartita): { fatti: FattoPartita[]; motiv
     }
   }
 
-  if (motivoConcreto(fatti).length === 0) return { fatti: [], motivo: 'nessun fatto spiega l’errore' };
+  if (motivoConcreto(fatti).length === 0) return { fatti: [], motivo: SENZA_FATTI };
   // Punti di materiale che separano la prima scelta da ciò che succede: quelli persi più quelli non guadagnati.
   const materiali = fatti.filter((f): f is Di<'perdita-materiale'> | Di<'occasione'> => f.tipo === 'perdita-materiale' || f.tipo === 'occasione');
   if (concesso === undefined && avevo === undefined && materiali.length > 0) {
@@ -467,8 +477,8 @@ function frasiSue(x: IngressoPartita, fatti: FattoPartita[]): Frasi {
 const MAX_BASE = 2;
 const MAX_DEEP = 5;
 
-/** Senza motivo: la linea più forte (se c'è) e «Spiegazione non disponibile». */
-function nonDisponibile(x: IngressoPartita, motivo: string): SpiegazionePartita {
+/** Ci sono i dati ma nessun fatto: la linea più forte e `SENZA_MOTIVO`. Senza dati: `SPIEGAZIONE_NON_DISPONIBILE`. */
+function nonDisponibile(x: IngressoPartita, motivo: string, dati: boolean): SpiegazionePartita {
   let testo = `${SPIEGAZIONE_NON_DISPONIBILE}.`;
   const fatti: FattoPartita[] = [];
   const pv = x.prima?.pvs[0]?.moves;
@@ -476,7 +486,7 @@ function nonDisponibile(x: IngressoPartita, motivo: string): SpiegazionePartita 
     try {
       const mosse = pv.slice(0, ORIZZONTE_POCO);
       gioca(fenDi(x.p), mosse);
-      testo = `La risposta più forte per il motore era ${linea('P', mosse)}. ${testo}`;
+      testo = `La mossa più forte per il motore era ${linea('P', mosse)}. ${dati ? `${SENZA_MOTIVO}.` : testo}`;
     } catch { /* linea illegale: non si mostra */ }
   }
   return { disponibile: false, base: testo, deep: '', fatti, motivo };
@@ -485,9 +495,9 @@ function nonDisponibile(x: IngressoPartita, motivo: string): SpiegazionePartita 
 export function spiegaErrorePartita(x: IngressoPartita): SpiegazionePartita {
   try {
     const { fatti, motivo } = fattiPartita(x);
-    if (motivoConcreto(fatti).length === 0) return nonDisponibile(x, motivo ?? 'nessun fatto spiega l’errore');
+    if (motivoConcreto(fatti).length === 0) return nonDisponibile(x, motivo ?? SENZA_FATTI, motivo === SENZA_FATTI);
     const { motivi, intere, contorno } = x.chi === 'tu' ? frasiTue(x, fatti) : frasiSue(x, fatti);
-    if (motivi.length === 0) return nonDisponibile(x, 'nessun fatto utile per chi legge');
+    if (motivi.length === 0) return nonDisponibile(x, 'nessun fatto utile per chi legge', true);
     const base = motivi.slice(0, MAX_BASE);
     const migliore = base.length < MAX_BASE && contorno[0]?.fatti[0]?.tipo === 'migliore' ? contorno[0] : undefined;
     const altro_ = x.chi === 'tu' ? uno(fatti, 'altro-problema') : undefined;
@@ -504,8 +514,8 @@ export function spiegaErrorePartita(x: IngressoPartita): SpiegazionePartita {
     // La base si scrive per prima: i suoi riferimenti hanno i primi numeri.
     const out = { disponibile: true as const, base: scrivi(base), deep: scrivi(deep), fatti: citati };
     const v = verificaPartita(out, x);
-    return v.ok ? out : nonDisponibile(x, `verifica non superata: ${v.issues.map((i) => `${i.path}: ${i.reason}`).slice(0, 3).join(' | ')}`);
+    return v.ok ? out : nonDisponibile(x, `verifica non superata: ${v.issues.map((i) => `${i.path}: ${i.reason}`).slice(0, 3).join(' | ')}`, true);
   } catch (err) {
-    return nonDisponibile(x, `errore nel modello: ${(err as Error).message}`);
+    return nonDisponibile(x, `errore nel modello: ${(err as Error).message}`, false);
   }
 }

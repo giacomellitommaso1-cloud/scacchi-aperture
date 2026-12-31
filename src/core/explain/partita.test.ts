@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { applicaUci, positionKey } from '../chess';
 import type { Evaluation } from '../model';
 import { fattiConfutazione } from './confutazione';
-import { fattiPartita, motivoConcreto, SPIEGAZIONE_NON_DISPONIBILE, spiegaErrorePartita } from './partita';
+import { fattiPartita, motivoConcreto, SENZA_MOTIVO, SPIEGAZIONE_NON_DISPONIBILE, spiegaErrorePartita } from './partita';
 import type { FattoPartita, IngressoPartita, SpiegazionePartita } from './partita';
 import { verificaPartita } from './verify';
 
@@ -30,7 +30,7 @@ const senzaMotivo = (x: IngressoPartita): SpiegazionePartita => {
   const s = spiegaErrorePartita(x);
   expect(s.disponibile).toBe(false);
   expect(s.fatti).toEqual([]);
-  expect(s.base).toContain(SPIEGAZIONE_NON_DISPONIBILE);
+  expect(s.base).toMatch(new RegExp(`${SPIEGAZIONE_NON_DISPONIBILE}|${SENZA_MOTIVO}`));
   return s;
 };
 
@@ -93,6 +93,22 @@ describe('spiegaErrorePartita: i casi con un motivo', () => {
   });
 });
 
+// 1.e4 e5 2.Cf3 Cc6 3.Ac4 Cd4 4.Cxe5 Dg5 5.Cxf7 Dxg2 …: stockfish-19-lite-single, profondità 18.
+describe('perdita grossa che si ferma oltre otto semimosse (partita vera)', () => {
+  const x = caso(
+    'r1b1kbnr/pppp1ppp/8/4N1q1/2BnP3/8/PPPP1PPP/RNBQK2R w KQkq -', 'e5f7',
+    [-85, 'c4f7 e8d8 e1g1 g5e5 d2d3 g8h6 f7d5 c7c6 c2c3 d4f3 d1f3 f8d6 f3g3 e5g3 f2g3 c6d5 e4d5 d6e7'],
+    [-667, 'g5g2 d2d3 g2h1 e1d2 h1d1 d2d1 d7d5 c4d5 c8g4 d1d2 c7c6 d5c4 b7b5 f7e5 b5c4 e5g4 a7a5'],
+  );
+  it('la torre persa è un motivo, con la linea fino a dove il conto si ferma', () => {
+    const s = spiegaErrorePartita(x);
+    expect(verificaPartita(s, x)).toEqual({ ok: true, issues: [] });
+    expect(s.fatti.find((f) => f.tipo === 'perdita-materiale')).toMatchObject({ punti: 4, persi: { r: 1 }, presi: { p: 1 } });
+    expect(leggi(s.base, x)).toBe('Con Nxf7 prendi un pedone, ma poi, con la linea che comincia con Qxg2 (è intera sulla scacchiera), perdi una torre. Per il motore era più forte giocare Bxf7+.');
+    expect(leggi(s.deep, x)).toBe('La linea intera è Qxg2 d3 Qxh1+ Kd2 Qxd1+ Kxd1 d5 Bxd5 Bg4+. Ora l\'avversario ha un vantaggio decisivo.');
+  });
+});
+
 describe('motivoConcreto', () => {
   it('la mossa migliore e il vantaggio decisivo non sono un motivo', () => {
     expect(motivoConcreto([{ tipo: 'migliore', uci: 'e2e4' }, { tipo: 'vantaggio-decisivo' }])).toEqual([]);
@@ -100,9 +116,9 @@ describe('motivoConcreto', () => {
 });
 
 describe('spiegaErrorePartita: falsi positivi', () => {
-  it('errore senza materiale né matto: linea e «non disponibile»', () => {
+  it('errore senza materiale né matto: linea e «non ho un motivo sicuro»', () => {
     const x = caso('4k3/pppp4/8/8/8/8/PPPP4/4K3 w - -', 'a2a3', [300, 'd2d4 e8e7'], [-100, 'e8e7 e1e2']);
-    expect(leggi(senzaMotivo(x).base, x)).toBe('La risposta più forte per il motore era d4 Ke7. Spiegazione non disponibile.');
+    expect(leggi(senzaMotivo(x).base, x)).toBe('La mossa più forte per il motore era d4 Ke7. Non ho un motivo sicuro da spiegarti.');
     expect(leggi(senzaMotivo({ ...x, chi: 'avversario' }).base, x)).toBe('Spiegazione non disponibile.');
   });
   it('la stessa perdita c’è anche con la prima scelta', () => {

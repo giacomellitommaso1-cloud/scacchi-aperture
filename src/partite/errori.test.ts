@@ -66,6 +66,15 @@ describe('errori da proporre', () => {
     expect(p[0]!.id).toBe(`w:${p[0]!.fen.split(' ').slice(0, 4).join(' ')}`);
   });
 
+  it('senza motivo è un esercizio lo stesso, ma dopo quelli con il motivo', () => {
+    // Al ply 0 il calo è il più grande, ma nessun fatto lo spiega: e4 non perde materiale.
+    const conVuoto: Errore[] = [{ ply: 0, dopo: -900, migliore: 'd2d4' }, ...ERRORI.slice(0, 2)];
+    const p = erroriDaProporre(PARTITA, analisi(conVuoto), []);
+    expect(p.map((e) => [e.ply, e.spiegazione.disponibile])).toEqual([[6, true], [2, true], [0, false]]);
+    // Con quattro candidati resta fuori quello senza motivo, anche se cala di più.
+    expect(erroriDaProporre(PARTITA, analisi([conVuoto[0]!, ...ERRORI.slice(0, 3)]), []).map((e) => e.ply)).toEqual([6, 10, 2]);
+  });
+
   it('dato mancante o non certo: niente esercizio', () => {
     expect(erroriDaProporre(PARTITA, undefined, [])).toEqual([]);
     expect(erroriDaProporre(PARTITA, analisi(ERRORI, { depth: 17 }), [])).toEqual([]);

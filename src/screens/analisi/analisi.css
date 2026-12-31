@@ -34,7 +34,6 @@
 .ana-maestro { grid-area: maestro; min-width: 0; min-height: 8rem; }
 .ana-maestro .frase-intera { height: 8rem; min-height: 8rem; overflow-y: auto; }
 .ana-sotto { display: block; margin-top: var(--spazio-1); font-size: var(--t-base); font-weight: 400; color: var(--colore-testo); }
-.ana-san { display: inline-block; margin-right: 0.4em; white-space: nowrap; }
 
 .ana-fila { grid-area: fila; flex-wrap: nowrap; padding-block: var(--spazio-2) var(--area-sicura-sotto); }
 .ana-fila > .pulsante { flex: 1 1 auto; width: auto; min-width: 0; min-height: 52px; margin: 0; }
@@ -55,8 +54,19 @@
 @media (max-width: 599px) and (orientation: portrait) {
   .contenuto:has(> .ana) { padding: var(--spazio-1) var(--spazio-1) var(--spazio-2); }
   .contenuto > .ana { min-height: calc(100dvh - var(--spazio-1) - var(--spazio-2)); grid-template-rows: auto auto auto auto auto 1fr; }
-  .ana-fila { align-self: end; position: sticky; bottom: 0; z-index: 2; background: var(--colore-sfondo); }
+  /* Con il testo molto grande la fila non resta fissa (coprirebbe il maestro): `bottom` diventa molto negativo. */
+  .ana-fila { align-self: end; position: sticky; bottom: min(0px, calc((24px - 1rem) * 1000)); z-index: 2; background: var(--colore-sfondo); }
   .ana-testa, .ana-maestro, .ana-fila { padding-inline: var(--spazio-2); }
+}
+
+/* Telefono basso (360x640): scacchiera ferma, sotto tutto più stretto e il grafico dopo la fila. */
+@media (max-width: 599px) and (orientation: portrait) and (max-height: 735px) {
+  .contenuto > .ana { grid-template-areas: 'testa' 'campo' 'mosse' 'maestro' 'fila' 'grafico'; grid-template-rows: auto; gap: var(--spazio-1); }
+  .ana-maestro { min-height: 6.5rem; }
+  .ana-maestro .frase-maestro { height: 6.5rem; min-height: 6.5rem; }
+  .ana-maestro .frase-maestro:not(.frase-intera) .frase-testo { -webkit-line-clamp: 2; line-clamp: 2; }
+  .ana-maestro .frase-intera { overflow-y: auto; }
+  .ana-fila { padding-block: var(--spazio-1) var(--area-sicura-sotto); }
 }
 
 /* Tablet in verticale: sotto la scacchiera il maestro a sinistra, mosse e pulsanti a destra. */

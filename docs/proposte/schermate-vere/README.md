@@ -72,3 +72,9 @@ Sul PC, con le linee da imparare:
 Sul PC:
 
 ![Analisi sul PC](analisi-pc.png)
+
+## Palestra
+
+| Ingresso | Fino all'errore | Fine gara |
+|---|---|---|
+| ![Palestra](palestra.png) | ![Gara](gara.png) | ![Fine gara](gara-fine.png) |

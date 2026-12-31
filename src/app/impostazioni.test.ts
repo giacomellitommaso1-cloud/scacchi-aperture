@@ -137,3 +137,12 @@ describe('impostazioni: stato dell\'app', () => {
     st.close();
   });
 });
+
+describe('«Ripassi» (plan.ripassi)', () => {
+  it('predefinito la linea; si scrive senza toccare il resto del programma', () => {
+    expect(daProfilo(undefined).ripassi).toBe('linea');
+    const p = applicaAlProfilo({ plan: { dailyNew: 7 } } as never, { ripassi: 'posizione' });
+    expect(p.plan).toEqual({ dailyNew: 7, ripassi: 'posizione' });
+    expect(daProfilo(p as never).ripassi).toBe('posizione');
+  });
+});

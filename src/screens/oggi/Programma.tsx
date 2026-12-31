@@ -37,6 +37,15 @@ export function Programma({ piano }: { piano: FontePiano }) {
       {inizia
         ? <Pulsante variante="primario" class="og-inizia" href={inizia}>{testo(cominciato(righe) ? 'oggi.continua' : 'comune.inizia')}</Pulsante>
         : <Pulsante class="og-inizia" href={destinazioneContinua(piano)}>{testo('oggi.continua')}</Pulsante>}
+      {piano.errori > 0 && (
+        <a class="og-errori" href="#/errori-miei" data-testid="oggi-errori">
+          <span class="riga-nome">{testo('errori.titolo')}</span>
+          <span class="riga-minuti">
+            <span aria-hidden="true">{piano.errori}</span>
+            <span class="solo-lettori">{testo('errori.oggi', { n: piano.errori })}</span>
+          </span>
+        </a>
+      )}
       {piano.stato !== 'pronto' && (
         <a class="pulsante pulsante-testuale og-scegli" href="#/repertorio" data-testid="oggi-vuoto">{testo('riquadro.scegliApertura')}</a>
       )}

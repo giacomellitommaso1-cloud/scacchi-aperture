@@ -1584,3 +1584,10 @@ Con incertezza iniziale 350 il primo puzzle sbagliato toglieva 276 punti su 1.00
 
 ## 2026-12-31 — Errori senza un motivo certo (director) — DA RIVEDERE
 Quando il motore conosce la mossa più forte ma nessun fatto verificato spiega perché la mia era un errore (circa un caso su tre), il maestro dice «Per il motore era più forte [mossa].» e in «Di più» mostra la linea con «Non ho un motivo sicuro da spiegarti.». «Spiegazione non disponibile» resta solo quando mancano i dati. Questi errori possono diventare esercizi: la risposta la giudica il motore, non serve il motivo; prima vengono quelli con il motivo. Cambia SPEC_ANALISI 4 e 5.2.
+
+## 2026-12-31 — frontend-dev: H31 (senza sfida del giorno), H32 e «Ripassi» — DA RIVEDERE
+- Palestra: un gioco compare se la sua rotta non è tra le `PROVVISORIE` e, se ha un file di dati, il manifest lo elenca (`screens/palestra/giochi.ts`). Record della tessera: il migliore nella categoria dell'ultima partita (durate e aperture diverse non si confrontano).
+- Gare sulle aperture con gli alberi pubblicati (`preparaGara`, SPEC_HUB 6.1); `studio()` e il suo avviso valgono per «Le mie posizioni».
+- La scelta delle aperture si mostra ogni volta, già compilata con l'ultima (DESIGN_V3 4.13 diceva «una volta»): così si può cambiare senza un comando in più.
+- Fine gara: «Rivedi» rifà la linea dell'errore; «Ripassa» c'è solo se la posizione è già tra le mie schede. Manca «condividi» (duello, H41).
+- «Ripassi» in Impostazioni è senza valore a destra, per restare nelle 25 parole.

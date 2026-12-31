@@ -7,8 +7,8 @@ import { apriStorage } from '../../app/archivio';
 import { tornaA } from '../../app/router';
 import { barraPropria } from '../../app/schermo-intero';
 import { rigioca, valutaPartita, type MossaValutata } from '../../core/analisi';
-import { applicaUci, positionKey, uciToSan } from '../../core/chess';
-import type { Explanation, ImportedGame } from '../../core/model/types';
+import { positionKey, uciToSan } from '../../core/chess';
+import type { ImportedGame } from '../../core/model/types';
 import { dati } from '../../data';
 import { giudicaRisposta, type EsitoRisposta } from '../../partite/errori';
 import { testo } from '../../testi';
@@ -23,7 +23,6 @@ import { FraseMaestro } from '../../ui/FraseMaestro';
 import { GraficoPartita } from '../../ui/GraficoPartita';
 import { Icona } from '../../ui/Icona';
 import type { Espressione } from '../../ui/maestri/tipi';
-import { MossaSan } from '../../ui/MossaSan';
 import { descriviSan } from '../../ui/notazione';
 import { pannelloAperto } from '../../ui/pila';
 import { Scacchiera } from '../../ui/Scacchiera';
@@ -31,28 +30,18 @@ import { FoglioInferiore } from '../../ui/Sovrapposti';
 import type { DatiSpiegazione } from '../../ui/spiegazioni';
 import { Timbro } from '../../ui/Timbro';
 import { testoValutazione } from '../../ui/valutazione';
-import { fraseBreve, testoSpiegazione } from '../allenamento/frase';
 import { dataDi } from '../partite/dati';
 import { leggiScelti } from '../repertorio-dati';
+import { useMedia } from '../usa-media';
 import { useAnalisi } from './motore';
-import { ConMossa, Riepilogo } from './Riepilogo';
+import { ConMossa, maestroErrore, usePubblicata } from './errore';
+import { Riepilogo } from './Riepilogo';
 import { datoDi, eErrore, nomeGiudizio, SEGNI, segni, spiegaMossa, valori } from './vista-dati';
-
-function useMedia(query: string): boolean {
-  const [si, setSi] = useState(() => window.matchMedia(query).matches);
-  useEffect(() => {
-    const mq = window.matchMedia(query);
-    const aggiorna = () => setSi(mq.matches);
-    aggiorna();
-    mq.addEventListener('change', aggiorna);
-    return () => mq.removeEventListener('change', aggiorna);
-  }, [query]);
-  return si;
-}
 
 /** Le stesse soglie di `analisi.css`. */
 const PC = '(min-width: 1024px) and (min-height: 501px)';
 const TELEFONO = '(max-width: 599px), (orientation: landscape) and (max-height: 500px)';
+const BASSO = '(max-width: 599px) and (orientation: portrait) and (max-height: 735px)';
 
 /** Dove la partita ha lasciato le linee scelte. Senza repertorio (o se non si legge) il riquadro non compare. */
 function useUscita(partita: ImportedGame) {
@@ -67,22 +56,6 @@ function useUscita(partita: ImportedGame) {
     return () => { vivo = false; };
   }, []);
   return u;
-}
-
-/** La spiegazione già pubblicata per un errore certo: viene prima di quella dal vivo (SPEC_ANALISI 4). */
-function usePubblicata(pos: string | undefined, uci: string | undefined) {
-  const [x, setX] = useState<{ per: string; e: Explanation } | null>(null);
-  const per = `${pos} ${uci}`;
-  useEffect(() => {
-    if (!pos || !uci) return;
-    let vivo = true;
-    dati().posizione(pos).then((r) => {
-      const e = r?.explanations?.[uci];
-      if (vivo && e && (e.type === 'confutazione' || e.type === 'errore-avversario')) setX({ per, e });
-    }, () => undefined);
-    return () => { vivo = false; };
-  }, [per]);
-  return x?.per === per ? x.e : null;
 }
 
 interface Prova {
@@ -133,6 +106,7 @@ export function Vista({ partita }: { partita: ImportedGame }) {
   const radice = useRef<HTMLDivElement>(null);
   const pc = useMedia(PC);
   const telefono = useMedia(TELEFONO);
+  const basso = useMedia(BASSO);
   const inCorso = a.stato === 'in-corso';
 
   useLayoutEffect(() => {
@@ -175,7 +149,7 @@ export function Vista({ partita }: { partita: ImportedGame }) {
   let frase: ComponentChildren = '';
   let espressione: Espressione = 'spiega';
   let errore = false;
-  let spiegazione: (DatiSpiegazione & { frase?: string }) | null = null;
+  let spiegazione: DatiSpiegazione | null = null;
   let fraseFoglio: ComponentChildren;
   let freccia: { da: string; a: string } | null = null;
 
@@ -204,29 +178,9 @@ export function Vista({ partita }: { partita: ImportedGame }) {
       errore = mia!;
       espressione = mia ? 'avverte' : 'spiega';
       const s = vivo.spiegazione;
-      const x = pubblicata ?? (s.disponibile ? ({ pos: vivo.pos, move: mossa.uci, base: s.base, deep: s.deep } as Explanation) : null);
-      const detto = x ? testoSpiegazione(x, notazione) : null;
-      if (x && detto) {
-        frase = detto;
-        spiegazione = x;
-        if (fraseBreve(x)) fraseFoglio = detto;
-      } else if (mia) {
-        const linea = mossa.prima?.pvs[0]?.moves.slice(0, 4) ?? [];
-        const sanLinea: string[] = [];
-        let f = r.fens[mossa.ply]!;
-        for (const m of linea) { sanLinea.push(uciToSan(f, m)); f = applicaUci(f, m); }
-        frase = (
-          <>
-            {testo('stato.spiegazioneMancante')}
-            {sanLinea.length > 0 && linea[0] !== mossa.uci && (
-              <span class="ana-sotto" data-testid="ana-linea">
-                {testo('analisi.rispostaForte')}{' '}
-                <span aria-hidden="true">{sanLinea.map((san, i) => <span key={i} class="ana-san"><MossaSan san={san} notazione={notazione} /></span>)}</span>
-                <span class="solo-lettori">{sanLinea.map(descriviSan).join(', ')}</span>
-              </span>
-            )}
-          </>
-        );
+      // Per l'avversario senza fatti resta il solo giudizio: il maestro parla delle mie mosse.
+      if (mia || pubblicata || s.disponibile) {
+        ({ frase, spiegazione, fraseFoglio } = maestroErrore({ pos: vivo.pos, uci: mossa.uci, prima: mossa.prima, spiegazione: s, pubblicata, notazione }));
       } else frase = nome ? testo(nome) : '';
       // La freccia è la risposta che punisce: solo se i fatti dicono che si perde qualcosa.
       const risposta = mossa.dopo?.pvs[0]?.moves[0];
@@ -322,6 +276,22 @@ export function Vista({ partita }: { partita: ImportedGame }) {
   const fermata = a.stato === 'ferma' || a.stato === 'parziale' || a.stato === 'errore';
   const coloreNome = testo(bianco ? 'colore.bianco' : 'colore.nero').toLowerCase();
 
+  // Su un telefono basso il grafico va sotto la fila (e nel documento, così la tastiera segue ciò che si vede).
+  const grafico = (
+    <div
+        class="ana-grafico"
+        onKeyDownCapture={(e) => {
+          // Il grafico parla di mosse: per la posizione di partenza (prima della prima) ci si pensa qui.
+          if (e.key !== 'Home' && !(e.key === 'ArrowLeft' && k <= 1) && !(e.key === 'ArrowRight' && k === 0)) return;
+          e.preventDefault();
+          e.stopPropagation();
+          vaiA(e.key === 'ArrowRight' ? 1 : 0);
+        }}
+      >
+        <GraficoPartita valutazioni={perGrafico} corrente={k - 1} onVai={(i) => vaiA(i + 1)} giudizi={giudizi} provvisori={provvisori} />
+      </div>
+  );
+
   return (
     <div ref={radice} class="ana" data-testid="analisi" data-stato={a.stato} data-ply={k} data-spiega={spiegaAperta && !prova ? 'si' : undefined}>
       <header class="ana-testa">
@@ -404,18 +374,7 @@ export function Vista({ partita }: { partita: ImportedGame }) {
         />
       </div>
 
-      <div
-        class="ana-grafico"
-        onKeyDownCapture={(e) => {
-          // Il grafico parla di mosse: per la posizione di partenza (prima della prima) ci si pensa qui.
-          if (e.key !== 'Home' && !(e.key === 'ArrowLeft' && k <= 1) && !(e.key === 'ArrowRight' && k === 0)) return;
-          e.preventDefault();
-          e.stopPropagation();
-          vaiA(e.key === 'ArrowRight' ? 1 : 0);
-        }}
-      >
-        <GraficoPartita valutazioni={perGrafico} corrente={k - 1} onVai={(i) => vaiA(i + 1)} giudizi={giudizi} provvisori={provvisori} />
-      </div>
+      {!basso && grafico}
 
       <div class="ana-maestro" data-testid="ana-maestro">
         <FraseMaestro
@@ -457,6 +416,8 @@ export function Vista({ partita }: { partita: ImportedGame }) {
         ) : <span class="ana-vuoto" />}
         <PulsanteIcona icona="avanti" etichetta={testo('comune.mossaSuccessiva')} disabilitato={k === n} onClick={() => vaiA(k + 1)} class="ana-dopo" />
       </div>
+
+      {basso && grafico}
 
       <FoglioInferiore aperto={riepilogo} titolo={testo('analisi.riepilogo')} onChiudi={() => setRiepilogo(false)}>
         <Riepilogo

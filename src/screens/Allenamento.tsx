@@ -434,7 +434,7 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
   useEffect(() => {
     const se = creaSessione({
       storage: pronto.storage, alberi: pronto.alberi, oggi: pronto.oggi, dal: pronto.dal, modo, dati: dati(), motore, timeZone: fusoOrario(),
-      toleranceCp: impostazioni.value.tolleranzaCp, laSoGia: true, ...(parametri.seme !== undefined ? { seme: parametri.seme } : {}),
+      toleranceCp: impostazioni.value.tolleranzaCp, laSoGia: true, ripassi: impostazioni.value.ripassi, ...(parametri.seme !== undefined ? { seme: parametri.seme } : {}),
     });
     sessione.current = se;
     se.iscrivi(suStato);

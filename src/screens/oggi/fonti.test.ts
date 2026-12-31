@@ -37,7 +37,7 @@ async function contesto(): Promise<ContestoFonti & { salvato: Map<string, string
 describe('fonti dei riquadri', () => {
   it('con «Pulita» si leggono solo piano e serie', async () => {
     const c = await contesto();
-    const spie = [vi.spyOn(c.storage.runs, 'list'), vi.spyOn(c.storage.games, 'list'), vi.spyOn(c.storage.analyses, 'list'), vi.spyOn(c.storage.mistakes, 'list')];
+    const spie = [vi.spyOn(c.storage.runs, 'list'), vi.spyOn(c.storage.games, 'list'), vi.spyOn(c.storage.analyses, 'list')];
     const d = await leggiFonti(fontiDi(riquadriAttivi('pulita')), c);
     expect(Object.keys(d).sort()).toEqual(['piano', 'serie']);
     for (const s of spie) expect(s).not.toHaveBeenCalled();

@@ -1,12 +1,12 @@
 // «I miei errori» come esercizi (SPEC_ANALISI 5.2): quali proporre, come si salvano, come si giudica una risposta e quando
 // ritornano. Scrive solo in `mistakes` e `answers`: mai in `cards` o `reviews` (una partita non è un ripasso).
-// Regola n.1: un esercizio nasce solo da un «Errore grave» certo e con un motivo concreto; se un dato manca, niente esercizio.
+// Regola n.1: un esercizio nasce solo da un «Errore grave» certo; se un dato manca, niente esercizio. Il motivo non è
+// obbligatorio (la risposta la giudica il motore): chi lo ha viene prima.
 import { GAME_ANALYSIS, giudica, rigioca, valoreDa, valutaPartita } from '../core/analisi';
 import { applicaUci, caricaPosizione, positionKey } from '../core/chess';
 import { spiegaErrorePartita, type SpiegazionePartita } from '../core/explain/partita';
 import type { Card, Color, Evaluation, ExtraAnswer, Mistake } from '../core/model';
-import { createFsrsScheduler, gradeFor, scadenza, type Scheduler } from '../core/srs';
-import { endOfLocalDay, startOfLocalDay } from '../core/srs/day';
+import { createFsrsScheduler, gradeFor, type Scheduler } from '../core/srs';
 import { mossaLegale } from '../core/srs/giudizio';
 import type { Motore } from '../engine';
 import type { Storage } from '../storage';
@@ -29,7 +29,7 @@ export interface ErroreProposto {
 type PartitaAnalizzata = Pick<ImportedGame, 'id' | 'moves' | 'result' | 'myColor'>;
 
 /**
- * Gli errori da proporre («Vuoi allenare questi [n] errori?»), dal calo più grande. Il tetto di `maxMistakesPerGame` conta
+ * Gli errori da proporre («Vuoi allenare questi [n] errori?»): prima quelli con un motivo, poi dal calo più grande. Il tetto di `maxMistakesPerGame` conta
  * anche gli esercizi già creati da questa partita. `esistenti` = `storage.mistakes.list()`. Non salva nulla.
  */
 export function erroriDaProporre(
@@ -52,9 +52,9 @@ export function erroriDaProporre(
   const presi = new Set(vivi.map((m) => m.id));
   const out: ErroreProposto[] = [];
   for (const m of candidati) {
-    if (out.length >= liberi) break;
     // Senza la valutazione di una delle due posizioni (stallo sulla scacchiera) lo schema non ha che cosa salvare.
-    if (!m.prima || !m.dopo || !m.prima.pvs[0]?.moves[0]) continue;
+    const migliore = m.prima?.pvs[0]?.moves[0];
+    if (!m.prima || !m.dopo || !migliore || migliore === m.uci) continue;
     const fen = r.fens[m.ply]!;
     const p = positionKey(fen);
     const id = `${m.chi}:${p}`;
@@ -63,11 +63,11 @@ export function erroriDaProporre(
       p, uci: m.uci, prima: m.prima, dopo: m.dopo, chi: 'tu',
       ...(m.ply > 0 ? { precedente: { p: positionKey(r.fens[m.ply - 1]!), uci: partita.moves[m.ply - 1]! } } : {}),
     });
-    if (!spiegazione.disponibile) continue;
     presi.add(id);
     out.push({ id, gameId: partita.id, ply: m.ply, fen, playedUci: m.uci, before: m.prima, after: m.dopo, calo: m.calo!, spiegazione });
   }
-  return out;
+  // `sort` è stabile: a parità di motivo resta l'ordine per calo.
+  return out.sort((a, b) => Number(b.spiegazione.disponibile) - Number(a.spiegazione.disponibile)).slice(0, liberi);
 }
 
 /** I campi di ripasso che `Mistake` ha in comune con `Card`. */
@@ -213,20 +213,4 @@ export async function registraRisposta(
   });
 }
 
-/**
- * «I tuoi errori» di oggi: gli esercizi in scadenza, dal più arretrato, al massimo `maxMistakesPerDay` al giorno contando
- * quelli già fatti oggi (fuori dal conteggio delle mosse nuove). `answers` = `storage.answers.list({ kind: 'errori' })`.
- */
-export function erroriDiOggi(
-  mistakes: readonly Mistake[], answers: readonly ExtraAnswer[], now: Date, timeZone: string,
-): Mistake[] {
-  const inizio = startOfLocalDay(now, timeZone).getTime();
-  const fine = endOfLocalDay(now, timeZone).getTime();
-  const fatti = new Set(
-    answers.filter((a) => a.kind === 'errori' && Date.parse(a.ts) >= inizio && Date.parse(a.ts) < fine).map((a) => a.item),
-  );
-  return mistakes
-    .filter((m) => !m.deleted && !m.suspended && !fatti.has(m.id) && scadenza(m, now) < fine)
-    .sort((a, b) => scadenza(a, now) - scadenza(b, now) || (a.id < b.id ? -1 : 1))
-    .slice(0, Math.max(0, GAME_ANALYSIS.maxMistakesPerDay - fatti.size));
-}
+export { erroriDiOggi } from './errori-oggi';

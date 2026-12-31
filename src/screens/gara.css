@@ -1,0 +1,98 @@
+/* Gare (DESIGN_V3 4.13 e 4.14). Solo token. */
+
+/* Scelta */
+.gara-scelta { display: flex; flex-direction: column; gap: var(--spazio-3); }
+.gara-nota { margin: 0; font-size: var(--t-piccolo); color: var(--colore-testo-secondario); text-align: center; }
+.gara-aperture { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: var(--spazio-2); margin: 0; padding: 0; list-style: none; }
+.gara-aperture li { display: flex; min-width: 0; }
+.gara-apertura { display: flex; flex: 1; align-items: center; gap: var(--spazio-3); min-width: 0; min-height: 72px; padding: var(--spazio-2) var(--spazio-3); border: 1px dashed var(--colore-bordo-controlli); background: var(--colore-superficie); color: var(--colore-testo); font: inherit; text-align: left; cursor: pointer; }
+.gara-apertura[aria-checked='true'] { border: 2px solid var(--colore-primario); padding: calc(var(--spazio-2) - 1px) calc(var(--spazio-3) - 1px); }
+.gara-casella { display: flex; flex: none; align-items: center; justify-content: center; width: 24px; height: 24px; border: 1.5px solid var(--colore-bordo-controlli); }
+.gara-mini { flex: none; }
+.gara-mini .miniatura-posizione { width: 56px; }
+.gara-nomi { display: flex; flex-direction: column; min-width: 0; overflow-wrap: break-word; }
+.gara-nome { font-weight: 600; }
+.gara-originale { font-size: var(--t-piccolo); color: var(--colore-testo-secondario); }
+/* «Inizia» resta a portata di dito anche con l'elenco lungo. */
+.gara-inizia { position: sticky; bottom: 0; display: flex; flex-direction: column; gap: var(--spazio-1); padding-block: var(--spazio-2); background: var(--colore-sfondo); }
+@media (max-width: 599px) { .guscio:not(.senza-nav) .gara-inizia { bottom: calc(var(--altezza-barra) + var(--area-sicura-sotto)); } }
+.gara-record { margin: 0; text-align: center; color: var(--colore-testo-secondario); line-height: 1.2; }
+.gara-record b { font: 700 1.25rem / 1.2 var(--font-numeri); color: var(--colore-testo); }
+
+/* Gara e fine: fasce di altezza propria, la scacchiera sta ferma. */
+.senza-nav .contenuto:has(.gara) { padding: 0 var(--spazio-2); overflow-x: clip; }
+.gara {
+  --h-barra: 3.75rem;
+  --h-timbro: 2.75rem;
+  --h-sotto: 8rem;
+  --h-azioni: 3.75rem;
+  --fissi: calc(var(--h-barra) + var(--h-timbro) + var(--h-sotto) + var(--h-azioni) + var(--area-sicura-sotto));
+  --lato: clamp(min(100vw - 1rem, 280px), calc(100dvh - var(--fissi)), min(100vw - 1rem, 640px));
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 100dvh;
+}
+.contenuto > .gara { max-width: 720px; margin-inline: auto; }
+.gara-testa .barra-pagina { min-height: var(--h-barra); flex-wrap: nowrap; }
+.gara-conto { margin: 0; text-align: center; line-height: 1.2; color: var(--colore-testo-secondario); }
+.gara-conto b { font: 700 2.5rem / 1.2 var(--font-numeri); font-variant-numeric: tabular-nums; color: var(--colore-testo); }
+.gara-tempo { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.gara-orologio { font: 700 1.875rem / 1.2 var(--font-numeri); font-variant-numeric: tabular-nums; }
+.gara-barra { display: block; width: 8rem; max-width: 100%; height: 6px; background: var(--colore-primario-tenue); }
+.gara-barra span { display: block; height: 100%; background: var(--colore-primario); }
+.gara-timbro { display: flex; align-items: center; justify-content: center; min-height: var(--h-timbro); }
+.gara-campo { position: relative; width: var(--lato); margin-inline: auto; }
+.gara-coperta { visibility: hidden; }
+.gara-pausa { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--spazio-3); overflow-y: auto; }
+.gara-pausa h2 { margin: 0; }
+.gara-sotto { display: flex; flex-direction: column; justify-content: center; gap: var(--spazio-1); min-height: var(--h-sotto); padding-inline: var(--spazio-2); }
+.gara-turno { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--spazio-3); margin: 0; font-family: var(--font-titoli); font-size: min(2rem, 8.5vw); font-weight: 700; text-align: center; }
+.gara-colore { flex: none; width: 0.8em; height: 0.8em; border: 2px solid var(--colore-bordo-forte); }
+.gara-colore-w { background: #fff; }
+.gara-colore-b { background: #111; }
+.gara-guasto { margin: 0; color: var(--colore-errore); font-weight: 600; text-align: center; }
+.gara-azioni { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spazio-3); min-height: var(--h-azioni); margin-top: auto; padding: 0 var(--spazio-2) var(--area-sicura-sotto); }
+.gara-azioni .pulsante { flex: 0 1 auto; width: auto; min-height: 52px; margin: 0; }
+.gara-azioni .pulsante-primario { flex: 1 1 8rem; margin-left: auto; }
+.gara-senza { flex: 1; }
+
+@media (max-height: 700px) and (orientation: portrait) { .gara .frase-testo { font-size: 1rem; } }
+
+/* Fine «A tempo»: numero grande e posizioni da rivedere. */
+.gara-numero { display: flex; flex-direction: column; align-items: center; gap: var(--spazio-2); padding-block: var(--spazio-5); text-align: center; }
+.gara-numero p { margin: 0; }
+.gara-numero b { display: block; font: 700 var(--t-grande) / 1.1 var(--font-numeri); }
+.gara-numero .gara-record b { display: inline; font-size: 1.25rem; }
+.gara-errori { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--spazio-3); margin: 0; padding: 0; list-style: none; }
+.gara-errori button { display: flex; flex-direction: column; align-items: center; gap: var(--spazio-1); min-width: 44px; padding: var(--spazio-1); border: 1px solid var(--colore-bordo); background: var(--colore-superficie); color: var(--colore-testo); font: inherit; cursor: pointer; }
+.gara-errori .miniatura-posizione { width: 88px; }
+
+/* Un avviso coprirebbe i comandi: durante la gara si sposta in alto. */
+body:has(.gara) .toast-area { top: var(--spazio-2); bottom: auto; }
+
+/* PC, tablet e telefono in orizzontale: scacchiera a sinistra, tutto il resto a destra. */
+@media (min-width: 1024px), (min-width: 700px) and (orientation: landscape), (orientation: landscape) and (max-height: 500px) {
+  .contenuto > .gara { max-width: none; }
+  .gara:not(.gara-risultato) {
+    --lato: max(240px, min(100dvh - 2.5rem, 100vw - 27rem, 728px));
+    display: grid;
+    height: 100dvh;
+    min-height: 30rem;
+    padding-block: var(--spazio-4);
+    grid-template-columns: auto minmax(0, 26rem);
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+    grid-template-areas: 'campo testa' 'campo timbro' 'campo sotto' 'campo guasto' 'campo azioni';
+    column-gap: clamp(var(--spazio-4), 4vw, var(--spazio-8));
+    justify-content: center;
+  }
+  .gara-testa { grid-area: testa; }
+  .gara-timbro { grid-area: timbro; }
+  .gara-campo { grid-area: campo; align-self: start; margin: 0; }
+  .gara-sotto { grid-area: sotto; align-self: start; }
+  .gara > .gara-guasto { grid-area: guasto; }
+  .gara-azioni { grid-area: azioni; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .gara:not(.gara-risultato) { --lato: max(220px, min(100dvh - 1rem, 100vw - 20rem)); min-height: 18rem; padding-block: var(--spazio-2); }
+}

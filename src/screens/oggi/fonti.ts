@@ -14,6 +14,7 @@ import type { Storage } from '../../storage';
 import { indicizza } from '../../trainer/indice';
 import { preparaPiano } from '../../trainer/piano';
 import { calcolaStatistiche, type Statistiche } from '../../trainer/statistiche';
+import { erroriDiOggi } from '../../partite/errori-oggi';
 import { calcolaMappaErrori, type MappaErrori } from '../../trainer/mappa-errori';
 import { fusoOrario, quante, type Limiti } from '../allenamento-dati';
 import { AVVISI, leggiScelti, studio } from '../repertorio-dati';
@@ -25,6 +26,8 @@ export interface FontePiano {
   stato: 'senza-repertorio' | 'senza-linee' | 'pronto';
   /** Le righe del programma (una riga vuota non c'è), con i minuti di tutta la riga. */
   righe: (RigaProgramma & { minuti: number })[];
+  /** «I tuoi errori» in scadenza oggi (SPEC_ANALISI 5.2): fuori dalle righe e dal «Fatto per oggi». */
+  errori: number;
   finito: boolean;
   /** Ciò che il piano ha ancora da fare. */
   inCoda: { ripassi: number; novita: number };
@@ -140,7 +143,10 @@ export async function leggiFonti(fonti: Iterable<Fonte>, c: ContestoFonti): Prom
     const diOggi = (x: { ts: string; day?: string }): boolean => (x.day ?? localDay(Date.parse(x.ts), fuso)) === giorno;
     const mosse = risposte.filter((r) => !r.log?.['passaggio'] && !r.log?.['partenza'] && diOggi(r));
     const tentati = puzzle.filter((t) => !t.deleted && t.score && diOggi(t));
+    const errori = await Promise.all([storage.mistakes.list(), storage.answers.list({ kind: 'errori' })])
+      .then(([m, a]) => erroriDiOggi(m, a, adesso, fuso).length, () => 0);
     return {
+      errori,
       giorno,
       stato: !scelto ? 'senza-repertorio' : conPiano ? 'pronto' : 'senza-linee',
       righe: righe.map((r) => ({

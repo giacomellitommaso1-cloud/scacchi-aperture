@@ -1,0 +1,22 @@
+/* Palestra (DESIGN_V3 4.11). Solo token. */
+.pal-corpo { display: flex; flex-direction: column; gap: var(--spazio-5); }
+.pal-giorno { display: flex; flex-direction: column; gap: var(--spazio-3); padding: var(--spazio-5); border: 6px double var(--colore-bordo-forte); background: var(--colore-superficie); }
+.pal-giorno h2 { margin: 0; }
+.pal-griglia { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--spazio-3); margin: 0; padding: 0; list-style: none; }
+.pal-griglia li { display: flex; min-width: 0; }
+.pal-tessera { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: var(--spazio-1); min-width: 0; min-height: 100px; padding: var(--spazio-3) var(--spazio-1); border: 1px solid var(--colore-bordo); background: var(--colore-superficie); color: var(--colore-testo); text-align: center; text-decoration: none; }
+.pal-tessera:active { background: var(--colore-primario-tenue); }
+.pal-segno { font: 700 1.5rem / 1.3 var(--font-numeri), ui-monospace, monospace; }
+.pal-nome { max-width: 100%; font-size: var(--t-piccolo); font-weight: 600; line-height: 1.3; overflow-wrap: break-word; hyphens: auto; }
+.pal-dato { font-family: var(--font-numeri); font-size: var(--t-piccolo); color: var(--colore-testo-secondario); }
+.pal-info { margin: 0; }
+.pal-info div { padding-block: var(--spazio-2); border-bottom: 1px solid var(--colore-bordo); }
+.pal-info dt { font-weight: 600; }
+.pal-info dd { margin: 0; color: var(--colore-testo-secondario); }
+
+/* Testo molto grande: due colonne invece di tre, i nomi restano interi. */
+@media (max-width: 22em) { .pal-griglia { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+@media (min-width: 1024px) {
+  .pal-con-giorno { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); align-items: start; }
+}

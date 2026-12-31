@@ -12,6 +12,7 @@ a.og-riga-dentro:active { background: var(--colore-velo-hover); }
 a.og-riga-dentro:focus-visible { outline-offset: -3px; }
 
 .oggi .og-inizia { width: 100%; min-height: 58px; margin: var(--spazio-5) 0 0; }
+.og-errori { display: flex; align-items: center; gap: var(--spazio-4); min-height: 52px; margin-top: var(--spazio-3); border-block: 1px solid var(--colore-bordo); color: inherit; text-decoration: none; }
 .oggi .og-scegli { margin: var(--spazio-2) 0 0; }
 .og-avviso { margin-top: var(--spazio-3); font-size: var(--t-piccolo); color: var(--colore-testo-secondario); }
 .og-avviso summary { min-height: 44px; display: flex; align-items: center; gap: var(--spazio-2); cursor: pointer; }

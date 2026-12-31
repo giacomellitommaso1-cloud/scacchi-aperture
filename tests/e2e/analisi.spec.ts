@@ -152,7 +152,7 @@ test('partita breve col motore vero: analisi, riepilogo, sfoglia, spiegazione, R
 
   // Riprova: la posizione di prima, sbloccata; la mossa della partita è sbagliata, senza salvare nulla.
   await page.getByTestId('ana-riprova').click();
-  await expect(page.getByTestId('ana-maestro')).toContainText('Trova di meglio');
+  await expect(page.getByTestId('ana-maestro')).toContainText('Trova una mossa migliore');
   await page.locator('.scacchiera').press('/');
   await page.locator('.scacchiera-digita input').fill('d1g4');
   await page.keyboard.press('Enter');

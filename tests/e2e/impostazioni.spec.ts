@@ -92,6 +92,18 @@ test.describe('impostazioni', () => {
     expect(errori).toEqual([]);
   });
 
+  test('«Ripassi»: tutta la linea o solo la posizione, e resta dopo la ricarica', async ({ page }) => {
+    const errori = ascolta(page);
+    await apri(page);
+    await voce(page, 'Ripassi');
+    await expect(page.getByRole('radio', { name: 'Tutta la linea' })).toHaveAttribute('aria-checked', 'true');
+    await page.getByRole('radio', { name: 'Solo la posizione' }).click();
+    await page.reload();
+    await voce(page, 'Ripassi');
+    await expect(page.getByRole('radio', { name: 'Solo la posizione' })).toHaveAttribute('aria-checked', 'true');
+    expect(errori).toEqual([]);
+  });
+
   test('ogni modifica vale subito e resta dopo la ricarica', async ({ page }) => {
     const errori = ascolta(page);
     await apri(page);

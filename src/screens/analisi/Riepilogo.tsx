@@ -4,24 +4,15 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { impostazioni } from '../../app/impostazioni';
 import { apriStorage } from '../../app/archivio';
 import type { PartitaValutata, PosizioneAnalizzata } from '../../core/analisi';
-import { uciToSan } from '../../core/chess';
 import type { ImportedGame, Mistake } from '../../core/model/types';
 import { dati } from '../../data';
 import { creaEsercizi, erroriDaProporre } from '../../partite/errori';
-import { testo, type ChiaveTesto } from '../../testi';
+import { testo } from '../../testi';
 import type { UscitaRepertorio } from '../../trainer/uscita';
 import { Pulsante } from '../../ui/Componenti';
-import { MossaSan } from '../../ui/MossaSan';
-import { descriviSan, type Notazione } from '../../ui/notazione';
 import { aperturaDi, caricaAperture } from '../partite/dati';
+import { ConMossa } from './errore';
 import { eErrore, nomeGiudizio } from './vista-dati';
-
-/** Una frase con la mossa al posto di `{mossa}`, disegnata nella notazione scelta. */
-export function ConMossa({ chiave, fen, uci, notazione }: { chiave: ChiaveTesto; fen: string; uci: string; notazione: Notazione }) {
-  const [prima, dopo] = testo(chiave, { mossa: '\u0000' }).split('\u0000');
-  const san = uciToSan(fen, uci);
-  return <>{prima}<span aria-hidden="true"><MossaSan san={san} notazione={notazione} /></span><span class="solo-lettori">{descriviSan(san)}</span>{dopo}</>;
-}
 
 interface Props {
   partita: ImportedGame;

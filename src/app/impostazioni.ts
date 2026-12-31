@@ -44,6 +44,8 @@ export interface Impostazioni {
   minuti: Minuti;
   nuoveAlGiorno: number;
   ripassiAlGiorno: number;
+  /** Come si ripassa (`plan.ripassi`): tutta la linea o solo la posizione. */
+  ripassi: 'linea' | 'posizione';
   /** In centesimi di pedone (30 = 0,3 pedoni). */
   tolleranzaCp: number;
   maxMosse: number;
@@ -58,7 +60,7 @@ export function predefinite(): Impostazioni {
     modello: PREFERENZE.oggi.predefinito, riquadri: null, maestro: PREFERENZE.maestro.predefinito,
     allenamento: PREFERENZE.allenamento.predefinito, momento: PREFERENZE.momento.predefinito, voce: PREFERENZE.voce.predefinito,
     suoni: true, volume: VOLUME_PREDEFINITO, riduciAnimazioni: false,
-    minuti: TETTO.predefinito, nuoveAlGiorno: nuoveMassime(TETTO.predefinito), ripassiAlGiorno: DAILY_REVIEWS.default,
+    minuti: TETTO.predefinito, nuoveAlGiorno: nuoveMassime(TETTO.predefinito), ripassiAlGiorno: DAILY_REVIEWS.default, ripassi: 'linea',
     tolleranzaCp: TOLERANCE_CP.default, maxMosse: MAX_MOVES.default,
   };
 }
@@ -120,6 +122,7 @@ export function daProfilo(p: Profile | undefined, entrambi = false): Impostazion
     // Senza un numero messo a mano, le nuove sono il massimo del tetto di minuti.
     nuoveAlGiorno: limita(p?.plan?.dailyNew ?? nuoveMassime(minuti), DAILY_NEW),
     ripassiAlGiorno: limita(p?.plan?.dailyReviews, DAILY_REVIEWS),
+    ripassi: p?.plan?.ripassi === 'posizione' ? 'posizione' : d.ripassi,
     tolleranzaCp: limita(p?.advanced?.toleranceCp, TOLERANCE_CP),
     maxMosse: limita(p?.advanced?.maxMoves, MAX_MOVES),
   };
@@ -157,12 +160,13 @@ export function applicaAlProfilo(attuale: Profile | undefined, patch: Partial<Im
     n['sound'] = s;
   }
   if (patch.riduciAnimazioni !== undefined) n['reducedMotion'] = patch.riduciAnimazioni;
-  if (patch.minuti !== undefined || patch.nuoveAlGiorno !== undefined || patch.ripassiAlGiorno !== undefined) {
+  if (patch.minuti !== undefined || patch.nuoveAlGiorno !== undefined || patch.ripassiAlGiorno !== undefined || patch.ripassi !== undefined) {
     const s = sotto('plan');
     // Cambiare i minuti riporta le nuove al massimo di quel tetto.
     if (patch.minuti !== undefined) { s['minutes'] = patch.minuti; s['dailyNew'] = nuoveMassime(patch.minuti); }
     if (patch.nuoveAlGiorno !== undefined) s['dailyNew'] = limita(patch.nuoveAlGiorno, DAILY_NEW);
     if (patch.ripassiAlGiorno !== undefined) s['dailyReviews'] = limita(patch.ripassiAlGiorno, DAILY_REVIEWS);
+    if (patch.ripassi !== undefined) s['ripassi'] = patch.ripassi;
     n['plan'] = s;
   }
   if (patch.tolleranzaCp !== undefined || patch.maxMosse !== undefined) {

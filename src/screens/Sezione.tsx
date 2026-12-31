@@ -31,6 +31,7 @@ const SCHERMATE: Record<Exclude<Rotta, RottaProvvisoria | 'oggi' | 'statistiche'
   personalizza: { carica: () => import('./Personalizza').then((m) => m.Personalizza) },
   partite: { carica: () => import('./Partite').then((m) => m.Partite) },
   analisi: { carica: () => import('./Analisi').then((m) => m.Analisi) },
+  'errori-miei': { carica: () => import('./ErroriMiei').then((m) => m.ErroriMiei) },
 };
 
 const provvisoria = (rotta: Rotta): rotta is RottaProvvisoria => (PROVVISORIE as readonly Rotta[]).includes(rotta);

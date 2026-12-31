@@ -1,0 +1,62 @@
+/* I tuoi errori (DESIGN_V3 4.25): barra, scacchiera, esito, maestro, pulsante. Le fasce hanno un posto fisso. */
+.contenuto > .err, .contenuto > .err-fine { max-width: 640px; margin-inline: auto; }
+.err { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'testa' 'campo' 'esito' 'maestro' 'fila'; gap: var(--spazio-1); align-content: start; }
+
+.err-testa { grid-area: testa; display: flex; align-items: center; gap: var(--spazio-2); min-width: 0; min-height: 4rem; }
+.err-testa > .pulsante-icona { flex: none; }
+.err-centro { display: flex; flex: 1; flex-direction: column; align-items: center; min-width: 0; text-align: center; overflow-wrap: anywhere; }
+.err-centro h1 { margin: 0; font: 700 1.25rem / 1.2 var(--font-numeri); }
+.err-partita { display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; font-size: var(--t-piccolo); line-height: 1.25; }
+.pulsante.err-togli { flex: none; width: auto; min-width: 44px; min-height: 44px; margin: 0; padding-inline: var(--spazio-2); }
+
+.err-campo { grid-area: campo; min-width: 0; }
+.err-campo .scacchiera { padding: 0; background: none; }
+
+.err-esito { grid-area: esito; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: var(--spazio-3); min-height: 44px; font-size: var(--t-piccolo); line-height: 1.3; }
+.err-guasto { color: var(--colore-errore); font-weight: 600; }
+.err-maestro { grid-area: maestro; min-width: 0; min-height: 8rem; }
+.err-maestro .frase-intera { height: 8rem; min-height: 8rem; overflow-y: auto; }
+
+.err-fila { grid-area: fila; display: flex; min-height: 60px; padding-block: var(--spazio-1) var(--area-sicura-sotto); }
+.err-fila > .pulsante { flex: 1; width: auto; min-height: 52px; margin: 0; }
+.err-conferma { display: flex; flex: 1; flex-wrap: wrap; justify-content: center; gap: var(--spazio-2); }
+.err-conferma p { width: 100%; margin: 0; text-align: center; font-weight: 600; }
+.err-conferma .pulsante { flex: 1; width: auto; min-height: 52px; margin: 0; }
+
+@media (max-width: 599px) and (orientation: portrait) {
+  .contenuto:has(> .err) { padding: var(--spazio-1) var(--spazio-1) var(--spazio-2); }
+  .contenuto > .err { min-height: calc(100dvh - var(--spazio-1) - var(--spazio-2)); grid-template-rows: auto auto auto auto 1fr; }
+  .err-testa, .err-maestro, .err-fila { padding-inline: var(--spazio-2); }
+  /* Come in Analisi: con il testo molto grande il pulsante non resta fisso. */
+  .err-fila { align-self: end; position: sticky; bottom: min(0px, calc((24px - 1rem) * 1000)); z-index: 2; background: var(--colore-sfondo); }
+}
+@media (max-width: 599px) and (orientation: portrait) and (max-height: 735px) {
+  .err-maestro { min-height: 6.5rem; }
+  .err-maestro .frase-maestro { height: 6.5rem; min-height: 6.5rem; }
+  .err-maestro .frase-maestro:not(.frase-intera) .frase-testo { -webkit-line-clamp: 2; line-clamp: 2; }
+  /* 360x640 senza scorrere. */
+  .contenuto:has(> .err) { padding: 0 var(--spazio-2) var(--spazio-1); }
+  .contenuto > .err { min-height: calc(100dvh - var(--spazio-1)); }
+  .err-testa, .err-maestro, .err-fila { padding-inline: 0; }
+  .err-centro h1 { font-size: 1rem; }
+}
+
+/* PC e schermi orizzontali: scacchiera a sinistra, il resto a destra. */
+@media (min-width: 1024px) and (min-height: 501px), (min-width: 700px) and (orientation: landscape) {
+  .contenuto:has(> .err) { padding-block: 20px; }
+  .contenuto > .err { max-width: none; }
+  .err {
+    --lato-pc: min(100dvh - 40px, 728px, 100vw - var(--larghezza-laterale) - 440px);
+    min-height: calc(100dvh - 40px);
+    grid-template-columns: var(--lato-pc) minmax(0, 30rem);
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+    grid-template-areas: 'campo testa' 'campo esito' 'campo maestro' 'campo .' 'campo fila';
+    column-gap: var(--spazio-5);
+    justify-content: center;
+  }
+  .err-campo { align-self: start; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .contenuto:has(> .err) { padding: var(--spazio-2) var(--spazio-4); }
+  .err { --lato-pc: min(100dvh - 1rem, 100vw - 22rem); min-height: calc(100dvh - 1rem); }
+}
