@@ -136,22 +136,54 @@ describe('V6: fasce nei testi automatici (V2-020 a.3)', () => {
 });
 
 describe('V6: fasce e testi del maestro pubblicati', () => {
-  const statistiche = { src: 'S2', games: 100, white: 0, draws: 0, black: 0, otherGames: 0, moves: [{ uci: 'e2e4', games: 30, white: 0, draws: 0, black: 0 }] };
+  /** Posizione con `n` partite di e2e4 e `altre` di d2d4 su 100. */
+  const statistiche = (n: number, altre = 0) => ({ src: 'S2', games: 100, white: 0, draws: 0, black: 0, otherGames: 100 - n - altre, moves: [
+    { uci: 'e2e4', games: n, white: 0, draws: 0, black: 0 }, ...(altre > 0 ? [{ uci: 'd2d4', games: altre, white: 0, draws: 0, black: 0 }] : []),
+  ].sort((a, b) => b.games - a.games) });
   const albero = { formatVersion: 1, level: 1, trees: [{ id: 'w1-prova', color: 'w', level: 1, key: 'Prova', params: {}, nodes: [{ key: INIT, ply: 0, reach: 1, my: { uci: 'e2e4', rule: 'identita' } }], metrics: {} }], proposals: [] };
-  const scritto = spiegazione({ author: 'coach', base: 'Si gioca [[f:1]]. La linea resta aperta.', deep: 'Si gioca [[f:1]]. La linea resta aperta. Si gioca così. La linea continua.', facts: [{ type: 'frequenza', pos: INIT, level: 2, uci: 'e2e4', percent: 30 }] });
-  const fasce = (pubblicato: Record<string, unknown>) => v6Spiegazioni.esegui(ctxProva({
-    'public/data/rep/1.json.gz': albero,
-    'public/data/pos/00.json.gz': { records: [{ key: INIT, stats: { 2: statistiche }, explanations: { e2e4: pubblicato } }] },
-    'data/manual/spiegazioni/w1-prova.json': { formatVersion: 1, explanations: [scritto] },
-    'data/manual/lessico-giudizi.json': LEGGERA,
-  })).scarti.filter((s) => s.file.startsWith('public/')).map((s) => s.motivo);
-
-  it('la copia identica di un testo scritto a mano non ha la regola delle fasce', () => {
-    expect(fasce({ ...scritto, you: 'w' }).join()).not.toMatch(/dalla fascia/);
+  const scritto = (frase: string, top = true) => spiegazione({
+    author: 'coach', base: `${frase} La linea resta aperta.`, deep: `${frase} La linea resta aperta. Si gioca così. La linea continua.`,
+    facts: [{ type: 'frequenza', pos: INIT, level: 2, uci: 'e2e4', percent: 60, ...(top ? { top: true } : {}) }],
   });
+  /** Pubblica `pubblicato` (di norma la copia del testo scritto a mano) con le statistiche della fascia 1 (il giro). */
+  const motivi = (manuale: Record<string, unknown>, giro: unknown, pubblicato: Record<string, unknown> = { ...manuale, you: 'w' }) => v6Spiegazioni.esegui(ctxProva({
+    'public/data/rep/1.json.gz': albero,
+    'public/data/pos/00.json.gz': { records: [{ key: INIT, stats: { ...(giro ? { 1: giro } : {}), 2: statistiche(60, 10) }, explanations: { e2e4: pubblicato } }] },
+    'data/manual/spiegazioni/w1-prova.json': { formatVersion: 1, explanations: [manuale] },
+    'data/manual/lessico-giudizi.json': LEGGERA,
+  })).scarti.filter((s) => s.file.startsWith('public/')).map((s) => s.motivo).join(' ');
+  const PRIMA = 'La mossa più giocata qui è questa [[f:1]].';
 
-  it('un testo che si dice del maestro ma non è quello scritto a mano ha la regola', () => {
-    expect(fasce({ ...scritto, you: 'w', base: 'Qui si gioca [[f:1]]. La linea resta aperta.' }).join()).toMatch(/dalla fascia 2: la mossa spiegata è della fascia 1/);
+  it('testo a mano vero anche nel giro: la fascia diversa del fatto non è uno scarto', () => {
+    expect(motivi(scritto(PRIMA), statistiche(55, 20))).not.toMatch(/fascia|frequenza/);
+  });
+  it('le chiavi riordinate dalla pubblicazione non cambiano il testo', () => {
+    const x = scritto(PRIMA);
+    const fatto = (x['facts'] as Record<string, unknown>[])[0]!;
+    const riordinato = { ...x, you: 'w', facts: [Object.fromEntries(Object.entries(fatto).reverse())] };
+    expect(motivi(x, statistiche(55, 20), riordinato)).not.toMatch(/dalla fascia/);
+  });
+  it('«la più giocata» falsa nel giro: scarto', () => {
+    expect(motivi(scritto(PRIMA), statistiche(20, 55))).toMatch(/prima della posizione\): non è vero nella fascia 1/);
+  });
+  it('mossa citata mai giocata nel giro: scarto', () => {
+    expect(motivi(scritto(PRIMA), statistiche(0, 55))).toMatch(/nella fascia 1 la mossa citata non risulta giocata/);
+  });
+  it('nessuna statistica nel giro: scarto', () => {
+    expect(motivi(scritto(PRIMA), undefined)).toMatch(/non risulta giocata/);
+  });
+  it('frase sulla frequenza senza un fatto: scarto', () => {
+    expect(motivi(scritto('Il Bianco ha tre strade frequenti.'), statistiche(55))).toMatch(/senza un fatto che la provi/);
+  });
+  it('frase con una frequenza che il controllo non sa leggere: scarto', () => {
+    expect(motivi(scritto('Ecco la favorita [[f:1]].'), statistiche(55))).toMatch(/non sa leggere/);
+  });
+  it('percentuale senza la fascia: scarto anche per il testo a mano', () => {
+    expect(motivi(scritto('Il 60% la sceglie [[f:1]].'), statistiche(55))).toMatch(/senza la fascia/);
+  });
+  it('un testo che si dice del maestro ma non è quello scritto a mano ha la regola delle fasce', () => {
+    const x = scritto(PRIMA);
+    expect(motivi(x, statistiche(55), { ...x, you: 'w', base: 'Qui si gioca [[f:1]]. La linea resta aperta.' })).toMatch(/dalla fascia 2: la mossa spiegata è della fascia 1/);
   });
 });
 

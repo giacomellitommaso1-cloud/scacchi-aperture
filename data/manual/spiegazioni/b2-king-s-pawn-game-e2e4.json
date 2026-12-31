@@ -407,7 +407,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "Contrattacco: il cavallo in f6 punta subito il pedone in e4, che nessun pezzo protegge [[f:1]]. E mentre lo fa, si sviluppa e guarda d5 [[f:2]][[f:3]].",
-   "deep": "Invece di aspettare, il Nero risponde colpo su colpo: il cavallo attacca e4, rimasto senza difensori [[f:1]]. Da f6 controlla anche la casa d5 [[f:2]][[f:3]]. Il Bianco ha tre strade frequenti: [[l:Q:f3g5]], che punta f7 [[f:4]]. Poi [[l:Q:d2d3]], che protegge e4 con un pedone [[f:5]][[f:6]]. Infine [[l:Q:b1c3]], che fa uscire l'altro cavallo [[f:7]][[f:8]]. Se il Bianco gioca [[l:Q:f3g5]], la tua mossa è [[l:r1bqkb1r/pppp1ppp/2n2n2/4p1N1/2B1P3/8/PPPP1PPP/RNBQK2R b KQkq -:d7d5]] [[f:9]].",
+   "deep": "Invece di aspettare, il Nero risponde colpo su colpo: il cavallo attacca e4, rimasto senza difensori [[f:1]]. Da f6 controlla anche la casa d5 [[f:2]][[f:3]]. Il Bianco ha tre strade: [[l:Q:f3g5]], che punta f7 [[f:4]]. Poi [[l:Q:d2d3]], che protegge e4 con un pedone [[f:5]][[f:6]]. Infine [[l:Q:b1c3]], che fa uscire l'altro cavallo [[f:7]][[f:8]]. Se il Bianco gioca [[l:Q:f3g5]], la tua mossa è [[l:r1bqkb1r/pppp1ppp/2n2n2/4p1N1/2B1P3/8/PPPP1PPP/RNBQK2R b KQkq -:d7d5]] [[f:9]].",
    "facts": [
     {
      "type": "effetto",
@@ -633,7 +633,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "Il pedone in d5 attacca l'alfiere in c4 e sfida il pedone in e4: due problemi in una mossa per il Bianco [[f:1]][[f:2]]. È la scelta migliore contro il cavallo in g5 [[f:3]].",
-   "deep": "Ecco l'antidoto: il pedone attacca l'alfiere in c4, che vale più del pedone, e insieme sfida il pedone in e4 [[f:1]][[f:2]]. Lasciando d7, fa anche spazio all'alfiere in c8 e alla donna in d8 [[f:4]]. La risposta che arriva quasi sempre è [[l:Q:e4d5]] [[f:5]][[f:6]]. Se il Bianco gioca [[l:Q:e4d5]], la tua mossa è [[l:r1bqkb1r/ppp2ppp/2n2n2/3Pp1N1/2B5/8/PPPP1PPP/RNBQK2R b KQkq -:c6a5]], con il cavallo che va sull'alfiere [[f:7]].",
+   "deep": "Ecco l'antidoto: il pedone attacca l'alfiere in c4, che vale più del pedone, e insieme sfida il pedone in e4 [[f:1]][[f:2]]. Lasciando d7, fa anche spazio all'alfiere in c8 e alla donna in d8 [[f:4]]. La risposta che si vede di più è [[l:Q:e4d5]], più di quattro volte su cinque [[f:5]][[f:6]]. Se il Bianco gioca [[l:Q:e4d5]], la tua mossa è [[l:r1bqkb1r/ppp2ppp/2n2n2/3Pp1N1/2B5/8/PPPP1PPP/RNBQK2R b KQkq -:c6a5]], con il cavallo che va sull'alfiere [[f:7]].",
    "facts": [
     {
      "type": "effetto",
@@ -937,7 +937,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "L'alfiere scappa in b5 e dà scacco al re [[f:1]][[f:2]]. Tu fermi lo scacco con [[l:Q:c7c6]], che attacca proprio l'alfiere [[f:3]][[f:4]].",
-   "deep": "Il Bianco salva l'alfiere in b5 e nello stesso momento ti mette sotto scacco [[f:1]][[f:2]]. La risposta da ricordare è [[l:Q:c7c6]]: chiude la diagonale e attacca l'alfiere, che vale più del pedone [[f:3]][[f:4]]. È anche la scelta più frequente [[f:5]]. Dopo la tua [[l:Q:c7c6]], il Bianco quasi sempre prende in c6, con [[l:r1bqkb1r/pp3ppp/2p2n2/nB1Pp1N1/8/8/PPPP1PPP/RNBQK2R w KQkq -:d5c6]] [[f:6]][[f:7]].",
+   "deep": "Il Bianco salva l'alfiere in b5 e nello stesso momento ti mette sotto scacco [[f:1]][[f:2]]. La risposta da ricordare è [[l:Q:c7c6]]: chiude la diagonale e attacca l'alfiere, che vale più del pedone [[f:3]][[f:4]]. È anche la scelta più frequente [[f:5]]. Dopo la tua [[l:Q:c7c6]], il Bianco di solito prende in c6, con [[l:r1bqkb1r/pp3ppp/2p2n2/nB1Pp1N1/8/8/PPPP1PPP/RNBQK2R w KQkq -:d5c6]] [[f:6]][[f:7]].",
    "facts": [
     {
      "type": "effetto",
@@ -1029,7 +1029,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "Il pedone in c6 ferma lo scacco e attacca l'alfiere in b5 [[f:1]][[f:2]]. Se il Bianco gioca [[l:Q:d5c6]], la tua mossa è [[l:r1bqkb1r/pp3ppp/2P2n2/nB2p1N1/8/8/PPPP1PPP/RNBQK2R b KQkq -:b7c6]]: riprendi il pedone [[f:3]][[f:4]].",
-   "deep": "Parare uno scacco e attaccare nello stesso momento: il pedone si mette in mezzo e intanto punta l'alfiere in b5 [[f:1]][[f:2]]. Lasciando c7, apre una strada anche alla donna in d8 [[f:5]]. Il Bianco quasi sempre gioca [[l:Q:d5c6]], e il suo pedone in c6 attacca b7 [[f:3]][[f:6]]. Se il Bianco gioca [[l:Q:d5c6]], la tua mossa è [[l:r1bqkb1r/pp3ppp/2P2n2/nB2p1N1/8/8/PPPP1PPP/RNBQK2R b KQkq -:b7c6]]: riprendi il pedone e torni ad attaccare l'alfiere [[f:4]][[f:7]].",
+   "deep": "Parare uno scacco e attaccare nello stesso momento: il pedone si mette in mezzo e intanto punta l'alfiere in b5 [[f:1]][[f:2]]. Lasciando c7, apre una strada anche alla donna in d8 [[f:5]]. Il Bianco di solito gioca [[l:Q:d5c6]], e il suo pedone in c6 attacca b7 [[f:3]][[f:6]]. Se il Bianco gioca [[l:Q:d5c6]], la tua mossa è [[l:r1bqkb1r/pp3ppp/2P2n2/nB2p1N1/8/8/PPPP1PPP/RNBQK2R b KQkq -:b7c6]]: riprendi il pedone e torni ad attaccare l'alfiere [[f:4]][[f:7]].",
    "facts": [
     {
      "type": "effetto",
@@ -1651,7 +1651,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "La donna in d4 colpisce insieme l'alfiere in a4 e il cavallo in e5, che nessuno protegge [[f:1]]. Il Nero ha un vantaggio decisivo [[f:2]].",
-   "deep": "Due bersagli, una sola mossa per salvarli: questo è il doppio attacco [[f:1]]. Se il Bianco gioca [[l:Q:c2c3]], la tua mossa è [[l:r1b1kb1r/p4pp1/2p2n1p/n3N3/B2qp3/2P5/PP1P1PPP/RNBQK2R b KQkq -:d4e5]] e vinci un pezzo [[f:3]]. Ma nella pratica arriva quasi sempre lo scacco [[l:Q:a4c6]] oppure il cavallo bianco che prende in c6, [[l:Q:e5c6]] [[f:4]][[f:5]][[f:6]][[f:7]]. Se il Bianco gioca [[l:Q:a4c6]], puoi togliere l'alfiere con il tuo cavallo: [[l:r1b1kb1r/p4pp1/2B2n1p/n3N3/3qp3/8/PPPP1PPP/RNBQK2R b KQkq -:a5c6]] [[f:8]][[f:9]]. Se il Bianco gioca [[l:Q:e5c6]], puoi prendere l'alfiere in a4 con la donna: [[l:r1b1kb1r/p4pp1/2N2n1p/n7/B2qp3/8/PPPP1PPP/RNBQK2R b KQkq -:d4a4]] [[f:10]]. In entrambi i casi il vantaggio del Nero resta decisivo [[f:11]][[f:12]].",
+   "deep": "Due bersagli, una sola mossa per salvarli: questo è il doppio attacco [[f:1]]. Se il Bianco gioca [[l:Q:c2c3]], la tua mossa è [[l:r1b1kb1r/p4pp1/2p2n1p/n3N3/B2qp3/2P5/PP1P1PPP/RNBQK2R b KQkq -:d4e5]] e vinci un pezzo [[f:3]]. Ma nella pratica aspettati soprattutto lo scacco [[l:Q:a4c6]] oppure il cavallo bianco che prende in c6, [[l:Q:e5c6]] [[f:4]][[f:5]][[f:6]][[f:7]]. Se il Bianco gioca [[l:Q:a4c6]], puoi togliere l'alfiere con il tuo cavallo: [[l:r1b1kb1r/p4pp1/2B2n1p/n3N3/3qp3/8/PPPP1PPP/RNBQK2R b KQkq -:a5c6]] [[f:8]][[f:9]]. Se il Bianco gioca [[l:Q:e5c6]], puoi prendere l'alfiere in a4 con la donna: [[l:r1b1kb1r/p4pp1/2N2n1p/n7/B2qp3/8/PPPP1PPP/RNBQK2R b KQkq -:d4a4]] [[f:10]]. In entrambi i casi il vantaggio del Nero resta decisivo [[f:11]][[f:12]].",
    "facts": [
     {
      "type": "effetto",

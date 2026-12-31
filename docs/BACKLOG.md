@@ -664,18 +664,18 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [ ] V2-013 Mappa degli errori — dipende da: V2-005, V2-007
 - [~] V2-014 Indovina la mossa: dati (calcolo in corso, `npm run data:maestri`) e schermata; `Crediti.tsx` deve mostrare licenza ed elenco delle partite prima di pubblicarle — dipende da: V2-005, V2-007
 - [x] V2-017 In `public/data/pos` 674 valutazioni su 42.558 (archivio e cloud di Lichess) hanno due linee con la stessa prima mossa: togliere il doppione e aggiungere il controllo a V3 — responsabile: data-engineer
-- [ ] V2-018 Mosse consigliate dalla regola `identita` che cedono materiale: 1.e4 e5 2.Qh5 consiglia 2...Nf6 (0) invece di 2...Nc6 (-26, migliore). Contare i casi in cui la mossa consigliata lascia prendere un pedone o più e il motore ne ha una migliore; proporre la regola. **Misurato:** 2 posizioni su 2.303 (`reports/data/cessioni.json`). **Deciso (director, DA RIVEDERE):** si adotta la regola proposta con soglia 0, che cambia solo 1.e4 e5 2.Qh5 — responsabile: data-engineer, poi chess-validator — dipende da: U6-U7
+- [x] V2-018 Mosse consigliate dalla regola `identita` che cedono materiale: 1.e4 e5 2.Qh5 consiglia 2...Nf6 (0) invece di 2...Nc6 (-26, migliore). Contare i casi in cui la mossa consigliata lascia prendere un pedone o più e il motore ne ha una migliore; proporre la regola. **Misurato:** 2 posizioni su 2.303 (`reports/data/cessioni.json`). **Deciso (director, DA RIVEDERE):** si adotta la regola proposta con soglia 0, che cambia solo 1.e4 e5 2.Qh5 — responsabile: data-engineer, poi chess-validator — dipende da: U6-U7
 - [x] V2-019 I pesi delle risposte dell'avversario in allenamento (`sessione.ts`, `indice.ts`, `fuori.ts`) usano `opp.freq` di fasce diverse: scrivere negli alberi unici la frequenza su tutte le partite (`tutti`) e usarla — responsabile: data-engineer, poi trainer-dev — dipende da: U6-U7
-- [ ] V2-020 Correzioni dalla revisione della pipeline U4-U7 — responsabile: chess-validator (a), data-engineer (b) — dipende da: V2-014 (dati), V2-019
+- [x] V2-020 Correzioni dalla revisione della pipeline U4-U7 — responsabile: chess-validator (a), data-engineer (b) — dipende da: V2-014 (dati), V2-019
   - (a) Controlli indipendenti: V5 (`v5-uniti.ts:86-102`) pretende le fasce extra e ricontrolla `bands`, `fasce`, `da`, `fine` senza riusare il codice che produce i file; V14 (`:39-44`) controlla la completezza e vede gli alberi uniti anche senza `rep/1…5`; V6 (`fasce.ts:19-27`) pretende la fascia giusta nelle frasi automatiche con percentuale; V4 (`:48,66`) scarta `pop`/`popTot` mancanti.
   - (a, resto) V4 scarta 1.126 aperture senza `pop`, ma sono **falsi**: il numero arrotondato su 10.000 è 0 in ogni fascia (massimo 0,499) e la pipeline lo omette apposta (`popolarita.ts:37`). Il controllo deve scartare solo se il ricalcolo dà più di 0 in almeno una fascia.
   - (b) «di solito» solo sopra il 50% anche nella somma (`spiegazioni-coach.ts:57`); avviso con `--livelli` parziale e `popTot` calcolato dopo le frequenze nuove; doppioni tolti prima di scegliere la valutazione (`valutazioni.ts:321`); sospetti 8-10: supplemento delle frequenze, metadati di fonte dalla cache dei figli, perdita e testo della confutazione che non concordano.
 - [x] V2-021 Ricerca: abitudine quotidiana, minigiochi, classifica globale (`docs/RESEARCH_HUB.md`) — responsabile: researcher — dipende da: —
 - [x] V2-022 Secondo giro di proposte: Oggi (stile 2, menù in basso, pulita e piena), Allenamento, Puzzle e Analisi ben diversi, minigiochi, personalizzazione — responsabile: ux-designer — dipende da: V2-021
-- [~] V2-027 (testi corretti; manca la riga in `primoColore` di `scripts/lib/spiegazioni-coach.ts`: `return base === 'P' ? lato : base === 'Q' ? altro(lato) : (base.split(' ')[1] as Colore);`, il controllo che blocca la ripetizione e `data:spiegazioni`) Testi del maestro con la mossa ripetuta («Se il Bianco gioca c3, la tua mossa è c3 Dxe5»): contare, capire se nasce dal testo o da come l'app scrive le mosse, correggere — responsabile: coach-writer, chess-validator — dipende da: V2-020
+- [x] V2-027 (testi corretti; manca la riga in `primoColore` di `scripts/lib/spiegazioni-coach.ts`: `return base === 'P' ? lato : base === 'Q' ? altro(lato) : (base.split(' ')[1] as Colore);`, il controllo che blocca la ripetizione e `data:spiegazioni`) Testi del maestro con la mossa ripetuta («Se il Bianco gioca c3, la tua mossa è c3 Dxe5»): contare, capire se nasce dal testo o da come l'app scrive le mosse, correggere — responsabile: coach-writer, chess-validator — dipende da: V2-020
 - [x] V2-028 (fatto per l'utente; resta: spessore da 0,11 a 0,14 di casella (chiesto dall'utente); anche le frecce del maestro a L per il cavallo, `src/board/segni.ts`, insieme a H20; poi collaudo) Frecce dell'utente piene, semitrasparenti, sottili, a L per il cavallo — responsabile: board-dev — dipende da: V2-025
 - [x] V2-029 Terzo giro di immagini, minimal: molte meno parole, numeri e icone al posto delle frasi, dettagli solo al tocco, tetto di parole per schermata — responsabile: ux-designer — dipende da: V2-024
-- [ ] V2-032 Campo `frase` (al massimo 12 parole) per ogni spiegazione: generatore per i testi automatici, coach-writer per quelli a mano, controllo in `validate` (lunghezza, mosse legali, niente che non sia nel testo base). Oggi la prima frase del testo base ha in mediana 16 parole — responsabile: data-engineer, coach-writer, chess-validator — dipende da: V2-020, V2-027
+- [~] V2-032 Campo `frase` (al massimo 12 parole) per ogni spiegazione: generatore per i testi automatici, coach-writer per quelli a mano, controllo in `validate` (lunghezza, mosse legali, niente che non sia nel testo base). Oggi la prima frase del testo base ha in mediana 16 parole — responsabile: data-engineer, coach-writer, chess-validator — dipende da: V2-020, V2-027
 - [ ] V2-030 Voce del maestro (carattere e, se confermato, audio) — dipende da: risposta dell'utente, V2-029
 - [ ] V2-031 App in inglese: (a) testi dell'interfaccia separati dal codice, dalle schermate nuove in poi; (b) testi automatici in inglese dai dati; (c) traduzione di testi del maestro e corso, con gli stessi controlli — responsabile: architect, poi frontend-dev, data-engineer, coach-writer
 - [ ] V2-026 Gare sulle aperture (idea dell'utente: competere su una o più aperture, all'infinito fino all'errore o a tempo) — prima nella specifica V2-023, poi puzzle-dev — dipende da: V2-023
@@ -697,9 +697,9 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [x] H05
 - [x] H06
 - [x] H07
-- [ ] H08 (almeno 10 voci per grado in ogni classe; V16 chiama `controllaGradiValuta` di `src/core/valuta.ts`)
+- [x] H08 (fatto; manca revisione del chess-validator)
 - [ ] H09
-- [x] H10 (da pubblicare con `npm run data:elo -- --solo-cache` e `data:bundle` quando i dati sono fermi)
+- [x] H10
 - [ ] H11
 - [~] H12 (Valuta ed Elo fatti e corretti; resta il giorno, dopo H08-H09. Da fare insieme: in `scegliValuta` il grado di ogni posto va assegnato senza guardare la classe, altrimenti il numero della domanda dà un indizio; testo per l'avviso `altrove`)
 - [x] H13
@@ -745,6 +745,7 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 
 - [x] V2-033 Scheda ripassata con l'orologio avanti: la scadenza resta lontana. Se l'ultimo ripasso è nel futuro, la scheda si considera da ripassare — responsabile: trainer-dev
 - [ ] V2-036 Partenza dei puzzle: al primo «Risolvi» una sola domanda con quattro livelli (600, 1.000, 1.400, 1.800) e «Non lo so» = 1.000, che scrive `puzzleStart`. Senza, chi vale 1.800 impiega 37 puzzle ad arrivare al suo livello (simulazione) — responsabile: puzzle-dev
+- [ ] V2-037 Rilettura delle 7 frasi sulle frequenze riscritte dal data-engineer: `w2-three-knights-opening` n. 3 e 8, `b2-king-s-pawn-game-e2e4` n. 5, 7, 10, 11, 19 — responsabile: coach-writer
 - [ ] V2-034 Nomi italiani delle varianti: il glossario copre 285 aperture su 3.865, negli elenchi quelle più comuni restano in inglese («Sicilian Defense: Open»). Regola proposta: famiglia dal glossario e variante originale («Difesa Siciliana: Open»), mai traduzioni inventate; estendere il glossario solo con nomi verificabili — responsabile: researcher (fonti), frontend-dev
 - [x] V2-035 `tests/e2e/csp.spec.ts:99` instabile: il tema messo solo in `localStorage` è sovrascritto dal profilo; impostarlo nel profilo — responsabile: test-engineer
 - [ ] V2-015 Collaudo completo, controlli finali e pull request — dipende da: tutti i precedenti

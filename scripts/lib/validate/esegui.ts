@@ -52,6 +52,11 @@ function ordina(scarti: Scarto[]): Scarto[] {
 export async function eseguiValidazione(ctx: Contesto, controlli: readonly ControlloQualsiasi[] = CONTROLLI): Promise<Rapporto> {
   const esiti: EsitoControllo[] = [];
   for (const c of controlli) esiti.push(await c.esegui(ctx));
+  return componiRapporto(ctx, esiti);
+}
+
+/** Il rapporto dagli esiti dei controlli, nell'ordine di `CONTROLLI` (anche se eseguiti in processi diversi). */
+export function componiRapporto(ctx: Contesto, esiti: readonly EsitoControllo[]): Rapporto {
   const scarti = ordina(esiti.flatMap((e) => e.scarti));
   const avvisi = esiti.flatMap((e) => e.avvisi.map((a) => `${e.id}: ${a}`));
 

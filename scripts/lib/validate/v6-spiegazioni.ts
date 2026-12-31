@@ -10,7 +10,8 @@ import { idVoce, tipoDi, vociDi } from './file-tipi';
 import { indiceDi } from './indice';
 import type { Contesto, Controllo, EsitoControllo, Scarto } from './tipi';
 import { controllaEffetti } from './effetti-indipendente';
-import { controllaFasceTesti, giroDi } from './fasce-testi';
+import { controllaFasceTesti, controllaFrequenzeScritte, giroDi } from './fasce-testi';
+import { jsonStabile } from '../segreti';
 import type { AlberoPerFascia } from './fasce-testi';
 import { FILE_FASCE_EXTRA } from './v5-uniti';
 
@@ -137,9 +138,9 @@ export const v6Spiegazioni: Controllo = {
     }
     const giro = giroDi(perFascia);
     let nonFasceVerificate = 0;
-    // I testi del maestro pubblicati in `pos/` si riconoscono solo se testo e fatti sono quelli scritti in `data/manual`:
-    // il campo `author` da solo non basta a saltare il controllo delle fasce.
-    const impronta = (x: Obj): string => JSON.stringify([x['pos'], x['move'], x['base'], x['deep'], x['facts']]);
+    // Un testo pubblicato è «scritto a mano» solo se testo e fatti sono quelli di `data/manual`: `author` da solo non basta.
+    // Le chiavi si ordinano: la pubblicazione le riordina.
+    const impronta = (x: Obj): string => jsonStabile([x['pos'], x['move'], x['base'], x['deep'], x['facts']]);
     const scritti = new Set(sorgenti.filter((s) => tipoDi(s.file)?.nome === 'spiegazioni-coach' && isObj(s.x)).map((s) => impronta(s.x as Obj)));
     if (lessico !== undefined) {
       for (const s of sorgenti) {
@@ -159,12 +160,19 @@ export const v6Spiegazioni: Controllo = {
         // Nei testi pubblicati (non nelle bozze di data/manual, che si pubblicano solo se passano i controlli).
         const utente = tipoDi(s.file)?.nome === 'spiegazioni-coach' ? null : FASCIA_UTENTE.exec(`${String(x.base)} ${String(x.deep)}`);
         if (utente) motivi.push(`«${utente[0]}»: l'app non ha livelli, la fascia si dice a parole`);
-        // Testi automatici: ogni frase con percentuale dice la fascia, e le frequenze vengono dalla fascia della mossa spiegata (il giro).
-        if (tipoDi(s.file)?.nome !== 'spiegazioni-coach' && !scritti.has(impronta(s.x))) {
+        // Testi automatici: ogni frase con percentuale dice la fascia, e le frequenze vengono dalla fascia della mossa spiegata
+        // (il giro). Testi scritti a mano e pubblicati: non dicono la fascia, quindi ogni affermazione sulla frequenza deve
+        // essere vera anche nel giro (e nella somma): lo verifica `controllaFrequenzeScritte`.
+        if (tipoDi(s.file)?.nome !== 'spiegazioni-coach') {
           const mossaSpiegata = typeof x.pos === 'string' && typeof x.move === 'string' ? giro(x.pos, x.move) : undefined;
-          const fasce = controllaFasceTesti(`${String(x.base)} ${String(x.deep)}`, Array.isArray(x.facts) ? x.facts : [], mossaSpiegata);
-          motivi.push(...fasce.motivi);
+          const testo = `${String(x.base)} ${String(x.deep)}`;
+          const fatti = Array.isArray(x.facts) ? x.facts : [];
+          const fasce = controllaFasceTesti(testo, fatti, mossaSpiegata);
           nonFasceVerificate += fasce.nonVerificate;
+          if (x.author === 'coach' && scritti.has(impronta(s.x))) {
+            motivi.push(...fasce.motivi.filter((m) => m.startsWith('frase con percentuale')));
+            motivi.push(...controllaFrequenzeScritte([String(x.base), String(x.deep)], fatti, mossaSpiegata, dati.position));
+          } else motivi.push(...fasce.motivi);
         }
         if (motivi.length > 0) scarto(s.file, s.id, 'spiegazione', `${motivi.slice(0, 3).join('; ')}${motivi.length > 3 ? `; e altri ${motivi.length - 3}` : ''}`);
       }

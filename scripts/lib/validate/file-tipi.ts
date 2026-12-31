@@ -1,6 +1,6 @@
 // Tabella dei tipi di file: quale validatore di `src/core/model` usa ogni file, quale elenco contiene i contenuti,
 // quale controllo di legalità (V3) si applica alle sue voci. Nuovi tipi (V1-021, V1-051, V1-056) si aggiungono qui.
-import { FORMAT_VERSION, hasSource } from '../../../src/core/model';
+import { CLASSI_VALUTA, DIFFICOLTA_VALUTA, FORMAT_VERSION, hasSource } from '../../../src/core/model';
 import {
   validateManifest,
   validateOpeningsFile,
@@ -20,7 +20,9 @@ import {
   validateLexiconFile,
   validateSourcesFile,
 } from '../../../src/core/model';
-import type { Errors, SourceCtx } from '../../../src/core/model';
+import type { Errors, SourceCtx, VoceValuta } from '../../../src/core/model';
+import { controllaGradiValuta } from '../../../src/core/valuta';
+import { validaPrimiPassi } from './primi-passi';
 
 const validateCoachFile = (v: unknown, ctx: SourceCtx, p: string): Errors => {
   const o = v as { formatVersion?: unknown; explanations?: unknown } | null;
@@ -33,6 +35,22 @@ const validaElo = (v: unknown, ctx: SourceCtx, p: string): Errors => {
   const o = v as { formatVersion?: unknown; src?: unknown; partite?: unknown } | null;
   if (typeof o !== 'object' || o === null || o.formatVersion !== FORMAT_VERSION || !Array.isArray(o.partite)) return [{ path: p, reason: 'servono formatVersion e l\'elenco partite' }];
   return typeof o.src === 'string' && hasSource(ctx, o.src) ? [] : [{ path: `${p}.src`, reason: 'fonte assente dal registro' }];
+};
+
+// «Valuta la posizione» (H08): forma, fonte di ogni voce e gradi; il confronto con `pos/` e i filtri sono V16 (H11).
+const validaValuta = (v: unknown, ctx: SourceCtx, p: string): Errors => {
+  const o = v as { formatVersion?: unknown; posizioni?: unknown } | null;
+  if (typeof o !== 'object' || o === null || o.formatVersion !== FORMAT_VERSION || !Array.isArray(o.posizioni)) return [{ path: p, reason: 'servono formatVersion e l\'elenco posizioni' }];
+  const errori: Errors = [];
+  const buone: VoceValuta[] = [];
+  o.posizioni.forEach((x: Partial<VoceValuta> | null, i) => {
+    const forma = typeof x === 'object' && x !== null && typeof x.key === 'string' && Number.isInteger(x.cp) && Number.isInteger(x.depth)
+      && (CLASSI_VALUTA as readonly unknown[]).includes(x.classe) && (DIFFICOLTA_VALUTA as readonly unknown[]).includes(x.difficolta);
+    if (!forma) errori.push({ path: `${p}.posizioni[${i}]`, reason: 'servono key, cp e depth interi, classe e difficoltà' });
+    else if (typeof x.src !== 'string' || !hasSource(ctx, x.src)) errori.push({ path: `${p}.posizioni[${i}].src`, reason: 'fonte assente dal registro' });
+    else buone.push(x as VoceValuta);
+  });
+  return [...errori, ...controllaGradiValuta(buone).slice(0, 10).map((reason) => ({ path: `${p}.posizioni`, reason }))];
 };
 
 const validaAperture = (v: unknown, ctx: SourceCtx, p: string): Errors => {
@@ -68,6 +86,7 @@ export interface TipoFile {
 const RE_SECCHIO = /^public\/data\/(pos|conf)\/[0-9a-f]{2}\.json\.gz$/;
 
 export const TIPI_FILE: readonly TipoFile[] = [
+  { nome: 'primi-passi', riconosci: (r) => r === 'data/manual/primi-passi.json', valida: validaPrimiPassi },
   {
     nome: 'aperture',
     riconosci: (r) => r === 'public/data/openings.json.gz',
@@ -182,6 +201,12 @@ export const TIPI_FILE: readonly TipoFile[] = [
     riconosci: (r) => r === 'public/data/giochi/elo.json.gz',
     valida: (v, ctx, p) => validaElo(v, ctx, p),
     collezione: 'partite',
+  },
+  {
+    nome: 'giochi-valuta',
+    riconosci: (r) => r === 'public/data/giochi/valuta.json.gz',
+    valida: validaValuta,
+    collezione: 'posizioni',
   },
   {
     nome: 'lessico',

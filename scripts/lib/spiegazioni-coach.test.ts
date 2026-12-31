@@ -123,6 +123,12 @@ describe('pubblicazione dei testi del coach', () => {
     const pari = pubblicaCoach([secondo, { ...secondo, file: 'zz.json' }], auto(), dati, lessico, sctx);
     expect(pari.cadute).toMatchObject([{ file: 'zz.json' }]);
   });
+  it('una frase sulla frequenza senza il fatto che la provi fa cadere il testo', { timeout: 60_000 }, () => {
+    const gonfiata = { ...buona, x: { ...buona.x, deep: `${buona.x.deep} Molti la giocano.` } };
+    const e = pubblicaCoach([gonfiata], auto(), dati, lessico, sctx);
+    expect(e.pubblicate).toBe(0);
+    expect(e.cadute[0]!.motivo).toMatch(/senza un fatto che la provi/);
+  });
   it('posizione non pubblicata: cade', () => {
     expect(pubblicaCoach([buona], new Map(), dati, lessico, sctx).cadute).toHaveLength(1);
   });

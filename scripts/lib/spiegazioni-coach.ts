@@ -13,6 +13,8 @@ import { validateExplanation } from '../../src/core/model';
 import type { Explanation, Fact, PositionRecord, SourceCtx } from '../../src/core/model';
 import { controllaEffetti } from './validate/effetti-indipendente';
 import { fontiNelTesto } from './validate/v6-spiegazioni';
+import { controllaFrequenzeScritte } from './validate/fasce-testi';
+import type { Level } from '../../src/core/model';
 
 export type Colore = 'w' | 'b';
 const NOME = { w: 'Bianco', b: 'Nero' } as const;
@@ -136,7 +138,10 @@ export function controllaPosto(x: Explanation, data: ExplainData): string[] {
 }
 
 /** Perché il testo non si può pubblicare; lista vuota se si può. */
-export function motiviCoach(v: VoceCoach, data: ExplainData, lessico: Lexicon, ctx: SourceCtx): string[] {
+/** `giro`: la fascia della mossa spiegata (la più bassa degli alberi che la hanno). */
+export type Giro = (pos: string, uci: string) => Level | undefined;
+
+export function motiviCoach(v: VoceCoach, data: ExplainData, lessico: Lexicon, ctx: SourceCtx, giro?: Giro): string[] {
   const schema = validateExplanation(v.x, ctx);
   if (schema.length > 0) return schema.map((e) => `${e.path}: ${e.reason}`);
   if (v.x.author !== 'coach' || v.x.move === undefined) return ['serve una spiegazione del coach con la sua mossa'];
@@ -146,13 +151,14 @@ export function motiviCoach(v: VoceCoach, data: ExplainData, lessico: Lexicon, c
     ...controllaEffetti(v.x),
     ...controllaRegole(v.x, v.repertorio, data),
     ...controllaPosto(v.x, data),
+    ...controllaFrequenzeScritte([v.x.base, v.x.deep], v.x.facts, giro?.(v.x.pos, v.x.move), data.position),
     ...(FASCIA_UTENTE.test(`${v.x.base} ${v.x.deep}`) ? ['«tua fascia» o «tuo livello»: l\'app non ha livelli'] : []),
     ...fontiNelTesto(v.x).map((w) => `nome di fonte nel testo: ${w}`),
   ];
 }
 
 /** Mette nei record i testi del coach che passano i controlli, al posto di quelli automatici. */
-export function pubblicaCoach(voci: readonly VoceCoach[], records: ReadonlyMap<string, PositionRecord>, data: ExplainData, lessico: Lexicon, ctx: SourceCtx): EsitoCoach {
+export function pubblicaCoach(voci: readonly VoceCoach[], records: ReadonlyMap<string, PositionRecord>, data: ExplainData, lessico: Lexicon, ctx: SourceCtx, giro?: Giro): EsitoCoach {
   const esito: EsitoCoach = { pubblicate: 0, cadute: [] };
   const viste = new Set<string>();
   // Per la stessa mossa viene prima il testo scritto per il colore che muove in `pos`; a parità resta l'ordine dei file.
@@ -160,7 +166,7 @@ export function pubblicaCoach(voci: readonly VoceCoach[], records: ReadonlyMap<s
   for (const v of [...voci].sort((a, b) => altrui(a) - altrui(b))) {
     const id = `${v.x.pos} ${v.x.move}`;
     const rec = records.get(v.x.pos);
-    const motivi = !rec ? ['la posizione non è tra quelle pubblicate'] : viste.has(id) ? ['due testi per la stessa mossa: vale il primo'] : motiviCoach(v, data, lessico, ctx);
+    const motivi = !rec ? ['la posizione non è tra quelle pubblicate'] : viste.has(id) ? ['due testi per la stessa mossa: vale il primo'] : motiviCoach(v, data, lessico, ctx, giro);
     if (!rec || motivi.length > 0) {
       esito.cadute.push({ file: v.file, n: v.n, pos: v.x.pos, mossa: v.x.move ?? '', motivo: motivi.slice(0, 3).join('; ') });
       continue;

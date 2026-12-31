@@ -1,0 +1,80 @@
+{
+  "dati": {
+    "byte": 18637,
+    "conValutazione": 42676,
+    "filtri": {
+      "domande": 10,
+      "meglioDaCp": 100,
+      "oltreEscluseCp": 600,
+      "pariFinoCp": 30,
+      "perClasse": 400,
+      "profonditaMin": 22
+    },
+    "perFonte": {
+      "lichess-cloud-eval": 126,
+      "lichess-eval-archive": 1042,
+      "stockfish-pipeline": 32
+    },
+    "posizioniLette": 42677,
+    "profonditaMediana": 32,
+    "profonditaMinima": 22,
+    "pubblicate": 1200,
+    "pubblicatePerClasse": {
+      "bianco": {
+        "difficile": 63,
+        "facile": 52,
+        "media": 285,
+        "totale": 400
+      },
+      "nero": {
+        "difficile": 41,
+        "facile": 203,
+        "media": 156,
+        "totale": 400
+      },
+      "pari": {
+        "difficile": 10,
+        "facile": 351,
+        "media": 39,
+        "totale": 400
+      }
+    },
+    "saltatePerchéAUnaMossa": 535,
+    "scartate": {
+      "ambigua": 15722,
+      "matto": 18,
+      "non-ferma": 6021,
+      "profondita": 3859,
+      "scacco": 625,
+      "troppo-ovvia": 58
+    },
+    "utilizzabili": 16373,
+    "utilizzabiliPerClasse": {
+      "bianco": {
+        "difficile": 218,
+        "facile": 319,
+        "media": 1143,
+        "totale": 1680
+      },
+      "nero": {
+        "difficile": 48,
+        "facile": 357,
+        "media": 234,
+        "totale": 639
+      },
+      "pari": {
+        "difficile": 125,
+        "facile": 12370,
+        "media": 1559,
+        "totale": 14054
+      }
+    }
+  },
+  "fonti": [
+    "lichess-cloud-eval",
+    "lichess-eval-archive",
+    "stockfish-pipeline"
+  ],
+  "formatVersion": 1,
+  "passo": "valuta"
+}

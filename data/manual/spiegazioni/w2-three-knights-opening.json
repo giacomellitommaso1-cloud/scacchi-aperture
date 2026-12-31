@@ -253,7 +253,7 @@
    "type": "mossa",
    "author": "coach",
    "base": "Il Nero prende in d4 e il suo pedone attacca il cavallo in c3 [[f:1]][[f:2]]. Non preoccuparti: con [[l:Q:f3d4]] ti riprendi il pedone [[f:3]].",
-   "deep": "Il pedone nero si installa in d4 e da lì punta il cavallo in c3 [[f:1]][[f:2]]. La risposta che arriva quasi sempre è [[l:Q:f3d4]] [[f:4]]. Il cavallo si prende il pedone e il materiale torna uguale [[f:3]]. Dopo la tua [[l:Q:f3d4]], tieni d'occhio [[l:r1bqkb1r/pppp1ppp/2n2n2/8/3NP3/2N5/PPP2PPP/R1BQKB1R b KQkq -:f8b4]], che inchioda il tuo cavallo in c3 al re [[f:5]].",
+   "deep": "Il pedone nero si installa in d4 e da lì punta il cavallo in c3 [[f:1]][[f:2]]. La risposta che si vede di più è [[l:Q:f3d4]] [[f:4]]. Il cavallo si prende il pedone e il materiale torna uguale [[f:3]]. Dopo la tua [[l:Q:f3d4]], tieni d'occhio [[l:r1bqkb1r/pppp1ppp/2n2n2/8/3NP3/2N5/PPP2PPP/R1BQKB1R b KQkq -:f8b4]], che inchioda il tuo cavallo in c3 al re [[f:5]].",
    "facts": [
     {
      "type": "effetto",
@@ -602,8 +602,8 @@
    "move": "f2f3",
    "type": "mossa",
    "author": "coach",
-   "base": "Lasciando f2, il pedone in f3 apre alla donna in d4 una nuova strada [[f:1]]. La mossa più giocata qui è [[l:P:c1g5]], ma l'analisi mette al primo posto quella in f3 [[f:2]][[f:3]].",
-   "deep": "La mossa più giocata qui è [[l:P:c1g5]], ma l'analisi preferisce [[l:P:f2f3]] [[f:3]][[f:2]]. Il Nero può sviluppare l'alfiere con [[l:Q:f8e7]]. Così si libera anche la strada all'arrocco corto del Nero [[f:4]]. Se il Nero gioca [[l:Q:f8e7]], la tua mossa è [[l:r1bqk2r/ppp1bppp/3p1n2/8/3QP3/2N2P2/PPP3PP/R1B1KB1R w KQkq -:c1f4]]: fuori l'alfiere [[f:5]].",
+   "base": "Lasciando f2, il pedone in f3 apre alla donna in d4 una nuova strada [[f:1]]. Molti qui giocano [[l:P:c1g5]], ma l'analisi mette al primo posto quella in f3 [[f:2]][[f:3]].",
+   "deep": "Molti qui giocano [[l:P:c1g5]], ma l'analisi preferisce [[l:P:f2f3]] [[f:3]][[f:2]]. Il Nero può sviluppare l'alfiere con [[l:Q:f8e7]]. Così si libera anche la strada all'arrocco corto del Nero [[f:4]]. Se il Nero gioca [[l:Q:f8e7]], la tua mossa è [[l:r1bqk2r/ppp1bppp/3p1n2/8/3QP3/2N2P2/PPP3PP/R1B1KB1R w KQkq -:c1f4]]: fuori l'alfiere [[f:5]].",
    "facts": [
     {
      "type": "effetto",

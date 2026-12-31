@@ -29,6 +29,7 @@
     "data:pesi": "tsx scripts/data-pesi.ts",
     "data:corso-valutazioni": "tsx scripts/data-corso-valutazioni.ts",
     "data:bundle": "tsx scripts/data-bundle.ts",
+    "data:giochi": "tsx scripts/data-giochi.ts",
     "data:elo": "NODE_USE_ENV_PROXY=1 nice -n 10 tsx scripts/data-elo.ts",
     "data:puzzle": "NODE_USE_ENV_PROXY=1 tsx scripts/data-puzzle.ts",
     "data:puzzle-generale": "NODE_USE_ENV_PROXY=1 tsx scripts/data-puzzle-generale.ts",

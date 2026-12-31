@@ -202,7 +202,8 @@ async function main(): Promise<void> {
     rec.explanations = { ...(rec.explanations ?? {}), [m.uci]: r.spiegazione };
   }
 
-  const coach = pubblicaCoach(leggiSpiegazioniCoach(join(RADICE, 'data', 'manual', 'spiegazioni')), records, data, lessico, { sources: registryFrom(registro) });
+  const coach = pubblicaCoach(leggiSpiegazioniCoach(join(RADICE, 'data', 'manual', 'spiegazioni')), records, data, lessico, { sources: registryFrom(registro) },
+    (pos, uci) => daSpiegare.get(`${pos}|${uci}`)?.level);
   for (const c of coach.cadute) console.log(`Testo del coach caduto, resta l'automatico: ${c.file}#${c.n} (${c.mossa}): ${c.motivo}`);
 
   // L'elenco per chi riscrive: ogni testo del coach caduto perché la frequenza di una fascia non vale nella somma, o perché
