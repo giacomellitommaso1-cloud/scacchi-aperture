@@ -25,6 +25,7 @@ import { casuale, entro, fasciaDelNodo, fenDopo, idScheda, indicizza, percorso, 
 import type { Bersaglio } from './indice';
 import { lessicoGiudizi } from './lessico';
 import { stessoGiorno } from './piano';
+import { postoLibero, registraSaputa } from './saputa';
 import type { Modo, OggiPreparato, TappaPiano } from './piano';
 import type { AlberoLinee } from '../core/srs/linee';
 
@@ -38,9 +39,10 @@ export const CHIAVE_DEVIAZIONE = 'scacchi-aperture:deviazione';
 /**
  * Che cosa si sta chiedendo. `presentazione`: posizione nuova mostrata; `prova`: la si gioca subito, senza voto;
  * `richiamo`: senza aiuti, senza voto; `passaggio`: mossa già nota (giusta = si va avanti subito, sbagliata = dimenticanza);
- * `ripasso`: posizione in scadenza o da rifare, vale un voto; `finale`: richiamo finale, qui nasce il voto della nuova.
+ * `ripasso`: posizione in scadenza o da rifare, vale un voto; `saputa`: «La so già», senza aiuti (giusta = scheda, sbagliata = si impara);
+ * `finale`: richiamo finale, qui nasce il voto della nuova.
  */
-export type Momento = 'presentazione' | 'prova' | 'richiamo' | 'passaggio' | 'ripasso' | 'finale';
+export type Momento = 'presentazione' | 'prova' | 'richiamo' | 'passaggio' | 'ripasso' | 'saputa' | 'finale';
 /** La parte della sessione (intestazione): «Impara», «Ripeti senza aiuto», «Ripassi», «Prova finale», «Gioca l'apertura». */
 export type Sezione = 'impara' | 'ripeti' | 'ripassi' | 'finale' | 'partita';
 
@@ -71,6 +73,8 @@ export interface Passo {
   lineaId?: string;
   /** Numero del giro (da 1) nel richiamo. */
   giro?: number;
+  /** Presentazione arrivata dopo un errore in «La so già». */
+  daErrore?: true;
 }
 
 export type SpiegazioneMossa =
@@ -97,6 +101,8 @@ export type StatoSessione =
     /** La risposta non è stata salvata: si può ripetere la mossa. */
     avviso?: string;
   }
+  /** All'inizio di una tappa, con `laSoGia`: «Impara» (`avanti`) o «La so già» (`laSoGia`). Nulla si mostra né si salva. */
+  | { fase: 'offerta'; passo: Passo; progresso: Progresso }
   /**
    * Posizione nuova mostrata prima di provarla (mai nel solo ripasso): non si risponde, `avanti()` la chiede. Nulla si salva.
    */
@@ -138,6 +144,8 @@ export interface OpzioniSessione {
   scheduler?: Scheduler;
   /** Impostazione «Ripassi»: tutta la linea (predefinito) o solo la posizione. */
   ripassi?: 'linea' | 'posizione';
+  /** Offre «La so già» all'inizio di ogni tappa. */
+  laSoGia?: boolean;
   /** Predefinito: `ATTESA_DATI_MS`. */
   attesaDatiMs?: number;
   /** Dove si ricorda il giorno dell'ultima deviazione fuori repertorio. Predefinito: `localStorage`. */
@@ -151,6 +159,10 @@ export interface SessioneAllenamento {
   /** La mossa dell'utente (UCI). Una mossa illegale o fuori tempo è ignorata. `ms` = tempo di risposta misurato dalla schermata. */
   rispondi(uci: string, o?: { ms?: number }): Promise<void>;
   suggerimento(): void;
+  /** Dalla fase `offerta`: la tappa si gioca senza spiegazioni; le mosse giuste prendono la scheda, al primo errore si impara. */
+  laSoGia(): void;
+  /** Lascia «La so già» e impara da questa posizione. */
+  impara(): void;
   /** Salta la posizione: nessun voto, resta per un'altra volta. */
   salta(): void;
   /**
@@ -182,6 +194,11 @@ interface Giro {
   giro: number;
   /** La posizione `i` è da rigiocare subito (prova), perché presentata o appena sbagliata. */
   prova: boolean;
+  /** «La so già»: già proposta, in corso, ultimo errore e posto del primo ripasso della linea. */
+  offerta?: boolean;
+  saputa?: boolean;
+  errore?: boolean;
+  posto?: number;
 }
 /** Le nuove di una tappa: quelle da votare, quelle riuscite senza aiuto e quelle riuscite al primo giro. */
 interface Lavoro { nuove: Set<string>; riuscite: Set<string>; alPrimoGiro: Set<string> }
@@ -415,7 +432,7 @@ export function creaSessione(o: OpzioniSessione): SessioneAllenamento {
       const id = p.cardId;
       let momento: Momento | null = null;
       if (g.lavoro?.nuove.has(id)) {
-        momento = g.prova ? 'prova' : g.stadio === 'impara' ? 'presentazione' : g.stadio === 'richiamo' ? 'richiamo' : 'finale';
+        momento = g.prova ? 'prova' : g.stadio === 'impara' ? (g.saputa ? 'saputa' : 'presentazione') : g.stadio === 'richiamo' ? 'richiamo' : 'finale';
       } else if (g.stadio !== 'partita' && dovuta(id)) momento = 'ripasso';
       // In «impara» e nel richiamo il tratto già giocato bene lo scorre l'app; il richiamo finale e le partite sono interi.
       else if (studiate.has(id) && !scorse.has(id) && !((g.stadio === 'impara' || g.stadio === 'richiamo') && giocate.has(id))) momento = 'passaggio';
@@ -544,7 +561,11 @@ export function creaSessione(o: OpzioniSessione): SessioneAllenamento {
       momento: s.momento, sezione: s.sezione,
       ...(s.lineaId ? { lineaId: s.lineaId } : {}), ...(s.giro !== undefined ? { giro: s.giro } : {}),
     };
-    if (s.momento === 'presentazione') presenta(passo, pos.uci);
+    const daImparare = s.momento === 'presentazione' && g?.tipo === 'giro' ? g : null;
+    if (daImparare?.errore) passo.daErrore = true;
+    if (daImparare) daImparare.errore = false;
+    if (daImparare && o.laSoGia && !daImparare.offerta) emetti({ fase: 'offerta', progresso: progresso(), passo });
+    else if (s.momento === 'presentazione') presenta(passo, pos.uci);
     else emetti({ fase: 'domanda', progresso: progresso(), passo });
   }
 
@@ -638,19 +659,40 @@ export function creaSessione(o: OpzioniSessione): SessioneAllenamento {
             mie.add(`${passo.cardId} ${t.toISOString()}`);
           }
         } catch (e) {
-          // I messaggi dell'archivio sono in italiano: in inglese vale la frase generica.
-          const testo = linguaAttiva.value !== 'en' && e instanceof Error && e.name === 'StorageError' ? e.message : frase('all.nonSalvata');
-          const adesso = stato as StatoSessione;
-          if (adesso.fase === 'fine') emetti({ ...adesso, avviso: testo });
-          else if (mio === turno && adesso.fase === 'domanda') emetti({ ...adesso, avviso: testo });
-          return;
+          return nonSalvata(e, mio);
         }
       } else await Promise.resolve();
+
+      if (momento === 'saputa' && g) {
+        // Al primo errore si impara da qui: nessun voto e nessuna scheda.
+        if (!giusta) {
+          if (mio !== turno) return;
+          g.saputa = false;
+          g.errore = true;
+          linea = null;
+          return prossima();
+        }
+        try {
+          const t = now();
+          g.posto ??= await postoLibero(o.storage, t, o.timeZone);
+          await registraSaputa(o.storage, { cardId: passo.cardId, attesa: attesaUci, risposta: uci, t, posto: g.posto, timeZone: o.timeZone, ms: opz.ms });
+          mie.add(`${passo.cardId} ${t.toISOString()}`);
+        } catch (e) {
+          return nonSalvata(e, mio);
+        }
+      }
 
       // Salvata (o senza voto): si aggiorna il programma.
       for (const [id, n] of attesa) attesa.set(id, n - 1);
       const id = passo.cardId;
-      const imparata = daSalvare ? segna(id, giusta, momento, conAiuto, primo) : undefined;
+      const imparata = daSalvare ? segna(id, giusta, momento, conAiuto, primo)
+        : momento === 'saputa' ? segna(id, true, 'finale', false, true) : undefined;
+      // In «Gioca l'apertura» le mosse giuste non si votano, ma contano nel risultato.
+      if (o.modo === 'gioca' && momento === 'passaggio' && giusta) {
+        tutte.add(id);
+        risposte.add(id);
+        if (!fallite.has(id)) primoColpo.add(id);
+      }
       if (giusta) giocate.add(id);
       // Un passaggio non riuscito non si richiede lungo la strada: la scheda, se serve, è già in coda.
       else if (momento === 'passaggio') scorse.add(id);
@@ -668,6 +710,8 @@ export function creaSessione(o: OpzioniSessione): SessioneAllenamento {
       linea = { albero: bersaglio.albero, nodo: bersaglio.nodo, cardId: id, fenDopoMia: applicaUci(passo.fen, attesaUci), pulita: giusta };
       // Un passaggio giusto non chiede nulla: si va subito avanti.
       if (momento === 'passaggio' && giusta) return prossima();
+      // «La so già»: avanti subito, tranne all'ultima mossa della tappa.
+      if (momento === 'saputa' && g!.lavoro!.nuove.size > 0) return prossima();
 
       const info = prima ?? (await caricamento);
       if (mio !== turno) return;
@@ -704,6 +748,15 @@ export function creaSessione(o: OpzioniSessione): SessioneAllenamento {
     } finally {
       occupata = false;
     }
+  }
+
+  /** Il salvataggio non è riuscito: la domanda resta. */
+  function nonSalvata(e: unknown, mio: number): void {
+    // I messaggi dell'archivio sono in italiano: in inglese vale la frase generica.
+    const testo = linguaAttiva.value !== 'en' && e instanceof Error && e.name === 'StorageError' ? e.message : frase('all.nonSalvata');
+    const adesso = stato;
+    if (adesso.fase === 'fine') emetti({ ...adesso, avviso: testo });
+    else if (mio === turno && adesso.fase === 'domanda') emetti({ ...adesso, avviso: testo });
   }
 
   /** Dopo una risposta salvata: coda, conteggi e linee. Restituisce la linea appena imparata. */
@@ -756,6 +809,7 @@ export function creaSessione(o: OpzioniSessione): SessioneAllenamento {
           if (g.giro === 1) g.lavoro!.alPrimoGiro.add(id);
         }
         return prosegui();
+      case 'saputa':
       case 'finale':
         g.lavoro!.nuove.delete(id);
         return prosegui();
@@ -775,13 +829,13 @@ export function creaSessione(o: OpzioniSessione): SessioneAllenamento {
     },
     rispondi,
     suggerimento() {
-      if (stato.fase !== 'domanda' || occupata || aiuti >= 2) return;
+      if (stato.fase !== 'domanda' || stato.passo.momento === 'saputa' || occupata || aiuti >= 2) return;
       const uci = indice.get(stato.passo.cardId)!.uci;
       aiuti++;
       emetti({ ...stato, suggerimento: { da: uci.slice(0, 2), ...(aiuti > 1 ? { a: uci.slice(2, 4) } : {}) } });
     },
     salta() {
-      if ((stato.fase !== 'domanda' && stato.fase !== 'presentazione') || occupata) return;
+      if ((stato.fase !== 'domanda' && stato.fase !== 'presentazione') || stato.passo.momento === 'saputa' || occupata) return;
       const { cardId: id, momento } = stato.passo;
       const g = blocchi[0]?.tipo === 'giro' ? blocchi[0] : null;
       for (const [k, n] of attesa) attesa.set(k, n - 1);
@@ -817,8 +871,28 @@ export function creaSessione(o: OpzioniSessione): SessioneAllenamento {
       });
       return deviazione;
     },
+    laSoGia() {
+      const g = blocchi[0];
+      if (stato.fase !== 'offerta' || g?.tipo !== 'giro') return;
+      g.offerta = true;
+      g.saputa = true;
+      if (corrente) corrente = { ...corrente, momento: 'saputa' };
+      chiesta = now().getTime();
+      emetti({ fase: 'domanda', progresso: stato.progresso, passo: { ...stato.passo, continua: false, momento: 'saputa' } });
+    },
+    impara() {
+      const g = blocchi[0];
+      if (stato.fase !== 'domanda' || stato.passo.momento !== 'saputa' || g?.tipo !== 'giro' || occupata) return;
+      g.saputa = false;
+      linea = null;
+      prossima();
+    },
     avanti() {
-      if (stato.fase === 'presentazione') {
+      if (stato.fase === 'offerta') {
+        const g = blocchi[0];
+        if (g?.tipo === 'giro') g.offerta = true;
+        presenta({ ...stato.passo, continua: false }, indice.get(stato.passo.cardId)!.uci);
+      } else if (stato.fase === 'presentazione') {
         chiesta = now().getTime();
         const g = blocchi[0];
         if (g?.tipo === 'giro') g.prova = true;

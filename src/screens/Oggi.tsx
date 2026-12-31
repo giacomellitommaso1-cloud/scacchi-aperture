@@ -154,7 +154,7 @@ export function Oggi() {
       {corpo}
       {schermata.copia && promemoriaBackup.value && dopo !== giorno && (
         <div class="og-copia" data-testid="oggi-backup">
-          <a href="#/impostazioni">{testo('backup.promemoria')}</a>
+          <a href="#/impostazioni/backup">{testo('backup.promemoria')}</a>
           <PulsanteIcona
             icona="chiudi" etichetta={testo('comune.chiudi')}
             onClick={() => {

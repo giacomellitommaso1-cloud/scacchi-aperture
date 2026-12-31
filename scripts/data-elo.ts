@@ -127,14 +127,16 @@ const fonte: SourceRef = {
   version: `etag ${stato.etag}`,
   license: 'CC0-1.0',
   params: {
-    mese: ELO.mese,
-    cadenza: ELO.cadenza,
+    // I parametri che il modello richiede per questo tipo di fonte (SPEC 3.2).
+    months: [ELO.mese],
+    speeds: [ELO.cadenza],
+    bytesRead: fette.length * ELO.fettaBytes,
+    gamesRead: lette,
+    gamesKept: file.partite.length,
     seme: ELO.seme,
     intervalliByte: fette.map((f) => f.byte),
     filtri: [...FILTRI],
-    partiteLette: lette,
     partiteUtilizzabili: candidate.length,
-    partiteTenute: file.partite.length,
   },
 };
 if (altrove === undefined) registraFonte(fonte);

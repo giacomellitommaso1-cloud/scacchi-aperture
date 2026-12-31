@@ -45,6 +45,7 @@ import { Fine } from './allenamento/Fine';
 import { ChiTu, fraseBreve, testoSpiegazione } from './allenamento/frase';
 import { Striscia, type Storia } from './allenamento/Striscia';
 import { Varianti } from './allenamento/Varianti';
+import { nomeDiLinea, testoNome } from './nomi-aperture';
 import { AVVISI } from './repertorio-dati';
 import './allenamento.css';
 
@@ -111,6 +112,7 @@ function Corsa({ parametri }: { parametri: ReturnType<typeof leggiParametri> }) 
         const st = await apriStorage();
         const i = impostazioni.value;
         const r = await carica(parametri, st, dati(), i);
+        if (vivo && r.stato === 'pronto' && r.modo) setModo(r.modo);
         if (vivo) setEsito(r);
       } catch (e) {
         // Si mostrano solo messaggi scritti per l'utente: mai quelli tecnici del browser.
@@ -131,7 +133,7 @@ function Corsa({ parametri }: { parametri: ReturnType<typeof leggiParametri> }) 
   if (esito.stato !== 'pronto') {
     const frase = testo(esito.stato === 'senza-repertorio' ? 'all.senzaRepertorio'
       : esito.stato === 'repertorio-assente' ? 'all.repertorioAssente'
-        : esito.stato === 'posizione-assente' ? 'all.posizioneAssente' : 'all.senzaLinee');
+        : esito.stato === 'posizione-assente' ? 'all.posizioneAssente' : esito.stato === 'linea-assente' ? 'all.lineaAssente' : 'all.senzaLinee');
     return (
       <Cornice onEsci={esci}>
         <StatoVuoto
@@ -382,9 +384,12 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
     setAnteprima(false);
     salvata.current = null;
     riarma();
-    if (n.fase === 'domanda' || n.fase === 'presentazione') scacchieraInVista();
+    if (n.fase === 'domanda' || n.fase === 'presentazione' || n.fase === 'offerta') scacchieraInVista();
 
     switch (n.fase) {
+      case 'offerta':
+        regia.avvia(versoLaDomanda(n.passo));
+        break;
       case 'domanda':
         regia.avvia([...versoLaDomanda(n.passo), { dopo: 0, fai: () => { inizio.current = performance.now(); regia.cambia({ bloccata: false }); } }]);
         break;
@@ -429,7 +434,7 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
   useEffect(() => {
     const se = creaSessione({
       storage: pronto.storage, alberi: pronto.alberi, oggi: pronto.oggi, dal: pronto.dal, modo, dati: dati(), motore, timeZone: fusoOrario(),
-      toleranceCp: impostazioni.value.tolleranzaCp, ...(parametri.seme !== undefined ? { seme: parametri.seme } : {}),
+      toleranceCp: impostazioni.value.tolleranzaCp, laSoGia: true, ...(parametri.seme !== undefined ? { seme: parametri.seme } : {}),
     });
     sessione.current = se;
     se.iscrivi(suStato);
@@ -507,7 +512,7 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
   const conPausa = (f: () => void) => (e?: Event) => { if (!protezione.troppoPresto(e)) f(); };
   const indizio = (e?: Event) => {
     const n = stato.current;
-    if (n?.fase !== 'domanda' || occupato.current || deviazione.current || protezione.troppoPresto(e)) return;
+    if (n?.fase !== 'domanda' || n.passo.momento === 'saputa' || occupato.current || deviazione.current || protezione.troppoPresto(e)) return;
     if (salvata.current) ripristina();
     sessione.current.suggerimento();
   };
@@ -631,7 +636,7 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
   const chi = imp.maestro;
   const nomeLinea = (id: string): string | undefined => {
     const n = pronto.linee?.get(id);
-    return n && (linguaAttiva.value === 'en' ? n.originale ?? n.nome : n.nome);
+    return n && testoNome(nomeDiLinea(n, pronto.perNome, pronto.famiglie));
   };
   const ripresa = pronto.giaOggi > 0 ? testo('all.ripresa', { n: pronto.giaOggi }) : null;
 
@@ -649,6 +654,7 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
             imparate={imparate}
             note={note}
             prossimo={prossimo}
+            {...(modo === 'gioca' ? { senzaDomande: testo('all.prima') } : {})}
             onFatto={() => lascia(uscita)}
             altro={(
               <>
@@ -668,7 +674,7 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
   const p = s.passo;
   const attesaUci = pronto.indice.get(p.cardId)!.uci;
   const nomeDati = (p.lineaId ? pronto.linee?.get(p.lineaId) : undefined) ?? pronto.nomi.get(p.alberoId);
-  const nome = nomeDati ? nomeInBarra(nomeDati, pronto.famiglie) : undefined;
+  const nome = nomeDati ? nomeInBarra(nomeDati, pronto.famiglie, pronto.perNome) : undefined;
   const ultimaAvversario = p.mosse.length ? { fen: fenDopo(p.mosse.slice(0, -1), p.fenPartenza), uci: p.mosse.at(-1)! } : null;
   const detta = (fen: string, uci: string) => dettaMossa(san(fen, uci));
   const mossa = (fen: string, uci: string) => <Mossa fen={fen} uci={uci} notazione={notazione} />;
@@ -692,6 +698,8 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
       voce.attacco = testo('all.fuoriUscito', { n: fuori.numero, max: fuori.massimo });
       voce.annuncio = ` ${testo('all.fuoriHaGiocato', { mossa: detta(fenDopo(fuori.mosse.slice(0, -1)), fuori.mosse.at(-1)!) })}`;
     }
+  } else if (s.fase === 'offerta') {
+    voce = { attacco: testo('all.offerta') };
   } else if (s.fase === 'domanda') {
     // Finché i dati non dicono se è un errore o una buona alternativa, l'esito resta neutro.
     if (risposta === 'giusta') { voce = { attacco: testo('all.giusto'), tono: 'giusto', espressione: 'approva' }; timbro = GIUSTA; }
@@ -717,9 +725,10 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
   } else if (s.fase === 'presentazione') {
     const x = spiegazioneDi(s.spiegazione);
     const annuncio = <>{testo('all.nuovaPosizione')} {mossa(p.fen, s.mossaGiusta)}. </>;
-    voce = s.spiegazione.tipo === 'ok' ? { annuncio, x }
-      : s.spiegazione.tipo === 'in-arrivo' ? { annuncio, attacco: testo('all.carico'), espressione: 'riflette' }
-        : { attacco: <>{annuncio}{fraseDati(s.spiegazione.testo)}</> };
+    const daErrore = p.daErrore ? testo('all.siImpara') : undefined;
+    voce = s.spiegazione.tipo === 'ok' ? { annuncio, x, ...(daErrore ? { attacco: daErrore } : {}) }
+      : s.spiegazione.tipo === 'in-arrivo' ? { annuncio, attacco: daErrore ?? testo('all.carico'), espressione: 'riflette' }
+        : { attacco: <>{annuncio}{daErrore && `${daErrore} `}{fraseDati(s.spiegazione.testo)}</> };
   } else if (s.fase === 'giusta') {
     timbro = GIUSTA;
     const nomeImparata = s.lineaImparata ? nomeLinea(s.lineaImparata) : undefined;
@@ -776,7 +785,7 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
   const nienteDaDire = voce.attacco === undefined && !corpo;
   // Chi riprende lo deve sapere, e così per le mosse cambiate nei dati: all'inizio della sessione.
   // Stanno sotto la scacchiera, al posto delle mosse: nel blocco del maestro il testo si taglia.
-  const inizioSessione = !fuori && s.progresso.fatte === 0 && (s.fase === 'domanda' || s.fase === 'presentazione');
+  const inizioSessione = !fuori && s.progresso.fatte === 0 && (s.fase === 'domanda' || s.fase === 'presentazione' || s.fase === 'offerta');
   const note = inizioSessione && (ripresa || pronto.avviso) ? (
     <div class="all-note" role="status" data-testid="all-note">
       {ripresa && <p class="all-nota" data-testid="all-ripresa">{ripresa}</p>}
@@ -820,6 +829,15 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
         {primario('all.tornaLinee', continua, 'all-avanti')}
       </>
     );
+  } else if (s.fase === 'offerta') {
+    azioni = (
+      <>
+        <Pulsante onClick={conPausa(() => sessione.current.laSoGia())} aria-label={testo('all.laSoGiaNome')} data-testid="all-la-so">{testo('all.laSoGia')}</Pulsante>
+        {primario('all.impara', avanti, 'all-tappa-impara')}
+      </>
+    );
+  } else if (s.fase === 'domanda' && p.momento === 'saputa') {
+    azioni = secondario('all.impara', conPausa(() => { if (!occupato.current) sessione.current.impara(); }), 'all-saputa-impara');
   } else if (s.fase === 'domanda') {
     azioni = (
       <>
@@ -860,7 +878,7 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
   const storia: Storia = { fen: fino ? INITIAL_FEN : p.fenPartenza, mosse: [...(fino ?? []), ...p.mosse] };
   percorsi.current.set(p.fen, storia.mosse);
   percorsi.current.set(applicaUci(p.fen, attesaUci), [...storia.mosse, attesaUci]);
-  const giocata = fuori || s.fase === 'domanda' ? null
+  const giocata = fuori || s.fase === 'domanda' || s.fase === 'offerta' ? null
     : s.fase === 'giusta' ? s.mossa
       : s.fase === 'presentazione' || vista === 'soluzione' || vista === 'prova-ok' ? attesaUci : null;
   const mostrate: Storia = fuori ? { fen: INITIAL_FEN, mosse: fuori.mosse }
@@ -918,7 +936,7 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
         <h1 id="titolo-pagina" tabIndex={-1} lang={nome?.inglese ? 'en' : undefined}>{nome?.titolo ?? testo('all.titolo')}</h1>
         <p>
           {nome?.variante && <><span class="all-variante" lang="en" title={nome.variante}>{nome.variante}</span><span class="solo-lettori">, </span></>}
-          <span class="all-fase">{testo(FASI[p.sezione] ?? 'all.ripassi')}</span>
+          <span class="all-fase">{testo(p.momento === 'saputa' && !fuori ? 'all.laSoGia' : FASI[p.sezione] ?? 'all.ripassi')}</span>
         </p>
       </div>
       <div class="barra-lato barra-destra">

@@ -21,11 +21,13 @@ interface Props {
   /** «Riprendi…» e l'avviso delle posizioni che non si allenano. */
   note: string[];
   onFatto: () => void;
+  /** Al posto di «Niente da ripassare»: «Gioca l'apertura» senza nulla di studiato. */
+  senzaDomande?: string;
   /** «Ancora 5 minuti», «Impara nuove posizioni». */
   altro: ComponentChildren;
 }
 
-export function Fine({ s, chi, notazione, imparate, prossimo, note, onFatto, altro }: Props) {
+export function Fine({ s, chi, notazione, imparate, prossimo, note, senzaDomande, onFatto, altro }: Props) {
   const r = s.riepilogo;
   const vuota = s.motivo === 'vuota';
   return (
@@ -35,7 +37,7 @@ export function Fine({ s, chi, notazione, imparate, prossimo, note, onFatto, alt
         {!vuota && <Timbro tipo="giusto" parola={testo('comune.fatto')} grande />}
       </div>
       <h2 id="all-fine-titolo" tabIndex={-1}>
-        {testo(vuota ? 'all.niente' : s.motivo === 'fermata' ? 'all.fermato' : 'all.sessioneFinita')}
+        {vuota && senzaDomande ? senzaDomande : testo(vuota ? 'all.niente' : s.motivo === 'fermata' ? 'all.fermato' : 'all.sessioneFinita')}
       </h2>
       {s.motivo === 'fermata' && <p>{testo('all.haiFatto', { fatte: r.posizioni, totale: r.totale })}</p>}
       {vuota && <p>{testo('all.perAdesso')}</p>}

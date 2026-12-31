@@ -1,6 +1,6 @@
 import { TITOLO_OGGI } from './allenare';
 import { expect, test, type Page } from './csp';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 
 // Impostazioni e Crediti (V1-038). Senza service worker, così `page.route` ferma i pezzi del motore: nessun download vero.
@@ -45,29 +45,49 @@ async function fermaPezzi(page: Page): Promise<() => void> {
   return rilascia;
 }
 
+/** Apre una voce dell'elenco (il nome comincia così; a destra c'è il valore). */
+async function voce(page: Page, nome: string) {
+  const b = page.getByRole('main').getByRole('button', { name: new RegExp(`^${nome}`) });
+  if ((await b.getAttribute('aria-expanded')) === 'false') await b.click();
+}
+const scrivi = async (page: Page) => expect(page.getByTestId('versione')).toBeVisible();
+
 async function apri(page: Page) {
   await saltaPrimoAvvio(page);
   await page.goto(IMPO);
   await expect(titolo(page, 'Impostazioni')).toBeVisible();
-  await expect(page.getByRole('heading', { level: 2, name: 'Analisi più forte' })).toBeVisible();
+  await scrivi(page);
 }
 
+const pagina = async (page: Page, quale: '' | 'backup' | 'analisi') => {
+  await page.goto(quale ? `${IMPO}/${quale}` : IMPO);
+  await expect(titolo(page, quale === 'backup' ? 'Backup' : quale === 'analisi' ? 'Analisi più forte' : 'Impostazioni')).toBeVisible();
+};
+const colore = async (page: Page, nome: string) => {
+  await voce(page, 'Colore');
+  await radio(page, 'Colore da studiare', nome).click();
+};
+
 test.describe('impostazioni', () => {
-  test('tutte le sezioni, nessuno scorrimento orizzontale, nessun errore in console', async ({ page }) => {
+  test('le voci con il loro valore, nessuno scorrimento orizzontale, nessun errore in console', async ({ page }) => {
     const errori = ascolta(page);
     await apri(page);
-    for (const nome of ['Colore', 'Notazione delle mosse', 'Aspetto', 'Spiegazioni', 'Suoni', 'Piano di studio', 'Backup', 'Analisi più forte', 'Informazioni']) {
-      await expect(page.getByRole('heading', { level: 2, name: nome, exact: true })).toBeVisible();
+    const elenco = page.locator('main .voci');
+    for (const [nome, valore] of [['Lingua', 'Italiano'], ['Minuti al giorno', '10'], ['Colore', 'Bianco'], ['Spiegazioni', 'Base']] as const) {
+      await expect(elenco.getByRole('button', { name: new RegExp(`^${nome} ${valore}$`) })).toHaveAttribute('aria-expanded', 'false');
     }
-    await expect(page.getByRole('button', { name: 'Avanzate (per esperti)' })).toHaveAttribute('aria-expanded', 'false'); // chiusa di default
-    // Valori predefiniti: nessun primo avvio fatto, quindi vale `scelteEffettive` (Bianco).
-    await expect(radio(page, 'Minuti al giorno', '10')).toHaveAttribute('aria-checked', 'true');
-    await expect(radio(page, 'Colore da studiare', 'Bianco')).toHaveAttribute('aria-checked', 'true');
-    await expect(radio(page, 'Notazione delle mosse', 'Simboli')).toHaveAttribute('aria-checked', 'true');
-    await expect(radio(page, 'Tema', 'Automatico')).toHaveAttribute('aria-checked', 'true');
-    await expect(page.getByRole('radio', { name: 'Registro' })).toBeChecked();
     await expect(page.getByRole('switch', { name: 'Suoni' })).toHaveAttribute('aria-checked', 'true');
-    await expect(page.getByText('È una proposta: puoi sempre fare di più o di meno.')).toBeVisible();
+    await expect(page.getByRole('switch', { name: 'Riduci animazioni' })).toHaveAttribute('aria-checked', 'false');
+    for (const nome of ['Analisi più forte', 'Backup', 'Crediti']) await expect(elenco.getByRole('link', { name: nome })).toBeVisible();
+    await expect(elenco.getByRole('button', { name: 'Avanzate' })).toHaveAttribute('aria-expanded', 'false');
+    // Colori, tema, maestro e notazione stanno solo in Aspetto.
+    await expect(page.getByRole('radio', { name: /Registro|Scuro|Lettere/ })).toHaveCount(0);
+    // Parole (DESIGN_V3 4.5): al massimo 25.
+    // A preparazione finita (qui il service worker è bloccato, quindi lo stato si imposta a mano).
+    await page.evaluate(() => window.__pwaProva!.impostaOffline('pronta'));
+    await expect(page.getByTestId('impo-offline')).toHaveClass('solo-lettori');
+    const parole = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('main .solo-lettori')].reduce((t, e) => t.replace(e.innerText, ''), document.querySelector('main')!.innerText));
+    expect(parole.split(/\s+/).filter((p) => /\p{L}/u.test(p)).length, parole).toBeLessThanOrEqual(25);
     await senzaScorrimento(page);
     expect(errori).toEqual([]);
   });
@@ -75,14 +95,9 @@ test.describe('impostazioni', () => {
   test('ogni modifica vale subito e resta dopo la ricarica', async ({ page }) => {
     const errori = ascolta(page);
     await apri(page);
-    await radio(page, 'Notazione delle mosse', 'Lettere').click();
-    await expect(page.getByTestId('impo-esempio')).toContainText('Nf3'); // anteprima viva, senza icone di pezzi
-    await expect(page.getByTestId('impo-esempio').locator('.pezzo-icona')).toHaveCount(0);
-    await radio(page, 'Tema', 'Scuro').click();
-    await expect(page.locator('html')).toHaveAttribute('data-tema', 'scuro');
-    await page.getByRole('radio', { name: 'Legno' }).check({ force: true });
-    await expect(page.locator('html')).toHaveAttribute('data-colori', 'legno');
+    await voce(page, 'Spiegazioni');
     await radio(page, 'Spiegazione predefinita', 'Approfondita').click();
+    await voce(page, 'Colore');
     await radio(page, 'Colore da studiare', 'Nero').click();
     await page.getByRole('switch', { name: 'Riduci animazioni' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-movimento', 'ridotto');
@@ -90,43 +105,62 @@ test.describe('impostazioni', () => {
     await expect(page.getByLabel('Volume')).toHaveCount(0); // il volume si vede solo con i suoni attivi
     await page.getByRole('switch', { name: 'Suoni' }).click();
     await expect(page.getByLabel('Volume')).toBeVisible();
+    await voce(page, 'Minuti al giorno');
     await page.getByRole('button', { name: 'Aumenta: Posizioni nuove al giorno' }).click();
     await page.getByRole('button', { name: 'Diminuisci: Ripassi al giorno' }).click();
     await expect(page.getByText('Salvato', { exact: true })).toBeVisible();
     await expect.poll(() => profilo(page)).toMatchObject({
-      notation: 'lettere', theme: 'scuro', prefs: { colori: 'legno' }, explanation: 'approfondita', color: 'b', reducedMotion: true,
-      sound: { enabled: true }, plan: { dailyNew: 6, dailyReviews: 90 },
+      explanation: 'approfondita', color: 'b', reducedMotion: true, sound: { enabled: true }, plan: { dailyNew: 6, dailyReviews: 90 },
     });
 
     await page.reload();
-    await expect(titolo(page, 'Impostazioni')).toBeVisible();
-    await expect(page.locator('html')).toHaveAttribute('data-tema', 'scuro');
-    await expect(radio(page, 'Notazione delle mosse', 'Lettere')).toHaveAttribute('aria-checked', 'true');
-    await expect(radio(page, 'Tema', 'Scuro')).toHaveAttribute('aria-checked', 'true');
-    await expect(page.getByRole('radio', { name: 'Legno' })).toBeChecked();
-    await expect(page.locator('html')).toHaveAttribute('data-colori', 'legno');
+    await scrivi(page);
+    await voce(page, 'Spiegazioni');
     await expect(radio(page, 'Spiegazione predefinita', 'Approfondita')).toHaveAttribute('aria-checked', 'true');
+    await voce(page, 'Colore');
     await expect(radio(page, 'Colore da studiare', 'Nero')).toHaveAttribute('aria-checked', 'true');
     await expect(page.getByRole('switch', { name: 'Riduci animazioni' })).toHaveAttribute('aria-checked', 'true');
     await expect(page.locator('html')).toHaveAttribute('data-movimento', 'ridotto');
+    await voce(page, 'Minuti al giorno');
     await expect(page.getByRole('group', { name: 'Posizioni nuove al giorno' }).locator('output')).toHaveText('6');
     await expect(page.getByRole('group', { name: 'Ripassi al giorno' }).locator('output')).toHaveText('90');
     expect(errori).toEqual([]);
   });
 
+  test('lingua: inglese e ritorno, con la scelta ricordata', async ({ page }) => {
+    const errori = ascolta(page);
+    await apri(page);
+    await voce(page, 'Lingua');
+    await radio(page, 'Lingua', 'English').click();
+    await expect(titolo(page, 'Settings')).toBeVisible();
+    await expect.poll(() => profilo(page).then((p) => p?.prefs)).toMatchObject({ lingua: 'en' });
+    await page.reload();
+    await expect(titolo(page, 'Settings')).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await voce(page, 'Language');
+    await radio(page, 'Language', 'Italiano').click();
+    await expect(titolo(page, 'Impostazioni')).toBeVisible();
+    await senzaScorrimento(page);
+    expect(errori).toEqual([]);
+  });
+
   test('«Entrambi» si ricorda anche se nel profilo il colore resta vuoto', async ({ page }) => {
     await apri(page);
+    await voce(page, 'Colore');
     await radio(page, 'Colore da studiare', 'Entrambi').click();
     await expect.poll(() => profilo(page).then((p) => p && 'color' in p)).toBe(false);
     await page.reload();
+    await voce(page, 'Colore');
     await expect(radio(page, 'Colore da studiare', 'Entrambi')).toHaveAttribute('aria-checked', 'true');
   });
 
   test('i minuti al giorno si salvano e portano le mosse nuove al massimo del tetto', async ({ page }) => {
     await apri(page);
+    await voce(page, 'Minuti al giorno');
     await radio(page, 'Minuti al giorno', '20').click();
     await expect.poll(() => profilo(page).then((p) => p?.plan)).toEqual({ minutes: 20, dailyNew: 8 });
     await page.reload();
+    await voce(page, 'Minuti al giorno');
     await expect(radio(page, 'Minuti al giorno', '20')).toHaveAttribute('aria-checked', 'true');
   });
 
@@ -150,7 +184,7 @@ test.describe('impostazioni', () => {
 
   test('«Avanzate»: chiusa, si apre, valori e «Ripristina i valori predefiniti»', async ({ page }) => {
     await apri(page);
-    const testa = page.getByRole('button', { name: 'Avanzate (per esperti)' });
+    const testa = page.getByRole('button', { name: 'Avanzate', exact: true });
     await expect(page.getByText('Soglia di tolleranza').first()).toBeHidden();
     await testa.click();
     await expect(page.getByText('Cambiare questi valori ricalcola le linee del tuo repertorio.')).toBeVisible();
@@ -170,15 +204,18 @@ test.describe('impostazioni', () => {
   test('backup: esporta, cambia, importa con anteprima e conferma', async ({ page }) => {
     const errori = ascolta(page);
     await apri(page);
-    await radio(page, 'Colore da studiare', 'Nero').click();
+    await colore(page, 'Nero');
     await expect.poll(() => profilo(page).then((p) => p?.color)).toBe('b');
+    await pagina(page, 'backup');
     const [scaricato] = await Promise.all([page.waitForEvent('download'), pulsante(page, 'Esporta').click()]);
     expect(scaricato.suggestedFilename()).toMatch(/^scacchi-aperture-backup-\d{4}-\d{2}-\d{2}\.json$/);
     const percorso = await scaricato.path();
     await expect(page.getByText('Backup salvato', { exact: true })).toBeVisible();
 
-    await radio(page, 'Colore da studiare', 'Bianco').click();
+    await pagina(page, '');
+    await colore(page, 'Bianco');
     await expect.poll(() => profilo(page).then((p) => p?.color)).toBe('w');
+    await pagina(page, 'backup');
     await page.locator('input[type=file]').setInputFiles(percorso);
     const d = page.getByRole('alertdialog', { name: 'Importare questo backup?' });
     await expect(d).toBeVisible();
@@ -186,12 +223,14 @@ test.describe('impostazioni', () => {
     await expect(d).toContainText('Backup del');
     await d.getByRole('button', { name: 'Importa' }).click();
     await expect(page.getByText('Backup importato', { exact: true })).toBeVisible();
-    await expect(radio(page, 'Colore da studiare', 'Nero')).toHaveAttribute('aria-checked', 'true');
+    await expect.poll(() => profilo(page).then((p) => p?.color)).toBe('b');
 
     // Un file che non è un backup non cambia nulla e lo dice.
     await page.locator('input[type=file]').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('non è json') });
     await expect(page.getByRole('alert')).toContainText('Non è stato cambiato nulla.');
-    await expect(radio(page, 'Colore da studiare', 'Nero')).toHaveAttribute('aria-checked', 'true');
+    expect(await profilo(page).then((p) => p?.color)).toBe('b');
+    await pagina(page, '');
+    await expect(page.getByRole('button', { name: 'Colore Nero' })).toBeVisible();
     await senzaScorrimento(page);
     expect(errori).toEqual([]);
   });
@@ -199,15 +238,17 @@ test.describe('impostazioni', () => {
   test('backup: versione futura, hash sbagliato e anteprima annullata non cambiano nulla', async ({ page }) => {
     const errori = ascolta(page);
     await apri(page);
-    await radio(page, 'Colore da studiare', 'Nero').click();
+    await colore(page, 'Nero');
     await expect.poll(() => profilo(page).then((p) => p?.color)).toBe('b');
+    await pagina(page, 'backup');
     const [scaricato] = await Promise.all([page.waitForEvent('download'), pulsante(page, 'Esporta').click()]);
     const originale = JSON.parse(readFileSync((await scaricato.path())!, 'utf8')) as Record<string, unknown>;
-    await radio(page, 'Colore da studiare', 'Bianco').click();
+    await pagina(page, '');
+    await colore(page, 'Bianco');
     await expect.poll(() => profilo(page).then((p) => p?.color)).toBe('w');
+    await pagina(page, 'backup');
     const invia = (contenuto: object) => page.locator('input[type=file]').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(contenuto)) });
     const invariato = async () => {
-      await expect(radio(page, 'Colore da studiare', 'Bianco')).toHaveAttribute('aria-checked', 'true');
       expect(await profilo(page).then((p) => p?.color)).toBe('w');
     };
 
@@ -233,6 +274,7 @@ test.describe('impostazioni', () => {
 
   test('promemoria e archiviazione persistente', async ({ page }) => {
     await apri(page);
+    await pagina(page, 'backup');
     const p = page.getByRole('switch', { name: 'Promemoria settimanale' });
     await expect(p).toHaveAttribute('aria-checked', 'true');
     await p.click();
@@ -245,9 +287,10 @@ test.describe('impostazioni', () => {
     const errori = ascolta(page);
     const rilascia = await fermaPezzi(page);
     await apri(page);
+    await pagina(page, 'analisi');
     const scarica = page.getByTestId('analisi-scarica');
     await expect(scarica).toBeVisible();
-    await expect(page.getByTestId('analisi-stato')).toHaveText('Per ora uso l\'analisi di base.');
+    await expect(page.getByTestId('analisi-stato')).toHaveText('Per ora uso l’analisi di base.');
     await expect(page.getByText(/Circa \d+ MB: meglio con il Wi-Fi\./)).toBeVisible();
     await scarica.click();
     await expect(page.getByRole('progressbar', { name: 'Avanzamento del download' })).toBeVisible();
@@ -273,12 +316,12 @@ test.describe('impostazioni', () => {
       const c = await caches.open('motore-completo-19.0.2');
       for (const f of ['stockfish-19-single.js', 'stockfish-19-single.wasm']) await c.put(`${location.pathname}engine/full/${f}`, new Response('x'));
     });
-    await page.goto(IMPO);
+    await pagina(page, 'analisi');
     await expect(page.getByTestId('analisi-stato')).toHaveText('Analisi più forte attiva');
     await expect(pulsante(page, 'Scarica il motore completo')).toHaveCount(0);
     await pulsante(page, 'Rimuovi dal dispositivo').click();
     const d = page.getByRole('alertdialog', { name: 'Rimuovere il motore completo?' });
-    await expect(d).toContainText('Userò l\'analisi di base. Potrai scaricarlo di nuovo quando vuoi.');
+    await expect(d).toContainText('Userò l’analisi di base. Potrai scaricarlo di nuovo quando vuoi.');
     await expect(d.getByRole('button', { name: 'Annulla' })).toBeFocused();
     await d.getByRole('button', { name: 'Annulla' }).click();
     await expect(page.getByTestId('analisi-stato')).toHaveText('Analisi più forte attiva');
@@ -314,23 +357,27 @@ test.describe('impostazioni', () => {
     await expect(avviso).toHaveCount(0);
   });
 
-  test('tastiera su PC: Tab, Invio, Spazio e freccia sul segmentato', async ({ page }, info) => {
-    test.skip(info.project.name !== 'pc', 'solo PC');
+  test('tastiera: le voci si aprono con Invio, frecce sul segmentato, Spazio sugli interruttori', async ({ page }) => {
     await apri(page);
-    const lettere = radio(page, 'Notazione delle mosse', 'Lettere');
-    await radio(page, 'Notazione delle mosse', 'Simboli').focus();
+    const colore = page.getByRole('button', { name: /^Colore/ });
+    await colore.focus();
+    await page.keyboard.press('Enter');
+    await expect(colore).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('Tab');
+    await expect(radio(page, 'Colore da studiare', 'Bianco')).toBeFocused();
     await page.keyboard.press('ArrowRight');
-    await expect(lettere).toHaveAttribute('aria-checked', 'true');
+    await expect(radio(page, 'Colore da studiare', 'Nero')).toHaveAttribute('aria-checked', 'true');
     await page.keyboard.press('Home');
-    await expect(radio(page, 'Notazione delle mosse', 'Simboli')).toHaveAttribute('aria-checked', 'true');
+    await expect(radio(page, 'Colore da studiare', 'Bianco')).toHaveAttribute('aria-checked', 'true');
     await page.getByRole('switch', { name: 'Suoni' }).focus();
     await page.keyboard.press('Space');
     await expect(page.getByRole('switch', { name: 'Suoni' })).toHaveAttribute('aria-checked', 'false');
-    // L'avviso «Salvato» sta sopra il pulsante delle scorciatoie: si aspetta che se ne vada.
     await expect.poll(() => profilo(page).then((p) => p?.sound)).toMatchObject({ enabled: false });
-    await expect(page.locator('.toast')).toHaveCount(0, { timeout: 10_000 });
-    // Indice delle sezioni a sinistra (solo PC) e scorciatoie.
-    await expect(page.getByRole('navigation', { name: 'Sezioni delle impostazioni' })).toBeVisible();
+  });
+
+  test('scorciatoie da tastiera su PC', async ({ page }, info) => {
+    test.skip(info.project.name !== 'pc', 'solo PC');
+    await apri(page);
     await page.getByRole('button', { name: 'Scorciatoie da tastiera' }).click();
     const foglio = page.getByRole('dialog', { name: 'Scorciatoie da tastiera' });
     await expect(foglio).toBeVisible();
@@ -339,11 +386,10 @@ test.describe('impostazioni', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
-  test('telefono: nessuna scorciatoia e nessun indice', async ({ page }, info) => {
+  test('telefono: nessuna scorciatoia', async ({ page }, info) => {
     test.skip(info.project.name === 'pc' || info.project.name === 'tablet', 'solo telefono');
     await apri(page);
     await expect(page.getByRole('button', { name: 'Scorciatoie da tastiera' })).toBeHidden();
-    await expect(page.getByRole('navigation', { name: 'Sezioni delle impostazioni' })).toBeHidden();
   });
 });
 
@@ -353,7 +399,7 @@ test.describe('crediti e licenze', () => {
   test('la pagina elenca fonti e librerie con licenza e link, e si torna alle impostazioni', async ({ page }) => {
     const errori = ascolta(page);
     await apri(page);
-    await page.getByRole('link', { name: 'Crediti e licenze' }).click();
+    await page.getByRole('link', { name: 'Crediti', exact: true }).click();
     await expect(titolo(page, 'Crediti e licenze')).toBeVisible();
     await expect(titolo(page, 'Crediti e licenze')).toBeFocused();
     const corpo = page.locator('main');
@@ -377,40 +423,14 @@ test.describe('crediti e licenze', () => {
       const attr = [...document.querySelectorAll('[aria-label],[title],[alt],[placeholder]')].flatMap((e) => ['aria-label', 'title', 'alt', 'placeholder'].map((a) => e.getAttribute(a) ?? ''));
       return `${document.title}\n${document.body.innerText}\n${attr.join('\n')}`;
     });
-    for (const r of ['oggi', 'esplora', 'repertorio', 'puzzle', 'corso', 'statistiche', 'impostazioni']) {
+    for (const r of ['oggi', 'esplora', 'repertorio', 'puzzle', 'corso', 'statistiche', 'personalizza', 'personalizza/aspetto', 'impostazioni', 'impostazioni/backup', 'impostazioni/analisi']) {
       await page.goto(`${BASE}#/${r}`);
       await expect(page.locator('h1')).toBeVisible();
-      if (r === 'impostazioni') {
-        await expect(page.getByRole('heading', { level: 2, name: 'Analisi più forte' })).toBeVisible();
-        await page.getByRole('button', { name: 'Avanzate (per esperti)' }).click(); // anche con tutto aperto
-      }
+      if (r === 'impostazioni') await page.getByRole('button', { name: 'Avanzate', exact: true }).click(); // anche con tutto aperto
       expect(await testoVisibile(), `pagina ${r}`).not.toMatch(NOMI_FONTE);
     }
     await page.goto(`${BASE}#/impostazioni/crediti`);
     await expect(titolo(page, 'Crediti e licenze')).toBeVisible();
     expect(await testoVisibile()).toMatch(NOMI_FONTE);
-  });
-});
-
-test.describe('screenshot per la revisione di design', () => {
-  test.skip(!process.env.SCREENSHOT, 'solo con SCREENSHOT=1');
-  test('Impostazioni e Crediti, chiaro e scuro', async ({ page }, info) => {
-    test.skip(!['telefono-piccolo', 'pc'].includes(info.project.name), 'solo 360 px e PC');
-    const dir = 'qa/screenshots/v1-038';
-    mkdirSync(dir, { recursive: true });
-    const larghezza = info.project.name === 'pc' ? 'pc' : '360';
-    await apri(page);
-    await page.getByRole('button', { name: 'Avanzate (per esperti)' }).click();
-    for (const tema of ['Chiaro', 'Scuro'] as const) {
-      await radio(page, 'Tema', tema).click();
-      await expect(page.locator('html')).toHaveAttribute('data-tema', tema.toLowerCase());
-      await page.waitForTimeout(300);
-      await page.screenshot({ path: `${dir}/impostazioni-${larghezza}-${tema.toLowerCase()}.png`, fullPage: true });
-      await page.getByRole('link', { name: 'Crediti e licenze' }).click();
-      await expect(titolo(page, 'Crediti e licenze')).toBeVisible();
-      await page.screenshot({ path: `${dir}/crediti-${larghezza}-${tema.toLowerCase()}.png`, fullPage: true });
-      await page.getByRole('link', { name: 'Impostazioni' }).filter({ hasText: /^Impostazioni$/ }).first().click();
-      await expect(titolo(page, 'Impostazioni')).toBeVisible();
-    }
   });
 });

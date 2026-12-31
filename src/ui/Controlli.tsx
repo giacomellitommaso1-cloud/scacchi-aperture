@@ -2,6 +2,7 @@
 // Stili in `componenti.css`; solo token. Area di tocco >= 44 px, tastiera completa, nomi accessibili in italiano.
 import type { ComponentChildren } from 'preact';
 import { useId, useRef, useState } from 'preact/hooks';
+import { testo } from '../testi';
 import { Icona } from './Icona';
 
 // ---- Interruttore (switch) --------------------------------------------------------------------
@@ -56,7 +57,7 @@ export function Interruttore({ acceso, onCambia, etichetta, descrizione, disabil
         <span class="interruttore-nome" id={idNome}>{etichetta}</span>
         {descrizione && <span class="scheda-desc" id={idDesc}>{descrizione}</span>}
       </span>
-      <span class="interruttore-stato" aria-hidden="true">{acceso ? 'Attivo' : 'Spento'}</span>
+      <span class="interruttore-stato" aria-hidden="true">{testo(acceso ? 'comune.attivo' : 'comune.spento')}</span>
       <span class="interruttore-pista" aria-hidden="true"><span class="interruttore-pallino" /></span>
     </button>
   );

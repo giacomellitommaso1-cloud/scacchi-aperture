@@ -87,7 +87,10 @@ test('database v1 aperto dall’app nuova: migrazione interrotta senza danni, po
   await page.evaluate(() => sessionStorage.removeItem('rompi'));
   const errori = ascolta(page);
   await page.goto(`${BASE}#/repertorio`);
-  await expect(page.getByTestId('rep-mio')).toHaveCount(1); // il repertorio del Bianco, con il suo albero
+  // I tre repertori non cancellati del backup, ognuno con il suo albero: uno con il Bianco e due con il Nero.
+  await expect(page.getByTestId('rep-mio')).toHaveCount(3);
+  const mostrati = await page.getByTestId('rep-mio').evaluateAll((l) => l.map((e) => e.getAttribute('data-albero')![0]).sort());
+  expect(mostrati).toEqual(['b', 'b', 'w']);
   await expect.poll(() => leggi(page).then((x) => x.version)).toBe(2);
   const dopo = await leggi(page);
   for (const nome of INVARIATI) expect(perId(dopo.dati[nome]!)).toEqual(perId(STORES[nome]!));
@@ -100,8 +103,8 @@ test('database v1 aperto dall’app nuova: migrazione interrotta senza danni, po
 test('backup v1 importato dalle Impostazioni', async ({ page }) => {
   const errori = ascolta(page);
   await saltaPrimoAvvio(page);
-  await page.goto(`${BASE}#/impostazioni`);
-  await expect(page.getByRole('heading', { level: 1, name: 'Impostazioni' })).toBeVisible();
+  await page.goto(`${BASE}#/impostazioni/backup`);
+  await expect(page.getByRole('heading', { level: 1, name: 'Backup' })).toBeVisible();
   await page.locator('input[type=file]').setInputFiles(FILE);
   const d = page.getByRole('alertdialog', { name: 'Importare questo backup?' });
   await expect(d).toContainText(`Posizioni in ripasso: ${STORES['cards']!.filter((c) => !c['deleted']).length} nel file, 0 ora`);

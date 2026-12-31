@@ -214,7 +214,7 @@ test('testo raddoppiato: nessuna parola spezzata nei pulsanti, anche in dialoghi
   const { id } = await scegliRepertorio(page);
   for (const [width, height] of [[360, 740], [740, 360]] as const) {
     await page.setViewportSize({ width, height });
-    for (const s of ['oggi', 'esplora', 'repertorio', 'puzzle', 'corso', 'statistiche', 'impostazioni', `allenamento?repertorio=${id}`]) {
+    for (const s of ['oggi', 'esplora', 'repertorio', 'puzzle', 'corso', 'statistiche', 'impostazioni', 'impostazioni/backup', 'personalizza', 'personalizza/aspetto', 'personalizza/ordina', `allenamento?repertorio=${id}`]) {
       await page.goto(`${BASE}#/${s}`);
       await expect(page.locator('#titolo-pagina')).toBeAttached();
       await page.waitForTimeout(400);
@@ -226,7 +226,7 @@ test('testo raddoppiato: nessuna parola spezzata nei pulsanti, anche in dialoghi
       const c = await caches.open('motore-completo-19.0.2');
       for (const f of ['stockfish-19-single.js', 'stockfish-19-single.wasm']) await c.put(`${location.pathname}engine/full/${f}`, new Response('x'));
     });
-    await page.goto(`${BASE}#/impostazioni`);
+    await page.goto(`${BASE}#/impostazioni/analisi`);
     await page.reload();
     await page.getByRole('button', { name: 'Rimuovi dal dispositivo' }).click();
     await expect(page.getByRole('alertdialog')).toBeVisible();
@@ -273,7 +273,7 @@ test('segmentati con caratteri più larghi: in fila oppure in colonna, mai spezz
   await page.getByRole('button', { name: 'Di più' }).click();
   await prova('allenamento');
   // Aperture e Puzzle non hanno più un segmentato.
-  for (const s of ['impostazioni', 'statistiche']) {
+  for (const s of ['personalizza/aspetto', 'statistiche']) {
     await page.goto(`${BASE}#/oggi`);
     await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
     await page.goto(`${BASE}#/${s}`);

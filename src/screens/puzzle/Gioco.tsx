@@ -1,6 +1,7 @@
 // Un puzzle di «Puzzle» (DESIGN_V3 4.10). Punteggio e salvataggio stanno in `puzzles/sessione`; qui c'è solo ciò che si
 // vede. Nessun testo scacchistico: la spiegazione viene dai fatti verificati sulla soluzione dell'archivio, i nomi dei temi
 // da `temi.ts`. Ogni fascia intorno alla scacchiera ha un'altezza sua: la scacchiera non si sposta mai.
+import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { impostazioni } from '../../app/impostazioni';
 import type { LineaScacchiera } from '../../board';
@@ -37,7 +38,7 @@ interface Props {
   sessione: SessionePuzzle;
   punti: { r: number; provvisorio: boolean };
   /** Senza punteggio: che cosa si sta facendo («Dalle mie aperture», il tema scelto). Con il punteggio non c'è. */
-  modo?: string;
+  modo?: ComponentChildren;
   onEsci: () => void;
   onAvanti: () => Promise<void>;
   /** Il tentativo è stato salvato: chi sta sopra rilegge il punteggio. */
@@ -264,7 +265,7 @@ export function Gioco({ sessione, punti, modo, onEsci, onAvanti, onDeciso }: Pro
           esci
           onIndietro={onEsci}
           destra={modo !== undefined
-            ? <p class="pz-modo">{modo}</p>
+            ? <div class="pz-modo">{modo}</div>
             : (
               <p class="pz-punti" data-testid="puz-punti">
                 <span><b>{punteggio.r}</b> {testo('puzzle.punti')}</span>

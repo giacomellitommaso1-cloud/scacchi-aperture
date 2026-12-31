@@ -758,6 +758,9 @@ function quota(q: number, prefisso: 'il' | 'del' | 'nel'): string {
 const suTutte = (x: Confronto): string => (x.nero && x.primaMossaBianco !== undefined
   ? ` (si contano tutte le partite con il Nero, anche quelle in cui il Bianco non comincia con [[l:P:${x.primaMossaBianco}]])` : '');
 
+/** SPEC_UNICA 3: una percentuale dice sempre di quali giocatori è. */
+const diChi = (x: Confronto): string => (x.fascia === undefined ? '' : ` tra i giocatori ${x.fascia}`);
+
 const METRICA: Record<string, TestiMetrica> = {
   solidity: {
     piu: true,
@@ -779,20 +782,20 @@ const METRICA: Record<string, TestiMetrica> = {
   },
   coverage5: {
     piu: true,
-    pro: (x) => `Più prevedibile: ${quota(x.a, 'il')} delle partite segue le tue linee fino alla tua 5ª mossa, contro ${quota(x.b, 'il')} di ${x.altra}${suTutte(x)}`,
-    contro: (x) => `Meno prevedibile: solo ${quota(x.a, 'il')} delle partite segue le tue linee fino alla tua 5ª mossa, contro ${quota(x.b, 'il')} di ${x.altra}${suTutte(x)}`,
+    pro: (x) => `Più prevedibile: ${quota(x.a, 'il')} delle partite${diChi(x)} segue le tue linee fino alla tua 5ª mossa, contro ${quota(x.b, 'il')} di ${x.altra}${suTutte(x)}`,
+    contro: (x) => `Meno prevedibile: solo ${quota(x.a, 'il')} delle partite${diChi(x)} segue le tue linee fino alla tua 5ª mossa, contro ${quota(x.b, 'il')} di ${x.altra}${suTutte(x)}`,
     significato: 'Finché la partita segue le tue linee, la mossa da giocare la conosci già.',
   },
   S: {
     piu: true,
-    pro: (x) => `Schema più ripetitivo: le tue prime ${SYSTEM_INDEX_PLIES_MY_MOVES} mosse sono le stesse ${quota(x.a, 'nel')} delle linee, contro ${quota(x.b, 'il')} di ${x.altra}`,
-    contro: (x) => `Cambi mosse più spesso: le tue prime ${SYSTEM_INDEX_PLIES_MY_MOVES} mosse sono le stesse solo ${quota(x.a, 'nel')} delle linee, contro ${quota(x.b, 'il')} di ${x.altra}`,
+    pro: (x) => `Schema più ripetitivo nelle linee preparate${diChi(x).replace('tra i', 'per i')}: le tue prime ${SYSTEM_INDEX_PLIES_MY_MOVES} mosse sono le stesse ${quota(x.a, 'nel')} delle linee, contro ${quota(x.b, 'il')} di ${x.altra}`,
+    contro: (x) => `Cambi mosse più spesso nelle linee preparate${diChi(x).replace('tra i', 'per i')}: le tue prime ${SYSTEM_INDEX_PLIES_MY_MOVES} mosse sono le stesse solo ${quota(x.a, 'nel')} delle linee, contro ${quota(x.b, 'il')} di ${x.altra}`,
     significato: "Quando le prime mosse sono sempre le stesse, le giochi senza dover guardare che cosa fa l'avversario.",
   },
   T: {
     piu: true,
-    pro: (x) => `Più occasioni da sfruttare: lungo le tue linee l'avversario fa una mossa che puoi sfruttare con una probabilità ${quota(x.a, 'del')}, contro una ${quota(x.b, 'del')} per ${x.altra}`,
-    contro: (x) => `Meno occasioni da sfruttare: lungo le tue linee l'avversario fa una mossa che puoi sfruttare con una probabilità ${quota(x.a, 'del')}, contro una ${quota(x.b, 'del')} per ${x.altra}`,
+    pro: (x) => `Più occasioni da sfruttare${diChi(x)}: lungo le tue linee l'avversario fa una mossa che puoi sfruttare con una probabilità ${quota(x.a, 'del')}, contro una ${quota(x.b, 'del')} per ${x.altra}`,
+    contro: (x) => `Meno occasioni da sfruttare${diChi(x)}: lungo le tue linee l'avversario fa una mossa che puoi sfruttare con una probabilità ${quota(x.a, 'del')}, contro una ${quota(x.b, 'del')} per ${x.altra}`,
     significato: "Sono le mosse dell'avversario per cui ti prepari una risposta perché gli costano qualcosa.",
   },
 };

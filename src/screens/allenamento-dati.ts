@@ -1,14 +1,15 @@
 // Allenamento (V1-043): indirizzo, caricamento del repertorio e del piano, date e frasi di servizio.
 // Nessun testo scacchistico: mosse, nomi e valutazioni arrivano dai dati e da `trainer`.
 import { ANALISI_NON_DISPONIBILE } from '../core/explain';
-import type { AlberoUnito } from '../core/model/types';
+import type { AlberoUnito, Opening } from '../core/model/types';
 import { lineeDi, localDay, scadenza, startOfLocalDay } from '../core/srs';
 import { riservaPuzzle, secondiPuzzle } from '../core/srs/programma-oggi';
 import type { Dati } from '../data';
 import type { Storage } from '../storage';
 import { linguaAttiva, testo, type ChiaveTesto } from '../testi';
 import { descriviSan, etichettaMosse, type Notazione } from '../ui/notazione';
-import { indicizza, nomiLinee, preparaPiano, type NomeLinea, type Indice, type Modo, type OggiPreparato, type PrincipioCalcolato } from '../trainer';
+import { indicizza, nomiLinee, pianoImpara, pianoMirato, preparaPiano, type NomeLinea, type Indice, type Modo, type OggiPreparato, type PrincipioCalcolato } from '../trainer';
+import { famiglieItaliane, nomeDiLinea, testoNome } from './nomi-aperture';
 import { AVVISI, leggiScelti, nomeAlbero, studio, type Scelto } from './repertorio-dati';
 
 export interface Parametri {
@@ -16,13 +17,15 @@ export interface Parametri {
   repertorio?: string;
   /** Assente = prima si sceglie nel riquadro iniziale. */
   modo?: Modo;
+  /** Con `modo=impara`: la linea da imparare (id di `lineeDi`), scelta dalla scheda dell'apertura. */
+  linea?: string;
   /** Una sola posizione (id della scheda): «Allena questa» delle Statistiche. */
   scheda?: string;
   /** A piano finito si continua con altri 5 minuti (da Oggi). */
   ancora?: boolean;
 }
 
-const MODI: readonly string[] = ['impara', 'ripassa', 'piano'];
+const MODI: readonly string[] = ['impara', 'ripassa', 'piano', 'gioca'];
 
 export function leggiParametri(hash: string): Parametri & { seme?: number; fuori?: boolean } {
   const q = new URLSearchParams(hash.split('?')[1] ?? '');
@@ -30,7 +33,9 @@ export function leggiParametri(hash: string): Parametri & { seme?: number; fuori
   const modo = q.get('modo');
   const seme = Number(q.get('seme') ?? NaN);
   const scheda = q.get('scheda');
+  const linea = q.get('linea');
   return {
+    ...(linea ? { linea } : {}),
     ...(scheda ? { scheda } : {}),
     ...(q.get('ancora') === '1' ? { ancora: true } : {}),
     ...(repertorio ? { repertorio } : {}),
@@ -46,6 +51,7 @@ export const hashAllenamento = (p: Parametri): string => {
   if (p.repertorio) q.set('repertorio', p.repertorio);
   if (p.modo) q.set('modo', p.modo);
   if (p.scheda) q.set('scheda', p.scheda);
+  if (p.linea) q.set('linea', p.linea);
   if (p.ancora) q.set('ancora', '1');
   const s = q.toString();
   return s ? `#/allenamento?${s}` : '#/allenamento';
@@ -63,14 +69,17 @@ export interface Pronto {
   nomi: Map<string, { nome: string; originale?: string }>;
   /** Nome di ogni linea (SPEC_MEMORIA 7): il più specifico lungo il percorso, dai dati. */
   linee?: Map<string, NomeLinea>;
-  /** Nome italiano delle famiglie che i dati ne hanno uno: per la barra. */
-  famiglie: Map<string, string>;
+  /** Nome italiano delle famiglie che i dati ne hanno uno, e le aperture per nome: per i nomi mostrati. */
+  famiglie: ReadonlyMap<string, string>;
+  perNome?: ReadonlyMap<string, Opening>;
+  /** La linea chiesta non ha più mosse nuove: si ripassa. */
+  modo?: Modo;
   /** Posizioni già fatte oggi (prima di questa sessione) e non da rifare: chi riprende viene avvisato. */
   giaOggi: number;
   /** Posizioni che non si allenano per le mosse cambiate: lo si dice. */
   avviso?: string;
 }
-export type Caricato = Pronto | { stato: 'senza-repertorio' | 'repertorio-assente' | 'senza-linee' | 'posizione-assente' };
+export type Caricato = Pronto | { stato: 'senza-repertorio' | 'repertorio-assente' | 'senza-linee' | 'posizione-assente' | 'linea-assente' };
 
 /** Le impostazioni che decidono il piano del giorno: i minuti sono il tetto, le nuove un massimo (SPEC_MEMORIA 10). */
 export interface Limiti { nuoveAlGiorno: number; ripassiAlGiorno: number; minuti: number }
@@ -98,9 +107,29 @@ export async function carica(
     storage, alberi, now: new Date(), timeZone: fusoOrario(), dailyNew: limiti.nuoveAlGiorno, dailyReviews: limiti.ripassiAlGiorno, minutes: limiti.minuti, riservaSecondi,
   });
   // Una posizione sola: stessa sessione, con la coda fatta solo di lei.
-  const oggi: OggiPreparato = p.scheda
+  let oggi: OggiPreparato = p.scheda
     ? { ...preparato, piano: { reviews: [p.scheda], news: [], overflowReviews: [], overflowNews: [] }, daRiproporre: { ripassi: [], nuove: [] } }
     : preparato;
+  const linee = lineeDi(alberi, (id) => indice.get(id)?.uci);
+  let forzato: Modo | undefined;
+  if (p.linea && p.modo === 'impara') {
+    const l = linee.find((x) => x.id === p.linea);
+    if (!l) return { stato: 'linea-assente' };
+    const studiate = new Set(preparato.studiate);
+    // Chiesta a mano: fino a una tappa intera, anche se le nuove di oggi sono finite.
+    const nuove = l.posizioni.filter((x) => !studiate.has(x.cardId)).slice(0, Math.max(1, limiti.nuoveAlGiorno));
+    if (nuove.length > 0) {
+      oggi = pianoImpara(preparato, {
+        lineaId: l.id, alberoId: l.albero.id, cardIds: nuove.map((x) => x.cardId), da: nuove[0]!.mossa, a: nuove.at(-1)!.mossa,
+      });
+    } else {
+      const sbagliate = new Set(preparato.inErrore);
+      const mie = l.posizioni.map((x) => x.cardId);
+      const inErrore = mie.filter((id) => sbagliate.has(id));
+      oggi = pianoMirato(preparato, inErrore.length > 0 ? inErrore : mie);
+      forzato = 'ripassa';
+    }
+  }
   const adesso = new Date();
   const daRifare = new Set([...preparato.daRiproporre.ripassi, ...preparato.daRiproporre.nuove]);
   const fatte = p.scheda ? [] : await storage.reviews.list({ since: startOfLocalDay(adesso, fusoOrario()).toISOString() });
@@ -108,8 +137,10 @@ export async function carica(
   return {
     stato: 'pronto', storage, alberi, indice, oggi, giaOggi, dal,
     nomi: new Map(alberi.map((a) => [a.id, nomeAlbero(a, aperture)])),
-    linee: nomiLinee(lineeDi(alberi, (id) => indice.get(id)?.uci), aperture),
-    famiglie: new Map(aperture.flatMap((a) => (a.nameIt && a.name === a.family ? [[a.family, a.nameIt] as const] : []))),
+    linee: nomiLinee(linee, aperture),
+    famiglie: famiglieItaliane(aperture),
+    perNome: new Map(aperture.map((a) => [a.name, a])),
+    ...(forzato ? { modo: forzato } : {}),
     ...(avviso ? { avviso } : {}),
   };
 }
@@ -125,22 +156,22 @@ export interface NomeInBarra {
 }
 
 /**
- * La regola della barra: se i dati hanno il nome italiano della linea, è il titolo. Altrimenti il nome originale si divide al
- * primo «: »: sopra la famiglia (in italiano se i dati lo hanno), sotto la variante com'è. Nulla si traduce né si riscrive.
+ * Il nome nella barra: quello di tutte le schermate (`nomi-aperture`). In più, solo per farlo stare nella barra, un nome
+ * tutto inglese «famiglia: variante» va su due righe.
  */
-export function nomeInBarra(n: Pick<NomeLinea, 'nome' | 'originale'>, famiglie: ReadonlyMap<string, string>): NomeInBarra {
-  const it = linguaAttiva.value !== 'en';
-  const originale = n.originale ?? n.nome;
-  if (it && n.originale) return { titolo: n.nome, inglese: false, intero: `${n.nome} (${n.originale})` };
-  const taglio = originale.indexOf(': ');
-  const famiglia = taglio < 0 ? originale : originale.slice(0, taglio);
-  const italiana = it ? famiglie.get(famiglia) : undefined;
-  const titolo = italiana ?? famiglia;
+export function nomeInBarra(
+  n: Pick<NomeLinea, 'nome' | 'originale'>, famiglie: ReadonlyMap<string, string>, perNome?: ReadonlyMap<string, Opening>,
+): NomeInBarra {
+  const m = nomeDiLinea(n, perNome, famiglie);
+  const tutto = testoNome(m);
+  const intero = m.originale ? `${tutto} (${m.originale})` : tutto;
+  if (m.variante) return { titolo: m.nome, inglese: false, variante: m.variante, intero };
+  const taglio = m.inglese || linguaAttiva.value === 'en' ? m.nome.indexOf(': ') : -1;
   return {
-    titolo,
-    inglese: it && (!italiana || italiana === famiglia),
-    ...(taglio < 0 ? {} : { variante: originale.slice(taglio + 2) }),
-    intero: italiana && italiana !== famiglia ? `${italiana} (${originale})` : originale,
+    titolo: taglio < 0 ? m.nome : m.nome.slice(0, taglio),
+    inglese: m.inglese,
+    ...(taglio < 0 ? {} : { variante: m.nome.slice(taglio + 2) }),
+    intero,
   };
 }
 

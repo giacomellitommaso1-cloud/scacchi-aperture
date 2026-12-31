@@ -8,7 +8,7 @@ import { INITIAL_FEN } from '../../src/core/repertoire';
 import type { Dati } from '../../src/data';
 import { alternativeAlla } from '../../src/screens/albero-dati';
 import type { Opening, AlberoUnito } from '../../src/core/model/types';
-import { all, ascolta, BASE, giocabile, giusta, inPiedi, muovi, scegliRepertorio, testoDoppio, seminaRipassi } from './allenare';
+import { all, ascolta, BASE, giocabile, giusta, inPiedi, muovi, scegliRepertorio, testoDoppio, seminaRipassi , impara } from './allenare';
 import { ALBERI } from './alberi';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 
@@ -90,7 +90,7 @@ const vai = async (page: Page, hash: string) => {
 test('Impostazioni: importazione del backup', async ({ page }) => {
   soloTelefono();
   const errori = ascolta(page);
-  await vai(page, '#/impostazioni');
+  await vai(page, '#/impostazioni/backup');
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Esporta', exact: true }).click()]);
   await page.locator('input[type=file]').setInputFiles(await file.path());
   await expect(dialogo(page)).toContainText('Backup del');
@@ -107,7 +107,7 @@ test('Impostazioni: rimozione del motore', async ({ page }) => {
     const c = await caches.open('motore-completo-19.0.2');
     for (const f of ['stockfish-19-single.js', 'stockfish-19-single.wasm']) await c.put(`${location.pathname}engine/full/${f}`, new Response('x'));
   });
-  await vai(page, '#/impostazioni');
+  await vai(page, '#/impostazioni/analisi');
   await page.getByRole('button', { name: 'Rimuovi dal dispositivo' }).click();
   await controlla(page, dialogo(page));
 });
@@ -115,7 +115,7 @@ test('Impostazioni: rimozione del motore', async ({ page }) => {
 test('indicatore del motore', async ({ page }) => {
   soloTelefono();
   await page.route('**/engine/full/wasm-*.gz', () => new Promise<void>(() => undefined)); // il download resta in corso
-  await vai(page, '#/impostazioni');
+  await vai(page, '#/impostazioni/analisi');
   await page.getByTestId('analisi-scarica').click();
   await vai(page, '#/oggi');
   await page.getByTestId('indicatore-motore').click();
@@ -194,8 +194,9 @@ async function inizia(page: Page): Promise<{ albero: AlberoUnito }> {
   const { albero, id } = await scegliRepertorio(page);
   await page.goto(`${BASE}#/allenamento?repertorio=${id}&seme=1`);
   await page.getByTestId('all-inizia').click();
-  await expect(all(page)).toHaveAttribute('data-fase', /presentazione|domanda/);
+  await expect(all(page)).toHaveAttribute('data-fase', /offerta|presentazione|domanda/);
   await inPiedi(page);
+  await impara(page);
   if ((await all(page).getAttribute('data-fase')) === 'presentazione') await page.getByTestId('all-provo').click();
   await giocabile(page);
   return { albero };
@@ -203,8 +204,9 @@ async function inizia(page: Page): Promise<{ albero: AlberoUnito }> {
 
 /** Porta alla domanda (una posizione nuova si presenta prima). */
 async function allaDomanda(page: Page) {
-  await expect(all(page)).toHaveAttribute('data-fase', /presentazione|domanda/, { timeout: 10_000 });
+  await expect(all(page)).toHaveAttribute('data-fase', /offerta|presentazione|domanda/, { timeout: 10_000 });
   await inPiedi(page);
+  await impara(page);
   if ((await all(page).getAttribute('data-fase')) === 'presentazione') await page.getByTestId('all-provo').click();
   await giocabile(page);
 }

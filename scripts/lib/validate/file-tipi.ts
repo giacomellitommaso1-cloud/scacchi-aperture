@@ -1,6 +1,6 @@
 // Tabella dei tipi di file: quale validatore di `src/core/model` usa ogni file, quale elenco contiene i contenuti,
 // quale controllo di legalità (V3) si applica alle sue voci. Nuovi tipi (V1-021, V1-051, V1-056) si aggiungono qui.
-import { FORMAT_VERSION } from '../../../src/core/model';
+import { FORMAT_VERSION, hasSource } from '../../../src/core/model';
 import {
   validateManifest,
   validateOpeningsFile,
@@ -26,6 +26,13 @@ const validateCoachFile = (v: unknown, ctx: SourceCtx, p: string): Errors => {
   const o = v as { formatVersion?: unknown; explanations?: unknown } | null;
   if (typeof o !== 'object' || o === null || o.formatVersion !== FORMAT_VERSION || !Array.isArray(o.explanations)) return [{ path: p, reason: 'servono formatVersion e l\'elenco explanations' }];
   return o.explanations.flatMap((x, i) => validateExplanation(x, ctx, `${p}.explanations[${i}]`));
+};
+
+// «Indovina l'Elo» (H10): qui solo la forma del file e la sua fonte; il controllo del contenuto è V16 (H11).
+const validaElo = (v: unknown, ctx: SourceCtx, p: string): Errors => {
+  const o = v as { formatVersion?: unknown; src?: unknown; partite?: unknown } | null;
+  if (typeof o !== 'object' || o === null || o.formatVersion !== FORMAT_VERSION || !Array.isArray(o.partite)) return [{ path: p, reason: 'servono formatVersion e l\'elenco partite' }];
+  return typeof o.src === 'string' && hasSource(ctx, o.src) ? [] : [{ path: `${p}.src`, reason: 'fonte assente dal registro' }];
 };
 
 const validaAperture = (v: unknown, ctx: SourceCtx, p: string): Errors => {
@@ -169,6 +176,12 @@ export const TIPI_FILE: readonly TipoFile[] = [
     riconosci: (r) => /^public\/data\/maestri\/g-[0-9]+\.json\.gz$/.test(r),
     valida: (v, ctx, p) => validateGuessGamesFile(v, ctx, p),
     collezione: 'games',
+  },
+  {
+    nome: 'giochi-elo',
+    riconosci: (r) => r === 'public/data/giochi/elo.json.gz',
+    valida: (v, ctx, p) => validaElo(v, ctx, p),
+    collezione: 'partite',
   },
   {
     nome: 'lessico',

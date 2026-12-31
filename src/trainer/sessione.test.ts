@@ -728,3 +728,43 @@ describe('salvataggio fallito in inglese', () => {
     }
   });
 });
+
+describe('«La so già» nella tappa e «Gioca l’apertura»', () => {
+  it('offre la scelta; giusta = scheda senza voto di oggi, al primo errore si impara da lì', async () => {
+    const storage = await nuovo(false);
+    const s = await sessione(storage, { laSoGia: true });
+    expect(in_(s, 'offerta').passo.cardId).toBe(ROOT);
+    s.laSoGia();
+    expect(domanda(s).passo.momento).toBe('saputa');
+    s.suggerimento();
+    s.salta();
+    expect(domanda(s).suggerimento).toBeUndefined();
+    await s.rispondi('e2e4');
+    expect((await storage.reviews.list()).map((r) => r.log?.['partenza'])).toEqual([1]);
+    const seconda = domanda(s).passo.cardId;
+    await s.rispondi('a2a3');
+    const p = in_(s, 'presentazione');
+    expect(p.passo).toMatchObject({ cardId: seconda, daErrore: true });
+    expect(await storage.reviews.list()).toHaveLength(1);
+  });
+
+  it('«Impara» dalla scelta mostra la posizione, e da «La so già» si può tornare indietro', async () => {
+    const s = await sessione(await nuovo(false), { laSoGia: true });
+    s.avanti();
+    expect(in_(s, 'presentazione').passo.cardId).toBe(ROOT);
+    const altra = await sessione(await nuovo(false), { laSoGia: true });
+    altra.laSoGia();
+    altra.impara();
+    expect(in_(altra, 'presentazione').passo.cardId).toBe(ROOT);
+  });
+
+  it('gioca: le mosse giuste non danno voto ma contano; la sbagliata vale come nei passaggi', async () => {
+    const storage = await nuovo();
+    const s = await sessione(storage, { modo: 'gioca' });
+    expect(domanda(s).passo.momento).toBe('passaggio');
+    await s.rispondi('e2e4');
+    expect(await storage.reviews.list()).toHaveLength(0);
+    s.fermati();
+    expect(in_(s, 'fine').riepilogo).toMatchObject({ posizioni: 1, giusteAlPrimoColpo: 1 });
+  });
+});

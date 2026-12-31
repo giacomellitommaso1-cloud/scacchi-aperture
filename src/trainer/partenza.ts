@@ -18,6 +18,8 @@ export interface ProvaIniziale {
   /** La risposta alla domanda corrente. Giusta e senza aiuto: scheda con voto Good e primo ripasso tra 1 e 7 giorni. Gli errori non danno voto. */
   /** `null` = la risposta è ignorata: prova finita, o la precedente non è ancora salvata. */
   rispondi(uci: string, o?: { ms?: number }): Promise<EsitoProva | null>;
+  /** «Mostra la mossa»: la domanda conta come non saputa. */
+  nonSo(): void;
   /** Mosse già sapute. */
   sapute(): number;
   /** Errori nel blocco di posizioni in corso. */
@@ -26,26 +28,34 @@ export interface ProvaIniziale {
   puoContinuare(): boolean;
   /** Apre un altro blocco. Senza `puoContinuare()` non fa nulla. */
   continua(): void;
+  /** Dove si è arrivati, per riprendere la prova dopo un'uscita (`ripresa`). */
+  punto(): PuntoProva;
 }
+
+export interface PuntoProva { risposte: [string, boolean][]; max: number; errori: number }
 
 export function creaProvaIniziale(o: {
   storage: Storage; alberi: readonly AlberoLinee[]; timeZone: string; now?: () => Date; max?: number;
   /** Schede già esistenti: non si chiedono. */
   studiate?: readonly string[];
+  /** Prova lasciata a metà: le risposte già date non si richiedono. */
+  ripresa?: PuntoProva;
 }): ProvaIniziale {
   const now = o.now ?? (() => new Date());
   const indice = indicizza(o.alberi);
-  const gia = new Set(o.studiate);
+  const date = new Map(o.ripresa?.risposte);
+  // Le giuste hanno già la scheda: stanno nella prova, non tra quelle di prima.
+  const gia = new Set((o.studiate ?? []).filter((id) => !date.has(id)));
   const linee: Linea<AlberoLinee>[] = lineeDi(o.alberi, (id) => indice.get(id)?.uci);
-  const esiti = new Map<string, boolean>(gia.size ? [...gia].map((id) => [id, true]) : []);
+  const esiti = new Map<string, boolean>([...[...gia].map((id) => [id, true] as const), ...date]);
   const blocco = o.max ?? PARTENZA.posizioni;
-  let max = blocco + esiti.size;
+  let max = (o.ripresa?.max ?? blocco) + gia.size;
   /** Il posto di ogni linea nella prova, per scaglionare i primi ripassi. */
   const posti = new Map<string, number>();
   /** Il primo posto di questa prova: dopo quelli già usati oggi (si legge alla prima risposta). */
   let base: number | undefined;
-  let sapute = 0;
-  let errori = 0;
+  let sapute = [...date.values()].filter(Boolean).length;
+  let errori = o.ripresa?.errori ?? 0;
   let occupata = false;
   const prossima = () => prossimaDomandaProva(linee, esiti, max);
   const domanda = (): DomandaProva | null => {
@@ -84,9 +94,16 @@ export function creaProvaIniziale(o: {
         occupata = false;
       }
     },
+    nonSo() {
+      const d = domanda();
+      if (!d || occupata) return;
+      errori++;
+      esiti.set(d.cardId, false);
+    },
     sapute: () => sapute,
     errori: () => errori,
     puoContinuare: () => puoContinuare(),
+    punto: () => ({ risposte: [...esiti].filter(([id]) => !gia.has(id)), max: max - gia.size, errori }),
     continua() {
       if (!puoContinuare()) return;
       max += blocco;

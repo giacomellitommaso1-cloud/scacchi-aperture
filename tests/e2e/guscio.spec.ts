@@ -289,8 +289,8 @@ test.describe('tasto Indietro con un foglio o un dialogo aperto (V1-041)', () =>
       const c = await caches.open('motore-completo-19.0.2');
       for (const f of ['stockfish-19-single.js', 'stockfish-19-single.wasm']) await c.put(`${location.pathname}engine/full/${f}`, new Response('x'));
     });
-    await page.evaluate(() => { window.location.hash = '#/impostazioni'; });
-    await expect(page.getByRole('heading', { level: 1, name: 'Impostazioni' })).toBeVisible();
+    await page.evaluate(() => { window.location.hash = '#/impostazioni/analisi'; });
+    await expect(page.getByRole('heading', { level: 1, name: 'Analisi più forte' })).toBeVisible();
   }
 
   test('chiude solo il dialogo; chiuso col pulsante o confermato non lascia voci', async ({ page }) => {
@@ -299,7 +299,7 @@ test.describe('tasto Indietro con un foglio o un dialogo aperto (V1-041)', () =>
     await apriDialogo(page);
     await page.goBack();
     await expect(dialogo(page)).toHaveCount(0);
-    await expect(page).toHaveURL(/#\/impostazioni$/);
+    await expect(page).toHaveURL(/#\/impostazioni\/analisi$/);
     await apriDialogo(page);
     await dialogo(page).getByRole('button', { name: 'Annulla' }).click();
     await apriDialogo(page);
@@ -315,7 +315,7 @@ test.describe('tasto Indietro con un foglio o un dialogo aperto (V1-041)', () =>
     await parti(page);
     await apriDialogo(page);
     await page.reload();
-    await expect(page.getByRole('heading', { level: 1, name: 'Impostazioni' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Analisi più forte' })).toBeVisible();
     await expect.poll(() => page.evaluate(() => (history.state as { strato?: number } | null)?.strato)).toBeUndefined();
     await page.goBack();
     await expect(page).toHaveURL(/#\/oggi$/);
@@ -349,7 +349,7 @@ test.describe('tasto Indietro con un foglio o un dialogo aperto (V1-041)', () =>
     await expect(page).toHaveURL(/#\/esplora$/);
     await expect(dialogo(page)).toHaveCount(0);
     await page.goBack();
-    await expect(page).toHaveURL(/#\/impostazioni$/);
+    await expect(page).toHaveURL(/#\/impostazioni\/analisi$/);
     await page.goBack();
     await expect(page).toHaveURL(/#\/oggi$/);
   });

@@ -31,6 +31,17 @@ export function nomeMostrato(a: Pick<Opening, 'name' | 'nameIt' | 'family'>, fam
   return { nome: famiglia, inglese: false, ...(variante ? { variante } : {}), ...(famiglia !== a.name ? { originale: a.name } : {}) };
 }
 
+/**
+ * Il nome di una linea (`nomiLinee`) con la stessa regola di tutte le schermate. Senza riga in `openings` (la chiave
+ * dell'albero) vale ciò che ha il nome stesso.
+ */
+export function nomeDiLinea(
+  n: { nome: string; originale?: string }, perNome: ReadonlyMap<string, Opening> | undefined, famiglie: ReadonlyMap<string, string>,
+): NomeMostrato {
+  const originale = n.originale ?? n.nome;
+  return nomeMostrato(perNome?.get(originale) ?? { name: originale, ...(n.originale ? { nameIt: n.nome } : {}), family: originale.split(':')[0]! }, famiglie);
+}
+
 export const testoNome = (n: NomeMostrato): string => (n.variante ? `${n.nome}: ${n.variante}` : n.nome);
 
 /** Il nome, con la parte inglese segnata per chi legge lo schermo. */

@@ -15,7 +15,7 @@ export type { Modo, OggiPreparato, OpzioniPiano, TappaPiano } from './piano';
 export { nomiLinee } from './nomi';
 export type { NomeLinea } from './nomi';
 export { calcolaProposta, creaProvaIniziale, programmaDaMinuti } from './partenza';
-export type { DomandaProva, EsitoProva, ProvaIniziale } from './partenza';
+export type { DomandaProva, EsitoProva, ProvaIniziale, PuntoProva } from './partenza';
 export { creaLaSoGia } from './la-so-gia';
 export type { DomandaLaSo, LaSoGia } from './la-so-gia';
 export { creaSessione } from './sessione';

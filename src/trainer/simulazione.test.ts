@@ -20,7 +20,7 @@ const UNICI = ['w-italian-game', 'b-king-s-pawn-game-e2e4', 'b-queen-s-pawn-game
   [1, 2, 3, 4, 5].flatMap((l) => (JSON.parse(gunzipSync(readFileSync(resolve(__dirname, `../../public/data/rep/${l}.json.gz`))).toString()) as { trees: RepertoireTree[] }).trees)
     .filter((t) => idSenzaFascia(t.id) === id),
 ) as unknown as RepertoireTree);
-const TEMPI = { presentazione: 20, prova: 6, richiamo: 6, passaggio: 3, ripasso: 8, finale: 6, errore: 25 } as const;
+const TEMPI = { presentazione: 20, prova: 6, richiamo: 6, passaggio: 3, ripasso: 8, saputa: 6, finale: 6, errore: 25 } as const;
 const LUNGA = !!process.env['SIMULAZIONE'];
 /**
  * Variante dell'utente simulato, per confronto: con `PAVIMENTO=1` la stabilità usata per decidere se ricorda non scende sotto

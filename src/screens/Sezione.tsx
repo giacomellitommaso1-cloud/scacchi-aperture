@@ -24,6 +24,7 @@ const SCHERMATE: Record<Exclude<Rotta, RottaProvvisoria | 'oggi' | 'statistiche'
   puzzle: { titolo: 'nav.puzzle', carica: () => import('./Puzzle').then((m) => m.Puzzle) },
   corso: { titolo: 'corso.titolo', carica: () => import('./Corso').then((m) => m.Corso) },
   impostazioni: { titolo: 'imp.titolo', carica: () => import('./Impostazioni').then((m) => m.Impostazioni) },
+  'da-dove-parti': { carica: () => import('./DaDoveParti').then((m) => m.DaDoveParti) },
   palestra: { carica: () => import('./Palestra').then((m) => m.Palestra) },
   serie: { carica: () => import('./oggi/Regole').then((m) => m.Regole) },
   personalizza: { carica: () => import('./Personalizza').then((m) => m.Personalizza) },

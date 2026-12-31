@@ -21,7 +21,7 @@ import { Dialogo } from '../ui/Sovrapposti';
 import { fenDaChiave } from '../ui/spiegazioni';
 import { StatoVuoto } from '../ui/StatoVuoto';
 import { Barra } from '../ui/Titoli';
-import { mostraToast, svuotaToast } from '../ui/toast';
+import { annuncioLettori, mostraToast, svuotaToast } from '../ui/toast';
 import { hashAllenamento } from './allenamento-dati';
 import { clicSemplice, fraseErrore, mosseDi, MosseCompatte, tornaSu, useTitolo } from './esplora-comune';
 import { FEN_INIZIALE, giocaMosse } from './esplora-ricerca';
@@ -183,7 +183,8 @@ function useAzioni(c: Contenuto, onCambia: (s: Scelto[]) => Promise<void>) {
       const scelti = await lavoro();
       fuoco.current = dopo;
       await onCambia(scelti);
-      mostraToast(fatto);
+      // Si vede già («Scelta», le mie in cima): un avviso coprirebbe i comandi. Lo sente chi usa il lettore di schermo.
+      annuncioLettori.value = fatto;
     } catch {
       // Qualcosa può essere stato salvato lo stesso: si mostra quello che c'è davvero.
       const salvati = await apriStorage().then((s) => leggiScelti(s, dati())).catch(() => null);

@@ -2547,9 +2547,9 @@
           }
         ],
         "file": {
-          "byte": 54480,
+          "byte": 54511,
           "percorso": "public/data/rep/1.json.gz",
-          "sha256": "c1a4bd29f791ff0bb91060cd6d1ad4604b0e173dcbde5e16be41cdb4f7258ff1"
+          "sha256": "899e678be32057a4be6f48768880f2c312fbcb46826d0c2d3566d3135a07df93"
         },
         "fonteDerivata": {
           "id": "repertori-l1",
@@ -6059,9 +6059,9 @@
           }
         ],
         "file": {
-          "byte": 119065,
+          "byte": 119089,
           "percorso": "public/data/rep/2.json.gz",
-          "sha256": "f671d22ba227cf69222b93bde63c6ad8d09d7c90ce62e2f38514c60a4c248709"
+          "sha256": "44a41baf14c798e649b7e401da6de8e4c80174046b258803e0f66ba7f5bd8ea2"
         },
         "fonteDerivata": {
           "id": "repertori-l2",
@@ -9612,9 +9612,9 @@
           }
         ],
         "file": {
-          "byte": 261386,
+          "byte": 261401,
           "percorso": "public/data/rep/3.json.gz",
-          "sha256": "749eb0ff1dcf6026a7eed88c570520847b87339bc645a4dac5d50b12b5c77f25"
+          "sha256": "72a885771411d4c90563ccf8381a39534e71124b8d54db44c78d35252c698310"
         },
         "fonteDerivata": {
           "id": "repertori-l3",
@@ -13150,9 +13150,9 @@
           }
         ],
         "file": {
-          "byte": 445992,
+          "byte": 446017,
           "percorso": "public/data/rep/4.json.gz",
-          "sha256": "b43c61d1c313a1da62c90c207f0f1882f62058b72d2cfc7e48e4271ff82f2b5c"
+          "sha256": "0776179ad38451ff6c572cafc9796bd07a2fb477823e28fdc3865e81c7c81d7d"
         },
         "fonteDerivata": {
           "id": "repertori-l4",
@@ -16568,9 +16568,9 @@
           }
         ],
         "file": {
-          "byte": 591484,
+          "byte": 591502,
           "percorso": "public/data/rep/5.json.gz",
-          "sha256": "b177c92d93db6bd612a1f32a6c512f9b4c070f61d636b2d42c105b17b9f6fab1"
+          "sha256": "b230ab44ae635b2306092edbc8e3b1a23932e0780cf043d12483cf419ff2b397"
         },
         "fonteDerivata": {
           "id": "repertori-l5",

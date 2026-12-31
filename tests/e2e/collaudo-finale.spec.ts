@@ -72,7 +72,9 @@ test.describe('primo avvio: le scelte valgono subito', () => {
     await expect(titolo(page, 'Esplora')).toBeVisible();
     await expect(page.getByTestId('filtro-partite')).toHaveCount(0);
     await vai(page, '#/impostazioni');
+    await page.getByRole('button', { name: /^Colore/ }).click();
     await expect(page.getByRole('radiogroup', { name: 'Colore da studiare' }).getByRole('radio', { name: 'Nero' })).toBeChecked();
+    await page.getByRole('button', { name: /^Spiegazioni/ }).click();
     // Senza una scelta la spiegazione è quella di base.
     await expect(page.getByRole('radiogroup', { name: 'Spiegazione predefinita' }).getByRole('radio', { name: /Base|Semplice/ })).toBeChecked();
 

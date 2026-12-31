@@ -4,7 +4,7 @@ import type { AlberoUnito, Card, Opening, Review } from '../core/model/types';
 import { lineeDi } from '../core/srs';
 import { indicizza, nomiLinee } from '../trainer';
 import { mosseDi } from './esplora-comune';
-import { famiglieItaliane, nomeMostrato, type NomeMostrato } from './nomi-aperture';
+import { famiglieItaliane, nomeDiLinea, type NomeMostrato } from './nomi-aperture';
 
 export type StatoLinea = 'daIniziare' | 'inCorso' | 'imparata';
 
@@ -35,15 +35,12 @@ export function elencoLinee(
   const perNome = new Map(aperture.map((a) => [a.name, a]));
   return linee.map((l) => {
     const n = nomi.get(l.id)!;
-    const originale = n.originale ?? n.nome;
-    const apertura = perNome.get(originale);
     const studiate = l.posizioni.filter((p) => attese.get(p.cardId) === p.uci);
     const fatte = studiate.filter((p) => ultima.get(p.cardId) !== 1).length;
     const d = n.distintiva;
     return {
       id: l.id,
-      // Senza riga in `openings` (la chiave dell'albero) vale il nome di `nomiLinee`.
-      nome: nomeMostrato(apertura ?? { name: originale, ...(n.originale ? { nameIt: n.nome } : {}), family: originale.split(':')[0]! }, famiglie),
+      nome: nomeDiLinea(n, perNome, famiglie),
       ...(d ? { distintiva: { numero: `${Math.floor(d.indice / 2) + 1}${d.indice % 2 === 0 ? '.' : '…'}`, san: mosseDi(l.mosse)[d.indice]!.san } } : {}),
       mosse: l.mosse,
       fatte,

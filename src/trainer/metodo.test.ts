@@ -656,3 +656,18 @@ describe('tetto di tempo nella sessione (SPEC_MEMORIA 10)', () => {
     expect(programmaDaMinuti(20)).toEqual({ minutes: 20, dailyNew: 8 });
   });
 });
+
+describe('prova iniziale lasciata a metà', () => {
+  it('riprende dalle risposte date: gli errori non si richiedono', async () => {
+    const storage = await nuovo();
+    const p = creaProvaIniziale({ storage, alberi: [DUE], timeZone: 'Europe/Rome', now });
+    await p.rispondi('e2e4');
+    await p.rispondi('g1f3');
+    p.nonSo();
+    const dopo = p.domanda()!.cardId;
+    const studiate = (await storage.cards.list()).map((c) => c.id);
+    const q = creaProvaIniziale({ storage, alberi: [DUE], timeZone: 'Europe/Rome', now, studiate, ripresa: p.punto() });
+    expect(q.domanda()).toMatchObject({ cardId: dopo, fatte: 3 });
+    expect([q.sapute(), q.errori()]).toEqual([2, 1]);
+  });
+});

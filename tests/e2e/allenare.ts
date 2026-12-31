@@ -78,9 +78,19 @@ export async function muovi(page: Page, uci: string) {
   await page.mouse.click(a.x, a.y);
 }
 
+/** All'inizio di una tappa si sceglie tra «Impara» e «La so già»: le prove imparano. */
+export async function impara(page: Page) {
+  await expect(all(page)).toHaveAttribute('data-fase', /offerta|presentazione|domanda/);
+  if ((await fase(page)) === 'offerta') {
+    await inPiedi(page);
+    await page.getByTestId('all-tappa-impara').click();
+    await expect(all(page)).toHaveAttribute('data-fase', 'presentazione');
+  }
+}
+
 export async function allaDomanda(page: Page) {
   await expect(all(page)).toBeVisible();
-  await expect(all(page)).toHaveAttribute('data-fase', /presentazione|domanda/);
+  await impara(page);
   await inPiedi(page);
   if ((await fase(page)) === 'presentazione') await page.getByTestId('all-provo').click();
   await expect(all(page)).toHaveAttribute('data-fase', 'domanda');

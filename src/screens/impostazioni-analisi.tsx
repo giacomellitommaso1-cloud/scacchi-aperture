@@ -1,6 +1,7 @@
-// Impostazioni, sezione «Analisi più forte» (DESIGN 3.11, P9): stato del motore completo, scarica, riprendi, annulla, rimuovi.
+// Impostazioni, pagina «Analisi più forte» (DESIGN 3.11, P9): stato del motore completo, scarica, riprendi, annulla, rimuovi.
 // Usa solo l'API pubblica del gestore (`gestoreMotoreCompleto`). Nell'interfaccia non compare il nome del motore.
 import { useEffect, useState } from 'preact/hooks';
+import { testo } from '../testi';
 import { gestoreMotoreCompleto } from '../app/motore-completo';
 import { percentuale } from '../app/motore-avvisi';
 import { formattaMb, MESSAGGI_ERRORE, MESSAGGI_NON_DISPONIBILE } from '../engine';
@@ -44,59 +45,58 @@ export function SezioneAnalisi() {
   const riprova = async () => { await g.rimuovi(); void g.avvia(); };
 
   return (
-    <section class="impo-gruppo" id="impo-analisi" aria-labelledby="impo-analisi-t">
-      <h2 class="impo-titolo-sezione" id="impo-analisi-t">Analisi più forte</h2>
+    <section class="impo-gruppo" id="impo-analisi" aria-label={testo('imp.analisi')}>
       <Scheda class="impo-scheda">
-        <p class="scheda-desc">Consigli più precisi, anche senza internet.{mb ? ` Circa ${mb} MB: meglio con il Wi-Fi.` : ' Meglio con il Wi-Fi.'}</p>
+        <p class="scheda-desc">{mb ? testo('imp.analisiDescMb', { mb }) : testo('imp.analisiDesc')}</p>
 
         {vista === 'assente' && (
           <>
-            <Pulsante variante="primario" onClick={() => { void g.avvia(); }} data-testid="analisi-scarica">Scarica il motore completo</Pulsante>
-            <p class="impo-stato" data-testid="analisi-stato">Per ora uso l'analisi di base.</p>
+            <Pulsante variante="primario" onClick={() => { void g.avvia(); }} data-testid="analisi-scarica">{testo('imp.motoreScarica')}</Pulsante>
+            <p class="impo-stato" data-testid="analisi-stato">{testo('imp.motoreBase')}</p>
           </>
         )}
 
         {vista === 'corso' && (
           <>
             <div class="motore-barra-blocco">
-              <div class="motore-barra" role="progressbar" aria-label="Avanzamento del download" aria-valuemin={0} aria-valuemax={100} aria-valuenow={p} aria-valuetext={`${p}%`}>
+              <div class="motore-barra" role="progressbar" aria-label={testo('imp.motoreAvanzamento')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={p} aria-valuetext={`${p}%`}>
                 <div class="motore-barra-piena" style={{ width: `${p}%` }} />
               </div>
               <p class="motore-barra-testo" data-testid="analisi-mb">
-                {s.byteTotali > 0 ? `${formattaMb(s.byteScaricati)} di ${formattaMb(s.byteTotali)} MB (${p}%)` : 'Dimensione non nota'}
+                {s.byteTotali > 0 ? testo('imp.motoreMb', { scaricati: formattaMb(s.byteScaricati), totale: formattaMb(s.byteTotali), p }) : testo('imp.motoreIgnoto')}
               </p>
             </div>
             <p class="impo-stato" data-testid="analisi-stato">
-              {s.errore ? MESSAGGI_ERRORE[s.errore] : fermo ? 'Il download è fermo. Puoi riprenderlo da dove era arrivato. Per ora uso l\u2019analisi di base.' : 'Puoi continuare a usare l\u2019app mentre si scarica. Per ora uso l\u2019analisi di base.'}
+              {s.errore ? MESSAGGI_ERRORE[s.errore] : testo(fermo ? 'imp.motoreFermo' : 'imp.motoreInCorso')}
             </p>
             {fermo
-              ? <Pulsante variante="primario" onClick={() => { void g.avvia(); }}>Riprendi</Pulsante>
-              : <Pulsante variante="secondario" onClick={() => g.annulla()}>Annulla</Pulsante>}
+              ? <Pulsante variante="primario" onClick={() => { void g.avvia(); }}>{testo('comune.riprendi')}</Pulsante>
+              : <Pulsante variante="secondario" onClick={() => g.annulla()}>{testo('comune.annulla')}</Pulsante>}
           </>
         )}
 
         {vista === 'pronto' && (
           <>
-            <p class="impo-pronto" data-testid="analisi-stato"><Icona nome="spunta" dimensione={20} />Analisi più forte attiva</p>
-            <Pulsante variante="testuale" onClick={() => setRimuovi(true)}>Rimuovi dal dispositivo</Pulsante>
+            <p class="impo-pronto" data-testid="analisi-stato"><Icona nome="spunta" dimensione={20} />{testo('imp.motoreAttivo')}</p>
+            <Pulsante variante="testuale" onClick={() => setRimuovi(true)}>{testo('imp.motoreRimuovi')}</Pulsante>
           </>
         )}
 
         {vista === 'non-disponibile' && (
           <>
             <p class="impo-nd" data-testid="analisi-stato"><Icona nome="info" dimensione={20} /><span>{MESSAGGI_NON_DISPONIBILE[s.motivoNonDisponibile!]}</span></p>
-            {s.motivoNonDisponibile === 'avvio-fallito' && <Pulsante variante="secondario" onClick={() => { void riprova(); }}>Rimuovi e riprova</Pulsante>}
-            {s.motivoNonDisponibile === 'spazio-insufficiente' && <Pulsante variante="secondario" onClick={() => { void g.avvia(); }}>Riprova</Pulsante>}
+            {s.motivoNonDisponibile === 'avvio-fallito' && <Pulsante variante="secondario" onClick={() => { void riprova(); }}>{testo('imp.motoreRimuoviRiprova')}</Pulsante>}
+            {s.motivoNonDisponibile === 'spazio-insufficiente' && <Pulsante variante="secondario" onClick={() => { void g.avvia(); }}>{testo('comune.riprova')}</Pulsante>}
           </>
         )}
       </Scheda>
       <Dialogo
         aperto={rimuovi}
-        titolo="Rimuovere il motore completo?"
-        frase={`${mb ? `Libererai circa ${mb} MB. ` : 'Libererai spazio sul dispositivo. '}Userò l'analisi di base. Potrai scaricarlo di nuovo quando vuoi.`}
-        etichettaConferma="Rimuovi"
+        titolo={testo('imp.motoreRimuoviTitolo')}
+        frase={mb ? testo('imp.motoreRimuoviMb', { mb }) : testo('imp.motoreRimuoviSenzaMb')}
+        etichettaConferma={testo('imp.motoreRimuoviBreve')}
         pericolo
-        onConferma={() => { setRimuovi(false); void g.rimuovi().then(() => mostraToast('Motore rimosso')); }}
+        onConferma={() => { setRimuovi(false); void g.rimuovi().then(() => mostraToast(testo('imp.motoreRimosso'))); }}
         onAnnulla={() => setRimuovi(false)}
       />
     </section>

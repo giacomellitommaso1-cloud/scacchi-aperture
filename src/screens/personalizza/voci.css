@@ -1,0 +1,13 @@
+/* Voci di elenco (DESIGN_V3 3.6): 60 px, filo sotto, freccia o valore a destra. */
+.voci { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--colore-bordo-forte); }
+.voci > li { border-bottom: 1px solid var(--colore-bordo); }
+.voce { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spazio-1) var(--spazio-3); box-sizing: border-box; width: 100%; min-height: 60px; padding: var(--spazio-2) 0; border: 0; background: none; color: var(--colore-testo); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.voce:active { background: var(--colore-velo-premuto); }
+.voce:focus-visible { outline: 3px solid var(--colore-focus); outline-offset: -1px; }
+@media (hover: hover) { .voce:hover { background: var(--colore-velo-hover); } }
+.voce-nome { min-width: 0; font-size: var(--t-frase); line-height: 1.35; font-weight: 600; overflow-wrap: break-word; }
+.voce-valore { margin-left: auto; font-size: var(--t-frase); color: var(--colore-testo-secondario); text-align: right; }
+.voce > .icona { flex: none; margin-left: auto; color: var(--colore-testo-secondario); }
+.voce-corpo { display: flex; flex-direction: column; gap: var(--spazio-3); padding: var(--spazio-1) 0 var(--spazio-4); }
+.voce-corpo[hidden] { display: none; }
+.voci-errore { margin: 0 0 var(--spazio-3); font-weight: 600; color: var(--colore-errore); }

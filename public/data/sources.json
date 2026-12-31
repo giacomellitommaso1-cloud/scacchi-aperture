@@ -329,6 +329,53 @@
       "version": "etag \"6b0fc34a-54046f32a\"; last-modified Wed, 02 Dec 2026 07:05:46 GMT"
     },
     {
+      "id": "lichess-games",
+      "kind": "lichess-games-archive",
+      "license": "CC0-1.0",
+      "params": {
+        "bytesRead": 120000000,
+        "filtri": [
+          "solo partite classificate di cadenza rapid, posizione iniziale normale",
+          "nessun giocatore con titolo BOT",
+          "rating presenti e distanti al massimo 100",
+          "variazione di rating di ciascuno al massimo 20 in valore assoluto (presente)",
+          "risultato deciso (1-0, 0-1, patta)",
+          "fine normale o per tempo (niente abbandonate o interrotte dal sito)",
+          "da 20 a 60 mosse",
+          "fine per tempo: chi doveva muovere aveva al massimo 60 s alla sua ultima mossa",
+          "mosse legali secondo chess.js, matto e stallo coerenti con il risultato",
+          "al massimo una partita per giocatore nel campione"
+        ],
+        "gamesKept": 360,
+        "gamesRead": 216859,
+        "intervalliByte": [
+          "1281895235-1291895234",
+          "3855685705-3865685704",
+          "6429476175-6439476174",
+          "9003266645-9013266644",
+          "11577057116-11587057115",
+          "14150847586-14160847585",
+          "16724638056-16734638055",
+          "19298428526-19308428525",
+          "21872218997-21882218996",
+          "24446009467-24456009466",
+          "27019799937-27029799936",
+          "29593590407-29603590406"
+        ],
+        "months": [
+          "2026-11"
+        ],
+        "partiteUtilizzabili": 17321,
+        "seme": "elo-1",
+        "speeds": [
+          "rapid"
+        ]
+      },
+      "retrievedAt": "2026-12-30T00:13:30.842Z",
+      "url": "https://database.lichess.org/standard/lichess_db_standard_rated_2026-11.pgn.zst",
+      "version": "etag \"6b105475-730eb1c4b\""
+    },
+    {
       "id": "lichess-masters",
       "kind": "lichess-masters",
       "license": "non dichiarata (si salvano solo i conteggi)",

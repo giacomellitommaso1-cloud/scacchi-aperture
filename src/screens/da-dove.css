@@ -1,0 +1,45 @@
+/* «Da dove parti» (DESIGN_V3 4.9). Solo token di app/stili.css. */
+.parti { display: flex; flex-direction: column; gap: var(--spazio-3); min-height: calc(100dvh - 2rem); }
+.parti-avanzamento { display: flex; }
+.parti-avanzamento .avanzamento { flex: 1; }
+.parti-intro { color: var(--colore-testo-secondario); }
+.parti-domanda { margin: 0; font-family: var(--font-titoli); }
+.parti-domanda:focus { outline: none; }
+.parti-testo { display: flex; flex-direction: column; gap: var(--spazio-1); min-height: 5rem; }
+.parti-giusto { color: var(--colore-giusto); font-weight: 600; }
+.parti-campo { align-self: center; width: min(100%, 640px, max(280px, 100dvh - 19rem)); aspect-ratio: 1; }
+.parti-azioni { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--spazio-3); margin-top: auto; padding-bottom: var(--area-sicura-sotto); }
+.parti-azioni .pulsante { flex: 1 1 8rem; width: auto; min-height: 52px; }
+.parti-azioni .pulsante-testuale { flex: 0 0 auto; }
+@media (min-width: 600px) { .parti-azioni .pulsante { flex: 0 1 15rem; } .parti-azioni .pulsante-testuale { flex: 0 0 auto; } }
+.parti-numeri { display: flex; flex-direction: column; gap: var(--spazio-3); margin: 0; padding: 0; list-style: none; }
+.parti-numeri li { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--spazio-2); padding-bottom: var(--spazio-2); border-bottom: 1px dotted var(--colore-bordo-controlli); }
+.parti-numeri b { min-width: 3.5rem; font-family: var(--font-numeri); font-size: 2rem; }
+/* Il puzzle ha la sua disposizione: l'involucro non deve contare. */
+.parti-puzzle { display: contents; }
+.parti-puzzle > .pz { width: 100%; max-width: 720px; margin-inline: auto; }
+@media (min-width: 1024px), (min-width: 700px) and (orientation: landscape), (orientation: landscape) and (max-height: 500px) {
+  .parti-puzzle > .pz { max-width: none; }
+}
+.parti-salta-puzzle { display: flex; align-items: center; gap: var(--spazio-2); margin: 0; }
+
+/* PC, tablet e telefono in orizzontale: scacchiera a sinistra, il resto a destra. */
+@media (min-width: 1024px), (orientation: landscape) and (min-width: 700px) {
+  .parti-gioco {
+    width: 100%;
+    max-width: none;
+    display: grid;
+    grid-template-columns: max(240px, min(640px, 100dvh - 4rem, 100vw - 34rem)) minmax(16rem, 26rem);
+    grid-template-rows: auto auto 1fr auto;
+    grid-template-areas: 'campo testa' 'campo avanzamento' 'campo testo' 'campo azioni';
+    justify-content: center;
+    column-gap: var(--spazio-6);
+  }
+  .parti-gioco > .barra-pagina { grid-area: testa; }
+  .parti-gioco > .parti-avanzamento { grid-area: avanzamento; }
+  .parti-gioco > .parti-testo { grid-area: testo; }
+  .parti-gioco > .parti-campo { grid-area: campo; width: 100%; align-self: start; }
+  .parti-gioco > .parti-azioni { grid-area: azioni; }
+}
+.contenuto > .parti:not(.parti-gioco) { width: 100%; max-width: 640px; margin-inline: auto; }
+@media (min-width: 1024px), (orientation: landscape) and (min-width: 700px) { .contenuto > .parti.parti-gioco { max-width: none; } }

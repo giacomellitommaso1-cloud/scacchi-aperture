@@ -208,6 +208,8 @@ export function Chip({ children, selezionato, onClick, etichetta, class: extra }
 export interface OpzioneSegmentato<T extends string> {
   valore: T;
   etichetta: string;
+  /** Al posto dell'etichetta (un'icona, una mossa): l'etichetta resta il nome accessibile. */
+  contenuto?: ComponentChildren;
 }
 
 interface PropsSegmentato<T extends string> {
@@ -285,11 +287,12 @@ export function Segmentato<T extends string>({ opzioni, valore, onCambia, etiche
           type="button"
           role="radio"
           aria-checked={o.valore === valore}
+          aria-label={o.contenuto ? o.etichetta : undefined}
           tabIndex={o.valore === valore ? 0 : -1}
           class="segmentato-parte"
           onClick={() => onCambia(o.valore)}
         >
-          <span class="segmentato-testo">{o.etichetta}</span>
+          <span class="segmentato-testo">{o.contenuto ?? o.etichetta}</span>
         </button>
       ))}
     </div>
@@ -313,12 +316,12 @@ interface PropsStepper {
 /** Pulsanti «-» e «+» da 44 px con il valore al centro. */
 export function Stepper({ valore, min, max, passo = 1, onCambia, etichetta, formato }: PropsStepper) {
   const vai = (d: number) => onCambia(Math.min(max, Math.max(min, valore + d * passo)));
-  const testo = formato ? formato(valore) : String(valore);
+  const mostrato = formato ? formato(valore) : String(valore);
   return (
     <div class="stepper" role="group" aria-label={etichetta}>
-      <PulsanteIcona icona="meno" etichetta={`Diminuisci: ${etichetta}`} disabilitato={valore <= min} onClick={() => vai(-1)} />
-      <output class="stepper-valore" aria-live="polite">{testo}</output>
-      <PulsanteIcona icona="piu" etichetta={`Aumenta: ${etichetta}`} disabilitato={valore >= max} onClick={() => vai(1)} />
+      <PulsanteIcona icona="meno" etichetta={testo('comune.diminuisci', { nome: etichetta })} disabilitato={valore <= min} onClick={() => vai(-1)} />
+      <output class="stepper-valore" aria-live="polite">{mostrato}</output>
+      <PulsanteIcona icona="piu" etichetta={testo('comune.aumenta', { nome: etichetta })} disabilitato={valore >= max} onClick={() => vai(1)} />
     </div>
   );
 }

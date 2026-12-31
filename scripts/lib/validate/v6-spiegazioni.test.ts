@@ -135,6 +135,26 @@ describe('V6: fasce nei testi automatici (V2-020 a.3)', () => {
   });
 });
 
+describe('V6: fasce e testi del maestro pubblicati', () => {
+  const statistiche = { src: 'S2', games: 100, white: 0, draws: 0, black: 0, otherGames: 0, moves: [{ uci: 'e2e4', games: 30, white: 0, draws: 0, black: 0 }] };
+  const albero = { formatVersion: 1, level: 1, trees: [{ id: 'w1-prova', color: 'w', level: 1, key: 'Prova', params: {}, nodes: [{ key: INIT, ply: 0, reach: 1, my: { uci: 'e2e4', rule: 'identita' } }], metrics: {} }], proposals: [] };
+  const scritto = spiegazione({ author: 'coach', base: 'Si gioca [[f:1]]. La linea resta aperta.', deep: 'Si gioca [[f:1]]. La linea resta aperta. Si gioca così. La linea continua.', facts: [{ type: 'frequenza', pos: INIT, level: 2, uci: 'e2e4', percent: 30 }] });
+  const fasce = (pubblicato: Record<string, unknown>) => v6Spiegazioni.esegui(ctxProva({
+    'public/data/rep/1.json.gz': albero,
+    'public/data/pos/00.json.gz': { records: [{ key: INIT, stats: { 2: statistiche }, explanations: { e2e4: pubblicato } }] },
+    'data/manual/spiegazioni/w1-prova.json': { formatVersion: 1, explanations: [scritto] },
+    'data/manual/lessico-giudizi.json': LEGGERA,
+  })).scarti.filter((s) => s.file.startsWith('public/')).map((s) => s.motivo);
+
+  it('la copia identica di un testo scritto a mano non ha la regola delle fasce', () => {
+    expect(fasce({ ...scritto, you: 'w' }).join()).not.toMatch(/dalla fascia/);
+  });
+
+  it('un testo che si dice del maestro ma non è quello scritto a mano ha la regola', () => {
+    expect(fasce({ ...scritto, you: 'w', base: 'Qui si gioca [[f:1]]. La linea resta aperta.' }).join()).toMatch(/dalla fascia 2: la mossa spiegata è della fascia 1/);
+  });
+});
+
 // Garanzia che la linea di test sia davvero legale (altrimenti il test di "valida" direbbe il falso).
 it('la linea di prova è legale dalla posizione iniziale', () => {
   expect(positionKey(applicaUci(`${INIT} 0 1`, 'e2e4'))).not.toBe(INIT);

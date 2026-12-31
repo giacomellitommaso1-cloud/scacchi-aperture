@@ -1,5 +1,5 @@
 {
-  "dataVersion": "09488e890b2cac59",
+  "dataVersion": "756f12101d669cdd",
   "files": [
     {
       "bytes": 1984,
@@ -1280,6 +1280,11 @@
       "bytes": 2430,
       "path": "conf/ff.json.gz",
       "sha256": "665eab18b640ffbdaaa165a8df741f9b8754b95a5feed1229e122747c71acd14"
+    },
+    {
+      "bytes": 52312,
+      "path": "giochi/elo.json.gz",
+      "sha256": "f881ab8e0217aaf7f0c0c4fad80736df2fc5ea9002a306a8b09dc2728c157d7a"
     },
     {
       "bytes": 46069,
@@ -3467,29 +3472,29 @@
       "sha256": "54d74d767a36a55cc5427e3bf6fbc5935546c821f60b2ed6b681f14a9dd17615"
     },
     {
-      "bytes": 54480,
+      "bytes": 54511,
       "path": "rep/1.json.gz",
-      "sha256": "c1a4bd29f791ff0bb91060cd6d1ad4604b0e173dcbde5e16be41cdb4f7258ff1"
+      "sha256": "899e678be32057a4be6f48768880f2c312fbcb46826d0c2d3566d3135a07df93"
     },
     {
-      "bytes": 119065,
+      "bytes": 119089,
       "path": "rep/2.json.gz",
-      "sha256": "f671d22ba227cf69222b93bde63c6ad8d09d7c90ce62e2f38514c60a4c248709"
+      "sha256": "44a41baf14c798e649b7e401da6de8e4c80174046b258803e0f66ba7f5bd8ea2"
     },
     {
-      "bytes": 261386,
+      "bytes": 261401,
       "path": "rep/3.json.gz",
-      "sha256": "749eb0ff1dcf6026a7eed88c570520847b87339bc645a4dac5d50b12b5c77f25"
+      "sha256": "72a885771411d4c90563ccf8381a39534e71124b8d54db44c78d35252c698310"
     },
     {
-      "bytes": 445992,
+      "bytes": 446017,
       "path": "rep/4.json.gz",
-      "sha256": "b43c61d1c313a1da62c90c207f0f1882f62058b72d2cfc7e48e4271ff82f2b5c"
+      "sha256": "0776179ad38451ff6c572cafc9796bd07a2fb477823e28fdc3865e81c7c81d7d"
     },
     {
-      "bytes": 591484,
+      "bytes": 591502,
       "path": "rep/5.json.gz",
-      "sha256": "b177c92d93db6bd612a1f32a6c512f9b4c070f61d636b2d42c105b17b9f6fab1"
+      "sha256": "b230ab44ae635b2306092edbc8e3b1a23932e0780cf043d12483cf419ff2b397"
     },
     {
       "bytes": 42939,
@@ -3602,9 +3607,9 @@
       "sha256": "11a97348c73d6a418d92d17a3e49592cf5bead0b2d9b2a6b47bbd2c7dfc5ed5e"
     },
     {
-      "bytes": 36931,
+      "bytes": 38685,
       "path": "sources.json",
-      "sha256": "5e1c2bf9502457dcc63211d2dcc8bfb8e99245ac9033ad6d9fadb0c8addec5d7"
+      "sha256": "933679a85a7d3a6f20880b3821e6fa8f863c042993a78627e1fbb002f23a673e"
     }
   ],
   "formatVersion": 1,

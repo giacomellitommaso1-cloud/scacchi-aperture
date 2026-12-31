@@ -236,7 +236,7 @@ test('con zero posizioni nuove al giorno la riga non c’è, e a programma finit
   await programma(page).getByRole('link', { name: 'Continua' }).click();
   await expect(page).toHaveURL(/ancora=1/);
   await expect(all(page)).toBeVisible();
-  await expect(all(page)).toHaveAttribute('data-fase', /presentazione|domanda/);
+  await expect(all(page)).toHaveAttribute('data-fase', /offerta|presentazione|domanda/);
   expect(errori).toEqual([]);
 });
 
@@ -419,7 +419,7 @@ test('promemoria della copia: una riga sopra il menù, «Chiudi» la toglie per 
   await page.clock.setSystemTime(new Date('2026-03-11T10:00:00'));
   await page.reload();
   const riga = page.getByTestId('oggi-backup');
-  await expect(riga.getByRole('link', { name: 'Fai una copia dei tuoi progressi.' })).toHaveAttribute('href', '#/impostazioni');
+  await expect(riga.getByRole('link', { name: 'Fai una copia dei tuoi progressi.' })).toHaveAttribute('href', '#/impostazioni/backup');
   await foto(page, info, 'backup');
   await riga.getByRole('button', { name: 'Chiudi' }).click();
   await expect(riga).toHaveCount(0);

@@ -99,7 +99,7 @@ test.describe('service worker', () => {
 test('tema salvato e stili in linea: nessuna violazione', async ({ page, controlloCsp }) => {
   await saltaPrimoAvvio(page);
   // Il tema si sceglie nelle impostazioni (profilo e `localStorage`): il profilo vince su ciò che è rimasto fuori.
-  await page.goto(`${BASE}#/impostazioni`);
+  await page.goto(`${BASE}#/personalizza/aspetto`);
   await page.getByRole('radio', { name: 'Scuro' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-tema', 'scuro');
   await page.goto(`${BASE}#/oggi`);
@@ -111,8 +111,8 @@ test('tema salvato e stili in linea: nessuna violazione', async ({ page, control
 
 test('backup: esportazione (blob) e importazione senza violazioni', async ({ page, controlloCsp }) => {
   await saltaPrimoAvvio(page);
-  await page.goto(`${BASE}#/impostazioni`);
-  await expect(page.getByRole('heading', { level: 1, name: 'Impostazioni' })).toBeVisible();
+  await page.goto(`${BASE}#/impostazioni/backup`);
+  await expect(page.getByRole('heading', { level: 1, name: 'Backup' })).toBeVisible();
   const [scaricato] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Esporta', exact: true }).click()]);
   await expect(page.getByText('Backup salvato', { exact: true })).toBeVisible();
   const percorso = await scaricato.path();

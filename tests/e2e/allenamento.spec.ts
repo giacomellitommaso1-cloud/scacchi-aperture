@@ -8,7 +8,7 @@ import { candidatesWithinTolerance, clampToleranceCp, usableEval } from '../../s
 import { sideToMove } from '../../src/core/repertoire/score';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 import { ALBERI } from './alberi';
-import { posizioniPrincipali, risposte, seminaRipassi } from './allenare';
+import { impara, posizioniPrincipali, risposte, seminaRipassi } from './allenare';
 
 const BASE = '/scacchi-aperture/';
 // I dati si rigenerano: le mosse giuste si ricavano dagli stessi file che l'app legge, senza nomi o numeri fissi.
@@ -120,7 +120,7 @@ async function ripassa(page: Page, albero: AlberoUnito, id: string, extra = '') 
 }
 async function allaDomanda(page: Page) {
   await expect(all(page)).toBeVisible();
-  await expect(all(page)).toHaveAttribute('data-fase', /presentazione|domanda/);
+  await impara(page);
   await inPiedi(page);
   if ((await fase(page)) === 'presentazione') await page.getByTestId('all-provo').click();
   await expect(all(page)).toHaveAttribute('data-fase', 'domanda');
@@ -154,6 +154,11 @@ test('giro completo: presentazione, risposta giusta, errore con confutazione, ri
   await foto(page, info, 'scelta');
   await page.getByTestId('all-inizia').click();
 
+  // All'inizio della tappa: «La so già» oppure «Impara».
+  await expect(all(page)).toHaveAttribute('data-fase', 'offerta');
+  await expect(page.getByTestId('all-la-so')).toHaveAccessibleName('La so già: gioca la linea senza aiuto');
+  await foto(page, info, 'offerta');
+  await impara(page);
   // Posizione nuova: prima si mostra (freccia e spiegazione), poi si chiede.
   await expect(all(page)).toHaveAttribute('data-fase', 'presentazione');
   await expect(messaggio(page)).toContainText('Posizione nuova');
@@ -292,6 +297,7 @@ test('indizio, «Mostra la mossa», tastiera', async ({ page }, info) => {
   const { albero, id } = await scegliRepertorio(page);
   // «Ora provo» da tastiera, su una posizione nuova.
   await inizia(page, id);
+  await impara(page);
   await inPiedi(page);
   await page.keyboard.press('Enter');
   await expect(all(page)).toHaveAttribute('data-fase', 'domanda');
@@ -811,6 +817,9 @@ test('telefono 360x740 e 740x360, testo raddoppiato, animazioni ridotte, tema sc
     // La scacchiera si ridimensiona un attimo dopo la finestra: un tocco prima cadrebbe sulle caselle di prima.
     await expect.poll(tavola).toEqual(verticale);
   };
+  await inPiedi(page);
+  await controlla('offerta', 'all-tappa-impara');
+  await impara(page);
   await inPiedi(page);
   await controlla('presentazione', 'all-provo');
   await allaDomanda(page);

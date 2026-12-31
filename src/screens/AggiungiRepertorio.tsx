@@ -7,7 +7,7 @@ import { dati } from '../data';
 import { testo } from '../testi';
 import { Pulsante } from '../ui/Componenti';
 import { Dialogo } from '../ui/Sovrapposti';
-import { mostraToast } from '../ui/toast';
+import { annuncioLettori, mostraToast } from '../ui/toast';
 import { alberiPerPosizione, alberoPerApertura, haMosseCambiate, leggiScelti, nomeAlbero, scegli, sostituiti, tuttiGliAlberi, type PosizioneVista, type Scelto } from './repertorio-dati';
 
 interface Stato { alberi: AlberoUnito[]; aperture: readonly Opening[]; scelti: Scelto[]; dataVersion: string }
@@ -70,7 +70,8 @@ export function AggiungiRepertorio({ candidate, posizione, onCambia }: Props) {
       fuoco.current = albero.id;
       setStato({ ...stato, scelti });
       onCambia?.();
-      mostraToast(testo('aperture.aggiunta', { colore: colore(albero) }));
+      // Il pulsante diventa «Nel tuo repertorio»: l'avviso resta per il lettore di schermo.
+      annuncioLettori.value = testo('aperture.aggiunta', { colore: colore(albero) });
     } catch {
       // Qualcosa può essere stato salvato lo stesso: si mostra quello che c'è davvero.
       const scelti = await apriStorage().then((s) => leggiScelti(s, dati())).catch(() => null);
@@ -83,7 +84,9 @@ export function AggiungiRepertorio({ candidate, posizione, onCambia }: Props) {
   return (
     <>
       {alberi.map((albero) => (stato.scelti.some((s) => s.albero?.id === albero.id)
-        ? <Pulsante key={albero.id} class="aggiungi-rep" href="#/repertorio" data-testid="rep-gia" data-albero={albero.id}>{testo('aperture.giaNel', { nome: nome(albero) })}</Pulsante>
+        ? <Pulsante key={albero.id} class="aggiungi-rep" href="#/repertorio" data-testid="rep-gia" data-albero={albero.id}>
+            {testo('aperture.nelTuo')}{alberi.length > 1 && ` (${colore(albero)})`}<span class="solo-lettori">: {nome(albero)}</span>
+          </Pulsante>
         : (
           <Pulsante key={albero.id} class="aggiungi-rep" inCorso={lavoro === albero.id} onClick={() => (sostituiti(stato.scelti, albero)[0] ? setChiedi(albero) : void aggiungi(albero))} data-testid="rep-aggiungi">
             {testo('aperture.aggiungiNome', { nome: nome(albero), colore: colore(albero) })}

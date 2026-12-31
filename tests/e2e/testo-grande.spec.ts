@@ -62,7 +62,7 @@ test('testo raddoppiato su PC: le voci del menu non si spezzano', async ({ page 
 test('testo raddoppiato: il segnaposto della ricerca si legge tutto', async ({ page }, info) => {
   test.skip(info.project.name !== 'telefono-piccolo' && info.project.name !== 'pc', 'telefono e PC');
   await page.goto('/scacchi-aperture/#/esplora');
-  const campo = page.getByRole('searchbox', { name: "Cerca un'apertura" });
+  const campo = page.getByRole('searchbox', { name: 'Cerca un’apertura' });
   await expect(campo).toBeVisible();
   await testoDoppio(page);
   const tagliato = await campo.evaluate((e: HTMLInputElement) => {

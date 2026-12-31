@@ -137,6 +137,10 @@ export const v6Spiegazioni: Controllo = {
     }
     const giro = giroDi(perFascia);
     let nonFasceVerificate = 0;
+    // I testi del maestro pubblicati in `pos/` si riconoscono solo se testo e fatti sono quelli scritti in `data/manual`:
+    // il campo `author` da solo non basta a saltare il controllo delle fasce.
+    const impronta = (x: Obj): string => JSON.stringify([x['pos'], x['move'], x['base'], x['deep'], x['facts']]);
+    const scritti = new Set(sorgenti.filter((s) => tipoDi(s.file)?.nome === 'spiegazioni-coach' && isObj(s.x)).map((s) => impronta(s.x as Obj)));
     if (lessico !== undefined) {
       for (const s of sorgenti) {
         if (!isObj(s.x)) {
@@ -156,7 +160,7 @@ export const v6Spiegazioni: Controllo = {
         const utente = tipoDi(s.file)?.nome === 'spiegazioni-coach' ? null : FASCIA_UTENTE.exec(`${String(x.base)} ${String(x.deep)}`);
         if (utente) motivi.push(`«${utente[0]}»: l'app non ha livelli, la fascia si dice a parole`);
         // Testi automatici: ogni frase con percentuale dice la fascia, e le frequenze vengono dalla fascia della mossa spiegata (il giro).
-        if (tipoDi(s.file)?.nome !== 'spiegazioni-coach') {
+        if (tipoDi(s.file)?.nome !== 'spiegazioni-coach' && !scritti.has(impronta(s.x))) {
           const mossaSpiegata = typeof x.pos === 'string' && typeof x.move === 'string' ? giro(x.pos, x.move) : undefined;
           const fasce = controllaFasceTesti(`${String(x.base)} ${String(x.deep)}`, Array.isArray(x.facts) ? x.facts : [], mossaSpiegata);
           motivi.push(...fasce.motivi);

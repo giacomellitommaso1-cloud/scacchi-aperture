@@ -1,0 +1,43 @@
+/* Personalizza e Aspetto (DESIGN_V3 4.4, 4.5). Telefono e tablet: una colonna; PC: comandi a sinistra, anteprima a destra. */
+.pers, .pers-pagina { display: flex; flex-direction: column; gap: var(--spazio-4); min-width: 0; overflow-wrap: break-word; }
+.contenuto > :is(.pers, .pers-pagina) { width: 100%; max-width: 640px; margin-inline: auto; }
+.pers-comandi { display: flex; flex-direction: column; gap: var(--spazio-4); min-width: 0; }
+.pers-griglia { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr)); gap: var(--spazio-3); }
+.pers .comprimibile-corpo > .pers-griglia { padding-block: var(--spazio-2); }
+.pers-comandi .pers-pieno, .pers-fondo .pers-pieno { width: 100%; min-height: 52px; margin: 0; }
+.pers-comandi > .voci { margin-top: var(--spazio-4); }
+@media (min-width: 600px) and (max-width: 1023px) { .pers-comandi .pers-griglia { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+@media (min-width: 1024px) {
+  .contenuto > .pers { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); align-items: start; column-gap: var(--spazio-8); max-width: 1040px; }
+  .pers > .barra-pagina { grid-column: 1 / -1; }
+}
+/* L'anteprima si guarda soltanto. */
+.pers-finta .og-inizia { margin-top: var(--spazio-4); }
+.pers-finta .og-griglia { margin-top: var(--spazio-4); }
+
+/* Ordina */
+.pers-ordine { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--colore-bordo-forte); }
+.pers-ordine li { display: flex; align-items: center; gap: var(--spazio-2); min-height: 60px; border-bottom: 1px solid var(--colore-bordo); }
+.pers-ordine-nome { flex: 1; min-width: 0; font-size: var(--t-frase); font-weight: 600; line-height: 1.35; }
+.pers-ordine .pulsante-icona { flex: none; }
+.pers-fondo { display: flex; flex-direction: column; gap: var(--spazio-3); margin-top: var(--spazio-4); }
+@media (max-width: 599px) {
+  .contenuto > .pers-pagina { min-height: calc(100dvh - var(--altezza-barra) - var(--area-sicura-sotto) - 48px); }
+  .pers-pagina > .pers-fondo { margin-top: auto; }
+}
+
+/* Aspetto: tre schede per riga, la quarta a capo. */
+.aspetto-schede { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(5.5rem, 28%)), 1fr)); gap: var(--spazio-3); }
+.aspetto-schede .scheda-anteprima { max-width: none; justify-content: flex-start; }
+.aspetto-schede .scheda-anteprima > span[aria-hidden] { display: block; width: 100%; max-width: 8rem; }
+.aspetto-schede .anteprima-colori { width: 100%; height: auto; aspect-ratio: 1; }
+.aspetto-schede .maestro-volto { width: 100%; height: auto; aspect-ratio: 1; }
+.aspetto-titolo { margin: var(--spazio-3) 0 0; font-family: var(--font-titoli); font-size: 1.25rem; line-height: 1.3; }
+.aspetto .segmentato-parte .icona { display: inline-block; vertical-align: middle; }
+/* La figurina sul fondo pieno della scelta prende il colore opposto (le regole dei temi sono quelle di componenti.css). */
+.aspetto .segmentato-parte[aria-checked='true'] .pezzo-icona { background-image: var(--p-scuro); }
+:root[data-tema='scuro'] .aspetto .segmentato-parte[aria-checked='true'] .pezzo-icona { background-image: var(--p-chiaro); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema='chiaro']):not([data-tema='scuro']) .aspetto .segmentato-parte[aria-checked='true'] .pezzo-icona { background-image: var(--p-chiaro); }
+}

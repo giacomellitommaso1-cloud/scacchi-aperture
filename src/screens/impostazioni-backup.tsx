@@ -1,6 +1,7 @@
-// Impostazioni, sezione «Backup»: esporta, importa (con anteprima di ciò che viene sostituito), promemoria e archiviazione persistente.
+// Impostazioni, pagina «Backup»: esporta, importa (con anteprima di ciò che viene sostituito), promemoria e archiviazione persistente.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { version } from '../../package.json';
+import { linguaAttiva, testo, type ChiaveTesto } from '../testi';
 import { caricaImpostazioni, impostaPromemoria, promemoriaBackup } from '../app/impostazioni';
 import { apriStorage } from '../app/motore-completo';
 import { applyImport, BackupError, exportBackup, markBackupDone, parseBackup, previewImport, readPersistState } from '../storage';
@@ -11,14 +12,14 @@ import { Interruttore } from '../ui/Controlli';
 import { Dialogo } from '../ui/Sovrapposti';
 import { mostraToast } from '../ui/toast';
 
-const ETICHETTE: [keyof ImportPreview['incoming'], string][] = [
-  ['repertoires', 'Repertori'], ['cards', 'Posizioni in ripasso'], ['reviews', 'Ripassi registrati'], ['puzzleAttempts', 'Puzzle tentati'], ['courseProgress', 'Lezioni del corso'],
-  ['answers', 'Risposte di allenamento'], ['games', 'Partite importate'], ['mistakes', 'Esercizi dalle tue partite'], ['runs', 'Gare e sfide'],
+const ETICHETTE: [keyof ImportPreview['incoming'], ChiaveTesto][] = [
+  ['repertoires', 'imp.datiRepertori'], ['cards', 'imp.datiCarte'], ['reviews', 'imp.datiRipassi'], ['puzzleAttempts', 'imp.datiPuzzle'],
+  ['courseProgress', 'imp.datiLezioni'], ['answers', 'imp.datiRisposte'], ['games', 'imp.datiPartite'], ['mistakes', 'imp.datiErrori'], ['runs', 'imp.datiGare'],
 ];
 
 const dataLunga = (iso: string): string => {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? 'data sconosciuta' : d.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
+  return Number.isNaN(d.getTime()) ? testo('imp.dataIgnota') : d.toLocaleDateString(linguaAttiva.value === 'it' ? 'it-IT' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 };
 
 /** Versione dei dati dell'app (dal manifest già in cache): serve solo a scrivere il file di backup. */
@@ -44,6 +45,10 @@ function scaricaFile(blob: Blob, nome: string): void {
 }
 
 type Persistenza = 'verifica' | 'attiva' | 'non-attiva' | 'non-supportata' | 'rifiutata';
+const STATI: Record<Persistenza, ChiaveTesto> = {
+  verifica: 'imp.conservaVerifica', attiva: 'imp.conservaAttiva', 'non-attiva': 'imp.conservaNo',
+  rifiutata: 'imp.conservaRifiutata', 'non-supportata': 'imp.conservaMancante',
+};
 
 export function SezioneBackup() {
   const [lavoro, setLavoro] = useState<'esporta' | 'importa' | null>(null);
@@ -68,9 +73,9 @@ export function SezioneBackup() {
       const b = await exportBackup(st, { now: adesso, app: { version, dataVersion: await versioneDati() } });
       scaricaFile(b.blob, b.filename);
       await markBackupDone(st, adesso);
-      mostraToast('Backup salvato');
+      mostraToast(testo('imp.backupSalvato'));
     } catch {
-      setErrore('Non sono riuscito a creare il backup. Riprova.');
+      setErrore(testo('imp.backupNonCreato'));
     } finally {
       setLavoro(null);
     }
@@ -87,7 +92,7 @@ export function SezioneBackup() {
       const backup = await parseBackup(f);
       setAnteprima({ backup, info: await previewImport(await apriStorage(), backup) });
     } catch (x) {
-      setErrore(x instanceof BackupError ? x.message : 'Non sono riuscito a leggere il file. Non è stato cambiato nulla.');
+      setErrore(x instanceof BackupError ? x.message : testo('imp.backupNonLetto'));
     } finally {
       setLavoro(null);
     }
@@ -101,9 +106,9 @@ export function SezioneBackup() {
     try {
       await applyImport(await apriStorage(), a.backup, { now: new Date() });
       await caricaImpostazioni();
-      mostraToast('Backup importato');
+      mostraToast(testo('imp.backupImportato'));
     } catch (x) {
-      setErrore(x instanceof BackupError ? x.message : 'Non sono riuscito a importare il backup. Non è stato cambiato nulla.');
+      setErrore(x instanceof BackupError ? x.message : testo('imp.backupNonImportato'));
     } finally {
       setLavoro(null);
     }
@@ -120,48 +125,41 @@ export function SezioneBackup() {
 
   const info = anteprima?.info;
   return (
-    <section class="impo-gruppo" id="impo-backup" aria-labelledby="impo-backup-t">
-      <h2 class="impo-titolo-sezione" id="impo-backup-t">Backup</h2>
+    <section class="impo-gruppo" id="impo-backup" aria-label={testo('imp.backup')}>
       <Scheda class="impo-scheda">
-        <p class="scheda-desc">Il backup è un file con i tuoi progressi: serve per cambiare telefono o se i dati si perdono.</p>
+        <p class="scheda-desc">{testo('imp.backupDesc')}</p>
         <div class="impo-azioni">
-          <Pulsante variante="secondario" inCorso={lavoro === 'esporta'} onClick={() => { void esporta(); }}>Esporta</Pulsante>
-          <Pulsante variante="secondario" inCorso={lavoro === 'importa'} onClick={() => file.current?.click()}>Importa</Pulsante>
+          <Pulsante variante="secondario" inCorso={lavoro === 'esporta'} onClick={() => { void esporta(); }}>{testo('imp.esporta')}</Pulsante>
+          <Pulsante variante="secondario" inCorso={lavoro === 'importa'} onClick={() => file.current?.click()}>{testo('imp.importa')}</Pulsante>
         </div>
-        <input ref={file} class="solo-lettori" type="file" accept="application/json,.json" tabIndex={-1} aria-label="Scegli il file di backup" onChange={(e) => { void scelto(e); }} />
+        <input ref={file} class="solo-lettori" type="file" accept="application/json,.json" tabIndex={-1} aria-label={testo('imp.scegliFile')} onChange={(e) => { void scelto(e); }} />
         {errore && <p class="impo-errore" role="alert">{errore}</p>}
-        <Interruttore acceso={promemoriaBackup.value} etichetta="Promemoria settimanale" descrizione="Un invito discreto in Oggi, se è passata una settimana dall'ultimo backup." onCambia={impostaPromemoria} />
+        <Interruttore acceso={promemoriaBackup.value} etichetta={testo('imp.promemoria')} descrizione={testo('imp.promemoriaDesc')} onCambia={impostaPromemoria} />
         <div class="impo-riga">
           <div class="impo-riga-testo">
-            <span class="impo-riga-nome">Conserva i progressi</span>
-            <span class="scheda-desc">Evita che il browser cancelli i tuoi progressi se manca spazio.</span>
-            <span class="scheda-desc" data-testid="impo-persistenza" role="status">
-              {persistenza === 'verifica' && 'Controllo lo stato\u2026'}
-              {persistenza === 'attiva' && 'Attivo: il browser conserverà i tuoi progressi.'}
-              {persistenza === 'non-attiva' && 'Non ancora attivo.'}
-              {persistenza === 'rifiutata' && 'Il browser non ha accettato. Puoi riprovare più avanti.'}
-              {persistenza === 'non-supportata' && 'Questo browser non offre questa opzione.'}
-            </span>
+            <span class="impo-riga-nome">{testo('imp.conserva')}</span>
+            <span class="scheda-desc">{testo('imp.conservaDesc')}</span>
+            <span class="scheda-desc" data-testid="impo-persistenza" role="status">{testo(STATI[persistenza])}</span>
           </div>
-          {(persistenza === 'non-attiva' || persistenza === 'rifiutata') && <Pulsante variante="secondario" onClick={() => { void richiedi(); }}>Proteggi i progressi</Pulsante>}
+          {(persistenza === 'non-attiva' || persistenza === 'rifiutata') && <Pulsante variante="secondario" onClick={() => { void richiedi(); }}>{testo('imp.proteggi')}</Pulsante>}
         </div>
       </Scheda>
       <Dialogo
         aperto={anteprima !== null}
-        titolo="Importare questo backup?"
-        frase="I dati di questo dispositivo verranno sostituiti da quelli del file."
-        etichettaConferma="Importa"
+        titolo={testo('imp.importaTitolo')}
+        frase={testo('imp.importaFrase')}
+        etichettaConferma={testo('imp.importa')}
         pericolo
         onConferma={() => { void conferma(); }}
         onAnnulla={() => setAnteprima(null)}
       >
         {info && (
           <>
-            <p class="scheda-desc">Backup del {dataLunga(info.exportedAt)}{info.sameDevice ? ', fatto su questo dispositivo' : ''}.</p>
+            <p class="scheda-desc">{testo(info.sameDevice ? 'imp.backupDelQui' : 'imp.backupDel', { data: dataLunga(info.exportedAt) })}</p>
             <ul class="impo-anteprima">
-              {ETICHETTE.map(([k, nome]) => <li key={k}>{nome}: {info.incoming[k]} nel file, {info.current[k]} ora</li>)}
+              {ETICHETTE.map(([k, nome]) => <li key={k}>{testo('imp.confronto', { nome: testo(nome), nel: info.incoming[k], ora: info.current[k] })}</li>)}
             </ul>
-            {info.losesNewerReviews && <p class="impo-avviso" role="note">Attenzione: su questo dispositivo ci sono progressi più recenti di quelli del file. Verranno persi.</p>}
+            {info.losesNewerReviews && <p class="impo-avviso" role="note">{testo('imp.piuRecenti')}</p>}
           </>
         )}
       </Dialogo>
