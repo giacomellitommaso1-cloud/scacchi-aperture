@@ -84,6 +84,7 @@ test('mossa scelta nel foglio: il secondo tocco non preme ciò che compare sotto
 
 test('«+» ripetuto, poi «-» e «+»', async ({ page }) => {
   await page.goto(`${BASE}#/impostazioni`);
+  await page.getByRole('button', { name: /^Minuti al giorno/ }).click();
   const gruppo = page.getByRole('group', { name: 'Ripassi al giorno' });
   const valore = gruppo.locator('.stepper-valore');
   const n = Number(await valore.textContent());

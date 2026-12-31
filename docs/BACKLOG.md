@@ -719,7 +719,7 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
   8. Prove in `galleria.spec.ts`: testi arrivati davvero, movimento ridotto del sistema, 320 px e testo tagliato, Indietro e cambio mossa a foglio aperto, `data-colori` prima del JavaScript.
 - [x] H23 (rivista e corretta; manca collaudo)
 - [x] H24 (rivista; manca collaudo)
-- [~] H25 (compreso il comando «maestro sopra / sotto», che oggi non c'è da nessuna parte)
+- [x] H25 (manca revisione e collaudo; manca la scelta «Ripassi» di DESIGN_V3 4.5: `ripassi` in `creaSessione`, poi la voce che scrive `plan.ripassi`)
 - [x] H26 (rivista; manca collaudo; prova e2e dell'avviso `studio()` e dei progressi non a zero)
 - [~] H27 (fatta; resta il collegamento con Allenamento: `modo=gioca`, `linea=<id>`; poi revisione e collaudo)
 - [x] H28 (rivista e corretta; manca collaudo; prove da stabilizzare: «mossa cambiata» di Oggi su tablet e PC, «tutte le linee ferme» su tablet)
@@ -728,7 +728,7 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [ ] H31
 - [ ] H32
 - [ ] H33
-- [ ] H34
+- [~] H34
 - [ ] H35
 - [ ] H36
 - [ ] H37

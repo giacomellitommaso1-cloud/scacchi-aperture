@@ -1,6 +1,6 @@
 // Impostazioni (DESIGN_V3 4.5): un elenco di voci con il valore a destra; ogni modifica vale subito e si salva nel profilo.
-// Colori, tema, maestro e notazione stanno in Personalizza > Aspetto. «Backup», «Analisi più forte» e «Crediti» hanno la
-// loro pagina. Nessuna fonte nominata qui: stanno solo in «Crediti e licenze».
+// Colori, tema, maestro e notazione stanno in Personalizza > Aspetto. «Backup», «Analisi più forte» (dentro «Avanzate») e
+// «Crediti» hanno la loro pagina. Nessuna fonte nominata qui: stanno solo in «Crediti e licenze».
 import { useEffect, useState } from 'preact/hooks';
 import { version } from '../../package.json';
 import { impostazioni, impostazioniPronte, ripristinaAvanzate } from '../app/impostazioni';
@@ -9,7 +9,7 @@ import { statoOffline } from '../app/pwa';
 import { tornaA } from '../app/router';
 import { DAILY_NEW, DAILY_REVIEWS, MAX_MOVES, TETTO, TOLERANCE_CP } from '../core/params';
 import { caricaLingua, linguaAttiva, testo } from '../testi';
-import { Pulsante, Segmentato, Stepper } from '../ui/Componenti';
+import { Pulsante, Segmentato, StatoCaricamento, Stepper } from '../ui/Componenti';
 import { FoglioInferiore } from '../ui/Sovrapposti';
 import { Barra } from '../ui/Titoli';
 import { mostraToast } from '../ui/toast';
@@ -105,29 +105,26 @@ function Avanzate({ i, salva }: { i: Imp; salva: Salva }) {
         <Stepper etichetta={testo('imp.profondita')} valore={i.maxMosse} min={MAX_MOVES.min} max={MAX_MOVES.max} passo={MAX_MOVES.step} formato={(n) => testo('imp.mosse', { n })} onCambia={(maxMosse) => salva({ maxMosse })} />
       </div>
       <Pulsante variante="testuale" icona="ripristina" onClick={() => { void ripristinaAvanzate().then((ok) => mostraToast(testo(ok ? 'imp.ripristinati' : 'imp.riprovaSalva'))); }}>{testo('imp.predefiniti')}</Pulsante>
+      <Voci>
+        <VoceLink nome={testo('imp.analisi')} href="#/impostazioni/analisi" />
+      </Voci>
     </VoceApribile>
   );
 }
 
-/** Solo sul PC (la nasconde il CSS). */
-function Scorciatoie() {
-  const [aperto, setAperto] = useState(false);
+/** Il foglio sta fuori dalla voce (che il CSS mostra solo su PC): stringendo la finestra non sparisce da aperto. */
+function Scorciatoie({ aperto, onChiudi }: { aperto: boolean; onChiudi: () => void }) {
   return (
-    <li class="solo-pc">
-      <button type="button" class="voce" onClick={() => setAperto(true)}>
-        <span class="voce-nome">{testo('imp.scorciatoieTitolo')}</span>
-      </button>
-      <FoglioInferiore aperto={aperto} titolo={testo('imp.scorciatoieTitolo')} onChiudi={() => setAperto(false)}>
-        <div class="impo-tasti-riquadro">
-          <dl class="impo-tasti">
-            <dt>{testo('imp.tastiSezioni')}</dt><dd>{testo('imp.tastiSezioniDesc')}</dd>
-            <dt>B / A</dt><dd>{testo('imp.tastiSpiegazione')}</dd>
-            <dt>/</dt><dd>{testo('imp.tastiMossa')}</dd>
-            <dt>Esc</dt><dd>{testo('imp.tastiChiudi')}</dd>
-          </dl>
-        </div>
-      </FoglioInferiore>
-    </li>
+    <FoglioInferiore aperto={aperto} titolo={testo('imp.scorciatoieTitolo')} onChiudi={onChiudi}>
+      <div class="impo-tasti-riquadro">
+        <dl class="impo-tasti">
+          <dt>{testo('imp.tastiSezioni')}</dt><dd>{testo('imp.tastiSezioniDesc')}</dd>
+          <dt>B / A</dt><dd>{testo('imp.tastiSpiegazione')}</dd>
+          <dt>/</dt><dd>{testo('imp.tastiMossa')}</dd>
+          <dt>Esc</dt><dd>{testo('imp.tastiChiudi')}</dd>
+        </dl>
+      </div>
+    </FoglioInferiore>
   );
 }
 
@@ -160,7 +157,8 @@ export function Impostazioni() {
   const sotto = useSotto();
   const { fallito, salva } = useSalva(true);
   const i = impostazioni.value;
-  void impostazioniPronte.value; // si ridisegna quando il profilo è stato letto
+  const pronte = impostazioniPronte.value;
+  const [tasti, setTasti] = useState(false);
 
   const titolo = testo(sotto === 'crediti' ? 'crediti.titolo' : sotto === 'backup' ? 'imp.backup' : sotto === 'analisi' ? 'imp.analisi' : 'imp.titolo');
   useEffect(() => { document.title = `${titolo} · Scacchi Aperture`; }, [titolo]);
@@ -168,6 +166,9 @@ export function Impostazioni() {
   if (sotto === 'crediti') return <Crediti />;
   if (sotto === 'backup') return <Pagina titolo={titolo} indietro="impostazioni"><SezioneBackup /></Pagina>;
   if (sotto === 'analisi') return <Pagina titolo={titolo} indietro="impostazioni"><SezioneAnalisi /></Pagina>;
+
+  // Prima che il profilo sia letto «+» e «-» partirebbero dai valori predefiniti e coprirebbero le scelte salvate.
+  if (!pronte) return <Pagina titolo={titolo} indietro="personalizza"><StatoCaricamento /></Pagina>;
 
   const colori = { w: testo('imp.bianco'), b: testo('imp.nero'), entrambi: testo('imp.entrambi') };
   const spiegazioni = { base: testo('imp.base'), approfondita: testo('imp.approfondita') };
@@ -191,12 +192,17 @@ export function Impostazioni() {
             opzioni={(['base', 'approfondita'] as const).map((valore) => ({ valore, etichetta: spiegazioni[valore] }))}
           />
         </VoceApribile>
-        <VoceLink nome={testo('imp.analisi')} href="#/impostazioni/analisi" />
+        <VoceLink nome={testo('imp.daDoveParti')} href="#/da-dove-parti" />
         <VoceLink nome={testo('imp.backup')} href="#/impostazioni/backup" />
         <Avanzate i={i} salva={salva} />
         <VoceLink nome={testo('imp.crediti')} href="#/impostazioni/crediti" />
-        <Scorciatoie />
+        <li class="solo-pc">
+          <button type="button" class="voce" aria-label={testo('imp.scorciatoieTitolo')} onClick={() => setTasti(true)}>
+            <span class="voce-nome">{testo('imp.scorciatoie')}</span>
+          </button>
+        </li>
       </Voci>
+      <Scorciatoie aperto={tasti} onChiudi={() => setTasti(false)} />
       <Piede />
     </Pagina>
   );

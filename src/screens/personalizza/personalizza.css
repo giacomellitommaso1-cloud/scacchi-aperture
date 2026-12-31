@@ -27,8 +27,8 @@
   .pers-pagina > .pers-fondo { margin-top: auto; }
 }
 
-/* Aspetto: tre schede per riga, la quarta a capo. */
-.aspetto-schede { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(5.5rem, 28%)), 1fr)); gap: var(--spazio-3); }
+/* Aspetto: tre schede per riga, la quarta a capo; con il testo al 200% due per riga. */
+.aspetto-schede { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(min(5.5rem, 42%), 28%)), 1fr)); gap: var(--spazio-3); }
 .aspetto-schede .scheda-anteprima { max-width: none; justify-content: flex-start; }
 .aspetto-schede .scheda-anteprima > span[aria-hidden] { display: block; width: 100%; max-width: 8rem; }
 .aspetto-schede .anteprima-colori { width: 100%; height: auto; aspect-ratio: 1; }

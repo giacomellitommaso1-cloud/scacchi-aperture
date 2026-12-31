@@ -1548,3 +1548,8 @@ Con incertezza iniziale 350 il primo puzzle sbagliato toglieva 276 punti su 1.00
 - Due schede del browser: una scheda già votata oggi dall'altra, dopo l'apertura, non riceve un secondo voto (la sessione va avanti). Non copre due risposte nello stesso istante.
 - «Nuova versione pronta» aspetta che si esca da allenamento, puzzle e lezione.
 - In inglese le mosse dette nelle frasi usano la notazione (Nf3); le spiegazioni e i principi dai dati restano in italiano.
+
+## 2026-12-31 — frontend-dev: H25, Personalizza e Impostazioni — DA RIVEDERE
+- Personalizza: in vista gli 8 riquadri di «Completa», gli altri dietro «Altri»; sotto i 1024 px l’anteprima è un foglio dal pulsante «Anteprima».
+- Impostazioni: «Analisi più forte» sta dentro «Avanzate» (tetto di 25 parole). Restano «Colore» e «Spiegazioni», che nel disegno non ci sono. Backup e Crediti si aprono solo da qui, non anche da Personalizza.
+- «Ripassi» (tutta la linea / solo la posizione) non è in Impostazioni: Allenamento non legge ancora la scelta.

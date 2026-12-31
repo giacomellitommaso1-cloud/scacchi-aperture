@@ -50,3 +50,9 @@ Sul PC:
 Sul PC, con le linee da imparare:
 
 ![Scheda sul PC](scheda-pc.png)
+
+## Personalizza
+
+| Riquadri di Oggi | Aspetto e maestro |
+|---|---|
+| ![Personalizza](personalizza.png) | ![Aspetto](aspetto.png) |

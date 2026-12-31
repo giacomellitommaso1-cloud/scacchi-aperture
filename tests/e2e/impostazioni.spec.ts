@@ -78,7 +78,7 @@ test.describe('impostazioni', () => {
     }
     await expect(page.getByRole('switch', { name: 'Suoni' })).toHaveAttribute('aria-checked', 'true');
     await expect(page.getByRole('switch', { name: 'Riduci animazioni' })).toHaveAttribute('aria-checked', 'false');
-    for (const nome of ['Analisi più forte', 'Backup', 'Crediti']) await expect(elenco.getByRole('link', { name: nome })).toBeVisible();
+    for (const nome of ['Da dove parti', 'Backup', 'Crediti']) await expect(elenco.getByRole('link', { name: nome })).toBeVisible();
     await expect(elenco.getByRole('button', { name: 'Avanzate' })).toHaveAttribute('aria-expanded', 'false');
     // Colori, tema, maestro e notazione stanno solo in Aspetto.
     await expect(page.getByRole('radio', { name: /Registro|Scuro|Lettere/ })).toHaveCount(0);
@@ -186,7 +186,9 @@ test.describe('impostazioni', () => {
     await apri(page);
     const testa = page.getByRole('button', { name: 'Avanzate', exact: true });
     await expect(page.getByText('Soglia di tolleranza').first()).toBeHidden();
+    await expect(page.getByRole('link', { name: 'Analisi più forte' })).toHaveCount(0);
     await testa.click();
+    await expect(page.getByRole('link', { name: 'Analisi più forte' })).toHaveAttribute('href', '#/impostazioni/analisi');
     await expect(page.getByText('Cambiare questi valori ricalcola le linee del tuo repertorio.')).toBeVisible();
     const tol = page.getByRole('group', { name: 'Soglia di tolleranza' });
     await expect(tol.locator('output')).toHaveText('0,3 pedoni');
@@ -281,6 +283,16 @@ test.describe('impostazioni', () => {
     await page.reload();
     await expect(page.getByRole('switch', { name: 'Promemoria settimanale' })).toHaveAttribute('aria-checked', 'false');
     await expect(page.getByTestId('impo-persistenza')).not.toHaveText(/Controllo/);
+  });
+
+  test('«+» premuto più volte di fila: conta ogni pressione e si salva l’ultimo valore', async ({ page }) => {
+    await apri(page);
+    await voce(page, 'Minuti al giorno');
+    const piu = page.getByRole('button', { name: 'Aumenta: Ripassi al giorno' });
+    await piu.focus();
+    for (let n = 0; n < 4; n++) await page.keyboard.press('Enter');
+    await expect(page.getByRole('group', { name: 'Ripassi al giorno' }).locator('output')).toHaveText('140');
+    await expect.poll(() => profilo(page).then((p) => p?.plan)).toMatchObject({ dailyReviews: 140 });
   });
 
   test('«Analisi più forte»: scarica, annulla senza pezzi e si può riscaricare', async ({ page }) => {
