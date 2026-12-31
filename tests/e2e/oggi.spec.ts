@@ -363,13 +363,16 @@ test('mossa cambiata che non si applica più: una riga, la spiegazione dietro un
       const s = a.result.transaction('repertoires', 'readwrite').objectStore('repertoires');
       s.getAll().onsuccess = (e) => {
         const r = (e.target as IDBRequest<Record<string, unknown>[]>).result[0]!;
-        s.put({ ...r, choices: [{ key: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -', uci: 'a2a3' }] }).onsuccess = () => { a.result.close(); ok(); };
+        s.put({ ...r, choices: [{ key: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -', uci: 'a2a3' }] });
       };
+      // Si ricarica solo a transazione chiusa: prima la scrittura può andare persa.
+      s.transaction.oncomplete = () => { a.result.close(); ok(); };
     };
   }));
   await ricarica(page);
   const avviso = page.getByTestId('oggi-avviso');
-  await expect(avviso.locator('summary')).toHaveText('Alcune posizioni non si allenano');
+  // La prima lettura dopo il cambio ricostruisce le linee (centinaia di file, qualche secondo): poi il risultato resta salvato.
+  await expect(avviso.locator('summary')).toHaveText('Alcune posizioni non si allenano', { timeout: 30_000 });
   await expect(avviso.locator('p')).toBeHidden();
   await avviso.locator('summary').click();
   await expect(avviso.locator('p')).toContainText('progressi restano');

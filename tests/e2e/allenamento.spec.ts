@@ -985,7 +985,8 @@ test('tutte le linee ferme per mossa cambiata: la fine dice perché', async ({ p
   const { albero, id } = await scegliRepertorio(page);
   await cambiaMossa(page, albero, 0);
   await page.goto(`${BASE}#/allenamento?repertorio=${id}&modo=piano&seme=1`);
-  await expect(page.getByTestId('all-fine')).toContainText('Niente da ripassare');
+  // La prima lettura dopo il cambio ricostruisce le linee (centinaia di file, qualche secondo): poi il risultato resta salvato.
+  await expect(page.getByTestId('all-fine')).toContainText('Niente da ripassare', { timeout: 30_000 });
   await expect(page.getByTestId('all-fine-nota')).toContainText(/non si (allenano|possono)/);
   expect(errori).toEqual([]);
 });

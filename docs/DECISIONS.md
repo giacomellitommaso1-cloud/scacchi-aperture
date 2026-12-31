@@ -1566,3 +1566,9 @@ Con incertezza iniziale 350 il primo puzzle sbagliato toglieva 276 punti su 1.00
 - Tetto di 20 parole: vale per la pagina senza le righe (né nomi, aperture, date, cadenze). Sotto il campo «Il nome va solo a {sito}»; il testo completo sulla privacy sta dietro «Privacy».
 - Profilo chiuso: i siti non lo distinguono in modo verificato; il messaggio del nome non trovato dice che «potrebbe essere chiuso».
 - «Elimina partite e nomi» sta in fondo a Partite. Filtri: risultato e colore. Righe a 30 alla volta, «Mostra altre».
+
+## 2026-12-31 — data-engineer: frequenze nei testi a mano, validate in parallelo, dati di Valuta — DA RIVEDERE
+- **I 51 scarti di V6:** tutti testi a mano pubblicati tali e quali, con fatti della fascia 2 o 3 mentre la mossa spiegata sta nella fascia 1. L'esenzione non scattava (confrontava anche l'ordine delle chiavi) e non verificava niente. Ora un testo a mano può citare un'altra fascia solo se `controllaFrequenzeScritte` trova vera ogni frase nella fascia del fatto, nel giro e nella somma; frasi non riconosciute o senza fatto sono scarti. La stessa regola ferma la pubblicazione (`motiviCoach`).
+- **Frasi riscritte (7, da far rivedere al coach-writer):** `w2-three-knights-opening` #3 e #8, `b2-king-s-pawn-game-e2e4` #5, #7, #10, #11, #19.
+- **`npm run validate`:** un processo per controllo, tre insieme; stessi controlli e stesso rapporto.
+- **Valuta (H08):** `npm run data:giochi`. 400 per classe, prima le più giocate, con almeno 10 per grado assicurate per prime; mai due a una mossa (in nessuna classe).

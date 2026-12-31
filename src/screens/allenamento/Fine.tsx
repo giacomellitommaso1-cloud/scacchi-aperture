@@ -40,7 +40,7 @@ export function Fine({ s, chi, notazione, imparate, prossimo, note, senzaDomande
         {vuota && senzaDomande ? senzaDomande : testo(vuota ? 'all.niente' : s.motivo === 'fermata' ? 'all.fermato' : 'all.sessioneFinita')}
       </h2>
       {s.motivo === 'fermata' && <p>{testo('all.haiFatto', { fatte: r.posizioni, totale: r.totale })}</p>}
-      {vuota && <p>{testo('all.perAdesso')}</p>}
+      {vuota && !senzaDomande && <p>{testo('all.perAdesso')}</p>}
       {note.map((n) => <p key={n} class="all-nota" role="status" data-testid="all-fine-nota">{n}</p>)}
       {!vuota && <p class="all-risultato" data-testid="all-risultato">{testo('all.risultato', { g: r.giusteAlPrimoColpo, t: r.posizioni })}</p>}
       {imparate.map((n) => <p key={n}>{testo('all.lineaImparataNome', { nome: n })}</p>)}

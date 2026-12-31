@@ -67,14 +67,20 @@ async function effettivo(record: RepertoireRecord, albero: AlberoUnito, dati: Da
   const firma = JSON.stringify([VERSIONE_RICALCOLO, versione, albero.id, record.choices, l]);
   const salvato = await storage.treeCache.get(record.id).catch(() => undefined);
   if (salvato?.['firma'] === firma) {
+    // Nessuna mossa applicabile: vale l'albero pubblicato.
+    if (salvato['pubblicato']) return { albero, motivo: 'mosse' };
     return {
       albero: { ...albero, nodes: salvato['nodes'] as AlberoUnito['nodes'] },
       ...(salvato['parziale'] ? { motivo: 'mosse' as const } : {}), ...(salvato['ridotta'] ? { ridotta: true as const } : {}),
     };
   }
   const e = await alberoEffettivo(albero, record.choices, l, dati);
-  if (e.motivo !== 'dati' && e.albero !== albero && versione !== undefined) {
-    await storage.treeCache.put({ repertoireId: record.id, firma, nodes: e.albero.nodes, ridotta: !!e.ridotta, parziale: e.motivo === 'mosse' }).catch(() => undefined);
+  // Anche il «non si applica» si ricorda: senza, ogni schermata rifaceva il calcolo (centinaia di file) a ogni apertura.
+  // Un file che non si legge dà `dati`, che non si salva mai.
+  if (e.motivo !== 'dati' && versione !== undefined) {
+    await storage.treeCache.put(e.albero === albero
+      ? { repertoireId: record.id, firma, pubblicato: true }
+      : { repertoireId: record.id, firma, nodes: e.albero.nodes, ridotta: !!e.ridotta, parziale: e.motivo === 'mosse' }).catch(() => undefined);
   }
   return e;
 }

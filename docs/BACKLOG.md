@@ -721,12 +721,12 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [x] H24 (rivista; manca collaudo)
 - [x] H25 (manca revisione e collaudo; manca la scelta «Ripassi» di DESIGN_V3 4.5: `ripassi` in `creaSessione`, poi la voce che scrive `plan.ripassi`)
 - [x] H26 (rivista; manca collaudo; prova e2e dell'avviso `studio()` e dei progressi non a zero)
-- [~] H27 (fatta; resta il collegamento con Allenamento: `modo=gioca`, `linea=<id>`; poi revisione e collaudo)
+- [x] H27 (manca revisione e collaudo)
 - [x] H28 (rivista e corretta; manca collaudo; prove da stabilizzare: «mossa cambiata» di Oggi su tablet e PC, «tutte le linee ferme» su tablet)
-- [~] H29
+- [x] H29 (manca revisione e collaudo)
 - [x] H30 (rivista e corretta; manca collaudo; prove dei puzzle in `tocco-e-scorrimento.spec.ts` da aggiornare dopo H28)
-- [ ] H31
-- [ ] H32
+- [~] H31 (Palestra; la sfida del giorno dopo H08-H09)
+- [~] H32
 - [ ] H33
 - [x] H34 (manca revisione e collaudo; Chess.com dal telefono dell'utente ancora non verificato)
 - [~] H35

@@ -80,6 +80,7 @@ test('«Gioca l’apertura»: le mosse giuste non danno voto, la sbagliata sì; 
   const { albero, id } = await scegliRepertorio(page);
   await page.goto(`${BASE}#/allenamento?repertorio=${id}&modo=gioca&seme=1`);
   await expect(page.getByRole('heading', { name: 'Prima impara una linea.' })).toBeVisible();
+  await expect(page.getByText('Per adesso hai finito.')).toHaveCount(0);
   await seminaRipassi(page, albero);
   await page.goto(`${BASE}#/repertorio`);
   await page.goto(`${BASE}#/allenamento?repertorio=${id}&modo=gioca&seme=1`);

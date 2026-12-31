@@ -94,6 +94,17 @@ describe('mossa cambiata nella versione 1', () => {
     expect(mosse(await storage.cards.list())).toEqual(mosse(v1.cards));
   }, 60_000);
 
+  it('il «non si applica» si ricorda: la volta dopo non si rifà il calcolo', async () => {
+    const storage = await importato();
+    const conVersione = (d: Dati): Dati => ({ ...d, manifest: async () => ({ dataVersion: 'prova' }) }) as unknown as Dati;
+    const [prima] = await leggiScelti(storage, conVersione(dati((k) => !note.has(k))));
+    // Dati nuovi di zecca (nessun risultato in memoria) che non leggono posizioni: se il calcolo ripartisse il motivo sarebbe `dati`.
+    const rotti = conVersione({ ...dati(() => false), posizione: async () => { throw new Error('non si deve leggere'); } } as Dati);
+    const [dopo] = await leggiScelti(storage, rotti);
+    expect([prima!.motivo, dopo!.motivo]).toEqual(['mosse', 'mosse']);
+    expect(dopo!.albero!.nodes).toEqual(prima!.albero!.nodes);
+  }, 60_000);
+
   it('non si insegna nemmeno da un altro albero dello stesso colore', () => {
     const altro: AlberoUnito = { ...albero, id: 'w-altro' };
     const record = { id: 'r', color: 'w' as const, choices: [cambiata], dataVersion: 'x', treeId: albero.id, createdAt: '', updatedAt: '', deleted: false };

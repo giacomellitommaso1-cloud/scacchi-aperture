@@ -1,5 +1,7 @@
 /* «Da dove parti» (DESIGN_V3 4.9). Solo token di app/stili.css. */
 .parti { display: flex; flex-direction: column; gap: var(--spazio-3); min-height: calc(100dvh - 2rem); }
+/* Da tablet in su il contenuto ha margini più alti: con 2rem la pagina scorrerebbe di poco. */
+@media (min-width: 600px) { .parti { min-height: calc(100dvh - 3rem); } }
 .parti-avanzamento { display: flex; }
 .parti-avanzamento .avanzamento { flex: 1; }
 .parti-intro { color: var(--colore-testo-secondario); }

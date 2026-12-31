@@ -193,6 +193,8 @@ function Aperture({ ripresa, onPunto, onAvanti }: { ripresa: PuntoProva | undefi
   useEffect(() => () => suoni.chiudi(), []);
 
   const mostraGiusta = (d: DomandaProva) => {
+    // Se le ultime mosse si stanno ancora mostrando, si fermano: non devono riscrivere la scacchiera sotto la freccia.
+    regia.ferma();
     regia.cambia({ fen: d.fen, ultima: d.mosse.at(-1), frecce: [{ da: d.uci.slice(0, 2), a: d.uci.slice(2, 4), tipo: 'giusta' }], cerchi: [], bloccata: true });
   };
   const nonSo = () => {
