@@ -42,7 +42,8 @@
 .all-testa .barra-centro { min-width: 0; }
 .all-testa .barra-centro p { display: flex; flex-direction: column; font-size: 0.75rem; line-height: 1.3; min-width: 0; max-width: 100%; }
 /* La variante sta su una riga: per intero è nel foglio e per chi legge lo schermo. */
-.all-variante { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.all-variante { max-width: 100%; height: 1.3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.all-variante .pezzo-icona { width: 14px; height: 14px; vertical-align: -3px; }
 .all-nome-intero { display: block; margin-bottom: var(--spazio-2); font-weight: 600; }
 .all-frase-foglio { display: block; }
 .all-testa .timbro { padding: 2px var(--spazio-2); font-size: 0.875rem; }
@@ -162,7 +163,7 @@ body:has(.all) .toast-area { width: 1px; height: 1px; padding: 0; overflow: hidd
   .all-striscia .spiega-testo { overflow: visible; }
   .all-striscia .all-frase-foglio { display: none; }
   /* C'è spazio: la variante si legge intera. */
-  .all-variante { white-space: normal; }
+  .all-variante { height: auto; white-space: normal; }
 }
 
 /* Telefono in orizzontale: tutto nell'altezza visibile. */
