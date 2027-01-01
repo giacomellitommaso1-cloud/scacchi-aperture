@@ -20,6 +20,9 @@ export const it = {
   'rep.avvisoMosse': 'Alcune mosse che hai cambiato non si possono applicare con i dati e le impostazioni di ora: lì vedi quelle consigliate. Quelle posizioni non si allenano e i tuoi progressi restano.',
   'rep.avvisoDati': 'Non riesco a leggere i file delle linee: vedi quelle consigliate. Riprova più tardi.',
   'rep.avvisoAltro': 'Alcune posizioni non si allenano qui: per la stessa posizione un altro tuo repertorio ha una mossa diversa. I tuoi progressi restano.',
+  'rep.avvisoCambiata': 'Una mossa che avevi imparato è cambiata. Dopo {linea} avevi {vecchia}, ora è {nuova}. Il ripasso di prima resta salvato finché non studi la mossa nuova; poi riparte da capo.',
+  'rep.avvisoCambiataAltre': 'Succede anche in altre {n} posizioni.',
+  'rep.avvisoCambiataAltre.uno': 'Succede anche in un’altra posizione.',
   'rep.notaMosse': 'Hai cambiato delle mosse: indicatori, pro e contro e «Obiettivo e piani» si riferiscono a quelle consigliate.',
   'rep.notaProfondita': 'Profondità ridotta: indicatori, pro e contro e «Obiettivo e piani» si riferiscono alle linee intere.',
   'comune.datiGuasti': 'Non riesco ad aprire questi dati. Riprova.',
@@ -111,6 +114,8 @@ export const it = {
   'pezzo.pedone': 'pedone',
   'disegna.attiva': 'Disegna frecce',
   'disegna.cancella': 'Cancella i segni',
+  'disegna.accesa': 'Disegno acceso: i pezzi non si muovono.',
+  'disegna.spenta': 'Disegno spento.',
   'spiega.diPiu': 'Di più',
   'spiega.approfondisci': 'Approfondisci',
   'spiega.titolo': 'Spiegazione',
@@ -1092,6 +1097,7 @@ export const it = {
   'tasti.vai': 'Vai a una sezione',
   'tasti.pausa': 'Pausa',
   'tasti.elenco': 'Questo elenco',
+  'tasti.casella': 'Se è scelta la scacchiera, le frecce spostano la casella.',
 
   // Maestri di studio: nomi, disegni, battute (approvate dall'utente)
   'maestro.ada.nome': 'Ada',

@@ -99,7 +99,7 @@ export async function leggiFonti(fonti: Iterable<Fonte>, c: ContestoFonti): Prom
   // Piano e statistiche leggono solo schede e ripassi: ricevono quelli già letti.
   const letto = { cards: { list: cards }, reviews: { list: reviews } } as unknown as Storage;
   const mie = unaVolta(async () => {
-    const scelti = await leggiScelti(storage, dati);
+    const scelti = await leggiScelti({ ...storage, cards: letto.cards }, dati);
     if (scelti.some((s) => s.motivo === 'dati')) throw new Error(AVVISI.dati);
     return { scelto: scelti.length > 0, ...studio(scelti) };
   });

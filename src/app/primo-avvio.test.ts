@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { MESSAGGI_ERRORE } from '../engine';
 import type { StatoMotoreCompleto } from '../engine';
 import { openStorage, StorageError } from '../storage';
+import { toStorageError } from '../storage/errors';
 import { indicatoreVisibile, osservaAvvisiMotore, percentuale, soglia } from './motore-avvisi';
 import {
   CHIAVE_PASSO, CHIAVE_PRIMO_AVVIO, DURATA_DUELLO_MS, cercaProgressi, COLORE_PREDEFINITO, attendiConTetto, codaScritture, dimenticaDuello, dimenticaPasso, duelloInAttesa,
@@ -68,6 +69,20 @@ describe('chi ha progressi e il link di un duello', () => {
     }
     await expect(cercaProgressi(() => Promise.reject(new StorageError('bloccata')))).resolves.toBe('incerto');
     await expect(cercaProgressi(() => Promise.reject(new StorageError('non-disponibile')))).resolves.toBe('no');
+  });
+  it.each(['UnknownError', 'InvalidStateError'])('un %s passeggero all’apertura si riprova; se resta, non si dice «no»', async (nome) => {
+    const vuoto = { list: () => Promise.resolve([]) };
+    const pieno = { cards: vuoto, reviews: vuoto, repertoires: { list: () => Promise.resolve([{}]) }, puzzleAttempts: vuoto, courseProgress: vuoto } as never;
+    const guasto = () => toStorageError(new DOMException('x', nome), { opening: true });
+    let volte = 0;
+    await expect(cercaProgressi(() => (++volte < 3 ? Promise.reject(guasto()) : Promise.resolve(pieno)))).resolves.toBe('si');
+    await expect(cercaProgressi(() => Promise.reject(guasto()))).resolves.toBe('incerto');
+  });
+  it('salvataggio vietato dal browser: «no» subito', async () => {
+    let volte = 0;
+    const vietato = () => { volte++; return Promise.reject(toStorageError(new DOMException('x', 'SecurityError'), { opening: true })); };
+    await expect(cercaProgressi(vietato)).resolves.toBe('no');
+    expect(volte).toBe(1);
   });
 });
 

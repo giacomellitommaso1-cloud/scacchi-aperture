@@ -139,6 +139,26 @@ const nonPrima = (t: string, createdAt: string): string => (Date.parse(createdAt
 /** La connessione è stata chiusa da `versionchange`: l'interfaccia può proporre di ricaricare. */
 const closedError = () => new StorageError('chiusa');
 
+/**
+ * Aperture ferme perché un'altra scheda tiene il database. IndexedDB avvisa (`blocked`) solo la prima richiesta: le altre
+ * resterebbero in attesa senza dire nulla, quindi l'avviso si condivide finché il database non si libera.
+ */
+interface Blocco { bloccata: boolean; avviso: Promise<never>; segnala(): void }
+const blocchi = new WeakMap<IDBFactory, Map<string, Blocco>>();
+function bloccoDi(factory: IDBFactory, nome: string): Blocco {
+  const suoi = blocchi.get(factory) ?? new Map<string, Blocco>();
+  blocchi.set(factory, suoi);
+  let b = suoi.get(nome);
+  if (!b) {
+    let rifiuta!: (e: unknown) => void;
+    const avviso = new Promise<never>((_, reject) => { rifiuta = reject; });
+    avviso.catch(() => undefined);
+    const nuovo: Blocco = { bloccata: false, avviso, segnala: () => { nuovo.bloccata = true; rifiuta(new StorageError('bloccata')); } };
+    suoi.set(nome, (b = nuovo));
+  }
+  return b;
+}
+
 export async function openStorage(o: OpenOptions = {}): Promise<Storage> {
   const factory = o.factory ?? (typeof indexedDB !== 'undefined' ? indexedDB : undefined);
   if (!factory) throw new StorageError('non-disponibile');
@@ -159,12 +179,17 @@ export async function openStorage(o: OpenOptions = {}): Promise<Storage> {
   }
   try {
     // Come `openDB` di idb, ma con la fabbrica indicata (nei test non è quella globale).
-    const req = factory.open(o.name ?? DB_NAME, migrations.length);
+    const nome = o.name ?? DB_NAME;
+    const blocco = bloccoDi(factory, nome);
+    if (blocco.bloccata) throw new StorageError('bloccata');
+    const req = factory.open(nome, migrations.length);
     let failure: unknown;
     req.addEventListener('upgradeneeded', (ev) => {
       const raw = req.transaction!;
       const tx = wrap(raw) as unknown as UpgradeTx;
       tx.done.catch(() => undefined); // l'errore arriva da `wrap(req)` sotto
+      // Con lo spazio finito le richieste dicono solo «annullata»: il motivo vero è sulla transazione.
+      raw.addEventListener('abort', () => { if (raw.error?.name === 'QuotaExceededError') failure = raw.error; });
       // IndexedDB annulla tutto: il database resta alla versione precedente.
       const annulla = (e: unknown) => {
         failure = e;
@@ -182,11 +207,11 @@ export async function openStorage(o: OpenOptions = {}): Promise<Storage> {
     });
     const opened = wrap(req).catch((e: unknown) => { throw failure ?? e; }) as unknown as Promise<IDBPDatabase<unknown>>;
     // Un'altra scheda con una versione vecchia tiene aperto il database: `open` non finirebbe mai.
-    const blocked = new Promise<never>((_, reject) => {
-      req.addEventListener('blocked', () => reject(new StorageError('bloccata')));
-    });
+    req.addEventListener('blocked', blocco.segnala);
+    const finita = () => { blocchi.get(factory)?.delete(nome); };
+    opened.then(finita, finita);
     try {
-      db = await Promise.race([opened, blocked]);
+      db = await Promise.race([opened, blocco.avviso]);
     } catch (e) {
       // Se in seguito la richiesta riesce, non lasciare una connessione aperta che nessuno usa.
       opened.then((d) => d.close(), () => undefined);

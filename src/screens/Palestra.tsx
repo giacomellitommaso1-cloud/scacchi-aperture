@@ -23,8 +23,8 @@ interface Stato {
   manifest: DataManifest | null;
   runs: Run[];
   corso: { c: boolean; aMeta: boolean };
-  /** La sfida di oggi. */
-  giorno: 'nuova' | 'a-meta' | 'fatta';
+  /** La sfida di oggi; `null` = non si propone (non è ancora cominciata o i dati non sono usabili). */
+  giorno: 'nuova' | 'a-meta' | 'fatta' | null;
 }
 
 async function carica(): Promise<Stato> {
@@ -41,7 +41,12 @@ async function carica(): Promise<Stato> {
       return { c: lezioni.length > 0, aMeta: mappa.get(daContinuare(lezioni, mappa)?.id ?? '')?.state === 'in-corso' };
     }, () => ({ c: false, aMeta: false })),
   ]);
-  return { manifest, runs, corso, giorno: statoBreveGiorno(runs, risposte, localDay(Date.now(), fusoOrario())) };
+  const oggi = localDay(Date.now(), fusoOrario());
+  // La logica del gioco e le edizioni si scaricano a parte: senza, la sfida non si propone.
+  const sfida = await Promise.all([import('../giochi/giorno'), import('../giochi/carica')])
+    .then(async ([g, c]) => g.sfidaDaMostrare(await c.caricaGiorni(), oggi, runs, risposte))
+    .catch(() => false);
+  return { manifest, runs, corso, giorno: sfida ? statoBreveGiorno(runs, risposte, oggi) : null };
 }
 
 /** Vero solo se c'è almeno una risposta data: aprire e uscire non è «una partita a metà». */
@@ -68,7 +73,7 @@ export function Palestra() {
   const [info, setInfo] = useState(false);
   const s = esito.stato === 'pronto' ? esito.dati : null;
   const giochi = s ? [...GIOCHI.filter((g) => pronto(g, s.manifest)), ...(s.corso.c ? [CORSO] : [])] : [];
-  const giorno = s !== null && pronto(GIORNO, s.manifest);
+  const giorno = s !== null && s.giorno !== null && pronto(GIORNO, s.manifest);
   return (
     <div class="pal">
       <TitoloPagina

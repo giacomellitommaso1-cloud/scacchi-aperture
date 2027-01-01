@@ -1,14 +1,15 @@
 // Repertorio scelto dall'utente (V1-041): quali alberi, come si sceglie e si toglie, come si allineano le schede di ripasso.
 // Nessun testo scacchistico: nomi, mosse e numeri vengono dagli alberi e da `openings.json.gz`.
 import { posizioneImparata } from '../core/srs/linee';
-import { positionKey } from '../core/chess';
+import { positionKey, uciToSan } from '../core/chess';
 import type { AlberoUnito, Card, Color, IndiceRepertori, Level, Opening, RepertoireRecord, Review } from '../core/model/types';
 import { keyLineOf } from '../core/repertoire';
 import type { Dati } from '../data';
 import type { Storage } from '../storage';
-import { idScheda, indicizza } from '../trainer/indice';
+import { idScheda, indicizza, percorso } from '../trainer/indice';
 import { impostazioni } from '../app/impostazioni';
 import { linguaAttiva, testo } from '../testi';
+import { descriviSan } from '../ui/notazione';
 import { alberoEffettivo, conScelta, daRicostruire, diverse, scelteRaggiungibili, senzaPosizioni, type Effettivo, type Limiti, type Motivo, type Scelte } from './albero-dati';
 import { mosseDi } from './esplora-comune';
 import { FEN_INIZIALE } from './esplora-ricerca';
@@ -24,6 +25,8 @@ export interface Scelto {
   motivo?: Motivo;
   /** La profondità di Avanzate ha accorciato le linee. */
   ridotta?: true;
+  /** La mossa di ogni scheda salvata (id → UCI): serve a dire quando quella da giocare non è più la stessa. */
+  imparate?: ReadonlyMap<string, string>;
 }
 
 export const AVVISI: Record<Motivo, string> = {
@@ -88,6 +91,9 @@ async function effettivo(record: RepertoireRecord, albero: AlberoUnito, dati: Da
 
 /** Aggancia a ogni record il suo albero. Qui si leggono solo i file `rep/`: un errore è dei dati, non dell'archivio. */
 export async function risolvi(record: readonly RepertoireRecord[], dati: Dati, storage?: Storage): Promise<Scelto[]> {
+  // Senza le schede si perde solo l'avviso: le linee si leggono lo stesso.
+  const carte = storage ? await (async () => storage.cards.list())().catch(() => []) : [];
+  const imparate = new Map(carte.map((c) => [c.id, c.uci]));
   return Promise.all(record.map(async (r) => {
     const trovato = r.treeId === undefined ? null : await dati.albero(r.treeId);
     const albero = trovato?.color === r.color ? trovato : null;
@@ -95,7 +101,7 @@ export async function risolvi(record: readonly RepertoireRecord[], dati: Dati, s
     // Il ricalcolo legge le posizioni: se non si leggono si mostra l'albero pubblicato e lo si dice.
     const e: Effettivo = await effettivo(r, albero, dati, storage).catch(() => ({ albero, motivo: 'dati' as const }));
     return {
-      record: r, ...e,
+      record: r, ...e, imparate,
       ...(e.albero !== albero || 'motivo' in e || diverse(albero, r.choices).length > 0 ? { consigliato: albero } : {}),
     };
   }));
@@ -136,8 +142,42 @@ export function studio(scelti: readonly Scelto[], miei: readonly Scelto[] = scel
   });
   const motivo = miei.find((s) => s.motivo)?.motivo;
   const ridotti = alberi.some((a) => a !== miei.find((s) => s.albero?.id === a.id)?.albero);
-  const avviso = motivo ? AVVISI[motivo] : ridotti ? testo('rep.avvisoAltro') : undefined;
+  const avviso = [motivo ? AVVISI[motivo] : ridotti ? testo('rep.avvisoAltro') : undefined, avvisoCambiate(miei, alberi, mosse)]
+    .filter(Boolean).join(' ');
   return { alberi, ...(avviso ? { avviso } : {}) };
+}
+
+/**
+ * Posizioni con una scheda la cui mossa non è più quella da giocare (dati nuovi, per esempio dopo l'aggiornamento
+ * dalla versione 1): lo studio la farà ripartire da nuova, quindi prima si dice. Le mosse cambiate dall'utente non contano.
+ */
+function avvisoCambiate(miei: readonly Scelto[], alberi: readonly AlberoUnito[], scelte: Record<Color, ReadonlyMap<string, unknown>>): string | undefined {
+  const imparate = miei.find((s) => s.imparate)?.imparate;
+  if (!imparate) return undefined;
+  const viste = new Set<string>();
+  let prima: { albero: AlberoUnito; nodo: number; vecchia: string; nuova: string } | undefined;
+  for (const albero of alberi) {
+    albero.nodes.forEach((n, nodo) => {
+      if (!n.my || scelte[albero.color].has(n.key)) return;
+      const id = idScheda(albero.color, n.key);
+      const vecchia = imparate.get(id);
+      if (vecchia === undefined || vecchia === n.my.uci || viste.has(id)) return;
+      viste.add(id);
+      prima ??= { albero, nodo, vecchia, nuova: n.my.uci };
+    });
+  }
+  if (!prima) return undefined;
+  const linea = percorso(prima.albero, prima.nodo);
+  const giocate = mosseDi(linea);
+  const fen = giocate.at(-1)?.fen ?? FEN_INIZIALE;
+  const nome = (uci: string): string => {
+    try { return descriviSan(uciToSan(fen, uci)); } catch { return uci; }
+  };
+  const frase = testo('rep.avvisoCambiata', {
+    linea: giocate.map((m, i) => (i % 2 === 0 ? `${i / 2 + 1}.${m.san}` : m.san)).join(' ') || '-',
+    vecchia: nome(prima.vecchia), nuova: nome(prima.nuova),
+  });
+  return viste.size > 1 ? `${frase} ${testo('rep.avvisoCambiataAltre', { n: viste.size - 1 })}` : frase;
 }
 
 export const daStudiare = (scelti: readonly Scelto[], miei: readonly Scelto[] = scelti): AlberoUnito[] => studio(scelti, miei).alberi;

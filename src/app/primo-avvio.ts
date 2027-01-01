@@ -40,16 +40,29 @@ export async function haProgressi(st: Pick<Storage, 'cards' | 'reviews' | 'reper
 
 type Archivio = Parameters<typeof haProgressi>[0];
 
+/** Attese prima di riprovare, in millisecondi. */
+export const RITENTI_PROGRESSI_MS = [300, 1200] as const;
+
+/** Guasti di IndexedDB che possono passare da soli (anche all'apertura, dove `storage` li legge come «non disponibile»). */
+const PASSEGGERI = new Set(['InvalidStateError', 'UnknownError']);
+const passeggero = (e: unknown): boolean =>
+  !isStorageError(e) || e.code === 'errore' || PASSEGGERI.has((e.cause as { name?: string } | undefined)?.name ?? '');
+
 /**
  * Che cosa si sa dei progressi. Senza tetto di tempo: un archivio lento risponde comunque, e finché non risponde il primo
- * avvio non si mostra. `incerto`: non si è potuto leggere (si offre «Riprova»). Dove il salvataggio proprio non esiste
- * (navigazione privata) non c'è nulla da ritrovare: è un `no`.
+ * avvio non si mostra. `incerto`: non si è potuto leggere (si offre «Riprova»), anche dopo aver riprovato. È un `no` senza
+ * dubbi solo dove il salvataggio proprio non esiste (IndexedDB assente o vietato): non c'è nulla da ritrovare.
  */
 export async function cercaProgressi(apri: () => Promise<Archivio>): Promise<'si' | 'no' | 'incerto'> {
-  try {
-    return (await haProgressi(await apri())) ? 'si' : 'no';
-  } catch (e) {
-    return isStorageError(e) && e.code === 'non-disponibile' ? 'no' : 'incerto';
+  for (let i = 0; ; i++) {
+    try {
+      return (await haProgressi(await apri())) ? 'si' : 'no';
+    } catch (e) {
+      if (!passeggero(e)) return isStorageError(e) && e.code === 'non-disponibile' ? 'no' : 'incerto';
+      const attesa = RITENTI_PROGRESSI_MS[i];
+      if (attesa === undefined) return 'incerto';
+      await new Promise((ok) => setTimeout(ok, attesa));
+    }
   }
 }
 

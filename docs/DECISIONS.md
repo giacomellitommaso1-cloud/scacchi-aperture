@@ -1686,3 +1686,21 @@ Quando il motore conosce la mossa più forte ma nessun fatto verificato spiega p
 - Partite su PC: importazione e elenco affiancati; i due pulsanti «Importa» non compaiono.
 - Scacchiera di Analisi ed Errori: al massimo 728 px anche a 1920x1080 (DESIGN_V3 4.0).
 - A 1366x768 Partite (elenco lungo) scorre; Impostazioni scorre di pochi pixel solo con l'avviso del motore non scaricato.
+
+## 2027-01-01 — board-dev e frontend-dev: «Disegna» (H37), PC e tablet con scacchiera (H40), pannello «?» — DA RIVEDERE
+- «Disegna» si vede dove c'è un puntatore grosso (`any-pointer: coarse`, anche i PC con schermo a tocco). Stato e «Cancella i segni» stanno sotto la scacchiera, così non la spostano. Acceso non si muove nemmeno da tastiera o lettore di schermo.
+- Posizione su telefono: la barra resta su una riga (titolo e numero un poco più piccoli); nel telefono orizzontale il numero si legge solo sulla barra di valutazione.
+- Posizione su PC: margine di 32 px invece di 48, così la pagina non scorre a 1366x768. Scheda: da 900 px i pulsanti stanno nella colonna di destra.
+- Il pannello «?» elenca solo i tasti che esistono: «N» (notazione, DESIGN 7) non è mai stato fatto e non compare.
+- Resta il foglio «Scorciatoie» delle Impostazioni, più corto: da sostituire con `ui/Scorciatoie`.
+
+## 2027-01-01 — trainer-dev: aggiornamento dalla versione 1 senza perdite — DA RIVEDERE
+- **Misura** (`rep/1…5` di `main` contro gli alberi uniti): 6.990 posizioni; 1 con mossa diversa e 1 non più presente, entrambe in 1...e5, fascia fino a 999, dopo 1.e4 e5 2.Qh5 (era 2...Nf6, ora 2...Nc6).
+- **Mossa imparata e non più consigliata:** la scheda resta finché non si studia la mossa nuova, poi riparte (come prima), ma ora lo si dice con le due mosse (`studio().avviso`). «Cambia mossa» lì non può tenere la vecchia: mancano i dati delle linee che seguono (per il data-engineer, se si vuole offrirla).
+- **Primo avvio:** un guasto passeggero di IndexedDB si riprova due volte (0,3 e 1,2 s); se resta, schermata «Riprova», mai il primo avvio.
+- **Archivio:** scheda vecchia che non lascia il database: ogni apertura dice `bloccata` (prima la seconda restava in attesa senza fine). Spazio finito durante la migrazione: `piena`, non «errore imprevisto». «Aperture» mostra questi due messaggi.
+- **Sfida del giorno:** in Palestra solo se le domande di oggi sono usabili (o è già fatta).
+
+## 2027-01-01 — «Spiega sempre» della versione 1 non c'è più — DA RIVEDERE
+
+La versione 1 aveva l'opzione «Spiega sempre», salvata nel browser. Nella nuova la frase breve del maestro compare a ogni mossa e il resto sta dietro «Di più», quindi l'opzione non viene più letta. Chi l'aveva accesa vede meno testo di prima senza un tocco in più. Si può riportare come scelta in Personalizza se manca a qualcuno.

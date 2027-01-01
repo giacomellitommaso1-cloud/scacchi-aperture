@@ -57,6 +57,13 @@ test.describe('palestra', () => {
     expect(errori).toEqual([]);
   });
 
+  test('prima della data d’inizio dell’edizione la sfida del giorno non compare', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-12-20T12:00:00Z'));
+    await apri(page);
+    await expect(page.getByTestId('pal-tempo')).toBeVisible();
+    await expect(page.locator('.pal-giorno')).toHaveCount(0);
+  });
+
   test('nella versione pubblicata un Corso senza lezioni approvate non compare', async ({ page }) => {
     const manifest = await (await page.request.get(`${BASE}data/manifest.json`)).json() as { files: { path: string }[] };
     test.skip(manifest.files.some((f) => f.path === 'corso.json.gz'), 'ci sono lezioni approvate');

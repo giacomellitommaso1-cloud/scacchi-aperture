@@ -49,7 +49,12 @@ function legale(fen: string, linea: readonly string[]): boolean {
 
 function domandaBuona(d: DomandaGiorno | undefined): boolean {
   try {
-    if (d?.tipo === 'puzzle') return typeof d.puzzle.id === 'string' && iniziaPuzzle(d.puzzle) !== null;
+    if (d?.tipo === 'puzzle') {
+      const { id, rating, themes } = d.puzzle;
+      // Temi e punteggio si mostrano alla fine: senza, la schermata si romperebbe a partita cominciata.
+      return typeof id === 'string' && Number.isFinite(rating) && Array.isArray(themes) && themes.every((t) => typeof t === 'string') &&
+        iniziaPuzzle(d.puzzle) !== null;
+    }
     if (d?.tipo !== 'valuta') return false;
     const p = d.posizione;
     return Number.isInteger(p.cp) && Number.isInteger(p.depth) && p.depth >= VALUTA.profonditaMin && typeof p.src === 'string' &&
@@ -65,6 +70,17 @@ export function domandeDelGiorno(file: FileGiorno, giorno: string): DomandaGiorn
   if (!Number.isInteger(n) || n < 0 || file.giorni.length === 0) return null;
   const domande = file.giorni[indiceDelGiorno(file.edizione, file.giorni.length, n)];
   return Array.isArray(domande) && domande.length === DOMANDE_GIORNO && domande.every(domandaBuona) ? domande : null;
+}
+
+/**
+ * La sfida di quel giorno si può proporre: c'è già il risultato, oppure le cinque domande dell'edizione che le tocca
+ * (quella della partita cominciata, altrimenti la più recente non dopo il giorno) sono tutte usabili.
+ */
+export function sfidaDaMostrare(files: readonly FileGiorno[], giorno: string, runs: readonly Run[], answers: readonly ExtraAnswer[]): boolean {
+  if (risultatoDel(runs, giorno)) return true;
+  const lettera = answers.find((a) => a.kind === 'giorno' && delGiorno(a.ref, giorno))?.ref!.split(':')[0];
+  const file = lettera ? files.find((f) => f.edizione === lettera) : edizionePer(files, giorno);
+  return !!file && domandeDelGiorno(file, giorno) !== null;
 }
 
 /** La voce di `answers.item`: posto (da 1), tipo, identificativo. */

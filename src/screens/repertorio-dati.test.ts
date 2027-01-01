@@ -4,11 +4,11 @@ import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
 import type { AlberoUnito, FileAlberoUnito, IndiceRepertori, Opening } from '../core/model/types';
-import type { Dati } from '../data';
+import { creaDati, type Dati } from '../data';
 import { applicaUci, positionKey } from '../core/chess';
 import { FEN_INIZIALE } from './esplora-ricerca';
 import { openStorage, type Storage } from '../storage';
-import { alberiPerPosizione, alberoPerApertura, allinea, leggiScelti, nomeAlbero, scegli, togli } from './repertorio-dati';
+import { alberiPerPosizione, alberoPerApertura, allinea, leggiScelti, nomeAlbero, scegli, studio, togli } from './repertorio-dati';
 
 // Alberi finti: contano solo colore, prima mossa del Bianco e nome.
 const albero = (id: string, color: 'w' | 'b', key: string, firstMove?: string): AlberoUnito =>
@@ -153,5 +153,36 @@ describe('progressi e schede', () => {
 describe('nome del repertorio', () => {
   it('l’etichetta dei dati vale per il riquadro come per pro e contro, con l’originale accanto', () => {
     expect(nomeAlbero({ ...albero('x', 'b', 'Chiave', 'e2e4'), label: 'Etichetta dei dati' }, [])).toEqual({ nome: 'Etichetta dei dati', originale: 'Chiave' });
+  });
+});
+
+describe('la mossa imparata con la versione 1 che i dati di ora non consigliano più', () => {
+  // Nero, 1.e4 e5 2.Qh5: la versione 1 (fino a 999) insegnava 2...Nf6, ora la consigliata è 2...Nc6.
+  const pubblicati = creaDati({
+    base: '/d/',
+    fetch: (async (u: string) => new Response(new Uint8Array(readFileSync(`public/data/${u.replace('/d/', '')}`)) as BodyInit)) as typeof fetch,
+  });
+  const chiave = positionKey(['e2e4', 'e7e5', 'd1h5'].reduce((f, u) => applicaUci(f, u), FEN_INIZIALE));
+  const now = () => new Date('2027-01-10T09:00:00Z');
+
+  async function conScheda(uci: string) {
+    const storage = await openStorage({ factory: new IDBFactory(), now });
+    await storage.repertoires.put({ id: crypto.randomUUID(), color: 'b', treeId: 'b-king-s-pawn-game-e2e4', choices: [], dataVersion: 'v1' });
+    await storage.cards.put({ id: `b:${chiave}`, uci, due: '2027-01-11T00:00:00.000Z', stability: 3, difficulty: 5, reps: 1, lapses: 0, state: 2, suspended: false, elapsed_days: 0, scheduled_days: 3, last_review: '2027-01-08T00:00:00.000Z' });
+    return storage;
+  }
+
+  it('lo dice, con la mossa di prima e quella nuova, e non tocca la scheda', { timeout: 30_000 }, async () => {
+    const storage = await conScheda('g8f6');
+    const { avviso } = studio(await leggiScelti(storage, pubblicati));
+    expect(avviso).toContain('1.e4 e5 2.Qh5');
+    expect(avviso).toContain('Cavallo in f6');
+    expect(avviso).toContain('Cavallo in c6');
+    expect((await storage.cards.get(`b:${chiave}`))!.uci).toBe('g8f6');
+  });
+
+  it('la scheda con la mossa di ora non dà nessun avviso', async () => {
+    const storage = await conScheda('b8c6');
+    expect(studio(await leggiScelti(storage, pubblicati)).avviso).toBeUndefined();
   });
 });

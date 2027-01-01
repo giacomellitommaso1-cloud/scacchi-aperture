@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { testo } from '../testi';
 import { impostazioni, impostazioniPronte } from '../app/impostazioni';
+import { isStorageError } from '../storage/errors';
 import { apriStorage } from '../app/motore-completo';
 import { tornaA } from '../app/router';
 import type { AlberoUnito, Color, IndiceRepertori, Opening, PlanRecord, PropostaUnita, VoceIndiceRepertorio } from '../core/model/types';
@@ -39,7 +40,7 @@ interface Contenuto {
   /** `null` = non si è riusciti a leggerli: il perché è in `guasto`. */
   scelti: Scelto[] | null;
   /** Archivio del dispositivo, oppure i file `rep/` delle aperture scelte. */
-  guasto: { di: 'archivio' } | { di: 'dati'; errore: Error } | null;
+  guasto: { di: 'archivio'; frase?: string } | { di: 'dati'; errore: Error } | null;
   /** Mosse imparate fino al prossimo traguardo, per id di albero, con l'avviso se qualche posizione non si allena (`studio`). */
   imparate: Map<string, { fatte: number; totale: number; avviso?: string }>;
 }
@@ -70,9 +71,14 @@ async function carica(): Promise<Contenuto> {
   // Le proposte si vedono anche se il mio repertorio non si legge.
   let scelti: Scelto[] | null = null;
   let guasto: Contenuto['guasto'] = null;
-  const storage = await apriStorage().catch(() => null);
+  // Spazio finito o un'altra scheda aperta: l'utente può fare qualcosa, quindi si dice che cosa.
+  let frase: string | undefined;
+  const storage = await apriStorage().catch((e: unknown) => {
+    if (isStorageError(e) && (e.code === 'piena' || e.code === 'bloccata')) frase = e.message;
+    return null;
+  });
   const record = await storage?.repertoires.list().catch(() => null);
-  if (!record) guasto = { di: 'archivio' };
+  if (!record) guasto = { di: 'archivio', ...(frase ? { frase } : {}) };
   else {
     try { scelti = await risolvi(record, d, storage!); } catch (e) { guasto = { di: 'dati', errore: e as Error }; }
   }
@@ -424,7 +430,7 @@ function Guasto({ c, onRiprova, riprovo }: { c: Contenuto; onRiprova: () => void
   }, [riprovo]);
   if (!c.guasto) return null;
   if (riprovo === 'in-corso') return <StatoCaricamento etichetta={testo('aperture.riprovo')} />;
-  const frase = c.guasto.di === 'dati' ? fraseErrore(c.guasto.errore) : testo('aperture.nonLegge');
+  const frase = c.guasto.di === 'dati' ? fraseErrore(c.guasto.errore) : c.guasto.frase ?? testo('aperture.nonLegge');
   return (
     <div ref={blocco}>
       <StatoErrore frase={riprovo === 'fatto' ? testo('aperture.riprovato', { frase }) : frase} tornaA={null} onRiprova={onRiprova} />

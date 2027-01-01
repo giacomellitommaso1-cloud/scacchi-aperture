@@ -19,6 +19,9 @@ export const en: Testi = {
   'rep.avvisoMosse': 'Some moves you changed cannot be applied with the current data and settings: there you see the recommended ones. Those positions are not trained and your progress is kept.',
   'rep.avvisoDati': 'I cannot read the line files: you see the recommended ones. Try again later.',
   'rep.avvisoAltro': 'Some positions are not trained here: another of your repertoires has a different move for the same position. Your progress is kept.',
+  'rep.avvisoCambiata': 'A move you had learned has changed. After {linea} you had {vecchia}, now it is {nuova}. Your earlier review stays saved until you study the new move; then it starts over.',
+  'rep.avvisoCambiataAltre': 'The same happens in {n} other positions.',
+  'rep.avvisoCambiataAltre.uno': 'The same happens in one other position.',
   'rep.notaMosse': 'You changed some moves: indicators, pros and cons and “Goal and plans” refer to the recommended ones.',
   'rep.notaProfondita': 'Reduced depth: indicators, pros and cons and “Goal and plans” refer to the full lines.',
   'comune.datiGuasti': 'I cannot open this data. Try again.',
@@ -110,6 +113,8 @@ export const en: Testi = {
   'pezzo.pedone': 'pawn',
   'disegna.attiva': 'Draw arrows',
   'disegna.cancella': 'Clear drawings',
+  'disegna.accesa': 'Drawing on: pieces do not move.',
+  'disegna.spenta': 'Drawing off.',
   'spiega.diPiu': 'More',
   'spiega.approfondisci': 'Go deeper',
   'spiega.titolo': 'Explanation',
@@ -1091,6 +1096,7 @@ export const en: Testi = {
   'tasti.vai': 'Go to a section',
   'tasti.pausa': 'Pause',
   'tasti.elenco': 'This list',
+  'tasti.casella': 'With the board selected, arrow keys move between squares.',
 
   // Maestri di studio: nomi, disegni, battute (approvate dall'utente)
   'maestro.ada.nome': 'Ada',

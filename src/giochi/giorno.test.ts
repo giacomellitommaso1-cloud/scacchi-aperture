@@ -4,7 +4,7 @@ import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import type { DomandaGiorno, FileGiorno, Puzzle } from '../core/model/types';
 import {
-  apriGiorno, domandeDelGiorno, edizionePer, indiceDelGiorno, sessionePuzzleGiorno, statoBreveGiorno, testoCondivisione, vociGiorno,
+  apriGiorno, domandeDelGiorno, edizionePer, indiceDelGiorno, sessionePuzzleGiorno, sfidaDaMostrare, statoBreveGiorno, testoCondivisione, vociGiorno,
 } from './giorno';
 import type { OpzioniGiorno, RisultatoGiorno, SfidaGiorno } from './giorno';
 import { archivioFinto, RUN_1, RUN_2 } from './prove';
@@ -241,4 +241,22 @@ describe('testo da condividere', () => {
       for (const m of mosse) expect(t).not.toContain(m);
     }
   });
+});
+
+describe('la sfida si propone solo se si può giocare', () => {
+  it('non prima di `dal`, non senza edizioni, non con una domanda rovinata', () => {
+    expect(sfidaDaMostrare([A], G, [], [])).toBe(true);
+    expect(sfidaDaMostrare([A], piu(G, -1), [], [])).toBe(false);
+    expect(sfidaDaMostrare([], G, [], [])).toBe(false);
+    expect(sfidaDaMostrare([{ ...A, giorni: A.giorni.map(() => []) }], G, [], [])).toBe(false);
+  });
+
+  it.each([['themes', undefined], ['themes', 'fork'], ['themes', [1]], ['rating', undefined], ['rating', '900'], ['rating', Number.NaN]])(
+    'un puzzle con %s = %j non è usabile', (campo, valore) => {
+      const rotto: FileGiorno = {
+        ...A,
+        giorni: A.giorni.map((g) => g.map((d) => (d.tipo === 'puzzle' ? { ...d, puzzle: { ...d.puzzle, [campo as string]: valore } as Puzzle } : d))),
+      };
+      expect(domandeDelGiorno(rotto, G)).toBeNull();
+    });
 });
