@@ -614,7 +614,7 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
 
   /** Invio o Spazio su una casa: sceglie il pezzo, poi la casa di arrivo. */
   function attivaCasa(casa: string) {
-    if ((p.bloccata ?? false) || linea) return;
+    if ((p.bloccata ?? false) || linea || p.modoDisegna) return; // mentre si disegna i pezzi non si muovono
     if (p.onCasa) return p.onCasa(casa);
     const dest = destinazioni(fenMostrata);
     const sel = cg.state.selected;
@@ -783,7 +783,7 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
   esterno.addEventListener('focusin', segnaAttiva);
   const tastoGlobale = (e: KeyboardEvent) => {
     if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (p.tastiera === false || p.bloccata || p.onCasa || e.defaultPrevented) return;
+    if (p.tastiera === false || p.bloccata || p.modoDisegna || p.onCasa || e.defaultPrevented) return;
     const t = e.target as HTMLElement | null;
     if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
     if (!esterno.isConnected || esterno.getClientRects().length === 0) return;
@@ -865,9 +865,13 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
     esterno.dataset.disegna = p.modoDisegna ? 'si' : 'no';
     if (p.modoDisegna !== vecchie.modoDisegna) {
       annullaDisegno();
-      if (p.modoDisegna) interrompiTrascinamento(); // niente pezzo selezionato o a metà trascinamento
+      if (p.modoDisegna) {
+        interrompiTrascinamento(); // niente pezzo selezionato o a metà trascinamento
+        chiudiCampo(false);
+      }
     }
     if (p.segniUtente === false && vecchie.segniUtente !== false) cancellaSegniUtente();
+    if (p.cancellaSegni !== vecchie.cancellaSegni) cancellaSegniUtente();
     tavola.setAttribute('aria-label', p.etichetta ?? t.etichetta(p.orientamento ?? 'bianco'));
     if (p.orientamento !== vecchie.orientamento) {
       cg.set({ orientation: coloreChessground(p.orientamento ?? 'bianco') });

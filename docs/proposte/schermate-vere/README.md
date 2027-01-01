@@ -104,3 +104,11 @@ Sul PC:
 ![Analisi da PC](pc-analisi.png)
 
 ![Partite da PC](pc-partite.png)
+
+![Allenamento da PC](pc-allenamento.png)
+
+![Scorciatoie da tastiera](pc-tasti.png)
+
+## Disegna, sul telefono
+
+![Disegna](disegna.png)

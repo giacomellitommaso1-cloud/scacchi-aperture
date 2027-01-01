@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { Pigra, Sezione } from '../screens/Sezione';
 import { Icona } from '../ui/Icona';
 import { avviaIndietro } from '../ui/indietro';
+import { pannelloAperto } from '../ui/pila';
 import { Pulsante, StatoCaricamento, StatoErrore } from '../ui/Componenti';
 import { AreaToast } from '../ui/Sovrapposti';
 import { AvvisoAggiornamento } from './AvvisoAggiornamento';
@@ -151,12 +152,22 @@ export function App() {
     return fuocoSulTitolo();
   }, [rotta]);
 
-  // Scorciatoie: «G» poi O, A, P, L, T (DESIGN_V3 4.28). Non durante il primo avvio.
+  // Il pannello «?» arriva al primo «?»: prima non è scaricato.
+  const [Tasti, setTasti] = useState<ComponentType<{ onChiudi: () => void }> | null>(null);
+
+  // Scorciatoie: «?» e «G» poi O, A, P, L, T (DESIGN_V3 4.28). Non durante il primo avvio, nei campi di testo e con un pannello aperto.
   useEffect(() => {
     if (!fatto) return;
     let attesa = 0;
     const giu = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.repeat || e.isComposing || inCampoDiTesto(e.target)) return;
+      if (e.defaultPrevented || e.repeat || e.isComposing || inCampoDiTesto(e.target) || pannelloAperto()) return;
+      // «?» si scrive con Maiusc (e su certe tastiere con AltGr): conta il carattere.
+      if (e.key === '?' && !e.metaKey) {
+        e.preventDefault();
+        void import('../ui/Scorciatoie').then((m) => setTasti(() => m.Scorciatoie), () => undefined);
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
       const k = e.key.toLowerCase();
       if (attesa && Date.now() < attesa && Object.hasOwn(SCORCIATOIE, k)) {
         attesa = 0;
@@ -218,6 +229,7 @@ export function App() {
         </main>
       )}
       {Indicatore && <Indicatore />}
+      {Tasti && <Tasti onChiudi={() => setTasti(null)} />}
       <AreaToast />
     </div>
   );

@@ -116,6 +116,8 @@ export interface ProprietaScacchiera {
   segniUtente?: boolean;
   /** Modalità «disegna» (predefinito: no): il dito traccia i segni, non muove i pezzi e non scorre la pagina. */
   modoDisegna?: boolean;
+  /** Cambiando numero si cancellano tutti i segni dell'utente («Cancella i segni», che a tocco non ha altro modo). */
+  cancellaSegni?: number;
   /** Suoni attivi (predefinito: no). */
   suoni?: boolean;
   /** Volume da 0 a 1 (predefinito 0,5). */

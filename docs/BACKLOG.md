@@ -731,10 +731,10 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [x] H34 (rivista; manca collaudo; Chess.com dal telefono dell'utente ancora non verificato)
 - [x] H35 (rivista e corretta; manca collaudo)
 - [x] H36 (rivista e corretta; manca collaudo)
-- [~] H37
+- [x] H37 (Posizione fatta; in Analisi va collegato con V2-041; manca revisione e collaudo)
 - [x] H38 (revisione in corso; manca collaudo; a 360x640 la tappa 1 scorre di circa 60 px)
-- [~] H39 (resta Aperture, in corso con H37)
-- [~] H40 (fatte gare, giochi e Analisi; in corso Allenamento, Posizione, Puzzle e scorciatoie)
+- [x] H39 (manca collaudo)
+- [x] H40 (manca collaudo)
 - [ ] H41 (il link di un duello deve sopravvivere al primo avvio)
 - [x] H42 (anticipato alla prima pubblicazione; manca revisione e collaudo)
 - [ ] H43
@@ -749,7 +749,7 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [ ] V2-038 Prova instabile `tocco-e-scorrimento` «spiegazione: Puzzle» (dipende dal puzzle estratto): causa e correzione — responsabile: test-engineer
 - [x] V2-039 Correzioni della revisione delle gare e dei giochi, dopo la sfida del giorno: due `h1` e fuoco perso in «rivedi» (`gara/Partita.tsx:274,316`); timbro rosso «errore» in una gara finita senza errori (`:319`); puzzle finiti detti «analisi non disponibile» (`gara/Scelta.tsx:125`); Elo letto come «Posizione» (`giochi/Comune.tsx:168`); gara che parte con l'app in secondo piano (`gara/Partita.tsx:58`) — responsabile: frontend-dev
 - [ ] V2-040 Testi ancora solo in italiano con l'app in inglese: Corso ed esercizi, `puzzle/Esercizio`, Statistiche, Crediti, frasi di `app/filtro-partite`; allineare SPEC_MEMORIA 1 alla regola unica di «imparata» — responsabile: frontend-dev — seconda pubblicazione
-- [ ] V2-041 Dopo H37: attesa al primo avvio senza uscita se il database non si apre mai (`app/App.tsx:83-87,195-204`): «Continua senza i progressi», senza segnare il primo avvio come fatto; «mosse che sai» in `DaDoveParti.tsx:355` con la regola unica di «imparata»; «Aiuto» della sfida del giorno come proprietà di `puzzle/Gioco`; togliere dal menu, dalle tessere e da `PROVVISORIE` `duello`, `botta`, `linea`, `errori`, `maestri` per la prima pubblicazione — responsabile: frontend-dev
+- [~] V2-041 «Disegna» collegato in `analisi/Vista.tsx`; foglio «Scorciatoie» delle Impostazioni sostituito da `ui/Scorciatoie`; attesa al primo avvio senza uscita se il database non si apre mai (`app/App.tsx:83-87,195-204`): «Continua senza i progressi», senza segnare il primo avvio come fatto; «mosse che sai» in `DaDoveParti.tsx:355` con la regola unica di «imparata»; «Aiuto» della sfida del giorno come proprietà di `puzzle/Gioco`; togliere dal menu, dalle tessere e da `PROVVISORIE` `duello`, `botta`, `linea`, `errori`, `maestri` per la prima pubblicazione — responsabile: frontend-dev
 - [x] V2-042 Passaggio dalla versione 1: su 6.990 posizioni una sola mossa cambiata (1.e4 e5 2.Dh5: 2...Cc6) e una non più presente, con avviso; prove su `profile` e casi di guasto (manca revisione)
 - [ ] V2-034 Nomi italiani delle varianti: il glossario copre 285 aperture su 3.865, negli elenchi quelle più comuni restano in inglese («Sicilian Defense: Open»). Regola proposta: famiglia dal glossario e variante originale («Difesa Siciliana: Open»), mai traduzioni inventate; estendere il glossario solo con nomi verificabili — responsabile: researcher (fonti), frontend-dev
 - [x] V2-035 `tests/e2e/csp.spec.ts:99` instabile: il tema messo solo in `localStorage` è sovrascritto dal profilo; impostarlo nel profilo — responsabile: test-engineer

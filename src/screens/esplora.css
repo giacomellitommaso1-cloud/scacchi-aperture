@@ -52,11 +52,12 @@
 }
 @media (min-width: 900px) and (min-height: 501px) {
   .contenuto > .espl-scheda { max-width: none; margin-inline: auto; }
-  .espl-scheda { grid-template-columns: minmax(0, clamp(360px, calc(100dvh - 13rem), 800px)) minmax(320px, 30rem); grid-template-rows: auto auto 1fr; column-gap: var(--spazio-5); justify-content: center; }
+  .espl-scheda { grid-template-columns: minmax(0, clamp(360px, calc(100dvh - 11rem), 800px)) minmax(320px, 30rem); grid-template-rows: auto auto 1fr; column-gap: var(--spazio-5); justify-content: center; }
   .espl-scheda-testa { grid-column: 1 / -1; }
-  .espl-scheda-scacchiera { grid-column: 1; grid-row: 2; }
-  .espl-scheda-azioni { grid-column: 1; grid-row: 3; }
-  .espl-scheda-corpo { grid-column: 2; grid-row: 2 / 4; }
+  /* I pulsanti in cima alla colonna, accanto alla scacchiera: sotto finirebbero fuori dallo schermo. */
+  .espl-scheda-scacchiera { grid-column: 1; grid-row: 2 / 4; }
+  .espl-scheda-azioni { grid-column: 2; grid-row: 2; }
+  .espl-scheda-corpo { grid-column: 2; grid-row: 3; }
 }
 
 /* Telefono orizzontale (DESIGN, layout generale): scacchiera a sinistra, colonna a destra (almeno 280 px) che scorre da sola,

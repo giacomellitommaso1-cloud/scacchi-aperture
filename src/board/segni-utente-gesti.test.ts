@@ -121,3 +121,33 @@ describe('gesti di disegno interrotti', () => {
     expect(spie[1]!.piu.mock.calls.map(([t]) => t)).toContain('blur');
   });
 });
+
+describe('«Disegna» (H37)', () => {
+  it('«cancellaSegni» che cambia toglie tutti i segni, anche a disegno acceso', () => {
+    const { c, props, dito, segni } = monta({ modoDisegna: true, cancellaSegni: 0 });
+    dito('pointerdown', 'e2');
+    dito('pointerup', 'e4');
+    dito('pointerdown', 'd4');
+    dito('pointerup', 'd4');
+    expect(segni()).toEqual(['e2e4', 'd4']);
+    c.aggiorna({ ...props, cancellaSegni: 0 });
+    expect(segni()).toHaveLength(2);
+    c.aggiorna({ ...props, cancellaSegni: 1 });
+    expect(segni()).toEqual([]);
+  });
+
+  it('acceso non muove i pezzi nemmeno da tastiera o da lettore di schermo', async () => {
+    const onMossa = vi.fn();
+    const { c, props } = monta({ onMossa });
+    c.aggiorna({ ...props, modoDisegna: true });
+    const casella = (casa: string) => document.querySelector<HTMLElement>(`[data-casa="${casa}"]`)!;
+    casella('e2').click();
+    casella('e4').click();
+    await new Promise((fatto) => setTimeout(fatto, 20)); // Chessground chiama il richiamo al giro dopo
+    expect(onMossa).not.toHaveBeenCalled();
+    c.aggiorna({ ...props, modoDisegna: false });
+    casella('e2').click();
+    casella('e4').click();
+    await vi.waitFor(() => expect(onMossa).toHaveBeenCalledTimes(1));
+  });
+});

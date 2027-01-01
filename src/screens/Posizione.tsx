@@ -13,6 +13,7 @@ import { idScheda } from '../trainer';
 import { useAnteprimaLinea } from '../ui/anteprima';
 import { Approfondimento } from '../ui/Approfondimento';
 import { BarraValutazione } from '../ui/BarraValutazione';
+import { useDisegna } from '../ui/Disegna';
 import { Pulsante, StatoCaricamento, StatoErrore, StatoNonDisponibile } from '../ui/Componenti';
 import { ElencoMosse } from '../ui/ElencoMosse';
 import { FiltroPartite } from '../ui/FiltroPartite';
@@ -113,6 +114,7 @@ export function Posizione({ apertura, indice, aperture }: { apertura: Opening; i
   const filtro = filtroPartite.value;
   const notazione = imp.notazione;
   const inColonna = useMedia(COLONNA);
+  const disegna = useDisegna();
   const [foglioMosse, setFoglioMosse] = useState(false);
   const [espanso, setEspanso] = useState<string | null>(null); // posizione in cui si è chiesto di vedere tutte le mosse
   const tavola = useRef<HTMLDivElement>(null);
@@ -332,6 +334,7 @@ export function Posizione({ apertura, indice, aperture }: { apertura: Opening; i
           <>
             {/* Il numero è anche nel nome della barra: qui è solo da vedere. */}
             <span class="pos-numero" aria-hidden="true">{valutazione ? testoValutazione(valutazione) : ''}</span>
+            {disegna.pulsante}
             <button type="button" class="pulsante-icona" aria-label={testo('comune.giraScacchiera')} title={testo('comune.giraScacchiera')} aria-pressed={girata} onClick={() => setGirata(!girata)} data-testid="pos-gira">
               <Icona nome="gira" />
             </button>
@@ -357,11 +360,13 @@ export function Posizione({ apertura, indice, aperture }: { apertura: Opening; i
             onMossa={(m) => { gioca(m.uci); return true; }}
             latoMassimo={980}
             etichetta={testo('scacchiera.nome', { colore })}
+            {...disegna.proprieta}
           />
         </div>
       </div>
 
       <div class="pos-corpo">
+        {disegna.barra}
         {errore && <StatoErrore frase={fraseErrore(errore)} tornaA={null} onRiprova={() => { setFallita(null); setTentativo(tentativo + 1); }} />}
         <div class="pos-linea" data-testid="pos-linea" data-i={i}>
           {mosse.length === 0

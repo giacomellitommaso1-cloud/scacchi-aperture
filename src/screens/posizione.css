@@ -9,6 +9,19 @@
 .pos-val-barra .barra-val-verticale { width: 14px; min-height: 0; }
 .pos-scacchiera { flex: 1; min-width: 0; }
 .pos-corpo { grid-area: corpo; display: flex; flex-direction: column; gap: var(--spazio-3); min-width: 0; }
+/* Con «Disegna» (a tocco) la barra ha tre cose a destra: resta su una riga e si stringe il titolo, così la
+   scacchiera non scende. */
+@media (max-width: 599px), (orientation: landscape) and (max-height: 500px) {
+  .pos-testa:has(.disegna-pulsante) { flex-wrap: nowrap; }
+  .pos-testa:has(.disegna-pulsante) .barra-centro { flex-basis: 0; }
+  .pos-testa:has(.disegna-pulsante) h1 { font-size: 1.125rem; }
+  .pos-testa:has(.disegna-pulsante) .barra-destra { gap: 0; }
+  .pos-testa:has(.disegna-pulsante) .pos-numero { min-width: 2.8em; margin-right: var(--spazio-1); font-size: 1.125rem; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  /* Nella colonna stretta il numero si legge già sulla barra accanto alla scacchiera. */
+  .pos-testa:has(.disegna-pulsante) .pos-numero { display: none; }
+}
 /* Altezza fissa: con o senza mosse ciò che sta sotto non si sposta. */
 .pos-linea { min-height: 48px; min-width: 0; color: var(--colore-testo-secondario); }
 .pos-linea > p { margin: 0; line-height: 48px; }
@@ -65,11 +78,14 @@
 /* PC e tablet in orizzontale: scacchiera a sinistra, tutto il resto a destra (almeno 320 px).
    Quando manca spazio si restringe prima la scacchiera. */
 @media (min-width: 1024px) and (min-height: 501px), (min-width: 900px) and (orientation: landscape) and (min-height: 501px) {
+  /* Margine di 32 px anche sopra 1024: la scacchiera prende l'altezza che resta e la pagina non scorre. */
+  .contenuto:has(> .pos) { padding-block: var(--spazio-5); }
   .contenuto > .pos { max-width: none; }
   /* La pagina non scorre: scorre la colonna, e la fila sta subito sotto ciò che c'è. */
   .pos {
-    --lato: clamp(360px, calc(100dvh - 4rem), 980px);
-    height: calc(100dvh - 3rem);
+    /* Con i 18 px della barra di valutazione. */
+    --lato: clamp(360px, calc(100dvh - 4rem + 18px), 980px);
+    height: calc(100dvh - 4rem);
     min-height: 30rem;
     grid-template-columns: minmax(0, var(--lato)) minmax(320px, 30rem);
     grid-template-rows: auto minmax(0, max-content) auto minmax(0, 1fr);

@@ -1,0 +1,8 @@
+/* Pannello dei tasti (DESIGN_V3 4.28). */
+.tasti { margin: 0; border-top: 1px solid var(--colore-bordo); }
+.tasti > div { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: var(--spazio-3); align-items: center; padding-block: var(--spazio-1); border-bottom: 1px solid var(--colore-bordo); }
+.tasti dt { display: flex; gap: var(--spazio-1); }
+.tasti dd { margin: 0; }
+.tasti kbd { min-width: 1.75rem; padding: 2px var(--spazio-2); border: 1px solid var(--colore-bordo-controlli); border-bottom-width: 3px; border-radius: 4px; text-align: center; font: 700 0.875rem / 1.4 var(--font-numeri); }
+.tasti-titolo { margin: var(--spazio-4) 0 var(--spazio-2); font-size: var(--t-base); }
+.tasti-nota { margin: var(--spazio-3) 0 0; font-size: var(--t-piccolo); color: var(--colore-testo-secondario); }
