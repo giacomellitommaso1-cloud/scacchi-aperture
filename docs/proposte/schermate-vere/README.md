@@ -84,3 +84,7 @@ Sul PC:
 | Valuta la posizione | Risposta | Indovina l'Elo | Risposta |
 |---|---|---|---|
 | ![Valuta](valuta.png) | ![Risposta](valuta-risposta.png) | ![Elo](elo.png) | ![Risposta](elo-risposta.png) |
+
+## Primo avvio e Primi passi
+
+![Primo avvio e Primi passi](primo-avvio.png)

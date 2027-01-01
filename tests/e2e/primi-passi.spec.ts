@@ -57,7 +57,8 @@ const matto = (fen: string): string => {
   return m.from + m.to + (m.promotion ?? '');
 };
 
-async function risolviProva(page: Page, tappa: number, i: number, dito: boolean) {
+/** `viste`: le firme degli esercizi già proposti, che l'app evita di ripetere (le ultime 10). */
+async function risolviProva(page: Page, tappa: number, i: number, dito: boolean, viste: string[]) {
   await pronta(page, tappa, i);
   if (i === 0) {
     await scrivi(page, DATI.esempi[tappa - 1]!.expect[0]!);
@@ -65,14 +66,15 @@ async function risolviProva(page: Page, tappa: number, i: number, dito: boolean)
     await scrivi(page, matto((await scacchiera(page).getAttribute('data-fen'))!));
   } else {
     const seme = Number(await radice(page).getAttribute('data-seme'));
-    // Alla prima visita non c'è nessuna posizione da evitare.
-    const e = eserciziTappa(tappa as TappaGenerata, seme)[i - 1]!;
+    const tre = eserciziTappa(tappa as TappaGenerata, seme, viste);
+    const e = tre[i - 1]!;
+    if (i === tre.length) viste.splice(0, viste.length, ...[...viste, ...tre.map((x) => x.firma)].slice(-10));
     expect((await scacchiera(page).getAttribute('data-fen'))).toBe(e.fen);
     await expect(page.getByTestId('passi-consegna')).toContainText(DATI.it[`pezzo.${e.pezzo}`]!);
     if (e.tipo === 'case') {
-      // Alcune col dito (o col mouse), le altre da tastiera.
+      // Alcune col dito (o col mouse), le altre da tastiera; l'ultima sempre col dito, che è il caso in cui il fuoco si perde.
       for (const [n, casa] of e.case.entries()) {
-        if (n % 2 === 0) await tocca(page, casa, dito); else await casella(page, casa).press('Enter');
+        if ((e.case.length - 1 - n) % 2 === 0) await tocca(page, casa, dito); else await casella(page, casa).press('Enter');
       }
       await expect(page.getByTestId('passi-frase')).toContainText(DATI.it['frase.giusto']!);
     } else {
@@ -107,9 +109,10 @@ test('le sei tappe, da capo a «La prima apertura»; si ricordano e si rifanno',
   await expect(page.locator('nav')).toHaveCount(0);
   expect(await scorreDiLato(page)).toBe(false);
   await info.attach('tappa-1', { body: await page.screenshot(), contentType: 'image/png' });
+  const viste: string[] = [];
   for (let tappa = 1; tappa <= 6; tappa++) {
     for (let i = 0; i < 4; i++) {
-      await risolviProva(page, tappa, i, dito);
+      await risolviProva(page, tappa, i, dito, viste);
     }
     if (tappa === 1) {
       await expect.poll(() => progressi(page)).toMatchObject([{ lessonId: 'primi-1', state: 'completata' }]);
@@ -131,6 +134,7 @@ test('le sei tappe, da capo a «La prima apertura»; si ricordano e si rifanno',
   // Rifarla non sposta il giorno in cui è stata fatta.
   expect((await progressi(page)).find((p) => p.lessonId === 'primi-2')!.completedAt).toBe(prima);
   await page.goto(`${BASE}#/oggi`);
+  await expect(page.getByRole('heading', { level: 1, name: TITOLO_OGGI })).toBeVisible(); // senza, la schermata non si rimonta
   await page.goto(`${BASE}#/primi-passi`);
   await page.getByTestId('passi-apertura').click();
   await expect(page).toHaveURL(/#\/repertorio$/);

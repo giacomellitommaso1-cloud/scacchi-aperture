@@ -1647,3 +1647,8 @@ Quando il motore conosce la mossa più forte ma nessun fatto verificato spiega p
 - Elo: nessun numero finché non si sceglie; il primo «−» o «+» parte da 1400, a metà corsa.
 - Gradi di Valuta: 4 facili, 3 medie, 3 difficili, fissati prima di scegliere la classe di ogni posto.
 - Le poche frasi per chi legge lo schermo stanno in `testi/descrivi.ts`, caricate con i giochi e non nel primo caricamento.
+
+## 2027-01-01 — frontend-dev: H38, ripresa e verifiche — DA RIVEDERE
+- Scacchiera che indica le case (`onCasa`): dopo il tocco il mouse simulato dal browser è spento, altrimenti «Avanti» perdeva il fuoco.
+- Primo avvio: il fuoco va al titolo del passo prima del disegno, così non lo toglie a chi sta già usando i comandi.
+- A 360x640 la prima tappa può scorrere di circa 60 px; scacchiera e consegna restano in vista e, risolta la prova, la pagina porta ad «Avanti».

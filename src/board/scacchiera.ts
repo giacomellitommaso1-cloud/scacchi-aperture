@@ -658,6 +658,8 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
     casaPremuta = undefined;
     if (casa && !p.bloccata && casa === cg.getKeyAtDomPos([e.clientX, e.clientY])) p.onCasa?.(casa);
   });
+  // Senza questo, dopo il tocco il browser simula il mouse e porta via il fuoco da ciò che `onCasa` ha appena scelto.
+  tavola.addEventListener('touchend', (e) => { if (p.onCasa && e.cancelable) e.preventDefault(); }, { passive: false });
   const TASTI_DIREZIONE = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'];
   griglia.addEventListener('focusin', (e) => {
     const casa = (e.target as HTMLElement).dataset?.casa;

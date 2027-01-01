@@ -42,8 +42,9 @@ export function PrimoAvvio({ onFine }: { onFine: (verso?: FineAvvio) => void }) 
   useEffect(() => { salvaPasso(passo); }, [passo]);
   useEffect(() => { if (passo === 'installa' && !passi.includes(passo) && !occupato) avanti(passo); }, [passo, passi.length]);
 
-  // Il fuoco va al titolo del passo, anche quando il passo arriva in un secondo momento.
-  useEffect(() => {
+  // Il fuoco va al titolo del passo, anche quando il passo arriva in un secondo momento. Subito, prima del disegno: dopo,
+  // toglierebbe il fuoco a chi ha già cominciato a usare i comandi del passo.
+  useLayoutEffect(() => {
     setOccupato(false);
     document.getElementById('titolo-pagina')?.focus({ preventScroll: true });
   }, [passo]);

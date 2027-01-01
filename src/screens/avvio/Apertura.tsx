@@ -1,6 +1,6 @@
 // Primo avvio, «Che apertura vuoi imparare?»: il colore e, per ogni gruppo, le aperture proposte dai dati (le stesse di
 // «Aggiungi apertura»). Non scegliere è lecito. Nomi e mosse vengono dai dati, nessun testo scacchistico qui.
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { cambia, impostazioni } from '../../app/impostazioni';
 import type { SceltaColore } from '../../app/primo-avvio';
 import { apriStorage } from '../../app/motore-completo';
@@ -47,11 +47,11 @@ export function Apertura({ onAvanti }: { onAvanti: () => void }) {
   const [lavoro, setLavoro] = useState(false);
   const colore = impostazioni.value.colore;
 
+  useLayoutEffect(() => { document.getElementById('titolo-pagina')?.focus({ preventScroll: true }); }, []);
   useEffect(() => {
     let vivo = true;
     // Senza i dati si va avanti lo stesso: l'apertura si sceglie poi in «Aperture».
     leggi().then((x) => { if (vivo) { setC(x); setScelte(x.miei); } }, () => { if (vivo) setMancano(true); });
-    document.getElementById('titolo-pagina')?.focus({ preventScroll: true });
     return () => { vivo = false; };
   }, []);
 

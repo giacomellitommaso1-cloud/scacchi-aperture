@@ -2,7 +2,7 @@
 // al 200% e avviso di nuova versione che non copre niente.
 import { expect, test, type Locator, type Page } from './csp';
 import { premiRisolvi } from './partenza';
-import { all, ascolta, BASE, giocabile, giusta, inPiedi, muovi, scegliRepertorio, testoDoppio, seminaRipassi } from './allenare';
+import { all, ascolta, BASE, giocabile, giusta, impara, inPiedi, muovi, scegliRepertorio, testoDoppio, seminaRipassi } from './allenare';
 import { tieniAvanzamento } from './avanzamento';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 
@@ -185,6 +185,7 @@ test('scorrimento sopra il testo di una spiegazione: Allenamento', async ({ page
   const { id } = await scegliRepertorio(page);
   await page.goto(`${BASE}#/allenamento?repertorio=${id}&seme=1`);
   await page.getByTestId('all-inizia').click();
+  await impara(page);
   await expect(page.getByTestId('all')).toHaveAttribute('data-fase', 'presentazione');
   await testoDoppio(page);
   const testo = page.locator('.all [data-testid="all-frase"]');
