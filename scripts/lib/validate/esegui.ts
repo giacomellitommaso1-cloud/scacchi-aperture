@@ -19,8 +19,9 @@ import { v13SpiegazioniPuzzle } from './v13-spiegazioni-puzzle';
 import { v14Confutazioni } from './v14-confutazioni';
 import { v14Completezza } from './v14-completezza';
 import { v15Maestri } from './v15-maestri';
+import { v16Giochi } from './v16-giochi';
 
-export const CONTROLLI: readonly ControlloQualsiasi[] = [v1Schema, v2Fonti, v3Posizioni, v4Aperture, v5Repertori, v6Spiegazioni, v7Puzzle, v8Piani, v9Corso, v10NomiPrincipi, v11SegretiBudget, v12Crediti, v13SpiegazioniPuzzle, v14Confutazioni, v14Completezza, v15Maestri];
+export const CONTROLLI: readonly ControlloQualsiasi[] = [v1Schema, v2Fonti, v3Posizioni, v4Aperture, v5Repertori, v6Spiegazioni, v7Puzzle, v8Piani, v9Corso, v10NomiPrincipi, v11SegretiBudget, v12Crediti, v13SpiegazioniPuzzle, v14Confutazioni, v14Completezza, v15Maestri, v16Giochi];
 
 export const FORMATO_RAPPORTO = 1;
 export const RAPPORTO_FILE = 'reports/validate.json';

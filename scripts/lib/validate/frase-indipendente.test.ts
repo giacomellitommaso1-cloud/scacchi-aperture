@@ -66,3 +66,28 @@ describe('V6: un file con la frase rotta a mano è scartato', () => {
     expect(esegui('Dà matto in una mossa.')).toHaveLength(1);
   });
 });
+
+describe('frasi sulla risposta del motore e sugli errori', () => {
+  // 1. e4 f6?: la risposta del motore (inventata per la prova) è d4.
+  const pos = positionKey(applicaUci(`${INIT} 0 1`, 'e2e4'));
+  const q = positionKey(applicaUci(`${pos} 0 1`, 'f7f6'));
+  const facts = [
+    { type: 'migliore', pos: q, uci: 'd2d4' },
+    ...effettiDellaMossa(q, 'd2d4'),
+    { type: 'valutazione', pos: q, side: 'w', scale: 'vantaggio-chiaro' },
+    { type: 'perdita', pos, uci: 'f7f6', minCp: 120 },
+  ] as never[];
+  const y = { pos, move: 'f7f6', facts };
+  it('la risposta con il suo effetto passa', () => {
+    expect(controllaFrase("Errore: il motore risponde [[l:Q:d2d4]], che mette il pedone al centro.", y)).toEqual([]);
+  });
+  it.each([
+    ['non è la risposta', 'Il motore risponde [[l:Q:g1f3]], che sviluppa il cavallo.', /risposta del motore/],
+    ['effetto che la risposta non ha', 'Il motore risponde [[l:Q:d2d4]], che dà scacco al re.', /scacco/],
+    ['errore taciuto', 'Libera la linea davanti al re.', /errore e la frase non lo dice/],
+    ['equilibrio inventato', 'Errore: la posizione è in equilibrio.', /equilibrio/],
+    ['seconda scelta inventata', 'Errore: vale quasi quanto [[l:P:e7e5]], la seconda scelta.', /seconda scelta/],
+  ])('%s: scarto', (_n, frase, motivo) => {
+    expect(controllaFrase(frase, y).join(' | ')).toMatch(motivo);
+  });
+});

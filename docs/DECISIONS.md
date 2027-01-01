@@ -1639,3 +1639,11 @@ Quando il motore conosce la mossa più forte ma nessun fatto verificato spiega p
 - Errore lieve in Allenamento: se la frase breve dice già «nel repertorio c’è…», non si ripete la frase di servizio.
 - Posizione: la nota «Qui “tu” è…» compare nel foglio quando la frase breve non dà del «tu».
 - «Riprova» da tastiera: la scacchiera resta bloccata per un fotogramma dopo il disegno (`ui/Scacchiera` aggiorna in `useEffect`), e un «/» in quell’istante si perde. Le prove aspettano lo sblocco. Passare a `useLayoutEffect` è da valutare in `ui/Scacchiera`.
+
+## 2027-01-01 — frontend-dev: schermate «Valuta» (H33) e «Indovina l'Elo» (H42) — DA RIVEDERE
+- «Lichess» compare nella frase `elo.spiega`: è l'unità di misura del numero, non la citazione di una fonte (eccezione alla Regola n.1 prevista da SPEC_HUB 4.2).
+- Valuta: si dice chi muove (serve per giudicare; nell'immagine non c'è). Il Bianco sta sempre in basso.
+- Partita da più domande: dopo ogni risposta «Avanti»; «Ancora» solo alla fine. Barra di avanzamento anche in Elo.
+- Elo: nessun numero finché non si sceglie; il primo «−» o «+» parte da 1400, a metà corsa.
+- Gradi di Valuta: 4 facili, 3 medie, 3 difficili, fissati prima di scegliere la classe di ogni posto.
+- Le poche frasi per chi legge lo schermo stanno in `testi/descrivi.ts`, caricate con i giochi e non nel primo caricamento.

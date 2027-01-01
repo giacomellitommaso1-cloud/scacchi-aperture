@@ -78,8 +78,8 @@ passo('data-confutazioni', ...calo);
 passo('data-schede');
 // Dopo tutti i passi che scrivono pos/: le frequenze su tutte le partite negli alberi unici.
 passo('data-pesi');
-// Le domande di «Valuta la posizione», da pos/.
-passo('data-giochi');
+// Le domande di «Valuta la posizione», da pos/, e la sfida del giorno.
 if (argv.includes('--con-puzzle')) { passo('data-puzzle', ...rete); passo('data-puzzle-generale', ...rete); }
+passo('data-giochi'); // dopo i puzzle: la sfida del giorno non usa quelli pubblicati
 passo('data-bundle');
 console.log('\nFinito. Controllo: npm run validate');

@@ -16,7 +16,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
-import { BUDGET } from '../../../src/core/params';
+import { BUDGET, BUDGET_HUB } from '../../../src/core/params';
 import type { Contesto, Controllo, EsitoControllo, Scarto } from './tipi';
 
 const RADICI_SCANSIONE = ['public', 'data', 'src', 'scripts', 'docs', 'reports/data', '.github', 'tests', '.claude'];
@@ -77,6 +77,13 @@ export const BUDGET_ALBERO_BYTES = 80 * 1024;
 export const BUDGET_MAESTRI_BYTES = 1024 * 1024;
 export const BUDGET_MAESTRI_FILE_BYTES = 150 * 1024;
 
+/** SPEC_HUB 4.3 e 5: i file dei giochi. */
+const BUDGET_GIOCHI: readonly [RegExp, number][] = [
+  [/^public\/data\/giochi\/valuta\.json\.gz$/, BUDGET_HUB.valutaBytes],
+  [/^public\/data\/giochi\/elo\.json\.gz$/, BUDGET_HUB.eloBytes],
+  [/^public\/data\/giochi\/giorno-[a-z]\.json\.gz$/, BUDGET_HUB.giornoBytes],
+];
+
 /** Limiti di dimensione (SPEC 5) sui file di public/data. */
 export function controllaBudget(ctx: Contesto): Scarto[] {
   const out: Scarto[] = [];
@@ -88,6 +95,8 @@ export function controllaBudget(ctx: Contesto): Scarto[] {
     const b = ctx.byte(rel);
     totale += b;
     if (rel.startsWith('public/data/conf/')) conf += b;
+    const gioco = BUDGET_GIOCHI.find(([re]) => re.test(rel));
+    if (gioco && b > gioco[1]) out.push({ file: rel, id: rel, tipo: 'budget', motivo: `${b} byte: oltre il limite di ${gioco[1]} byte per questo gioco` });
     if (b > BUDGET.fileBytes) out.push({ file: rel, id: rel, tipo: 'budget', motivo: `${b} byte: oltre il limite di ${BUDGET.fileBytes} byte per file` });
     if ((rel.startsWith('public/data/pos/') || rel.startsWith('public/data/conf/')) && b > BUDGET.bucketBytes) {
       out.push({ file: rel, id: rel, tipo: 'budget', motivo: `${b} byte: oltre il limite di ${BUDGET.bucketBytes} byte per secchio` });

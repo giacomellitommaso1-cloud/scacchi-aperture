@@ -21,6 +21,13 @@
       "link": "https://database.lichess.org/#puzzles"
     },
     {
+      "id": "lichess-games",
+      "nome": "Archivio delle partite di Lichess",
+      "uso": "Le partite di \"Indovina l'Elo\": solo mosse, punteggi e risultato, senza nomi.",
+      "licenza": "CC0-1.0 (pubblico dominio)",
+      "link": "https://database.lichess.org/#standard_games"
+    },
+    {
       "id": "lichess-explorer",
       "nome": "Opening Explorer di Lichess",
       "uso": "Mosse giocate e frequenze per fascia di rating, calcolate sulle partite di Lichess.",

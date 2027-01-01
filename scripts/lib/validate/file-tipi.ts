@@ -53,6 +53,27 @@ const validaValuta = (v: unknown, ctx: SourceCtx, p: string): Errors => {
   return [...errori, ...controllaGradiValuta(buone).slice(0, 10).map((reason) => ({ path: `${p}.posizioni`, reason }))];
 };
 
+// Sfida del giorno (H09): forma del file, puzzle e fonti; regole ed edizione congelata sono V16 (H11).
+const validaGiorno = (v: unknown, ctx: SourceCtx, p: string): Errors => {
+  const o = v as { formatVersion?: unknown; edizione?: unknown; dal?: unknown; giorni?: unknown } | null;
+  if (typeof o !== 'object' || o === null || o.formatVersion !== FORMAT_VERSION || typeof o.edizione !== 'string' || typeof o.dal !== 'string' || !Array.isArray(o.giorni)) {
+    return [{ path: p, reason: 'servono formatVersion, edizione, dal e l\'elenco giorni' }];
+  }
+  const errori: Errors = [];
+  const puzzle: unknown[] = [];
+  o.giorni.forEach((g: unknown, i) => {
+    if (!Array.isArray(g)) return void errori.push({ path: `${p}.giorni[${i}]`, reason: 'serve l\'elenco delle domande' });
+    g.forEach((d: { tipo?: unknown; puzzle?: unknown; posizione?: Partial<VoceValuta> & { linea?: unknown } } | null, j) => {
+      const dove = `${p}.giorni[${i}][${j}]`;
+      if (d?.tipo === 'puzzle') return void puzzle.push(d.puzzle);
+      const x = d?.tipo === 'valuta' ? d.posizione : undefined;
+      if (!x || typeof x.key !== 'string' || !Number.isInteger(x.cp) || !Number.isInteger(x.depth) || !Array.isArray(x.linea)) errori.push({ path: dove, reason: 'domanda non riconosciuta o incompleta' });
+      else if (typeof x.src !== 'string' || !hasSource(ctx, x.src)) errori.push({ path: `${dove}.posizione.src`, reason: 'fonte assente dal registro' });
+    });
+  });
+  return [...errori.slice(0, 10), ...validatePuzzlesFile({ formatVersion: FORMAT_VERSION, puzzles: puzzle }, ctx, p).slice(0, 10)];
+};
+
 const validaAperture = (v: unknown, ctx: SourceCtx, p: string): Errors => {
   const o = v as { openings?: unknown } | null;
   if (typeof o !== 'object' || o === null || !Array.isArray(o.openings)) return validateOpeningsFile(v, ctx, p);
@@ -207,6 +228,12 @@ export const TIPI_FILE: readonly TipoFile[] = [
     riconosci: (r) => r === 'public/data/giochi/valuta.json.gz',
     valida: validaValuta,
     collezione: 'posizioni',
+  },
+  {
+    nome: 'giochi-giorno',
+    riconosci: (r) => /^public\/data\/giochi\/giorno-[a-z]\.json\.gz$/.test(r),
+    valida: validaGiorno,
+    collezione: 'giorni',
   },
   {
     nome: 'lessico',

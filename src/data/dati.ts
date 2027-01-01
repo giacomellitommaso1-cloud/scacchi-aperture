@@ -3,7 +3,6 @@
 // - `null`: i dati non esistono (posizione senza analisi, livello o piano non preparato) → «analisi non disponibile»;
 // - `DatiError`: il file c'è ma non si riesce a leggerlo (non scaricato, rete, rovinato, versione) → si può riprovare.
 // Che un file esista lo dice il manifest: i secchi senza posizioni non vengono pubblicati.
-import { conFrasi } from '../core/explain/frase';
 import { bucketOf } from '../core/model/bucket';
 import type {
   DataManifest, Opening, OpeningsFile, PlanRecord, PlansFile, PositionBucketFile, PositionRecord, RefutationBucketFile, RefutationSet,
@@ -91,7 +90,11 @@ export function creaDati(o?: OpzioniLettura): Dati {
         indici.set(file, indice);
       }
       const r = indice.get(key);
-      return r ? conFrasi(r) : null;
+      if (!r) return null;
+      // La frase del maestro (V2-032) si calcola qui. Il codice si carica alla prima posizione, fuori dal primo caricamento;
+      // se non si carica, le spiegazioni restano senza frase (l'app mostra il testo base).
+      const frasi = await import('../core/explain/frase').catch(() => null);
+      return frasi ? frasi.conFrasi(r) : r;
     },
     async confutazioni(key) {
       const secchio = bucketOf(key);

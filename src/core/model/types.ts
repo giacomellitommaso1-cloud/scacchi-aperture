@@ -709,6 +709,26 @@ export interface FileElo {
   partite: PartitaElo[];
 }
 
+/** Domanda della sfida del giorno: completa, non dipende da altri file. */
+export type DomandaGiorno =
+  | { tipo: 'puzzle'; puzzle: Puzzle }
+  /** `linea` = l'inizio della prima linea del motore (UCI), come in `pos/` quando l'edizione è stata composta. */
+  | { tipo: 'valuta'; posizione: VoceValuta & { linea: string[] } };
+/** `giochi/giorno-<edizione>.json.gz` (SPEC_HUB 5): un'edizione pubblicata non cambia più. */
+export interface FileGiorno {
+  formatVersion: number;
+  edizione: string;
+  /** Primo giorno (AAAA-MM-GG) in cui l'edizione vale. */
+  dal: string;
+  /** Un elenco di domande per giorno, dalla più facile alla più difficile. */
+  giorni: DomandaGiorno[][];
+}
+/** `data/riferimento/edizioni.json`: le edizioni congelate. `sha256` è del testo JSON (non compresso) del file. */
+export interface EdizioniGiorno {
+  formatVersion: number;
+  edizioni: { edizione: string; dal: string; file: string; sha256: string }[];
+}
+
 // ---- 3.15 Manifest -----------------------------------------------------------------------------
 export interface ManifestFile {
   path: string;

@@ -5,7 +5,10 @@
 // Ordine di importanza (il primo che vale):
 //  mossa del repertorio: gli effetti nell'ordine di `prioritaEffetto` (doppia minaccia, scacco, presa, arrocco, parata,
 //    messa al sicuro, difesa, attacco, inchiodatura, sfida e centro, sviluppo, controllo, linee e arrocco, colonne e torri);
-//    la rinuncia all'arrocco non è un motivo. Senza effetti: la prima scelta del motore, se c'è il fatto.
+//    sviluppo insieme ad attacco, difesa o inchiodatura si dicono in una frase. Senza effetti della mossa, nell'ordine: rinuncia
+//    all'arrocco (se il motore la preferisce), margine netto sulle altre, la risposta del motore se minaccia qualcosa,
+//    vantaggio, la risposta del motore, equilibrio, la seconda scelta quasi alla pari.
+//    Mossa che i fatti dicono errore: la frase parla dell'errore, mai di ciò che la mossa fa di buono.
 //  errore mio: matto; materiale perso; pezzo senza difesa; (mossa buona ma diversa: «va bene, ma nel repertorio…»);
 //    mossa più forte del motore.
 //  errore dell'avversario: matto, materiale, pezzo senza difesa, vantaggio che ne segue, errore secondo il motore.
@@ -122,7 +125,7 @@ function effetto(f: FattoEffetto, altri: ReadonlyMap<string, FattoEffetto>): str
     case 'cattura': {
       const cosa = `${il(v('preso'))} in ${v('casa')}`;
       if (v('conto') === 'uguale') return [`Prende ${cosa} e il materiale torna pari.`, `Riporta il materiale in pari prendendo ${cosa}.`];
-      if (v('riprende') === 'no') return [`Prende ${cosa}, senza ripresa immediata.`, `Cattura ${cosa}: non si può riprendere subito.`];
+      if (v('riprende') === 'no') return [`Prende ${cosa} e nessuno può riprendere.`, `Cattura ${cosa}: nessuno può riprendere.`];
       return [`Prende ${cosa}.`, `Cattura ${cosa}.`];
     }
     case 'arrocco': return [`Arrocca: il re va in ${v('re')}, la torre in ${v('torre')}.`, `Con l'arrocco il re si sposta in ${v('re')}.`];
@@ -176,20 +179,101 @@ function effetto(f: FattoEffetto, altri: ReadonlyMap<string, FattoEffetto>): str
   }
 }
 
-function fraseMossa(x: Explanation, seme: string): string | undefined {
-  const effetti = x.facts.filter((f): f is FattoEffetto => f.type === 'effetto' && f.pos === x.pos && f.uci === x.move);
-  const per = new Map(effetti.map((f) => [f.kind, f] as const));
-  for (const f of [...effetti].filter((y) => y.kind !== 'perde-arrocco').sort((a, b) => prioritaEffetto(a) - prioritaEffetto(b))) {
-    const r = frase(effetto(f, per), seme);
-    if (r !== undefined) return r;
+/** Sviluppo insieme a ciò che il pezzo uscito fa subito: due fatti in una frase, se ci stanno. */
+function conSviluppo(f: FattoEffetto, per: ReadonlyMap<string, FattoEffetto>): string[] {
+  const s = per.get('sviluppa');
+  if (!s || (f.kind !== 'attacca' && f.kind !== 'difende' && f.kind !== 'inchioda')) return [];
+  const v = (k: string): string => f.params[k] ?? '';
+  const testa = `Sviluppa ${il(s.params['pezzo']!)} e`;
+  if (f.kind === 'inchioda') return [`${testa} inchioda ${il(v('pezzo'))} in ${v('su')} ${v('contro') === 'k' ? 'al re' : 'alla donna'}.`];
+  return [`${testa} ${f.kind} ${il(v('pezzo'))} in ${v('casa')}.`];
+}
+
+// ---- la risposta del motore (la mossa «migliore» nella posizione dopo) -------------------------------------------------
+
+const MINACCE = ['doppio-attacco', 'scacco', 'cattura', 'attacca', 'inchioda', 'sfida-centro'];
+
+function azione(f: FattoEffetto): string | undefined {
+  const v = (k: string): string => f.params[k] ?? '';
+  const cosa = `${il(v('pezzo'))} in ${v('casa')}`;
+  switch (f.kind) {
+    case 'doppio-attacco':
+      return v('scacco') === 'si' ? `dà scacco e attacca ${il(v('pezzo1'))} in ${v('casa1')}` : `attacca insieme ${il(v('pezzo1'))} e ${il(v('pezzo2'))}`;
+    case 'scacco': return 'dà scacco al re';
+    case 'cattura': return `prende ${il(v('preso'))} in ${v('casa')}`;
+    case 'attacca': return `attacca ${cosa}`;
+    case 'inchioda': return `inchioda ${il(v('pezzo'))} in ${v('su')}`;
+    case 'sfida-centro': return `sfida il pedone in ${v('casa')}`;
+    case 'arrocco': return 'arrocca';
+    case 'difende': return `difende ${cosa}`;
+    case 'mette-in-salvo': return `mette al sicuro ${il(v('pezzo'))} in ${v('a')}`;
+    case 'occupa-centro': return `mette ${il(v('pezzo'))} al centro, in ${v('casa')}`;
+    case 'sviluppa': return `sviluppa ${il(v('pezzo'))}`;
+    default: return undefined;
   }
-  if (x.facts.some((f) => f.type === 'migliore' && f.pos === x.pos && f.uci === x.move)) {
-    return frase(['Per il motore è la mossa più forte qui.', 'Il motore la mette al primo posto qui.'], seme);
+}
+
+/** La frase sulla risposta del motore; `minacce`: solo se la risposta attacca, prende o dà scacco. */
+function risposta(x: Explanation, q: string, minacce: boolean, testa: (s: string) => string, seme: string): string | undefined {
+  const m = x.facts.find((f) => f.type === 'migliore' && f.pos === q);
+  if (m?.type !== 'migliore') return undefined;
+  const effetti = x.facts.filter((f): f is FattoEffetto => f.type === 'effetto' && f.pos === q && f.uci === m.uci)
+    .filter((f) => !minacce || MINACCE.includes(f.kind)).sort((a, b) => prioritaEffetto(a) - prioritaEffetto(b));
+  for (const f of effetti) {
+    const a = azione(f);
+    if (a === undefined) continue;
+    const r = frase(minacce ? [testa(`ora c'è ${Q(m.uci)}, che ${a}.`), testa(`il motore risponde ${Q(m.uci)}, che ${a}.`)]
+      : [testa(`la risposta del motore è ${Q(m.uci)}, che ${a}.`), testa(`il motore risponde ${Q(m.uci)}, che ${a}.`)], seme);
+    if (r !== undefined) return r;
   }
   return undefined;
 }
 
-// ---- errore dell'avversario, dai fatti pubblicati ----------------------------------------------------------------------
+const VANTAGGIO: Partial<Record<string, string>> = {
+  'leggero-vantaggio': 'un leggero vantaggio', 'vantaggio-chiaro': 'un vantaggio chiaro', 'vantaggio-decisivo': 'un vantaggio decisivo',
+};
+
+/** Una mossa che di suo non cambia niente di nominabile: si dice il fatto più utile che c'è. */
+function senzaEffetti(x: Explanation, q: string, perde: boolean, seme: string): string | undefined {
+  const uci = x.move!;
+  const prima = x.facts.some((f) => f.type === 'migliore' && f.pos === x.pos && f.uci === uci);
+  const cfr = x.facts.find((f) => f.type === 'confronto' && f.pos === x.pos && f.a === uci);
+  const val = x.facts.find((f) => f.type === 'valutazione' && f.pos === q);
+  if (prima && perde) return frase(["Rinuncia all'arrocco, ma il motore la preferisce."], seme);
+  if (prima && cfr?.type === 'confronto' && cfr.distacco === 'sensibile') {
+    return frase(['È nettamente la più forte: le altre rendono meno.', 'Qui le altre rendono meno: è nettamente la più forte.'], seme);
+  }
+  const minaccia = risposta(x, q, true, cap, seme);
+  if (minaccia !== undefined) return minaccia;
+  if (val?.type === 'valutazione' && val.scale !== 'equilibrio') {
+    const chi = `il ${COLORE[val.side]} ha ${VANTAGGIO[val.scale]}`;
+    return frase([`Dopo questa mossa ${chi}.`, `Con questa mossa ${chi}.`], seme);
+  }
+  const altra = risposta(x, q, false, cap, seme);
+  if (altra !== undefined) return altra;
+  if (val?.type === 'valutazione') {
+    return frase(['Dopo questa mossa la posizione è in equilibrio.', 'Con questa mossa le due parti sono in equilibrio.'], seme);
+  }
+  if (prima && cfr?.type === 'confronto' && cfr.secondo && cfr.distacco !== 'sensibile') {
+    return frase([`Vale quasi quanto ${P(cfr.b)}, la seconda scelta.`], seme);
+  }
+  return undefined;
+}
+
+const eUnErrore = (x: Explanation): boolean => x.facts.some((f) => f.type === 'perdita' && f.pos === x.pos && f.uci === x.move && f.minCp > SOUND_LOSS_CP);
+
+function fraseMossa(x: Explanation, seme: string): string | undefined {
+  if (eUnErrore(x)) return fraseDopoErrore(x, seme);
+  const effetti = x.facts.filter((f): f is FattoEffetto => f.type === 'effetto' && f.pos === x.pos && f.uci === x.move);
+  const per = new Map(effetti.map((f) => [f.kind, f] as const));
+  for (const f of [...effetti].filter((y) => y.kind !== 'perde-arrocco').sort((a, b) => prioritaEffetto(a) - prioritaEffetto(b))) {
+    const r = frase(conSviluppo(f, per), seme) ?? frase(effetto(f, per), seme);
+    if (r !== undefined) return r;
+  }
+  return senzaEffetti(x, positionKey(applicaUci(fenDi(x.pos), x.move!)), per.has('perde-arrocco'), seme);
+}
+
+// ---- mossa sbagliata (dell'avversario, o una che i fatti dicono errore), dai fatti pubblicati --------------------------
 
 function netto(fen: string, c: Color): number {
   const m = materiale(fen);
@@ -198,12 +282,12 @@ function netto(fen: string, c: Color): number {
 const pezzoSu = (key: string, casa: string): { type: string; color: Color } | undefined =>
   caricaPosizione(fenDi(key)).get(casa as never) as { type: string; color: Color } | undefined;
 
-function fraseErroreAvversario(x: Explanation, seme: string): string | undefined {
+function fraseDopoErrore(x: Explanation, seme: string): string | undefined {
   const uci = x.move!;
   const chi = sideToMove(x.pos);
   const lui: Color = chi === 'w' ? 'b' : 'w';
   const q = positionKey(applicaUci(fenDi(x.pos), uci));
-  const errore = x.facts.some((f) => f.type === 'perdita' && f.uci === uci && f.minCp > SOUND_LOSS_CP);
+  const errore = eUnErrore(x);
   const testa = (t: string): string => (errore ? `Errore: ${t}` : cap(t));
   const matto = x.facts.find((f) => f.type === 'matto' && f.base === q && f.side === lui);
   if (matto?.type === 'matto') return frase([testa(`ora c'è matto in ${NUMERO[matto.inN] ?? `${matto.inN} mosse`}.`)], seme);
@@ -221,11 +305,10 @@ function fraseErroreAvversario(x: Explanation, seme: string): string | undefined
     const p = pezzoSu(q, casa);
     if (p && p.color === chi) return frase([testa(`${il(p.type)} in ${casa} resta senza difesa.`)], seme);
   }
+  const minaccia = risposta(x, q, true, testa, seme);
+  if (minaccia !== undefined) return minaccia;
   const val = x.facts.find((f) => f.type === 'valutazione' && f.pos === q && f.side === lui && f.scale !== 'equilibrio');
-  if (val?.type === 'valutazione' && errore) {
-    const quanto = { 'leggero-vantaggio': 'un leggero vantaggio', 'vantaggio-chiaro': 'un vantaggio chiaro', 'vantaggio-decisivo': 'un vantaggio decisivo' }[val.scale as 'vantaggio-chiaro'];
-    return frase([testa(`ora il ${COLORE[lui]} ha ${quanto}.`)], seme);
-  }
+  if (val?.type === 'valutazione' && errore) return frase([testa(`ora il ${COLORE[lui]} ha ${VANTAGGIO[val.scale]}.`)], seme);
   return errore ? frase(['Per il motore questa mossa è un errore.'], seme) : undefined;
 }
 
@@ -240,7 +323,7 @@ export function fraseDi(x: Explanation, lingua: LinguaFrase = 'it'): string | un
   const seme = `${x.pos}|${x.move}`;
   try {
     if (x.type === 'mossa') return fraseMossa(x, seme);
-    if (x.type === 'errore-avversario') return fraseErroreAvversario(x, seme);
+    if (x.type === 'errore-avversario') return fraseDopoErrore(x, seme);
   } catch {
     return undefined; // dati illeggibili: nessuna frase
   }

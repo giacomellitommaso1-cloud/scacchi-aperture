@@ -1,0 +1,43 @@
+{
+  "dati": {
+    "byte": 137796,
+    "candidatiPuzzle": 57707,
+    "dal": "2027-01-01",
+    "edizione": "A",
+    "esclusiPerchePubblicati": 65721,
+    "giorni": 365,
+    "profonditaMinima": 22,
+    "puzzle": 1095,
+    "sha256": "cc48683abd94ba9699552d9e9114d47353c381e29fa6e7b0e3f53a34e3c54e55",
+    "valuta": 730,
+    "valutaAncheNelGioco": 58,
+    "valutaPerClasse": {
+      "bianco": {
+        "difficile": 30,
+        "facile": 107,
+        "media": 107,
+        "totale": 244
+      },
+      "nero": {
+        "difficile": 29,
+        "facile": 107,
+        "media": 107,
+        "totale": 243
+      },
+      "pari": {
+        "difficile": 29,
+        "facile": 107,
+        "media": 107,
+        "totale": 243
+      }
+    }
+  },
+  "fonti": [
+    "lichess-cloud-eval",
+    "lichess-eval-archive",
+    "lichess-puzzles-giorno-a",
+    "stockfish-pipeline"
+  ],
+  "formatVersion": 1,
+  "passo": "giorno"
+}

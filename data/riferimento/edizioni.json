@@ -1,0 +1,11 @@
+{
+  "formatVersion": 1,
+  "edizioni": [
+    {
+      "edizione": "A",
+      "dal": "2027-01-01",
+      "file": "giorno-a.json.gz",
+      "sha256": "cc48683abd94ba9699552d9e9114d47353c381e29fa6e7b0e3f53a34e3c54e55"
+    }
+  ]
+}

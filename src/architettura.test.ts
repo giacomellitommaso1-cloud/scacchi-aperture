@@ -48,6 +48,9 @@ const PACCHETTI_TEST = ['vitest', '@playwright/test', 'fake-indexeddb', 'happy-d
 const ECCEZIONI_SCRIPTS: Record<string, string[]> = {
   'scripts/data-confronto-motori.ts': ['engine/uci', 'engine/motore'],
 };
+// ECCEZIONE STRETTA (V2-032, DECISIONS): la lettura dei dati calcola la frase del maestro, caricandola solo quando serve
+// (mai con un import statico: finirebbe nel primo caricamento).
+const ECCEZIONE_FRASE = { da: 'src/data/dati.ts', verso: '../core/explain/frase' };
 // Globali del browser vietati in src/core.
 const VIETATI_CORE = /\b(document|window|navigator|localStorage|self|globalThis|indexedDB|fetch|location|sessionStorage)\b/;
 
@@ -122,6 +125,12 @@ describe('confini tra i moduli (SPEC sezione 2)', () => {
     expect(Object.values(ECCEZIONI_SCRIPTS).flat().sort()).toEqual(['engine/motore', 'engine/uci']);
   });
 
+  it("l'eccezione dei dati verso la frase è un caricamento su richiesta", () => {
+    const testo = senzaCommenti(readFileSync(join(ROOT, ECCEZIONE_FRASE.da), 'utf8'));
+    expect(testo).toContain(`import('${ECCEZIONE_FRASE.verso}')`);
+    expect(testo).not.toMatch(/from '\.\.\/core\/explain/);
+  });
+
   it('nessuna freccia vietata in src/ e scripts/', () => {
     const errori: string[] = [];
     const tutti = [...file(SRC), ...file(join(ROOT, 'scripts'))];
@@ -152,7 +161,7 @@ describe('confini tra i moduli (SPEC sezione 2)', () => {
             const dest = relDest.split(sep).join('/').replace(/^src\//, '').replace(/\.tsx?$/, '');
             if (a === 'engine' && eccezioni.includes(dest)) continue;
             if (!a.startsWith('core')) errori.push(`${rel}: scripts -> ${a} (${dest})`);
-          } else if (!permesso(da, a)) errori.push(`${rel}: ${da} -> ${a}`);
+          } else if (!permesso(da, a) && !(rel.split(sep).join('/') === ECCEZIONE_FRASE.da && imp === ECCEZIONE_FRASE.verso)) errori.push(`${rel}: ${da} -> ${a}`);
         } else if (imp.startsWith('node:')) {
           if (!inScripts && !test) errori.push(`${rel}: import ${imp} vietato in src/ fuori dai test`);
         } else {

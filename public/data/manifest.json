@@ -1,5 +1,5 @@
 {
-  "dataVersion": "8f20038f43ee20a1",
+  "dataVersion": "3e57cd75db9213f6",
   "files": [
     {
       "bytes": 1984,
@@ -1285,6 +1285,11 @@
       "bytes": 52312,
       "path": "giochi/elo.json.gz",
       "sha256": "f881ab8e0217aaf7f0c0c4fad80736df2fc5ea9002a306a8b09dc2728c157d7a"
+    },
+    {
+      "bytes": 137796,
+      "path": "giochi/giorno-a.json.gz",
+      "sha256": "170ea3b156d5a6edf0114f92e4ec95d0bf9d4ee04dccace5c3d74bd3641ff481"
     },
     {
       "bytes": 18637,
@@ -3612,9 +3617,9 @@
       "sha256": "11a97348c73d6a418d92d17a3e49592cf5bead0b2d9b2a6b47bbd2c7dfc5ed5e"
     },
     {
-      "bytes": 38685,
+      "bytes": 39313,
       "path": "sources.json",
-      "sha256": "933679a85a7d3a6f20880b3821e6fa8f863c042993a78627e1fbb002f23a673e"
+      "sha256": "450b5e1493878170a67bd665165d33feea9681f5c06add038653ab924995faa2"
     }
   ],
   "formatVersion": 1,

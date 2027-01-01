@@ -447,6 +447,26 @@
       "version": "etag \"6b0f3441-128994a6\"; last-modified Tue, 01 Dec 2026 20:55:29 GMT"
     },
     {
+      "id": "lichess-puzzles-giorno-a",
+      "kind": "lichess-puzzles",
+      "license": "CC0-1.0",
+      "params": {
+        "edizione": "A",
+        "etag": "\"6b0f3441-128994a6\"",
+        "fasce": [
+          "800-1000",
+          "1200-1400",
+          "1600-1800"
+        ],
+        "lastModified": "Tue, 01 Dec 2026 20:55:29 GMT",
+        "maxMosseMie": 3,
+        "righeLette": 6217718
+      },
+      "retrievedAt": "2026-12-28T21:44:44.628Z",
+      "url": "https://database.lichess.org/lichess_db_puzzle.csv.zst",
+      "version": "etag \"6b0f3441-128994a6\"; last-modified Tue, 01 Dec 2026 20:55:29 GMT"
+    },
+    {
       "id": "repertori-l1",
       "kind": "derived",
       "license": "derivato dai dati citati in params (le licenze sono quelle delle fonti)",

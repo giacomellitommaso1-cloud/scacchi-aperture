@@ -16,6 +16,8 @@ const LINEA = /\[\[l:([^:\]]+):([^\]]+)\]\]/g;
 const VIETATE = /%|\bspesso\b|di solito|solitamente|\brar[aoie]\b|\braramente\b|giocat[aoie]\b|popolar|frequen|\bcomun[ei]\b|\bmai\b|\bsempre\b|\bvuole\b|\bpian[oi]\b|\bidea\b|buona mossa|ottim[ao]|bell[ao]\b|bravo|\bfacile|vinci la partita/iu;
 
 const fenDi = (key: string): string => `${key} 0 1`;
+/** Chiavi di posizione uguali a meno della presa al varco, che i dati e chess.js possono scrivere in modo diverso. */
+const stessa = (a: unknown, b: string): boolean => String(a).split(' ').slice(0, 3).join(' ') === b.split(' ').slice(0, 3).join(' ');
 
 interface Letta { testo: string; mosse: { base: string; uci: string }[] }
 
@@ -58,11 +60,11 @@ function scacchiere(pos: string, move: string): Scacchiere {
 }
 const su = (g: Chess, casa: string): Pezzo | undefined => g.get(casa as Square) as Pezzo | undefined;
 /** «il cavallo in f6»: il pezzo detto deve stare davvero su quella casa, prima o dopo la mossa. */
-function coppieSbagliate(testo: string, s: Scacchiere): string[] {
+function coppieSbagliate(testo: string, s: Scacchiere, dopoRisposta?: Chess): string[] {
   const out: string[] = [];
   for (const m of testo.matchAll(/\b(pedone|cavallo|alfiere|torre|donna|re) in ([a-h][1-8])\b/giu)) {
     const t = NOMI[m[1]!.toLowerCase()]!;
-    if (su(s.P, m[2]!)?.type !== t && su(s.Q, m[2]!)?.type !== t) out.push(`in ${m[2]} non c'è il ${m[1]}`);
+    if (su(s.P, m[2]!)?.type !== t && su(s.Q, m[2]!)?.type !== t && (!dopoRisposta || su(dopoRisposta, m[2]!)?.type !== t)) out.push(`in ${m[2]} non c'è il ${m[1]}`);
   }
   return out;
 }
@@ -89,11 +91,15 @@ const REGOLE: Regola[] = [
   { nome: 'valore', re: /vale più/iu, prova: effetto(['attacca'], (p) => p['perche'] === 'vale-di-piu') },
   { nome: 'presa', re: /\bprende|\bprendendo|\bpresa\b|cattura/iu, prova: effetto(['cattura', 'para-scacco']) },
   { nome: 'conto pari', re: /\bpari\b/iu, prova: effetto(['cattura'], (p) => p['conto'] === 'uguale') },
-  { nome: 'senza ripresa', re: /senza ripresa|non si può riprendere/iu, prova: effetto(['cattura'], (p) => p['riprende'] === 'no') },
+  { nome: 'senza ripresa', re: /nessuno può riprendere|senza ripresa|non si può riprendere/iu, prova: effetto(['cattura'], (p) => p['riprende'] === 'no') },
   { nome: 'messa al sicuro', re: /al sicuro/iu, prova: effetto(['mette-in-salvo']) },
   { nome: 'inchiodatura', re: /inchioda/iu, prova: effetto(['inchioda']) },
   { nome: 'sfida al centro', re: /sfida|contesta/iu, prova: effetto(['sfida-centro']) },
   { nome: 'centro', re: /\bcentro\b/iu, prova: effetto(['occupa-centro', 'controlla-centro', 'sfida-centro']) },
+  { nome: 'arrocco perso', re: /rinuncia all'arrocco/iu, prova: effetto(['perde-arrocco']) },
+  { nome: 'margine netto', re: /le altre rendono meno/iu, prova: (f) => f.type === 'confronto' && f['distacco'] === 'sensibile' },
+  { nome: 'seconda scelta', re: /seconda scelta/iu, prova: (f) => f.type === 'confronto' && f['secondo'] === true && f['distacco'] !== 'sensibile' },
+  { nome: 'equilibrio', re: /equilibrio/iu, prova: (f) => f.type === 'valutazione' && f['scale'] === 'equilibrio' },
   { nome: 'linea aperta', re: /apre la strada (?!all'arrocco)|linea davanti|più spazio/iu, prova: effetto(['apre']) },
   { nome: 'colonna', re: /colonna/iu, prova: effetto(['colonna']) },
   { nome: 'torri collegate', re: /collega le torri/iu, prova: effetto(['collega-torri']) },
@@ -142,8 +148,24 @@ export function controllaFrase(frase: string, x: SpiegazioneLetta): string[] {
   const { letta, errori } = leggi(frase, pos, move);
   const t = letta.testo;
   const tutti = (Array.isArray(x.facts) ? x.facts : []) as FattoLetto[];
-  // Gli effetti che contano sono quelli della mossa spiegata, non quelli della risposta.
-  const fatti = tutti.filter((f) => f.type !== 'effetto' || (f['pos'] === pos && f['uci'] === move));
+  // «…MOSSA, che …»: si parla della risposta del motore, cioè del fatto «migliore» della posizione dopo la mia mossa.
+  const dopo = s.Q.fen().split(' ').slice(0, 4).join(' ');
+  const suRisposta = /(?:ora c'è|il motore risponde|la risposta del motore è) MOSSA, che /iu.test(t);
+  const risposta = suRisposta ? letta.mosse[0] : undefined;
+  if (suRisposta && (risposta?.base !== 'Q' || !tutti.some((f) => f.type === 'migliore' && stessa(f['pos'], dopo) && f['uci'] === risposta.uci))) errori.push('non è la risposta del motore');
+  // Gli effetti che contano sono quelli della mossa di cui si parla: la mia, oppure la risposta.
+  const fatti = tutti.filter((f) => f.type !== 'effetto'
+    || (risposta ? stessa(f['pos'], dopo) && f['uci'] === risposta.uci : f['pos'] === pos && f['uci'] === move));
+  // Valutazione e confronto devono parlare di questa mossa.
+  for (const f of tutti) {
+    if (/equilibrio/iu.test(t) && f.type === 'valutazione' && f['scale'] === 'equilibrio' && !stessa(f['pos'], dopo)) errori.push("l'equilibrio è di un'altra posizione");
+    if (/le altre rendono meno|seconda scelta/iu.test(t) && f.type === 'confronto' && (f['pos'] !== pos || f['a'] !== move)) errori.push('il confronto è di un\'altra mossa');
+  }
+  const seconda = /seconda scelta/iu.test(t) ? letta.mosse[0]?.uci : undefined;
+  if (seconda !== undefined && !tutti.some((f) => f.type === 'confronto' && f['b'] === seconda)) errori.push('la seconda scelta detta non è quella dei fatti');
+  // Una mossa che i fatti dicono errore non si presenta per ciò che fa di buono.
+  const errata = tutti.some((f) => f.type === 'perdita' && f['pos'] === pos && f['uci'] === move && Number(f['minCp']) > SOGLIA_ERRORE_CP);
+  if (errata && !/errore|matto|vincere|guadagna|senza difesa|vantaggio|ora c'è|motore risponde/iu.test(t)) errori.push('la mossa è un errore e la frase non lo dice');
   const usati: FattoLetto[] = [];
   let riconosciute = 0;
   for (const r of REGOLE) {
@@ -157,7 +179,7 @@ export function controllaFrase(frase: string, x: SpiegazioneLetta): string[] {
   if (riconosciute === 0) errori.push('nessuna affermazione riconosciuta');
 
   // Il motore nelle mosse: il fatto deve parlare di questa mossa.
-  if (/più forte qui|primo posto/iu.test(t) && !fatti.some((f) => f.type === 'migliore' && f['pos'] === pos && f['uci'] === move)) errori.push('il motore non mette questa mossa al primo posto');
+  if (/più forte|primo posto|la preferisce/iu.test(t) && !fatti.some((f) => f.type === 'migliore' && f['pos'] === pos && f['uci'] === move)) errori.push('il motore non mette questa mossa al primo posto');
   const io = s.P.turn(), lui = io === 'w' ? 'b' : 'w';
   const col = /il (Bianco|Nero) ha un (leggero vantaggio|vantaggio chiaro|vantaggio decisivo)/u.exec(t);
   if (col) {
@@ -189,6 +211,13 @@ export function controllaFrase(frase: string, x: SpiegazioneLetta): string[] {
     }
   }
   const lecite = ammessi(usati);
+  if (risposta) {
+    const da = risposta.uci.slice(0, 2);
+    lecite.case.add(da);
+    lecite.case.add(risposta.uci.slice(2, 4));
+    const chi = su(s.Q, da)?.type;
+    if (chi) lecite.pezzi.add(chi);
+  }
   lecite.case.add(move.slice(0, 2));
   lecite.case.add(move.slice(2, 4));
   const mosso = su(s.P, move.slice(0, 2))?.type;
@@ -205,7 +234,17 @@ export function controllaFrase(frase: string, x: SpiegazioneLetta): string[] {
   }
   for (const m of nudo.matchAll(/colonna ([a-h])\b/gu)) if (!usati.some((f) => par(f)['colonna'] === m[1])) errori.push(`la colonna ${m[1]} non è nei fatti`);
   for (const m of nudo.matchAll(/arrocco (corto|lungo)/gu)) if (!usati.some((f) => par(f)['lato'] === m[1])) errori.push(`l'arrocco ${m[1]} non è nei fatti`);
-  errori.push(...coppieSbagliate(nudo, s));
+  // Nella frase sulla risposta un pezzo può stare dove la risposta lo porta.
+  let dopoRisposta: Chess | undefined;
+  if (risposta) {
+    try {
+      dopoRisposta = new Chess(s.Q.fen());
+      dopoRisposta.move({ from: risposta.uci.slice(0, 2), to: risposta.uci.slice(2, 4), promotion: risposta.uci[4] });
+    } catch {
+      dopoRisposta = undefined;
+    }
+  }
+  errori.push(...coppieSbagliate(nudo, s, dopoRisposta));
   return [...new Set(errori)].map((e) => `frase: ${e}`);
 }
 
@@ -248,9 +287,10 @@ export function controllaFraseConfutazione(frase: string, d: DatiFraseConfutazio
     let provato = false;
     try {
       const g = new Chess(s.Q.fen());
-      for (const u of d.linea) {
+      // Si guarda solo dopo una mia mossa o alla fine della linea: a metà di uno scambio non si è perso niente.
+      for (const [i, u] of d.linea.entries()) {
         g.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
-        if (conto(g) < conto(s.P) && (tipo === undefined || quanti(g, tipo) < quanti(s.P, tipo))) provato = true;
+        if ((i % 2 === 1 || i === d.linea.length - 1) && conto(g) < conto(s.P) && (tipo === undefined || quanti(g, tipo) < quanti(s.P, tipo))) provato = true;
       }
     } catch {
       errori.push('la linea non si può rigiocare');

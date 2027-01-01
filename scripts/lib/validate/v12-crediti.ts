@@ -88,6 +88,17 @@ export function controllaCreditiCondivisione(valore: unknown, fonti: readonly { 
   return out;
 }
 
+/** Fonti dei giochi (SPEC_HUB 4.3): ogni tipo pubblicato ha la sua voce nei crediti, con questo id. */
+const VOCE_DEL_TIPO: Readonly<Record<string, string>> = { 'lichess-games-archive': 'lichess-games', 'lichess-puzzles': 'lichess-puzzle' };
+
+export function controllaCreditiGiochi(valore: unknown, fonti: readonly { kind: string }[]): { id: string; motivo: string }[] {
+  const voci = isObj(valore) && Array.isArray(valore['fonti']) ? valore['fonti'].filter(isObj) : [];
+  return [...new Set(fonti.map((f) => f.kind))].sort().flatMap((t) => {
+    const id = VOCE_DEL_TIPO[t];
+    return id === undefined || voci.some((v) => v['id'] === id) ? [] : [{ id: `fonti/${id}`, motivo: `manca la voce per la fonte pubblicata di tipo ${t}` }];
+  });
+}
+
 /** Dipendenze non di sviluppo di `package.json`, oppure `undefined` se il file non si legge. */
 function dipendenzeDi(radice: string): string[] | undefined {
   const p = join(radice, 'package.json');
@@ -118,6 +129,7 @@ export const v12Crediti: Controllo = {
     if (licenze === undefined) avvisi.push('docs/LICENSES.md non trovato: registro delle licenze non verificato');
     for (const s of controllaCrediti(l.valore, dip, licenze)) scarti.push({ file: CREDITI_FILE, id: s.id, tipo: 'crediti', motivo: s.motivo });
     for (const s of controllaCreditiCondivisione(l.valore, Object.values(ctx.registro))) scarti.push({ file: CREDITI_FILE, id: s.id, tipo: 'crediti', motivo: s.motivo });
+    for (const s of controllaCreditiGiochi(l.valore, Object.values(ctx.registro))) scarti.push({ file: CREDITI_FILE, id: s.id, tipo: 'crediti', motivo: s.motivo });
     const v = l.valore;
     const n = isObj(v) ? 1 + (Array.isArray(v['fonti']) ? v['fonti'].length : 0) + (Array.isArray(v['librerie']) ? v['librerie'].length : 0) : 0;
     return { id: 'V12', nome: 'Crediti e licenze', controllati: n, scarti, avvisi };

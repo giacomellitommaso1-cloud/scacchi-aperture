@@ -387,6 +387,12 @@ export const ELO = {
 /** Sfida del giorno (5): fasce di rating dei tre puzzle (tra l'uno e l'altro una domanda di Valuta). */
 export const SFIDA_GIORNO = {
   domande: 5, puzzleRating: [[800, 1000], [1200, 1400], [1600, 1800]], giorniEdizione: 365, anticipoGiorni: 30,
+  /** Edizione che `data:giochi` compone, e il suo primo giorno. */
+  edizione: 'A', dal: '2027-01-01',
+  /** Mosse da trovare al massimo in un puzzle; semimosse della linea tenuta con una «Valuta». */
+  maxMosseMie: 3, profonditaLineaMax: 6,
+  /** Posizioni «Valuta» per classe e difficoltà: uguali per ogni classe, così il posto della domanda non dice la risposta. */
+  gradi: { facile: 107, media: 107, difficile: 30 },
 } as const;
 /** Primi passi (7). */
 export const PRIMI_PASSI = { tappe: 6, eserciziPerTappa: 3, caratteriSpiegazione: 160, semiDiProva: 10_000 } as const;

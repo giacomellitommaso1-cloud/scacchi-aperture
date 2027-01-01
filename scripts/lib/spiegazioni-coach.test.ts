@@ -2,10 +2,10 @@
 // e pubblicazione dei testi (SPEC 3.8).
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { loadLexicon, verifyExplanation } from '../../src/core/explain';
+import { fraseDi, loadLexicon, verifyExplanation } from '../../src/core/explain';
 import type { ExplainData } from '../../src/core/explain';
 import type { Explanation, Fact, PositionRecord } from '../../src/core/model';
-import { controllaRegole, leggiSpiegazioniCoach, pubblicaCoach } from './spiegazioni-coach';
+import { controllaRegole, leggiSpiegazioniCoach, motiviCoach, pubblicaCoach } from './spiegazioni-coach';
 import { caricaContesto } from './validate/contesto';
 import { controllaEffetti } from './validate/effetti-indipendente';
 import { indiceDi } from './validate/indice';
@@ -128,6 +128,18 @@ describe('pubblicazione dei testi del coach', () => {
     const e = pubblicaCoach([gonfiata], auto(), dati, lessico, sctx);
     expect(e.pubblicate).toBe(0);
     expect(e.cadute[0]!.motivo).toMatch(/senza un fatto che la provi/);
+  });
+  it('la frase scritta a mano (facoltativa) è controllata, pubblicata e vince su quella calcolata', { timeout: 60_000 }, () => {
+    // La frase calcolata dai fatti, riscritta a mano: passa; una inventata fa cadere il testo.
+    const voce = voci.find((v) => fraseDi(v.x) !== undefined && !fraseDi(v.x)!.includes('[['))!;
+    const scritta = fraseDi(voce.x)!;
+    const records = new Map<string, PositionRecord>([[voce.x.pos, { key: voce.x.pos }]]);
+    expect(pubblicaCoach([{ ...voce, x: { ...voce.x, frase: scritta } }], records, dati, lessico, sctx)).toEqual({ pubblicate: 1, cadute: [] });
+    const pubblicata = records.get(voce.x.pos)!.explanations![voce.x.move!]!;
+    expect(pubblicata.frase).toBe(scritta);
+    expect(fraseDi({ ...pubblicata, facts: [] })).toBe(scritta);
+    const motivi = motiviCoach({ ...voce, x: { ...voce.x, frase: 'Dà matto in una mossa.' } }, dati, lessico, sctx);
+    expect(motivi.join(' | ')).toMatch(/^frase: /);
   });
   it('posizione non pubblicata: cade', () => {
     expect(pubblicaCoach([buona], new Map(), dati, lessico, sctx).cadute).toHaveLength(1);

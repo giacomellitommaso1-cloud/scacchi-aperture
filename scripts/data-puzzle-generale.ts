@@ -15,6 +15,7 @@ import { PUZZLE_FILTER, PUZZLE_OPENING_TAG_MAX_MOVE, PUZZLE_SELECTION } from '..
 import { ClientHttp } from './lib/http';
 import { leggiOpzioni } from './lib/opzioni';
 import { registraFonte, scriviRiepilogo } from './lib/fonti';
+import { puzzleDelleEdizioni } from './lib/giorno-file';
 import { scriviSicuro } from './lib/segreti';
 import { RADICE } from './lib/token';
 import { righeZstd, nuovoStato } from './lib/zstd';
@@ -123,7 +124,10 @@ for (const riga of righe) {
 // Ogni puzzle scelto ha mosse legali (chess.js) e una spiegazione che supera gli stessi controlli di `validate` (V13).
 const scarti = { mossaIllegale: 0, spiegazione: 0 };
 const motiviScarto: Record<string, number> = {};
+// I puzzle delle edizioni della sfida del giorno, già pubblicate e congelate, non entrano nelle raccolte (SPEC_HUB 5).
+const delGiorno = puzzleDelleEdizioni(RADICE);
 const accetta = (p: Puzzle): boolean => {
+  if (delGiorno.has(p.id)) return false;
   try {
     let fen = p.fen;
     for (const m of p.moves) fen = applicaUci(fen, m);
