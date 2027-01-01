@@ -22,11 +22,12 @@ import { Pulsante, PulsanteIcona, StatoCaricamento, StatoErrore, StatoNonDisponi
 import { Icona, type NomeSegno } from '../ui/Icona';
 import { apriStrato } from '../ui/indietro';
 import { Mossa } from '../ui/Mossa';
+import { pannelloAperto } from '../ui/pila';
 import { FoglioInferiore } from '../ui/Sovrapposti';
 import { Timbro, type TipoTimbro } from '../ui/Timbro';
 import { Barra } from '../ui/Titoli';
 import { fusoOrario } from './allenamento-dati';
-import { Campo } from './giochi/Comune';
+import { Campo, useInvio } from './giochi/Comune';
 import { Gioco } from './puzzle/Gioco';
 import { DomandaDaValutare, Valore } from './Valuta';
 import './puzzle.css';
@@ -157,6 +158,7 @@ function Valuta({ sfida, domanda, posto, risposto }: {
   const [info, setInfo] = useState(false);
   const radice = useRef<HTMLDivElement>(null);
   const risultato = risposto && scelta ? punteggioValuta(scelta, classe) : null;
+  useInvio(radice);
   useEffect(() => {
     const dove = risultato ? '[data-principale]' : '#titolo-pagina';
     radice.current?.querySelector<HTMLElement>(dove)?.focus({ preventScroll: true });
@@ -277,8 +279,10 @@ function Rivedi({ domande, segni, onChiudi }: { domande: readonly DomandaGiorno[
   const ultima = k === domande.length - 1;
   useEffect(() => { document.getElementById('titolo-pagina')?.focus({ preventScroll: true }); }, [k]);
   const posto = testo('giorno.domanda', { n: k + 1 });
+  const radice = useRef<HTMLDivElement>(null);
+  useInvio(radice);
   return (
-    <div class="gioco giorno-rivedi" data-testid="giorno" data-fase="rivedi">
+    <div ref={radice} class="gioco giorno-rivedi" data-testid="giorno" data-fase="rivedi">
       <div class="gioco-testa">
         <Barra onIndietro={onChiudi} centro={<p class="giorno-posto">{posto}</p>} />
       </div>
@@ -291,12 +295,15 @@ function Rivedi({ domande, segni, onChiudi }: { domande: readonly DomandaGiorno[
               fen={`${domanda.posizione.key} 0 1`} turno={testo(domanda.posizione.key.split(' ')[1] === 'b' ? 'colore.muoveNero' : 'colore.muoveBianco')}
               frecce={[{ da: domanda.posizione.linea[0]!.slice(0, 2), a: domanda.posizione.linea[0]!.slice(2, 4), tipo: 'maestro' }]}
             />
-            <div class="gioco-sotto"><Valore cp={domanda.posizione.cp} classe={domanda.posizione.classe} /></div>
+            <div class="gioco-sotto">
+              <Turno lato={domanda.posizione.key.split(' ')[1] === 'b' ? 'b' : 'w'} />
+              <Valore cp={domanda.posizione.cp} classe={domanda.posizione.classe} />
+            </div>
           </>
         )}
       <div class="gioco-azioni">
         {esito && <Timbro tipo={esito.tipo} parola={testo(esito.parola)} />}
-        <Pulsante variante="primario" onClick={() => { if (ultima) onChiudi(); else setK(k + 1); }}>
+        <Pulsante variante="primario" onClick={() => { if (ultima) onChiudi(); else setK(k + 1); }} data-principale="">
           {testo(ultima ? 'comune.fatto' : 'comune.avanti')}
         </Pulsante>
       </div>
@@ -313,6 +320,18 @@ function SoluzionePuzzle({ puzzle }: { puzzle: Extract<DomandaGiorno, { tipo: 'p
   }, [puzzle]);
   const [i, setI] = useState(0);
   const prossima = mosse[i];
+  // ← → scorrono la soluzione (DESIGN_V3 4.28).
+  useEffect(() => {
+    const giu = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || pannelloAperto()) return;
+      if ((e.target as HTMLElement).closest('textarea, select, input, [contenteditable]')) return;
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      setI((n) => Math.min(mosse.length, Math.max(0, n + (e.key === 'ArrowLeft' ? -1 : 1))));
+    };
+    window.addEventListener('keydown', giu);
+    return () => window.removeEventListener('keydown', giu);
+  }, [mosse]);
   const muove = testo(lato === 'w' ? 'colore.muoveBianco' : 'colore.muoveNero');
   return (
     <>
@@ -321,6 +340,8 @@ function SoluzionePuzzle({ puzzle }: { puzzle: Extract<DomandaGiorno, { tipo: 'p
         frecce={prossima ? [{ da: prossima.slice(0, 2), a: prossima.slice(2, 4), tipo: 'maestro' }] : []}
       />
       <div class="gioco-sotto">
+        {/* La scacchiera sta dal lato di chi muove, come quando si è giocato: lo si dice anche. */}
+        <Turno lato={lato} />
         <div class="giorno-passi">
           <PulsanteIcona icona="indietro" etichetta={testo('comune.mossaPrecedente')} disabilitato={i === 0} onClick={() => setI(Math.max(0, i - 1))} />
           <ol class="giorno-mosse">
@@ -334,5 +355,13 @@ function SoluzionePuzzle({ puzzle }: { puzzle: Extract<DomandaGiorno, { tipo: 'p
         </div>
       </div>
     </>
+  );
+}
+
+function Turno({ lato }: { lato: 'w' | 'b' }) {
+  return (
+    <p class="gioco-turno giorno-turno">
+      <span class={`gioco-colore gioco-colore-${lato}`} aria-hidden="true" />{testo(lato === 'w' ? 'colore.muoveBianco' : 'colore.muoveNero')}
+    </p>
   );
 }

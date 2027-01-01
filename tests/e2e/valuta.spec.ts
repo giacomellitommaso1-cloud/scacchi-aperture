@@ -197,3 +197,27 @@ test('senza rete, dopo il primo caricamento', async ({ page, context }) => {
   await context.setOffline(false);
   expect(errori).toEqual([]);
 });
+
+test('PC e tablet: scacchiera e comandi vicini, niente scorrimento, «Invio» va avanti', async ({ page }, info) => {
+  test.skip(info.project.name !== 'pc');
+  const errori = ascolta(page);
+  for (const [width, height] of [[820, 1180], [1366, 768], [1920, 1080]] as const) {
+    await page.setViewportSize({ width, height });
+    const v = await apri(page);
+    expect([await laterale(page), await verticale(page)]).toEqual([0, 0]);
+    await page.keyboard.press(giusto[v.classe]);
+    await expect(page.getByTestId('valuta-esito')).toBeVisible();
+    const esito = (await page.getByTestId('valuta-esito').boundingBox())!;
+    const avanti = page.getByRole('button', { name: 'Avanti' });
+    const pulsante = (await avanti.boundingBox())!;
+    // Il pulsante sta subito sotto la risposta, non in fondo allo schermo.
+    expect(pulsante.y - (esito.y + esito.height), `${width}x${height}`).toBeLessThanOrEqual(100);
+    const tavola = (await scacchiera(page).boundingBox())!;
+    expect(tavola.width).toBeGreaterThanOrEqual(Math.min(640, height - 48) - 8);
+    if (width >= 1024) expect(pulsante.x - (tavola.x + tavola.width)).toBeLessThanOrEqual(100);
+    await avanti.blur();
+    await page.keyboard.press('Enter');
+    await expect(gioco(page)).toHaveAttribute('data-fase', 'domanda');
+  }
+  expect(errori).toEqual([]);
+});

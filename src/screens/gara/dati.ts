@@ -59,8 +59,11 @@ export interface Partita {
   avviso?: string | undefined;
 }
 
-/** `vuota`: non c'è niente da chiedere. Lancia `DatiError` o `StorageError`. */
-export async function creaPartita(regola: Regola, s: Scelte): Promise<Partita | 'vuota'> {
+/** Perché non si comincia: `vuota` = dati da chiedere non ce ne sono; `finiti` = i puzzle nuovi sono stati visti tutti. */
+export type Niente = 'vuota' | 'finiti';
+
+/** Lancia `DatiError` o `StorageError`. */
+export async function creaPartita(regola: Regola, s: Scelte): Promise<Partita | Niente> {
   await recupera().catch(() => undefined);
   const st = await apriStorage();
   const run = crypto.randomUUID();
@@ -81,7 +84,11 @@ export async function creaPartita(regola: Regola, s: Scelte): Promise<Partita | 
     archivio: st, modo: cosa === 'mie' ? 'repertorio' : 'puzzle', alberi: studiate.alberi, run,
     ...(cosa === 'puzzle' ? { lettore: lettorePuzzle() } : {}),
   });
-  if (mazzo.carte.length === 0) return 'vuota';
+  if (mazzo.carte.length === 0) {
+    // Con la raccolta pubblicata e nessun puzzle mai visto da proporre, i puzzle sono finiti: l'analisi non c'entra.
+    const raccolta = cosa === 'puzzle' && ((await lettorePuzzle().indice()).general?.bands.length ?? 0) > 0;
+    return raccolta ? 'finiti' : 'vuota';
+  }
   const cat = categoria('tempo', minuti, cosa);
   const sfida = creaSfida({
     carte: mazzo.carte, regola: 'tempo', minuti, run, partita: { cat }, storage: st, dati: dati(), bozza,

@@ -10,6 +10,7 @@ import type { Gioco, OpzioniGioco, RiepilogoGioco, StatoGioco } from '../../gioc
 import { testo, type ChiaveTesto } from '../../testi';
 import { descrivi, pezziDi } from '../../testi/descrivi';
 import { Pulsante, PulsanteIcona, StatoCaricamento, StatoErrore, StatoNonDisponibile } from '../../ui/Componenti';
+import { pannelloAperto } from '../../ui/pila';
 import { Scacchiera } from '../../ui/Scacchiera';
 import { FoglioInferiore } from '../../ui/Sovrapposti';
 import { Timbro } from '../../ui/Timbro';
@@ -17,6 +18,25 @@ import { Avanzamento, Barra } from '../../ui/Titoli';
 import type { ProprietaScacchiera } from '../../board';
 import '../../testi/giochi';
 import './giochi.css';
+
+/**
+ * «Invio» fa andare avanti (DESIGN_V3 4.28) anche quando il fuoco non è sul pulsante principale. Su un comando fa ciò che fa
+ * quel comando, e in un campo di testo resta del campo.
+ */
+export function useInvio(radice: { current: HTMLElement | null }): void {
+  useEffect(() => {
+    const giu = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.repeat || e.defaultPrevented || pannelloAperto()) return;
+      if ((e.target as HTMLElement).closest('button, a, summary, textarea, select, input:not([type="range"]), [contenteditable]')) return;
+      const principale = radice.current?.querySelector<HTMLElement>('[data-principale]');
+      if (!principale) return;
+      e.preventDefault();
+      principale.click();
+    };
+    window.addEventListener('keydown', giu);
+    return () => window.removeEventListener('keydown', giu);
+  }, []);
+}
 
 export type StatoAperto<D, E> = Extract<StatoGioco<D, E>, { fase: 'domanda' | 'esito' }>;
 
@@ -29,6 +49,8 @@ export interface PropsVista<D, R, E> {
 
 interface Props<D, R, E> {
   nome: ChiaveTesto;
+  /** Come si chiama ciò che si conta («Posizione 2 di 10», «Partita 2 di 5»). */
+  posto: ChiaveTesto;
   /** Titolo e testo del foglio «i». */
   info: [ChiaveTesto, ChiaveTesto];
   /** `null` = dati non preparati o niente da giocare. */
@@ -49,13 +71,14 @@ function deposito(): OpzioniGioco['deposito'] {
   try { return globalThis.localStorage; } catch { return undefined; }
 }
 
-export function SchermataGioco<D, R, E>({ nome, info, avvia, fine, Vista }: Props<D, R, E>) {
+export function SchermataGioco<D, R, E>({ nome, posto, info, avvia, fine, Vista }: Props<D, R, E>) {
   const [carico, setCarico] = useState<Carico<D, R, E>>({ nome: 'carico' });
   const [stato, setStato] = useState<StatoGioco<D, E> | null>(null);
   const [giro, setGiro] = useState(0);
   const [aperto, setAperto] = useState(false);
   const radice = useRef<HTMLDivElement>(null);
   const titolo = testo(nome);
+  useInvio(radice);
 
   useEffect(() => { document.title = `${titolo} · Scacchi Aperture`; }, [titolo]);
   useLayoutEffect(() => {
@@ -165,7 +188,7 @@ export function SchermataGioco<D, R, E>({ nome, info, avvia, fine, Vista }: Prop
   return (
     <div ref={radice} class={`gioco${s?.fase === 'finita' ? ' gioco-finito' : ''}`} data-testid="gioco" data-fase={altrove ? 'altrove' : s?.fase ?? carico.nome}>
       <h1 id="titolo-pagina" tabIndex={-1} class="solo-lettori">
-        {titolo}{s && s.fase !== 'finita' ? `, ${testo('valuta.posizione', { n: s.numero, t: s.totale })}` : ''}
+        {titolo}{s && s.fase !== 'finita' ? `, ${testo(posto, { n: s.numero, t: s.totale })}` : ''}
       </h1>
       {corpo}
       <FoglioInferiore aperto={aperto} titolo={testo(info[0])} onChiudi={() => setAperto(false)}>

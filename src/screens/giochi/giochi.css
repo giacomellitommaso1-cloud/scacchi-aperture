@@ -89,8 +89,8 @@
   /* Timbro e numero sulla stessa riga: il posto serve al nome. */
   .valuta-esito { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 0 var(--spazio-4); }
   .valuta-esito .gioco-nota { width: 100%; }
-  .valuta-azioni { gap: 0; }
-  .valuta-azioni { padding-bottom: var(--spazio-1); }
+  /* Il nome su due righe non deve finire sotto il contorno del pulsante. */
+  .valuta-azioni { gap: var(--spazio-1); padding-bottom: 0; }
   .valuta-esito + .valuta-azioni { line-height: 1.3; }
 }
 
@@ -121,4 +121,44 @@ body:has(.gioco) .toast-area { top: var(--spazio-2); bottom: auto; }
 }
 @media (orientation: landscape) and (max-height: 500px) {
   .contenuto > .gioco:has(.gioco-campo) { --lato: max(220px, min(100dvh - 1rem, 100vw - 20rem)); min-height: 18rem; height: auto; padding-block: var(--spazio-2); }
+}
+
+/* ---- Tablet e PC (H39, H40): ciò che si legge e si tocca sta insieme, non sparso ai bordi. ---------------------- */
+
+/* PC: le righe della colonna sono alte quanto il contenuto, il vuoto va sotto (`1fr`), e il blocco scacchiera + colonna
+   sta in mezzo alla pagina. */
+@media (min-width: 1024px) and (min-height: 501px), (min-width: 700px) and (orientation: landscape) and (min-height: 501px) {
+  .contenuto > .gioco:has(.gioco-campo) {
+    box-sizing: border-box;
+    grid-template-rows: auto auto auto auto 1fr;
+    padding-block: max(0px, calc((100dvh - var(--lato)) / 2)) 0;
+  }
+  .gioco:has(.gioco-campo) > .gioco-campo { grid-row: 1 / span 5; }
+  .gioco:has(.gioco-campo) > .gioco-sotto { flex: none; align-self: start; gap: var(--spazio-3); padding-top: var(--spazio-5); }
+  .gioco:has(.gioco-campo) > .elo-spiega { grid-row: 3; padding-block: var(--spazio-4); }
+  .gioco:has(.gioco-campo) > .gioco-azioni { margin-top: 0; padding-top: var(--spazio-4); }
+  .gioco:has(.gioco-campo) :is(.gioco-principale, .valuta-azioni) { margin-top: var(--spazio-4); }
+}
+
+/* Tablet in piedi: scacchiera in colonna, comandi subito sotto il resto (non in fondo allo schermo). */
+@media (min-width: 600px) and (max-width: 1023px) and (min-height: 900px) and (orientation: portrait) {
+  .contenuto > .gioco { min-height: 0; padding-block: var(--spazio-5); }
+  .gioco > .gioco-sotto { flex: none; }
+  .gioco .gioco-sotto > * { width: 100%; max-width: 30rem; }
+  .gioco > .gioco-azioni { width: 100%; max-width: 40rem; margin: var(--spazio-4) auto 0; }
+  .gioco :is(.gioco-principale, .valuta-azioni) { margin-top: var(--spazio-4); }
+}
+
+/* Schermate senza scacchiera (risposta dell'Elo, fine, mancanze): una colonna in mezzo. */
+@media (min-width: 600px) and (min-height: 501px) {
+  .contenuto > .gioco:is(.gioco-finito, :has(.elo-esito), :has(.gioco-vuoto)):not(:has(.gioco-campo)) {
+    box-sizing: border-box;
+    justify-content: center;
+    max-width: 30rem;
+    min-height: 100dvh;
+    padding-block: var(--spazio-5);
+  }
+  .gioco:not(:has(.gioco-campo)) > .elo-esito { flex: none; padding-top: var(--spazio-4); }
+  .gioco:is(.gioco-finito, :has(.elo-esito)):not(:has(.gioco-campo)) > .gioco-azioni { margin-top: var(--spazio-5); }
+  .gioco-finito > .gioco-fine { padding-block: var(--spazio-5); }
 }

@@ -8,7 +8,7 @@ import { testo } from '../testi';
 import { StatoCaricamento, StatoErrore } from '../ui/Componenti';
 import { apriStrato } from '../ui/indietro';
 import { Barra } from '../ui/Titoli';
-import { creaPartita, leggiScelteGara, salvaScelteGara, type Partita, type Regola, type Scelte } from './gara/dati';
+import { creaPartita, leggiScelteGara, salvaScelteGara, type Niente, type Partita, type Regola, type Scelte } from './gara/dati';
 import { Gioco } from './gara/Partita';
 import { Scelta } from './gara/Scelta';
 import './gara.css';
@@ -27,7 +27,7 @@ export function Gara() {
 }
 
 type Vista =
-  | { nome: 'scelta'; vuota?: boolean }
+  | { nome: 'scelta'; vuota?: Niente }
   | { nome: 'preparo' }
   | { nome: 'errore'; senzaRete: boolean; frase?: string | undefined }
   | { nome: 'gioco'; partita: Partita; giro: number };
@@ -67,10 +67,10 @@ function Gare({ regola }: { regola: Regola }) {
     try {
       const p = await creaPartita(regola, s);
       if (mia !== richiesta.current) {
-        if (p !== 'vuota') p.sfida.chiudi();
+        if (typeof p !== 'string') p.sfida.chiudi();
         return;
       }
-      setVista(p === 'vuota' ? { nome: 'scelta', vuota: true } : { nome: 'gioco', partita: p, giro: ++giro.current });
+      setVista(typeof p === 'string' ? { nome: 'scelta', vuota: p } : { nome: 'gioco', partita: p, giro: ++giro.current });
     } catch (e) {
       if (mia !== richiesta.current) return;
       const scritta = e instanceof DatiError ? e.testoUtente : e instanceof Error && e.name === 'StorageError' ? e.message : undefined;
@@ -84,7 +84,7 @@ function Gare({ regola }: { regola: Regola }) {
     return <Gioco key={vista.giro} partita={vista.partita} onEsci={esci} onAncora={() => { void gioca(scelte); }} />;
   }
   if (vista.nome === 'scelta') {
-    return <Scelta regola={regola} titolo={titolo} scelte={scelte} vuota={vista.vuota === true} onInizia={(s) => { void gioca(s); }} />;
+    return <Scelta regola={regola} titolo={titolo} scelte={scelte} vuota={vista.vuota} onInizia={(s) => { void gioca(s); }} />;
   }
   return (
     <>

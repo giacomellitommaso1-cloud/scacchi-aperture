@@ -15,7 +15,7 @@ import { mosseDi } from '../esplora-comune';
 import { recordDi } from '../palestra/giochi';
 import { leggiScelti, lineaDiPartenza, nomeAlbero, studio } from '../repertorio-dati';
 import { useDati } from '../usa-dati';
-import { DURATE, recupera, type Cosa, type Regola, type Scelte } from './dati';
+import { DURATE, recupera, type Cosa, type Niente, type Regola, type Scelte } from './dati';
 
 interface Voce { id: string; nome: string; originale?: string | undefined; colore: 'w' | 'b'; fen?: string | undefined }
 interface Letti {
@@ -58,7 +58,7 @@ async function carica(regola: Regola): Promise<Letti> {
   return { voci, predefinite: consigliate, runs, studiate, avviso };
 }
 
-interface Props { regola: Regola; titolo: string; scelte: Scelte; vuota: boolean; onInizia: (s: Scelte) => void }
+interface Props { regola: Regola; titolo: string; scelte: Scelte; vuota: Niente | undefined; onInizia: (s: Scelte) => void }
 
 export function Scelta({ regola, titolo, scelte, vuota, onInizia }: Props) {
   const { esito, riprova } = useDati(() => carica(regola), [regola]);
@@ -78,6 +78,7 @@ export function Scelta({ regola, titolo, scelte, vuota, onInizia }: Props) {
   };
   const poche = cosa === 'mie' && l.studiate < CHALLENGE.minPositions;
   const motivo = poche ? testo('tempo.servono') : cosa === 'aperture' && aperte.length === 0 ? testo('gara.scegliAperture') : null;
+  const niente = vuota === 'vuota' ? testo('stato.analisiMancante') : vuota === 'finiti' && cosa === 'puzzle' ? testo('puzzle.finiti') : null;
   const cat = cosa === 'aperture' ? categoria(regola, s.minuti, aperte) : categoria('tempo', s.minuti, cosa);
   const record = recordDi(l.runs, (r) => r.cat === cat);
   return (
@@ -122,7 +123,7 @@ export function Scelta({ regola, titolo, scelte, vuota, onInizia }: Props) {
       )}
       {cosa === 'mie' && l.avviso && <p class="gara-nota" role="status">{l.avviso}</p>}
       <div class="gara-inizia">
-        {(motivo || vuota) && <p class="gara-nota" id="gara-motivo" role="status">{motivo ?? testo('stato.analisiMancante')}</p>}
+        {(motivo ?? niente) && <p class="gara-nota" id="gara-motivo" role="status">{motivo ?? niente}</p>}
         {record !== undefined && !motivo && <p class="gara-record" data-testid="gara-record"><b>{record}</b> {testo('gara.record')}</p>}
         <Pulsante
           variante="primario" largo disabilitato={motivo !== null} idMotivo="gara-motivo" data-testid="gara-inizia"

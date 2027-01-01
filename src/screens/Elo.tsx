@@ -25,6 +25,7 @@ export function Elo() {
   return (
     <SchermataGioco<DomandaElo, number, EsitoElo>
       nome="pal.elo"
+      posto="elo.partita"
       info={['elo.regole', 'elo.spiega']}
       avvia={async (o) => {
         const file = await caricaElo();
@@ -108,7 +109,7 @@ function Vista({ s, gioco, barra }: PropsVista<DomandaElo, number, EsitoElo>) {
             <PulsanteIcona icona="piu" etichetta={testo('elo.piu')} disabilitato={valore === max} onClick={() => scegli(valore === null ? META : valore + passo)} />
           </div>
           <div class="gioco-principale">
-            <Pulsante variante="primario" largo disabilitato={valore === null} onClick={() => { if (valore !== null) gioco.rispondi(valore); }}>
+            <Pulsante variante="primario" largo disabilitato={valore === null} onClick={() => { if (valore !== null) gioco.rispondi(valore); }} data-principale="">
               {testo('comune.conferma')}
             </Pulsante>
           </div>

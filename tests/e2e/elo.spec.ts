@@ -152,7 +152,7 @@ test('testo al 200% e ripresa a metà', async ({ page }) => {
   const seconda = await pronta(page, primaPartita);
   await page.reload();
   expect((await pronta(page)).uci).toBe(seconda.uci);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Indovina l’Elo, Posizione 2 di 5');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Indovina l’Elo, Partita 2 di 5');
   await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
   expect(await laterale(page)).toBeLessThanOrEqual(0);
   await page.getByRole('slider').click();

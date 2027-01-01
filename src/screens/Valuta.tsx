@@ -23,6 +23,7 @@ export function Valuta() {
   return (
     <SchermataGioco<DomandaValuta, ClasseValuta, EsitoValuta>
       nome="pal.valuta"
+      posto="valuta.posizione"
       info={['valuta.regole', 'valuta.spiega']}
       avvia={async (o) => {
         const file = await caricaValuta();
@@ -88,6 +89,7 @@ export function DomandaDaValutare({ domanda, esito, uci, nota = '', collegamento
   useEffect(() => {
     const giu = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || pannelloAperto()) return;
+      if ((e.target as HTMLElement).closest('textarea, select, input, [contenteditable]')) return;
       const scelta = RISPOSTE[['1', '2', '3'].indexOf(e.key)];
       if (scelta) rispondi.current(scelta[0]);
     };

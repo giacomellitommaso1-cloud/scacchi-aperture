@@ -240,7 +240,13 @@ test('«Rivedi»: le cinque soluzioni, si leggono e non si rifanno; Indietro tor
   // Il lato di chi risolve sta in basso, come durante il gioco.
   const lato = (domande[0] as DiPuzzle).puzzle.fen.split(' ')[1] === 'w' ? 'nero' : 'bianco';
   await expect(page.getByTestId('scacchiera')).toHaveAttribute('data-orientamento', lato);
+  await expect(page.locator('.giorno-turno')).toHaveText(lato === 'bianco' ? 'Muove il Bianco' : 'Muove il Nero');
   await page.getByRole('button', { name: 'Mossa successiva' }).click();
+  await expect(page.locator('.giorno-mosse li[aria-current]')).toHaveCount(1);
+  // Anche con le frecce della tastiera.
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('.giorno-mosse li[aria-current]')).toHaveCount(0);
+  await page.keyboard.press('ArrowRight');
   await expect(page.locator('.giorno-mosse li[aria-current]')).toHaveCount(1);
   await entroIlTetto(page);
   if (info.project.name.startsWith('telefono')) await page.setViewportSize({ width: 360, height: 640 });

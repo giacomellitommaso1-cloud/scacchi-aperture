@@ -1671,3 +1671,11 @@ Quando il motore conosce la mossa più forte ma nessun fatto verificato spiega p
 - **Schermate:** «Rivedi» mostra le soluzioni mossa per mossa senza rifare. In Palestra il pulsante dice «Gioca», «Riprendi» o «Fatta». In Oggi resta il riquadro «Sfida del giorno» di «Completa», già presente.
 - **Valuta:** dopo la risposta, accanto al numero «Bianco», «Pari» o «Nero». Palestra: «Riprendi» solo con almeno una risposta data.
 - **Testi dei giochi** (`valuta.*`, `elo.*`, `giorno.*`, `gioco.*`) in `testi/giochi.ts`, nelle due lingue, caricati con i giochi; `giorno.titolo` resta in `it.ts` perché serve al menù.
+
+## 2027-01-01 — frontend-dev: correzioni di gare e giochi (V2-039) e PC/tablet di Palestra e giochi (H39, H40) — DA RIVEDERE
+- Su PC i comandi non stanno più in fondo alla colonna (DESIGN_V3 4.0): stanno subito sotto il resto, e il blocco scacchiera e colonna è in mezzo allo schermo. Su tablet in piedi lo stesso, in colonna. Le schermate senza scacchiera (risposta dell'Elo, fine) sono una colonna al centro.
+- Sfida del giorno su PC: il puzzle usa le stesse misure di «Valuta», così passando da una domanda all'altra la scacchiera non cambia.
+- Gara finita senza errori: timbro verde «Finita», giallo se è finita per troppe mosse senza analisi.
+- «Rivedi»: la scacchiera è dal lato giusto (come durante il gioco); ora si legge anche «Muove il Bianco/Nero», e ← → scorrono la soluzione.
+- «0 su 5»: il timbro «Fatta» resta com'è (dice che è fatta; numero e croci dicono com'è andata).
+- Tasti fatti qui: 1, 2, 3, «Invio», frecce, P, F. Il pannello «?» e «G poi…» (DESIGN_V3 4.28) restano da fare in `ui/` e `app/`.

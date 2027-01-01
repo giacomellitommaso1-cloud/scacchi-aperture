@@ -92,3 +92,9 @@ Sul PC:
 ## Sfida del giorno
 
 ![Sfida del giorno](sfida-del-giorno.png)
+
+## Da computer
+
+![Palestra da PC](pc-palestra.png)
+
+![Valuta da PC](pc-valuta.png)

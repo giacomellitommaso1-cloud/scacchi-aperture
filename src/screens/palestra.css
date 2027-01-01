@@ -17,7 +17,18 @@
 /* Testo molto grande: due colonne invece di tre, i nomi restano interi. */
 @media (max-width: 22em) { .pal-griglia { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-@media (min-width: 1024px) {
-  .contenuto > .pal:has(.pal-con-giorno) { max-width: 1040px; }
-  .pal-con-giorno { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); align-items: start; }
+/* Tablet: in mezzo, con riquadri più comodi. */
+@media (min-width: 600px) and (min-height: 501px) {
+  .contenuto > .pal { max-width: 40rem; margin-inline: auto; }
+  .pal-tessera { min-height: 140px; gap: var(--spazio-2); }
+  .pal-segno { font-size: 2.25rem; }
+  .pal-nome { font-size: 1rem; }
+}
+/* PC: la sfida a sinistra, i giochi a destra, e la pagina usa lo spazio che ha (DESIGN_V3 4.11). */
+@media (min-width: 1024px) and (min-height: 501px) {
+  .contenuto > .pal { max-width: 75rem; }
+  .pal-con-giorno { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); align-items: stretch; }
+  .pal-giorno { justify-content: center; align-items: center; text-align: center; }
+  .pal-giorno .pulsante { max-width: 20rem; }
+  .pal-tessera { min-height: 180px; }
 }

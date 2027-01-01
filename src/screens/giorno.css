@@ -20,3 +20,22 @@
 .giorno-mosse li { border-bottom: 3px solid transparent; }
 .giorno-mosse li[aria-current] { border-bottom-color: var(--colore-primario); font-weight: 700; }
 .giorno-rivedi .gioco-azioni { justify-content: space-between; }
+.giorno-turno { font-weight: 600; }
+
+/* ---- Tablet e PC (H39, H40): il puzzle del giorno ha la scacchiera e la colonna delle altre domande, così passando da
+   una all'altra niente si sposta; i comandi stanno sotto il resto. `puzzle.css` resta quello di «Puzzle». ---------- */
+@media (min-width: 1024px) and (min-height: 501px), (min-width: 700px) and (orientation: landscape) and (min-height: 501px) {
+  .giorno-puzzle > .pz {
+    --lato: max(240px, min(100dvh - 2.5rem, 100vw - 27rem, 728px));
+    box-sizing: border-box;
+    grid-template-columns: auto minmax(0, 26rem);
+    grid-template-rows: auto auto auto auto fit-content(40%) auto 1fr;
+    grid-template-areas: 'campo barra' 'campo turno' 'campo righe' 'campo esito' 'campo spiega' 'campo azioni' 'campo .';
+    padding-block: max(0px, calc((100dvh - var(--lato)) / 2)) 0;
+  }
+  .giorno-puzzle .pz-azioni { margin-top: 0; padding-top: var(--spazio-4); }
+}
+@media (min-width: 600px) and (max-width: 1023px) and (min-height: 900px) and (orientation: portrait) {
+  .giorno-puzzle > .pz { min-height: 0; max-width: 45rem; margin-inline: auto; padding-block: var(--spazio-5); }
+  .giorno-puzzle .pz-azioni { width: 100%; max-width: 40rem; margin: var(--spazio-4) auto 0; box-sizing: border-box; }
+}

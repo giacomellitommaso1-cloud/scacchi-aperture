@@ -96,3 +96,34 @@ body:has(.gara) .toast-area { top: var(--spazio-2); bottom: auto; }
 @media (orientation: landscape) and (max-height: 500px) {
   .gara:not(.gara-risultato) { --lato: max(220px, min(100dvh - 1rem, 100vw - 20rem)); min-height: 18rem; padding-block: var(--spazio-2); }
 }
+
+/* ---- Tablet e PC (H39, H40): ciò che si legge e si tocca sta insieme, non sparso ai bordi. ---------------------- */
+
+/* PC: righe alte quanto il contenuto, il vuoto va sotto, e il blocco scacchiera + colonna sta in mezzo alla pagina. */
+@media (min-width: 1024px) and (min-height: 501px), (min-width: 700px) and (orientation: landscape) and (min-height: 501px) {
+  .gara:not(.gara-risultato) {
+    box-sizing: border-box;
+    grid-template-rows: auto auto auto auto auto 1fr;
+    grid-template-areas: 'campo testa' 'campo timbro' 'campo sotto' 'campo guasto' 'campo azioni' 'campo .';
+    padding-block: max(0px, calc((100dvh - var(--lato)) / 2)) 0;
+  }
+  .gara:not(.gara-risultato) .gara-azioni { margin-top: 0; padding-top: var(--spazio-4); }
+  .contenuto > .gara-scelta { max-width: 65rem; margin-inline: auto; }
+  /* A 1366x768 l'elenco delle aperture sta nella pagina. */
+  .gara-apertura { min-height: 60px; padding-block: var(--spazio-1); }
+  .gara-apertura[aria-checked='true'] { padding-block: calc(var(--spazio-1) - 1px); }
+  .gara-mini .miniatura-posizione { width: 48px; }
+}
+/* Tablet in piedi: scacchiera in colonna, comandi subito sotto il resto. */
+@media (min-width: 600px) and (max-width: 1023px) and (min-height: 900px) and (orientation: portrait) {
+  .gara:not(.gara-risultato) { min-height: 0; padding-block: var(--spazio-5); }
+  .gara:not(.gara-risultato) .gara-sotto { width: 100%; max-width: 40rem; margin-inline: auto; }
+  .gara:not(.gara-risultato) .gara-azioni { width: 100%; max-width: 40rem; margin: var(--spazio-4) auto 0; box-sizing: border-box; }
+}
+/* Fine senza scacchiera: una colonna in mezzo. */
+@media (min-width: 600px) and (min-height: 501px) {
+  .contenuto > .gara.gara-risultato { box-sizing: border-box; justify-content: center; max-width: 30rem; margin-inline: auto; padding-block: var(--spazio-5); }
+  .gara-risultato .gara-senza { flex: none; min-height: 0; padding-block: var(--spazio-5); align-items: center; }
+  .gara-risultato .gara-azioni { margin-top: var(--spazio-4); }
+  .gara-inizia .pulsante { align-self: center; max-width: 30rem; }
+}

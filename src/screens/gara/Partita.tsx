@@ -61,6 +61,7 @@ export function Gioco({ partita, onEsci, onAncora }: Props) {
     const via = () => sfida.pausa();
     document.addEventListener('visibilitychange', nascosta);
     window.addEventListener('pagehide', via);
+    nascosta(); // già in secondo piano quando la gara parte (preparata mentre si guardava altro)
     return () => {
       smetti();
       clearInterval(battito);
@@ -113,6 +114,10 @@ export function Gioco({ partita, onEsci, onAncora }: Props) {
         if (sfida.stato().fase === 'pausa') sfida.riprendi();
         else sfida.pausa();
       } else if (k === 'f') setGirata((g) => !g);
+      // «Invio» va avanti (DESIGN_V3 4.28) anche se il fuoco non è sul pulsante principale.
+      else if (k === 'enter' && !t.closest('button, a, summary, [role="gridcell"]')) {
+        radice.current?.querySelector<HTMLElement>('[data-testid="gara-principale"]')?.click();
+      }
     };
     window.addEventListener('keydown', giu);
     return () => window.removeEventListener('keydown', giu);
@@ -256,6 +261,13 @@ function Fine({ partita, stato, radice, onEsci, onAncora }: PropsFine) {
   const { regola, record } = partita;
   const { riepilogo, avviso } = stato;
   const [rivisto, setRivisto] = useState<EsitoSfida | null>(null);
+  // Entrando in «rivedi» il fuoco va al titolo, uscendo torna alla posizione che si era aperta: il comando premuto sparisce.
+  const aperta = useRef<number | null>(null);
+  useEffect(() => {
+    if (aperta.current === null) return;
+    if (rivisto) document.getElementById('titolo-pagina')?.focus({ preventScroll: true });
+    else radice.current?.querySelectorAll<HTMLElement>('[data-testid="gara-rivedi"]')[aperta.current]?.focus({ preventScroll: true });
+  }, [rivisto]);
   const nuovo = riepilogo.giuste > (record ?? 0) && record !== undefined;
   const lista = regola === 'tempo' && !rivisto;
   const errore = regola === 'errore' ? riepilogo.errori[0] ?? null : rivisto;
@@ -294,7 +306,7 @@ function Fine({ partita, stato, radice, onEsci, onAncora }: PropsFine) {
           <ul class="gara-errori">
             {riepilogo.errori.slice(0, 3).map((e, i) => (
               <li key={i}>
-                <button type="button" onClick={() => setRivisto(e)} data-testid="gara-rivedi">
+                <button type="button" onClick={() => { aperta.current = i; setRivisto(e); }} data-testid="gara-rivedi">
                   <span aria-hidden="true"><Miniatura fen={e.domanda.fen} orientamento={e.domanda.lato === 'w' ? 'bianco' : 'nero'} etichetta="" /></span>
                   <span>{testo('giorno.rivedi')}<span class="solo-lettori"> {i + 1}</span></span>
                 </button>
@@ -311,12 +323,15 @@ function Fine({ partita, stato, radice, onEsci, onAncora }: PropsFine) {
   }
 
   const parola = nuovo ? testo('gara.recordNuovo') : testo('gara.finita');
+  // Rosso solo se un errore c'è stato davvero.
+  const tipo: TipoTimbro = nuovo ? 'giusto' : riepilogo.errori.length > 0 ? 'errore' : riepilogo.motivo === 'senza-analisi' ? 'avviso' : 'giusto';
   return (
     <div ref={radice} class={errore ? 'gara' : 'gara gara-risultato'} data-testid="gara" data-fase="finita" data-regola={regola}>
-      <h1 id="titolo-pagina" tabIndex={-1} class="solo-lettori">{testo(regola === 'errore' ? 'pal.errore' : 'tempo.titolo')}</h1>
+      {/* In «A tempo» il titolo è già nella barra: un solo `h1`. */}
+      {regola === 'errore' && <h1 id="titolo-pagina" tabIndex={-1} class="solo-lettori">{testo('pal.errore')}</h1>}
       {barra}
       <div class="gara-timbro" role="status" data-testid="gara-timbro">
-        {regola === 'errore' && <Timbro tipo={nuovo ? 'giusto' : 'errore'} parola={parola} />}
+        {regola === 'errore' && <Timbro tipo={tipo} parola={parola} />}
       </div>
       {errore
         ? <Spiegato key={errore.domanda.carta.item + errore.giocata} errore={errore}>{(rivedi, ripassa) => (
