@@ -12,6 +12,7 @@ import { casaRicatturabile, distaccoDi, wordScaleOf } from './facts';
 import type { ExplainData } from './facts';
 import type { Lexicon } from './lexicon';
 import { punizioneDi } from './punizione';
+import { materialePerso } from './quiete';
 import { generaSpiegazione } from './templates';
 import type { FattiSpiegazione, RisultatoSpiegazione } from './templates';
 
@@ -91,6 +92,10 @@ export function fattiConfutazione(x: IngressoConfutazione): { fatti: FattiSpiega
   if (typeof pv.mate === 'number' && pv.mate !== 0 && (pv.mate > 0 ? 'w' : 'b') === lui && !(dalVivo && Math.abs(pv.mate) > TACTIC_GAIN.mateMoves)) {
     fatti.matto = { type: 'matto', base: q, side: lui, inN: Math.abs(pv.mate) };
   }
+  // Il materiale «si perde» solo se resta perso alla fine tranquilla della linea intera, e non lo era già prima.
+  const lineaMigliore = usableEval(x.recordP?.eval, MIN_EVAL_DEPTH) ? x.recordP.eval.pvs[0]?.moves : undefined;
+  const perso = materialePerso(p, uci, pv.moves, lineaMigliore);
+  if (perso) fatti.perso = perso;
   const linea = prefissoTranquillo(fenQ, pv.moves, LIVE_ENGINE.liveMaxPlies);
   if (linea.length > 0) {
     const netto = (f: string): number => {
@@ -101,7 +106,7 @@ export function fattiConfutazione(x: IngressoConfutazione): { fatti: FattiSpiega
     // Se la mia mossa ha già preso qualcosa (o promosso), contare solo da qui direbbe «vince un pezzo» di una semplice
     // ripresa: di quel caso parla la punizione, che dice anche che cosa è stato preso prima.
     // Stessa soglia di `materialeDellaLinea`: un guadagno che il motore considera compensato non si presenta come «vinto».
-    if (punti > 0 && povScore(bianco, lui) >= ERROR_MIN_ADVANTAGE_CP && netto(fenQ) === netto(`${p} 0 1`)) fatti.materiale = { type: 'materiale', base: q, line: linea, side: lui, points: punti };
+    if (punti > 0 && povScore(bianco, lui) >= ERROR_MIN_ADVANTAGE_CP && netto(fenQ) === netto(`${p} 0 1`) && perso !== undefined && perso.netto >= punti) fatti.materiale = { type: 'materiale', base: q, line: linea, side: lui, points: punti };
   }
   // Un mio pezzo senza difesa che la linea del motore prende subito.
   const presa = pv.moves[0]?.slice(2, 4);
@@ -125,7 +130,7 @@ export function fattiConfutazione(x: IngressoConfutazione): { fatti: FattiSpiega
   if (effettiRisposta.length > 0) fatti.effettiRisposta = effettiRisposta;
   const effetti = effettiDellaMossa(p, uci);
   if (effetti.length > 0) fatti.effetti = effetti;
-  const punizione = punizioneDi(q, valutazioneQ, effettiRisposta, effetti.find((f) => f.kind === 'cattura'));
+  const punizione = punizioneDi(q, valutazioneQ, effettiRisposta, effetti.find((f) => f.kind === 'cattura'), perso);
   if (punizione) fatti.punizione = punizione;
 
   // Quanto perde e che cosa fa invece la mossa giusta: servono l'analisi salvata di P.

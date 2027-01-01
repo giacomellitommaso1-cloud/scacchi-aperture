@@ -18,7 +18,7 @@ import { registraFonte, scriviRiepilogo } from './lib/fonti';
 import { esaminaValuta, MOTIVI_VALUTA, scegliValuta } from './lib/giochi';
 import type { CandidataValuta, MotivoValuta } from './lib/giochi';
 import { componiGiorni, scegliPuzzle, scegliValutaGiorno } from './lib/giorno';
-import { FILE_EDIZIONI, fileEdizione, impronta, leggiEdizioni, puzzlePubblicati } from './lib/giorno-file';
+import { FILE_EDIZIONI, fileDomande, fileEdizione, impronta, impronteDomande, leggiEdizioni, puzzlePubblicati } from './lib/giorno-file';
 import { collega, costruisciIndice, leggiRiga } from './lib/puzzle';
 import { esaminaPuzzle } from './lib/validate/v13-spiegazioni-puzzle';
 import { jsonStabile, scriviSicuro } from './lib/segreti';
@@ -142,6 +142,8 @@ if (congelata && existsSync(destinazione)) {
   if (zip.length > BUDGET_HUB.giornoBytes) throw new Error(`${nome} è di ${zip.length} byte, il massimo è ${BUDGET_HUB.giornoBytes}`);
   scriviSicuro(destinazione, zip, { controllo: testoGiorno });
   if (!altrove) registraFonte(fonte);
+  const riferimento = `${JSON.stringify({ formatVersion: 1, edizione: giorno.edizione, domande: impronteDomande(giorno, jsonStabile) }, null, 1)}\n`;
+  scriviSicuro(altrove ? join(uscita, 'domande.json') : join(RADICE, fileDomande(giorno.edizione)), riferimento);
   if (!congelata) {
     const nuove = { formatVersion: 1, edizioni: [...edizioni.edizioni, { edizione: SFIDA_GIORNO.edizione, dal: SFIDA_GIORNO.dal, file: nome, sha256: sha }] };
     scriviSicuro(altrove ? join(uscita, 'edizioni.json') : join(RADICE, FILE_EDIZIONI), `${JSON.stringify(nuove, null, 2)}\n`);

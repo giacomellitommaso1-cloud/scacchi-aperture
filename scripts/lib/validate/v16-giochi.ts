@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { Chess } from 'chess.js';
 import { bucketOf } from '../../../src/core/model/bucket';
+import { jsonStabile } from '../segreti';
 import type { FileElo, FileGiorno, FileValuta, PositionRecord, Puzzle, VoceValuta } from '../../../src/core/model';
 import { ELO, SFIDA_GIORNO, VALUTA } from '../../../src/core/params';
 import { controllaGradiValuta } from '../../../src/core/valuta';
@@ -23,6 +24,12 @@ import { accorcia } from './tipi';
 const VALUTA_FILE = 'public/data/giochi/valuta.json.gz';
 const ELO_FILE = 'public/data/giochi/elo.json.gz';
 const EDIZIONI_FILE = 'data/riferimento/edizioni.json';
+/** Ripetuto qui apposta: il controllo non prende il margine dal codice che sceglie. */
+const MARGINE_CP = 5;
+const SEMIMOSSE_LINEA = 6;
+const CAMPI_VOCE = ['key', 'cp', 'depth', 'src', 'classe', 'difficolta'];
+const CAMPI_PUZZLE = ['id', 'fen', 'moves', 'rating', 'rd', 'popularity', 'plays', 'themes', 'openingTags', 'families', 'rowHash', 'src'];
+const inPiu = (o: object, ammessi: readonly string[]): string[] => Object.keys(o).filter((k) => !ammessi.includes(k));
 const RE_GIORNO = /^public\/data\/giochi\/giorno-([a-z])\.json\.gz$/;
 const GRADI = ['facile', 'media', 'difficile'];
 const PUNTI: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
@@ -55,6 +62,7 @@ function filtriValuta(v: VoceValuta, prima: string | undefined): string[] {
   const forza = Math.abs(v.cp);
   if (!(v.depth >= VALUTA.profonditaMin)) out.push(`profondità ${v.depth}`);
   if (forza > VALUTA.pariFinoCp && forza < VALUTA.meglioDaCp) out.push('valutazione ambigua');
+  else if (forza > VALUTA.pariFinoCp - MARGINE_CP && forza < VALUTA.meglioDaCp + MARGINE_CP) out.push(`a meno di ${MARGINE_CP} centesimi dal confine di una classe`);
   if (forza > VALUTA.oltreEscluseCp) out.push('vantaggio troppo ovvio');
   const classe = forza <= VALUTA.pariFinoCp ? 'pari' : v.cp > 0 ? 'bianco' : 'nero';
   if (v.classe !== classe) out.push(`classe ${v.classe} invece di ${classe}`);
@@ -103,8 +111,12 @@ type Aggiungi = (id: string, motivo: string) => void;
 
 function valuta(ctx: Contesto, file: FileValuta, scarta: Aggiungi, pos: (k: string) => PositionRecord | undefined): number {
   const viste = new Set<string>();
+  const extra = inPiu(file, ['formatVersion', 'posizioni']);
+  if (extra.length > 0) scarta('file', `campi non ammessi: ${extra.join(', ')}`);
   for (const v of file.posizioni) {
     const motivi: string[] = [];
+    const altri = inPiu(v, CAMPI_VOCE);
+    if (altri.length > 0) motivi.push(`campi non ammessi: ${altri.join(', ')}`);
     const e = pos(v.key)?.eval;
     const pv = e?.pvs[0];
     if (!e || !pv) motivi.push('la posizione non ha una valutazione in pos/');
@@ -223,7 +235,9 @@ function giorno(ctx: Contesto, file: FileGiorno, scarta: Aggiungi, avvisi: strin
   const chiavi = new Set<string>();
   const voci: VoceValuta[] = [];
   const classiPerPosto = [new Map<string, number>(), new Map<string, number>()];
-  let nellAltre = 0, cambiate = 0;
+  let cambiate = 0;
+  const extra = inPiu(file, ['formatVersion', 'edizione', 'dal', 'giorni']);
+  if (extra.length > 0) scarta('file', `campi non ammessi: ${extra.join(', ')}`);
   if (file.giorni.length !== SFIDA_GIORNO.giorniEdizione) scarta('file', `${file.giorni.length} giorni invece di ${SFIDA_GIORNO.giorniEdizione}`);
   file.giorni.forEach((domande, n) => {
     const motivi: string[] = [];
@@ -233,6 +247,9 @@ function giorno(ctx: Contesto, file: FileGiorno, scarta: Aggiungi, avvisi: strin
     }
     let nPuzzle = 0, nValuta = 0, gradoPrima = 0;
     for (const d of domande) {
+      const altri = [...inPiu(d, ['tipo', d.tipo === 'puzzle' ? 'puzzle' : 'posizione']),
+        ...(d.tipo === 'puzzle' ? inPiu(d.puzzle, CAMPI_PUZZLE) : inPiu(d.posizione, [...CAMPI_VOCE, 'linea']))];
+      if (altri.length > 0) motivi.push(`campi non ammessi: ${altri.join(', ')}`);
       if (d.tipo === 'puzzle') {
         const p = d.puzzle;
         const [da, a] = SFIDA_GIORNO.puzzleRating[nPuzzle++]!;
@@ -244,7 +261,7 @@ function giorno(ctx: Contesto, file: FileGiorno, scarta: Aggiungi, avvisi: strin
         puzzle.set(p.id, p);
         posizioni.add(dove);
         if (generali.has(p.id)) motivi.push(`puzzle ${p.id} è nella raccolta generale`);
-        if (altre.has(p.id)) nellAltre++;
+        if (altre.has(p.id)) motivi.push(`puzzle ${p.id} è in una raccolta per apertura o per tema`);
       } else {
         const v = d.posizione;
         const posto = nValuta++;
@@ -259,6 +276,8 @@ function giorno(ctx: Contesto, file: FileGiorno, scarta: Aggiungi, avvisi: strin
         classiPerPosto[posto]!.set(v.classe, (classiPerPosto[posto]!.get(v.classe) ?? 0) + 1);
         const e = pos(v.key)?.eval;
         if (e?.pvs[0]?.cp !== v.cp || e.depth !== v.depth || e.src !== v.src) cambiate++;
+        // Con gli stessi numeri di pos/ la linea è l'inizio di quella del motore.
+        else if (JSON.stringify(v.linea) !== JSON.stringify(e.pvs[0].moves.slice(0, SEMIMOSSE_LINEA))) motivi.push(`linea diversa da quella del motore: ${accorcia(v.key, 30)}`);
       }
     }
     if (motivi.length > 0) scarta(`giorno ${n}`, motivi.slice(0, 3).join('; '));
@@ -278,9 +297,25 @@ function giorno(ctx: Contesto, file: FileGiorno, scarta: Aggiungi, avvisi: strin
   }
   // L'edizione è congelata: se poi i dati cambiano, si segnala e non si tocca.
   if (cambiate > 0) avvisi.push(`giorno ${file.edizione}: ${cambiate} posizioni hanno oggi numeri diversi in pos/ (l'edizione è congelata)`);
-  if (nellAltre > 0) avvisi.push(`giorno ${file.edizione}: ${nellAltre} puzzle sono anche nelle raccolte per apertura o per tema`);
+  confrontaDomande(ctx, file, scarta);
   if (ctx.profondo) confrontaPuzzle(ctx, puzzle, scarta, avvisi);
   return file.giorni.length;
+}
+
+/** Ogni domanda è quella composta dalle fonti: l'impronta salvata a parte in data/riferimento. */
+function confrontaDomande(ctx: Contesto, file: FileGiorno, scarta: Aggiungi): void {
+  const rel = `data/riferimento/giorno-${String(file.edizione).toLowerCase()}-domande.json`;
+  const l = ctx.esiste(rel) ? ctx.leggiJson(rel) : undefined;
+  const attese = l?.ok ? (l.valore as { domande?: unknown }).domande : undefined;
+  if (!Array.isArray(attese)) {
+    scarta('edizione', `manca il riferimento delle domande ${rel}`);
+    return;
+  }
+  const domande = file.giorni.flat();
+  if (domande.length !== attese.length) scarta('edizione', `${domande.length} domande invece di ${attese.length}`);
+  domande.forEach((d, i) => {
+    if (createHash('sha256').update(jsonStabile(d)).digest('hex').slice(0, 16) !== attese[i]) scarta(`giorno ${Math.floor(i / 5)}`, `domanda ${(i % 5) + 1} diversa da quella composta dalle fonti`);
+  });
 }
 
 function confrontaPuzzle(ctx: Contesto, puzzle: ReadonlyMap<string, Puzzle>, scarta: Aggiungi, avvisi: string[]): void {

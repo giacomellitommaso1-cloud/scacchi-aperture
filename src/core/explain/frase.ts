@@ -66,7 +66,7 @@ export type MotivoErrore =
   | { tipo: 'matto-subito'; mossa: string; inN: number }
   | { tipo: 'matto-mancato'; migliore: string; inN: number }
   | { tipo: 'perdi'; mossa: string; pezzo?: string }
-  | { tipo: 'indifeso'; mossa: string; casa: string; pezzo: string }
+  | { tipo: 'indifeso'; mossa: string; casa: string; pezzo: string; nonPerso?: true }
   | { tipo: 'ripresa'; migliore: string; casa: string; pezzo: string }
   | { tipo: 'potevi'; migliore: string; base: 'P' | 'Q'; pezzo?: string }
   | { tipo: 'potevi-matto'; risposta: string }
@@ -89,7 +89,8 @@ export function fraseErrore(m: MotivoErrore, seme: string, lingua: LinguaFrase =
         return [`Con ${P(m.mossa)} perdi ${cosa}.`];
       }
       case 'indifeso':
-        return [`Con ${P(m.mossa)} ${il(m.pezzo)} in ${m.casa} resta senza difesa.`, `Dopo ${P(m.mossa)} nessuno salva ${il(m.pezzo)} in ${m.casa}.`];
+        // «Nessuno salva» dice che il pezzo è perso: solo se il materiale resta perso.
+        return [`Con ${P(m.mossa)} ${il(m.pezzo)} in ${m.casa} resta senza difesa.`, ...(m.nonPerso ? [] : [`Dopo ${P(m.mossa)} nessuno salva ${il(m.pezzo)} in ${m.casa}.`])];
       case 'ripresa': return [`Dovevi riprendere ${il(m.pezzo)} in ${m.casa} con ${P(m.migliore)}.`];
       case 'potevi': {
         const cosa = m.pezzo === undefined ? 'materiale' : un(m.pezzo);
@@ -233,6 +234,35 @@ const VANTAGGIO: Partial<Record<string, string>> = {
   'leggero-vantaggio': 'un leggero vantaggio', 'vantaggio-chiaro': 'un vantaggio chiaro', 'vantaggio-decisivo': 'un vantaggio decisivo',
 };
 
+/** Margine netto sulle altre mosse, minaccia nella risposta del motore, vantaggio chiaro: nell'ordine. */
+function fattoForte(x: Explanation, q: string, seme: string): string | undefined {
+  const uci = x.move!;
+  const prima = x.facts.some((f) => f.type === 'migliore' && f.pos === x.pos && f.uci === uci);
+  if (prima && x.facts.some((f) => f.type === 'confronto' && f.pos === x.pos && f.a === uci && f.distacco === 'sensibile')) {
+    return frase(['È nettamente la più forte: le altre rendono meno.', 'Qui le altre rendono meno: è nettamente la più forte.'], seme);
+  }
+  return risposta(x, q, true, cap, seme);
+}
+function vantaggio(x: Explanation, q: string, seme: string): string | undefined {
+  const val = x.facts.find((f) => f.type === 'valutazione' && f.pos === q);
+  if (val?.type !== 'valutazione' || val.scale === 'equilibrio') return undefined;
+  const chi = `il ${COLORE[val.side]} ha ${VANTAGGIO[val.scale]}`;
+  return frase([`Dopo questa mossa ${chi}.`, `Con questa mossa ${chi}.`], seme);
+}
+function piuIstruttivo(x: Explanation, per: ReadonlyMap<string, FattoEffetto>, seme: string): string | undefined {
+  for (const k of ['libera-arrocco', 'collega-torri'] as const) {
+    const f = per.get(k);
+    const r = f && frase(effetto(f, per), seme);
+    if (r !== undefined) return r;
+  }
+  const q = positionKey(applicaUci(fenDi(x.pos), x.move!));
+  const forte = fattoForte(x, q, seme);
+  if (forte !== undefined) return forte;
+  // Un vantaggio «leggero» non insegna più della linea aperta.
+  const val = x.facts.find((f) => f.type === 'valutazione' && f.pos === q);
+  return val?.type === 'valutazione' && val.scale !== 'leggero-vantaggio' ? vantaggio(x, q, seme) : undefined;
+}
+
 /** Una mossa che di suo non cambia niente di nominabile: si dice il fatto più utile che c'è. */
 function senzaEffetti(x: Explanation, q: string, perde: boolean, seme: string): string | undefined {
   const uci = x.move!;
@@ -240,15 +270,8 @@ function senzaEffetti(x: Explanation, q: string, perde: boolean, seme: string): 
   const cfr = x.facts.find((f) => f.type === 'confronto' && f.pos === x.pos && f.a === uci);
   const val = x.facts.find((f) => f.type === 'valutazione' && f.pos === q);
   if (prima && perde) return frase(["Rinuncia all'arrocco, ma il motore la preferisce."], seme);
-  if (prima && cfr?.type === 'confronto' && cfr.distacco === 'sensibile') {
-    return frase(['È nettamente la più forte: le altre rendono meno.', 'Qui le altre rendono meno: è nettamente la più forte.'], seme);
-  }
-  const minaccia = risposta(x, q, true, cap, seme);
-  if (minaccia !== undefined) return minaccia;
-  if (val?.type === 'valutazione' && val.scale !== 'equilibrio') {
-    const chi = `il ${COLORE[val.side]} ha ${VANTAGGIO[val.scale]}`;
-    return frase([`Dopo questa mossa ${chi}.`, `Con questa mossa ${chi}.`], seme);
-  }
+  const forte = fattoForte(x, q, seme) ?? vantaggio(x, q, seme);
+  if (forte !== undefined) return forte;
   const altra = risposta(x, q, false, cap, seme);
   if (altra !== undefined) return altra;
   if (val?.type === 'valutazione') {
@@ -267,7 +290,8 @@ function fraseMossa(x: Explanation, seme: string): string | undefined {
   const effetti = x.facts.filter((f): f is FattoEffetto => f.type === 'effetto' && f.pos === x.pos && f.uci === x.move);
   const per = new Map(effetti.map((f) => [f.kind, f] as const));
   for (const f of [...effetti].filter((y) => y.kind !== 'perde-arrocco').sort((a, b) => prioritaEffetto(a) - prioritaEffetto(b))) {
-    const r = frase(conSviluppo(f, per), seme) ?? frase(effetto(f, per), seme);
+    // «Apre la strada…» dice poco: se c'è un fatto più istruttivo si dice quello.
+    const r = (f.kind === 'apre' ? piuIstruttivo(x, per, seme) : undefined) ?? frase(conSviluppo(f, per), seme) ?? frase(effetto(f, per), seme);
     if (r !== undefined) return r;
   }
   return senzaEffetti(x, positionKey(applicaUci(fenDi(x.pos), x.move!)), per.has('perde-arrocco'), seme);
@@ -297,7 +321,7 @@ function fraseDopoErrore(x: Explanation, seme: string): string | undefined {
     const risposta = mat.line[0]!;
     const preso = pezzoSu(q, risposta.slice(2, 4));
     const intero = preso && preso.color === chi && MATERIAL_VALUES[preso.type as keyof typeof MATERIAL_VALUES] === mat.points;
-    return frase([testa(intero ? `con ${Q(risposta)} si può vincere ${il(preso.type)}.` : `${Q(risposta)} guadagna materiale.`)], seme);
+    return frase([testa(intero ? `con ${Q(risposta)} si può vincere ${il(preso.type)}.` : `con ${Q(risposta)} il ${COLORE[lui]} guadagna materiale.`)], seme);
   }
   for (const f of x.facts) {
     if (f.type !== 'statico' || f.kind !== 'indifeso' || f.pos !== q) continue;
@@ -355,28 +379,30 @@ export function motivoConfutazione(x: IngressoFraseConfutazione, fatti: FattiSpi
   const fenQ = applicaUci(fenDi(p), uci);
   if (fatti.matto) return { tipo: 'matto-subito', mossa: uci, inN: fatti.matto.inN };
 
-  // Prima il materiale: se la linea me lo prende non si dice «va bene», anche quando il motore lo considera compensato.
+  // Prima il materiale: se resta perso non si dice «va bene», anche quando il motore lo considera compensato.
   const preso = netto(fenQ, mio) - netto(fenDi(p), mio); // quanto ha già guadagnato la mia mossa
-  if (fatti.punizione && fatti.punizione.materiale.points > preso) {
-    const casa = fatti.punizione.cattura.params['casa']!;
-    const tipo = fatti.punizione.cattura.params['preso']!;
-    const intero = preso === 0 && MATERIAL_VALUES[tipo as keyof typeof MATERIAL_VALUES] === fatti.punizione.materiale.points
-      && pezzoSu(positionKey(fenQ), casa)?.color === mio;
-    return { tipo: 'perdi', mossa: uci, ...(intero ? { pezzo: tipo } : {}) };
+  const perso = fatti.perso;
+  const punizione = fatti.punizione && fatti.punizione.materiale.points > preso ? fatti.punizione : undefined;
+  if (perso && (punizione || fatti.materiale)) {
+    const tipo = punizione?.cattura.params['preso'];
+    // Il pezzo si nomina solo se è l'unico che manca e il conto è esattamente il suo.
+    const intero = preso === 0 && tipo !== undefined && MATERIAL_VALUES[tipo as keyof typeof MATERIAL_VALUES] === punizione!.materiale.points
+      && perso.netto === punizione!.materiale.points && perso.adesso === perso.netto && perso.pezzi.length === 1 && perso.pezzi[0] === tipo
+      && pezzoSu(positionKey(fenQ), punizione!.cattura.params['casa']!)?.color === mio;
+    return { tipo: 'perdi', mossa: uci, ...(intero ? { pezzo: tipo! } : {}) };
   }
-  if (fatti.materiale) return { tipo: 'perdi', mossa: uci };
   const fermo = fatti.statici?.find((f) => f.kind === 'indifeso' || f.kind === 'non-ripreso');
   const risposta = fatti.migliore?.uci;
   if (fermo && risposta && netto(fenQ, mio) - netto(applicaUci(fenQ, risposta), mio) > preso) {
     const casa = String(fermo.params['casa']);
     const pz = pezzoSu(positionKey(fenQ), casa);
-    if (pz && fermo.kind === 'indifeso') return { tipo: 'indifeso', mossa: uci, casa, pezzo: pz.type };
+    if (pz && fermo.kind === 'indifeso') return { tipo: 'indifeso', mossa: uci, casa, pezzo: pz.type, ...(perso ? {} : { nonPerso: true as const }) };
   }
 
   const perdita = fatti.perdita?.minCp ?? 0;
   const prima = x.recordP?.eval?.pvs[0]?.moves[0];
   const distacco = fatti.confronto?.distacco;
-  if (!(perdita > SOUND_LOSS_CP) && (prima === uci || distacco === 'minimo' || distacco === 'piccolo')) {
+  if (!perso && !(perdita > SOUND_LOSS_CP) && (prima === uci || distacco === 'minimo' || distacco === 'piccolo')) {
     return x.giusta !== undefined && x.giusta !== uci ? { tipo: 'repertorio', mossa: x.giusta } : undefined;
   }
   const migliore = fatti.miglioreQui?.uci;

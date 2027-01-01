@@ -11,6 +11,8 @@ import { indiceDi } from './indice';
 import type { Contesto, Controllo, EsitoControllo, Scarto } from './tipi';
 import { controllaEffetti } from './effetti-indipendente';
 import { controllaFrase } from './frase-indipendente';
+import { controllaMateriale } from './materiale-indipendente';
+import { applicaUci, positionKey } from '../../../src/core/chess';
 import { controllaFasceTesti, controllaFrequenzeScritte, giroDi } from './fasce-testi';
 import { jsonStabile } from '../segreti';
 import type { AlberoPerFascia } from './fasce-testi';
@@ -157,6 +159,13 @@ export const v6Spiegazioni: Controllo = {
         // Secondo controllo, con regole riscritte a parte (V1-075).
         motivi.push(...controllaEffetti(s.x));
         motivi.push(...controllaColore(s, x, origine));
+        // Il materiale detto deve restare fino in fondo alle linee intere del motore.
+        if (typeof x.pos === 'string' && Array.isArray(x.facts)) {
+          const prima = (k: string): string[] | undefined => idx.posizioni.get(k)?.eval?.pvs[0]?.moves;
+          let daQ: string[] | undefined;
+          try { if (typeof x.move === 'string') daQ = prima(positionKey(applicaUci(`${x.pos} 0 1`, x.move))); } catch { /* mossa illegale: già segnalata */ }
+          motivi.push(...controllaMateriale(x.facts as { type: string }[], { pos: x.pos, move: x.move, daP: prima(x.pos), daQ }, x.author !== 'coach'));
+        }
         // La frase del maestro (V2-032): quella scritta nel file e, per le posizioni, quella che l'app calcola dai fatti.
         if (typeof x.move === 'string') {
           const pubblicata = tipoDi(s.file)?.nome === 'posizioni';

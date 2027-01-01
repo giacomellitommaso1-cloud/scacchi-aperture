@@ -50,3 +50,17 @@ a.partita-apri:active, button.partita-apri:active { background: var(--colore-vel
 .importa-trovate > p { margin: 0; }
 .importa-trovate > .pulsante { align-self: flex-start; }
 .importa-colori { display: grid; gap: var(--spazio-3); }
+
+/* ---- Tablet e PC (H39) ---------------------------------------------------------------------------------------- */
+@media (min-width: 600px) {
+  .contenuto > .partite { width: 100%; margin-inline: auto; }
+  .partite .stato-vuoto { align-self: center; width: 100%; }
+}
+/* PC: importazione a sinistra, elenco a destra (DESIGN_V3 4.23). */
+@media (min-width: 1024px) and (min-height: 501px) {
+  .contenuto > .partite-pc { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 640px); justify-content: center; align-content: start; align-items: start; column-gap: var(--spazio-8); max-width: 1180px; }
+  .partite-pc > .titolo-pagina { grid-column: 1 / -1; }
+  .partite-lista { display: flex; flex-direction: column; gap: var(--spazio-4); min-width: 0; }
+  .partite-lista > * { margin: 0; }
+  .partite-lista > .pulsante { align-self: flex-start; }
+}

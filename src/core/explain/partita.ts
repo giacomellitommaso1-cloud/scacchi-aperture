@@ -8,7 +8,7 @@ import type { Color, Evaluation } from '../model';
 import { LIVE_ENGINE, MATERIAL_VALUES, MIN_EVAL_DEPTH, TACTIC_GAIN, WORD_SCALE_CP } from '../params';
 import { difesaDi } from './difesa';
 import { frasePartita } from './frase';
-import { saldoQuiete } from './quiete';
+import { puntiFermi, saldoQuiete } from './quiete';
 import { verificaPartita } from './verify';
 
 export const SPIEGAZIONE_NON_DISPONIBILE = 'Spiegazione non disponibile';
@@ -100,22 +100,6 @@ function gioca(fen: string, linea: readonly string[]): string[] {
   const fens = [fen];
   for (const m of linea) fens.push(applicaUci(fens[fens.length - 1]!, m));
   return fens;
-}
-
-/**
- * Punti «fermi» di tutta la linea: dopo `n` semimosse non restano prese che cambino il conto e la mossa che segue non è una
- * presa, una promozione o uno scacco (dopo uno scacco il conto può ribaltarsi: forchette, infilate).
- * `delta` è il cambio di materiale per `lato` rispetto a `riferimento`.
- */
-function puntiFermi(fen: string, pv: readonly string[], lato: Color, riferimento: number): { n: number; delta: number }[] {
-  const fens = gioca(fen, pv);
-  const out: { n: number; delta: number }[] = [];
-  for (let n = 1; n < fens.length; n++) {
-    if (n < pv.length && /[x=+#]/.test(uciToSan(fens[n]!, pv[n]!))) continue;
-    const s = saldo(fens[n]!, lato);
-    if (saldoQuiete(fens[n]!, lato) === s) out.push({ n, delta: s - riferimento });
-  }
-  return out;
 }
 
 /** I punti fermi che hanno quel segno e che dopo non si ridimensionano più, dal più vicino. */
@@ -219,8 +203,10 @@ export function fattiPartita(x: IngressoPartita): { fatti: FattoPartita[]; motiv
     const inPerdita = (y: { delta: number }): number => Math.min(-y.delta, conMigliore!.delta - y.delta);
     // Se un pezzo intero manca già presto ma poi torna qualche pedone, il conto si ferma più in là: si cita fino a lì.
     const presto = !!conMigliore && mie.some((y) => y.n <= ORIZZONTE && inPerdita(y) >= UN_PEZZO);
+    // A prese finite, in fondo alla linea, la perdita (o il guadagno) non è tornata a zero (la quantità la reggono i punti fermi).
+    const inFondo = (fen: string, pv: readonly string[]): number => saldoQuiete(gioca(fen, pv).at(-1)!, chi) - inizio;
     const persa = conMigliore
-      ? stabili(mie, -1).find((y) => (y.n <= ORIZZONTE || (presto && y.n <= ORIZZONTE_LUNGO && inPerdita(y) >= UN_PEZZO)) && spiega(inPerdita(y), y.n, caloCp, ORIZZONTE_POCO))
+      ? stabili(mie, -1).find((y) => inFondo(Q, pvQ) < 0 && (y.n <= ORIZZONTE || (presto && y.n <= ORIZZONTE_LUNGO && inPerdita(y) >= UN_PEZZO)) && spiega(inPerdita(y), y.n, caloCp, ORIZZONTE_POCO))
       : undefined;
     if (persa) {
       const linea = pvQ.slice(0, persa.n);
@@ -254,7 +240,7 @@ export function fattiPartita(x: IngressoPartita): { fatti: FattoPartita[]; motiv
 
     const conMia = mie.at(-1) ?? (x.dopo ? undefined : { n: 0, delta: saldo(Q, chi) - inizio });
     const inGuadagno = (y: { delta: number }): number => Math.min(y.delta, y.delta - conMia!.delta);
-    const vinta = conMia ? stabili(migliori, 1).find((y) => y.n <= ORIZZONTE + 1 && spiega(inGuadagno(y), y.n, caloCp, ORIZZONTE_POCO + 1)) : undefined;
+    const vinta = conMia ? stabili(migliori, 1).find((y) => inFondo(P, pvP) > 0 && y.n <= ORIZZONTE + 1 && spiega(inGuadagno(y), y.n, caloCp, ORIZZONTE_POCO + 1)) : undefined;
     if (vinta) {
       const r = ripresa(x);
       const linea = pvP.slice(0, vinta.n);

@@ -5,7 +5,7 @@
 import { applicaUci, materiale, positionKey, uciToSan } from '../../src/core/chess';
 import { difesaDi } from '../../src/core/explain/difesa';
 import { MAX_SEMIMOSSE_MATERIALE, punizioneDi } from '../../src/core/explain/punizione';
-import { saldoQuiete } from '../../src/core/explain/quiete';
+import { esitoLinea, materialePerso, saldoQuiete } from '../../src/core/explain/quiete';
 import { distaccoDi, effettiDellaMossa, generaSpiegazione, wordScaleOf } from '../../src/core/explain';
 import type { ExplainData, FattiSpiegazione, Lexicon } from '../../src/core/explain';
 import type { Color, Evaluation, Explanation, Fact, Level, LevelStats, Opening, PositionRecord, RepertoireTree } from '../../src/core/model';
@@ -106,6 +106,9 @@ export function materialeDellaLinea(base: string, valutazione: Evaluation): { li
     // Se alla fine della linea restano prese possibili che cambiano il conto, la quantità non si dice (e senza guadagno, niente).
     const quiete = saldoQuiete(fens[n]!, side) - netto(fens[0]!, side);
     if (!(quiete > 0)) return undefined;
+    // Il guadagno deve restare alla fine tranquilla di tutta la linea.
+    const resta = esitoLinea(fens[0]!, pv, side, netto(fens[0]!, side));
+    if (resta === undefined || resta < Math.min(Math.abs(d), quiete)) return undefined;
     const punti = Math.min(Math.abs(d), quiete);
     return { line: pv.slice(0, n), side, points: punti, ...(quiete !== Math.abs(d) ? { minimo: true as const } : {}) };
   }
@@ -180,7 +183,9 @@ export function fattiDellaMossa(p: string, uci: string, c: ContestoMossa): Fatti
     const e = errore ? eQ : eP?.pvs[0]?.moves[0] === uci ? eP : undefined;
     if (e) {
       const mat = materialeDellaLinea(base, e);
-      if (mat && (!errore || mat.side !== mover)) fatti.materiale = { type: 'materiale', base, ...mat };
+      // Dopo un errore: solo materiale che chi ha mosso perde adesso.
+      const perso = errore && eQ ? materialePerso(p, uci, eQ.pvs[0]!.moves, eP?.pvs[0]?.moves) : undefined;
+      if (mat && (!errore || (mat.side !== mover && perso !== undefined && perso.netto >= mat.points))) fatti.materiale = { type: 'materiale', base, ...mat };
     }
   }
   const mate = eQ?.pvs[0]?.mate;
@@ -225,7 +230,8 @@ export function fattiDellaMossa(p: string, uci: string, c: ContestoMossa): Fatti
   if (errore && fatti.migliore) {
     const risposta = effettiDellaMossa(q, fatti.migliore.uci);
     if (risposta.length > 0) fatti.effettiRisposta = risposta;
-    const pun = eQ ? punizioneDi(q, eQ, risposta, cattura(fenP, uci) ? effetti.find((f) => f.kind === 'cattura') : undefined) : undefined;
+    const pun = eQ ? punizioneDi(q, eQ, risposta, cattura(fenP, uci) ? effetti.find((f) => f.kind === 'cattura') : undefined,
+      materialePerso(p, uci, eQ.pvs[0]!.moves, eP?.pvs[0]?.moves)) : undefined;
     if (pun) fatti.punizione = pun;
   }
   return { tipo: errore ? 'errore-avversario' : 'mossa', fatti, src: [...src].sort(ordina) };

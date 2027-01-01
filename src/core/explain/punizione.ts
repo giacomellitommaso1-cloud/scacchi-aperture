@@ -4,7 +4,8 @@ import type { Color, Evaluation, Fact } from '../model';
 import { ERROR_MIN_ADVANTAGE_CP } from '../params';
 import { lineScore, povScore, sideToMove } from '../repertoire/score';
 import { difesaDi } from './difesa';
-import { saldoQuiete } from './quiete';
+import { esitoLinea, saldoQuiete } from './quiete';
+import type { MaterialePerso } from './quiete';
 import type { Punizione } from './templates';
 
 /** Semimosse esaminate al massimo per dire che una linea cambia il materiale. */
@@ -23,6 +24,7 @@ const netto = (fen: string, side: Color): number => {
  */
 export function punizioneDi(
   q: string, valutazione: Evaluation, effettiRisposta: readonly Extract<Fact, { type: 'effetto' }>[], presaPrima: Extract<Fact, { type: 'effetto' }> | undefined,
+  perso: MaterialePerso | undefined,
 ): Punizione | undefined {
   const presa = effettiRisposta.find((f) => f.kind === 'cattura');
   const punteggio = lineScore(valutazione.pvs[0]!);
@@ -44,10 +46,14 @@ export function punizioneDi(
   const quiete = saldoQuiete(fens[n]!, side) - netto(fens[0]!, side);
   if (!(quiete > 0)) return undefined;
   const punti = Math.min(minimo, quiete);
+  // «Guadagna materiale» solo se alla fine tranquilla della linea intera il guadagno c'è ancora, e chi ha sbagliato lo perde adesso.
+  const inFondo = esitoLinea(fens[0]!, pv, side, netto(fens[0]!, side));
+  const resta = inFondo !== undefined && inFondo >= punti && perso !== undefined && perso.netto >= punti;
   return {
     cattura: presa,
     materiale: { type: 'materiale', base: q, line: pv.slice(0, n), side, points: punti, ...(quiete !== minimo ? { minimo: true as const } : {}) },
     ...(d && d.difensori.length === 0 && d.senzaRicattura.length > 0 ? { indifeso: { type: 'statico', pos: q, kind: 'indifeso', params: { casa } } } : {}),
     ...(presaPrima ? { presaPrima } : {}),
+    ...(resta ? {} : { nonResta: true as const }),
   };
 }

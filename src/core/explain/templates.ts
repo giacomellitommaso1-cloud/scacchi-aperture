@@ -15,12 +15,13 @@ import { PRIORITA_MINORE, clausoleRisposta, conArticolo, frasiEffetti } from './
 import type { ExplainData } from './facts';
 import { PAROLE_FASCIA } from './fasce';
 import type { Lexicon } from './lexicon';
+import type { MaterialePerso } from './quiete';
 import { FATTI_CONFUTAZIONE_DAL_VIVO, FATTI_DAL_VIVO, factFavored } from './facts';
 import { countSentences } from './markup';
 import { verifyExplanation } from './verify';
 
 /** Versione dei modelli: sale quando cambia il testo di una frase o una condizione. */
-export const TEMPLATE_VERSION = 15;
+export const TEMPLATE_VERSION = 16;
 /** Il solo messaggio quando i fatti non bastano. Mai un testo di riempimento. */
 export const ANALISI_NON_DISPONIBILE = 'Analisi non disponibile';
 
@@ -68,6 +69,8 @@ export interface FattiSpiegazione {
   linea?: string[];
   /** `fuori-repertorio` e `confutazione`: la mossa del repertorio in P. */
   mossaRepertorio?: string;
+  /** `confutazione`: il materiale che perdo davvero (`materialePerso`), per la frase «perdi». Non è un fatto del testo. */
+  perso?: MaterialePerso;
   /** `confutazione`: la prima scelta dell'analisi nella posizione P (quando il distacco non si può misurare). */
   miglioreQui?: F<'migliore'>;
   /** `confutazione`: effetti della mossa giusta in P (quella del repertorio, altrimenti la prima scelta dell'analisi). */
@@ -87,6 +90,8 @@ export interface Punizione {
   indifeso?: F<'statico'>;
   /** Presente solo se la mossa sbagliata era essa stessa una presa: allora non si dice che si «vince» il pezzo. */
   presaPrima?: F<'effetto'>;
+  /** Il guadagno non si prova fino in fondo alla linea (o c'era già prima della mossa): non si dice «guadagna». */
+  nonResta?: true;
 }
 
 export interface ContestoSpiegazione {
@@ -588,7 +593,7 @@ function uPunizione(c: Ctx, x: FattiSpiegazione): { unit: Unit; vince: boolean }
   const uguale = p.cattura.params['conto'] === 'uguale';
   // Il guadagno si dice solo se vale quanto il pezzo preso e la linea lo prova (la frase nomina quel pezzo, e il verificatore
   // confronta le due cose), e se la mossa sbagliata non aveva preso niente.
-  const guadagna = !uguale && p.presaPrima === undefined && p.materiale.side === sideToMove(c.q)
+  const guadagna = !uguale && p.presaPrima === undefined && p.nonResta !== true && p.materiale.side === sideToMove(c.q)
     && p.materiale.minimo !== true && p.materiale.points === MATERIAL_VALUES[p.cattura.params['preso'] as keyof typeof MATERIAL_VALUES]
     && nomeQuantita(provaDelFatto(p.materiale, factFavored(p.materiale))) !== undefined;
   const senzaRisposta = p.cattura.params['riprende'] === 'no';

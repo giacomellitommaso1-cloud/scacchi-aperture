@@ -4,11 +4,18 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
-import type { EdizioniGiorno, FileGiorno, PuzzlesFile } from '../../src/core/model';
+import type { DomandaGiorno, EdizioniGiorno, FileGiorno, PuzzlesFile } from '../../src/core/model';
 
 export const FILE_EDIZIONI = 'data/riferimento/edizioni.json';
 export const impronta = (testo: string | Buffer): string => createHash('sha256').update(testo).digest('hex');
 export const fileEdizione = (edizione: string): string => `giorno-${edizione.toLowerCase()}.json.gz`;
+
+/**
+ * L'impronta di ogni domanda di un'edizione, salvata a parte quando si compone dalle fonti: V16 la confronta con il file
+ * pubblicato, così una domanda cambiata si trova anche se qualcuno aggiorna l'impronta dell'intero file.
+ */
+export const fileDomande = (edizione: string): string => `data/riferimento/giorno-${edizione.toLowerCase()}-domande.json`;
+export const impronteDomande = (f: FileGiorno, testo: (d: DomandaGiorno) => string): string[] => f.giorni.flat().map((d) => impronta(testo(d)).slice(0, 16));
 
 export function leggiEdizioni(radice: string): EdizioniGiorno {
   const p = join(radice, FILE_EDIZIONI);

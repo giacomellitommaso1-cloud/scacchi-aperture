@@ -47,16 +47,18 @@
   .contenuto > .err { max-width: none; }
   .err {
     --lato-pc: min(100dvh - 40px, 728px, 100vw - var(--larghezza-laterale) - 440px);
-    min-height: calc(100dvh - 40px);
+    /* In mezzo allo schermo; il pulsante subito sotto il maestro, il vuoto in fondo. */
+    margin-top: max(0px, calc((100dvh - 40px - var(--lato-pc)) / 2));
+    min-height: var(--lato-pc);
     grid-template-columns: var(--lato-pc) minmax(0, 30rem);
-    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
-    grid-template-areas: 'campo testa' 'campo esito' 'campo maestro' 'campo .' 'campo fila';
+    grid-template-rows: auto auto auto auto minmax(0, 1fr);
+    grid-template-areas: 'campo testa' 'campo esito' 'campo maestro' 'campo fila' 'campo .';
     column-gap: var(--spazio-5);
     justify-content: center;
   }
-  .err-campo { align-self: start; }
+  .err-campo { grid-row: 1 / -1; align-self: start; }
 }
 @media (orientation: landscape) and (max-height: 500px) {
   .contenuto:has(> .err) { padding: var(--spazio-2) var(--spazio-4); }
-  .err { --lato-pc: min(100dvh - 1rem, 100vw - 22rem); min-height: calc(100dvh - 1rem); }
+  .err { --lato-pc: min(100dvh - 1rem, 100vw - 22rem); margin-top: 0; min-height: calc(100dvh - 1rem); }
 }

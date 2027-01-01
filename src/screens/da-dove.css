@@ -45,3 +45,24 @@
 }
 .contenuto > .parti:not(.parti-gioco) { width: 100%; max-width: 640px; margin-inline: auto; }
 @media (min-width: 1024px), (orientation: landscape) and (min-width: 700px) { .contenuto > .parti.parti-gioco { max-width: none; } }
+
+/* Tablet e PC: niente pulsanti in fondo allo schermo, stanno subito sotto il contenuto e il blocco è al centro. */
+@media (min-width: 600px) and (min-height: 501px) {
+  .parti:not(.parti-gioco) { justify-content: center; }
+  .parti-azioni { margin-top: var(--spazio-4); }
+}
+@media (min-width: 600px) and (max-width: 1023px) and (orientation: portrait) {
+  .parti.parti-gioco { justify-content: center; }
+}
+@media (min-width: 1024px) and (min-height: 501px) {
+  .parti-gioco {
+    --lato: max(240px, min(960px, 100dvh - 4rem, 100vw - 34rem));
+    grid-template-columns: var(--lato) minmax(16rem, 26rem);
+    grid-template-rows: auto auto auto auto 1fr;
+    grid-template-areas: 'campo testa' 'campo avanzamento' 'campo testo' 'campo azioni' 'campo .';
+    align-content: start;
+    padding-top: max(0px, calc((100dvh - 3rem - var(--lato)) / 2));
+  }
+  .parti-gioco > .parti-testo { min-height: 9rem; }
+  .parti-gioco > .parti-azioni { margin-top: 0; }
+}

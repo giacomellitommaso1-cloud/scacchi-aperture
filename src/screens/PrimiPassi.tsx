@@ -276,7 +276,7 @@ function Tappa({ n, dati, onFinita, onAvanti }: { n: number; dati: TestiPrimiPas
             ]}
             suoni={impostazioni.value.suoni}
             volume={impostazioni.value.volume}
-            latoMassimo={640}
+            latoMassimo={960}
             onMossa={onMossa}
             {...(prova.tipo === 'case' ? { onCasa } : {})}
             etichetta={testo('all.scacchiera', { colore: testo(orientamento === 'bianco' ? 'all.bianco' : 'all.nero') })}

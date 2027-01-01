@@ -248,6 +248,7 @@ function fattoPartita(f: FattoPartita, x: IngressoPartita, tutti: readonly Fatto
       if (conMigliore === undefined || conMigliore <= inizio - f.punti) return 'la perdita c’è anche con la prima scelta';
       // Né deve rientrare più avanti lungo la linea dopo la mossa.
       const poi = contoMigliore(Q, pvQ, io);
+      if (contoInFondo(Q, pvQ, io) >= inizio) return 'in fondo alla linea la perdita rientra';
       return poi !== undefined && poi <= inizio - f.punti ? undefined : 'più avanti la perdita rientra';
     }
     case 'occasione': {
@@ -263,6 +264,7 @@ function fattoPartita(f: FattoPartita, x: IngressoPartita, tutti: readonly Fatto
       if (mio === undefined || mio >= conMigliore) return 'con la mossa giocata si guadagna lo stesso';
       const poi = contoMigliore(P, pvP, io);
       if (poi === undefined || poi <= mio) return 'più avanti il guadagno svanisce';
+      if (contoInFondo(P, pvP, io) <= bilancio(new Chess(P), io)) return 'in fondo alla linea il guadagno svanisce';
       if (f.cosa === 'materiale') return scambioGiusto(f, dopoMosse(P, f.linea), 1);
       const pre = x.precedente;
       if (!pre) return 'manca la mossa precedente';
@@ -320,6 +322,14 @@ function contoMigliore(fen: string, pv: readonly string[], c: Lato): number | un
     if (v !== undefined) return v;
   }
   return undefined;
+}
+
+/** Materiale per `c` in fondo a tutta la linea, quando le prese sono finite. */
+function contoInFondo(fen: string, pv: readonly string[], c: Lato): number {
+  const g = dopoMosse(fen, pv);
+  if (g.isCheckmate()) return bilancio(g, c);
+  const v = soloPrese(g, -Infinity, Infinity, 8);
+  return g.turn() === c ? v : -v;
 }
 
 /** Che cosa dice la frase e quali fatti la devono sostenere. */

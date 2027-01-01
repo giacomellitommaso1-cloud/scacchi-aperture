@@ -44,6 +44,7 @@ import { datoDi, eErrore, nomeGiudizio, SEGNI, segni, spiegaMossa, valori } from
 const PC = '(min-width: 1024px) and (min-height: 501px)';
 const TELEFONO = '(max-width: 599px), (orientation: landscape) and (max-height: 500px)';
 const BASSO = '(max-width: 599px) and (orientation: portrait) and (max-height: 735px)';
+const TABLET = '(min-width: 600px) and (max-width: 1023px) and (orientation: portrait)';
 
 /** Dove la partita ha lasciato le linee scelte. Senza repertorio (o se non si legge) il riquadro non compare. */
 function useUscita(partita: ImportedGame) {
@@ -111,6 +112,9 @@ export function Vista({ partita }: { partita: ImportedGame }) {
   const pc = useMedia(PC);
   const telefono = useMedia(TELEFONO);
   const basso = useMedia(BASSO);
+  const tablet = useMedia(TABLET);
+  // Dove c'è posto, le mosse stanno in tabella.
+  const tabella = pc || tablet;
   const inCorso = a.stato === 'in-corso';
 
   useLayoutEffect(() => {
@@ -277,16 +281,16 @@ export function Vista({ partita }: { partita: ImportedGame }) {
     return () => window.removeEventListener('keydown', giu);
   }, []);
 
-  // Nell'elenco del PC la mossa corrente resta in vista (scorre solo l'elenco).
+  // Nella tabella (PC e tablet) la mossa corrente resta in vista (scorre solo l'elenco).
   const elenco = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const box = elenco.current;
     const x = box?.querySelector<HTMLElement>('[aria-current]');
-    if (!pc || !box || !x) return;
+    if (!tabella || !box || !x) return;
     const b = box.getBoundingClientRect(), c = x.getBoundingClientRect();
     if (c.bottom > b.bottom) box.scrollTop += c.bottom - b.bottom;
     else if (c.top < b.top) box.scrollTop -= b.top - c.top;
-  }, [k, pc]);
+  }, [k, tabella]);
 
   // ---- Ciò che si vede --------------------------------------------------------------------------
   const vista = prova ? prova.m.ply : k;
@@ -307,9 +311,10 @@ export function Vista({ partita }: { partita: ImportedGame }) {
   const fermata = a.stato === 'ferma' || a.stato === 'parziale' || a.stato === 'errore';
   const coloreNome = testo(bianco ? 'colore.bianco' : 'colore.nero').toLowerCase();
 
-  // Su un telefono basso il grafico va sotto la fila (e nel documento, così la tastiera segue ciò che si vede).
+  // L'ordine nel documento segue ciò che si vede, così la tastiera non salta (vedi `analisi.css`).
   const grafico = (
     <div
+        key="grafico"
         class="ana-grafico"
         onKeyDownCapture={(e) => {
           // Il grafico parla di mosse: per la posizione di partenza (prima della prima) ci si pensa qui.
@@ -323,16 +328,18 @@ export function Vista({ partita }: { partita: ImportedGame }) {
       </div>
   );
 
-  return (
-    <div ref={radice} class="ana" data-testid="analisi" data-stato={a.stato} data-ply={k} data-spiega={spiegaAperta && !prova ? 'si' : undefined}>
-      <header class="ana-testa">
-        <a class="pulsante-icona ana-indietro" href="#/partite" aria-label={testo(pc ? 'analisi.chiudi' : 'comune.indietro')} title={testo(pc ? 'analisi.chiudi' : 'comune.indietro')} onClick={(e) => tornaA(e, 'partite')}>
+  const indietro = (
+        <a key="indietro" class="pulsante-icona ana-indietro" href="#/partite" aria-label={testo(pc ? 'analisi.chiudi' : 'comune.indietro')} title={testo(pc ? 'analisi.chiudi' : 'comune.indietro')} onClick={(e) => tornaA(e, 'partite')}>
           <Icona nome="indietro" />
         </a>
-        <h1 id="titolo-pagina" class="solo-lettori" tabIndex={-1}>
+  );
+  const titolo = (
+        <h1 key="titolo" id="titolo-pagina" class="solo-lettori" tabIndex={-1}>
           {testo('analisi.titolo')}{partita.oppElo ? `, ${testo('partite.avversario', { elo: partita.oppElo })}` : ''}{partita.playedAt ? `, ${dataDi(partita.playedAt)}` : ''}
         </h1>
-        <div class="ana-stato" data-testid="ana-stato">
+  );
+  const statoAnalisi = (
+        <div key="stato" class="ana-stato" data-testid="ana-stato">
           {inCorso && (
             <>
               <div class="ana-avanti">
@@ -350,11 +357,80 @@ export function Vista({ partita }: { partita: ImportedGame }) {
           )}
           {a.salvataggioFallito && <span class="ana-guasto" role="alert">{testo('stato.nonSalvato')}</span>}
         </div>
-        <p class={`ana-numero${!prova && eErrore(mossa) ? ' ana-numero-errore' : ''}`} data-testid="ana-valutazione">
+  );
+  const valutazione = (
+        <p key="numero" class={`ana-numero${!prova && eErrore(mossa) ? ' ana-numero-errore' : ''}`} data-testid="ana-valutazione">
           {numero ?? (inCorso ? '…' : a.stato === 'carico' ? '' : <span class="ana-senza">{testo('stato.analisiMancante')}</span>)}
         </p>
-        {!telefono && <PulsanteIcona icona="gira" etichetta={testo('comune.giraScacchiera')} premuto={girata} class="ana-gira" onClick={() => setGirata((g) => !g)} />}
-      </header>
+  );
+  const gira = !telefono && <PulsanteIcona key="gira" icona="gira" etichetta={testo('comune.giraScacchiera')} premuto={girata} class="ana-gira" onClick={() => setGirata((g) => !g)} />;
+  // Sul PC la valutazione è in testa e «chiudi» in fondo alla riga.
+  const testata = pc ? [titolo, valutazione, statoAnalisi, gira, indietro] : [indietro, titolo, statoAnalisi, valutazione, gira];
+
+  const elencoMosse = (
+      <div key="mosse" class="ana-mosse" ref={elenco} data-testid="ana-mosse">
+        <ElencoMosse
+          forma={tabella ? 'tabella' : 'striscia'}
+          mosse={sans}
+          notazione={notazione}
+          corrente={k - 1}
+          onScegli={(i) => vaiA(i + 1)}
+          giudizi={giudizi}
+          provvisori={provvisori}
+        />
+      </div>
+  );
+  const parla = (
+      <div key="maestro" class="ana-maestro" data-testid="ana-maestro">
+        <FraseMaestro
+          chi={imp.maestro}
+          espressione={espressione}
+          frase={frase}
+          errore={errore}
+          onDiPiu={!prova && spiegazione ? () => setSpiegaAperta(true) : undefined}
+          refDiPiu={diPiu}
+        />
+        <FoglioSpiegazione
+          aperto={spiegaAperta && !prova && !!spiegazione}
+          onChiudi={() => {
+            setSpiegaAperta(false);
+            // Sul PC la frase era nascosta sotto la spiegazione: il fuoco torna a «Di più» quando ricompare.
+            requestAnimationFrame(() => diPiu.current?.focus({ preventScroll: true }));
+          }}
+          chi={imp.maestro}
+          espressione={espressione}
+          spiegazione={spiegazione}
+          frase={fraseFoglio}
+          notazione={notazione}
+          contestoColore={partita.myColor}
+          approfondita={imp.spiegazione === 'approfondita'}
+          onLinea={(l) => { if (!pc) setSpiegaAperta(false); anteprima.mostra(l); }}
+        />
+      </div>
+  );
+  const fila = (
+      <div key="fila" class="fila ana-fila">
+        <PulsanteIcona icona="indietro" etichetta={testo('comune.mossaPrecedente')} disabilitato={k === 0} onClick={() => vaiA(k - 1)} class="ana-prima" />
+        {anteprima.attiva ? (
+          <Pulsante variante="primario" onClick={anteprima.ripristina}>{testo('scheda.ripristina')}</Pulsante>
+        ) : prova ? (
+          <Pulsante key="torna" variante="primario" onClick={esci} data-testid="ana-torna">{testo('analisi.torna')}</Pulsante>
+        ) : riprovabile ? (
+          <Pulsante key="riprova" variante="primario" onClick={inizia} data-testid="ana-riprova">{testo('analisi.riprova')}</Pulsante>
+        ) : !inCorso && a.positions.length > 0 ? (
+          <Pulsante key="riepilogo" onClick={() => setRiepilogo(true)} data-testid="ana-apri-riepilogo">{testo('analisi.riepilogo')}</Pulsante>
+        ) : <span class="ana-vuoto" />}
+        <PulsanteIcona icona="avanti" etichetta={testo('comune.mossaSuccessiva')} disabilitato={k === n} onClick={() => vaiA(k + 1)} class="ana-dopo" />
+      </div>
+  );
+  const sotto = pc ? [grafico, elencoMosse, parla, fila]
+    : tablet ? [parla, elencoMosse, grafico, fila]
+      : basso ? [elencoMosse, parla, fila, grafico]
+        : [elencoMosse, grafico, parla, fila];
+
+  return (
+    <div ref={radice} class="ana" data-testid="analisi" data-stato={a.stato} data-ply={k} data-spiega={spiegaAperta && !prova ? 'si' : undefined}>
+      <header class="ana-testa">{testata}</header>
 
       <div class="ana-campo">
         <div class="ana-tavola">
@@ -393,62 +469,7 @@ export function Vista({ partita }: { partita: ImportedGame }) {
 
       <p class="solo-lettori" role="status">{statoMossa}</p>
 
-      <div class="ana-mosse" ref={elenco} data-testid="ana-mosse">
-        <ElencoMosse
-          forma={pc ? 'tabella' : 'striscia'}
-          mosse={sans}
-          notazione={notazione}
-          corrente={k - 1}
-          onScegli={(i) => vaiA(i + 1)}
-          giudizi={giudizi}
-          provvisori={provvisori}
-        />
-      </div>
-
-      {!basso && grafico}
-
-      <div class="ana-maestro" data-testid="ana-maestro">
-        <FraseMaestro
-          chi={imp.maestro}
-          espressione={espressione}
-          frase={frase}
-          errore={errore}
-          onDiPiu={!prova && spiegazione ? () => setSpiegaAperta(true) : undefined}
-          refDiPiu={diPiu}
-        />
-        <FoglioSpiegazione
-          aperto={spiegaAperta && !prova && !!spiegazione}
-          onChiudi={() => {
-            setSpiegaAperta(false);
-            // Sul PC la frase era nascosta sotto la spiegazione: il fuoco torna a «Di più» quando ricompare.
-            requestAnimationFrame(() => diPiu.current?.focus({ preventScroll: true }));
-          }}
-          chi={imp.maestro}
-          espressione={espressione}
-          spiegazione={spiegazione}
-          frase={fraseFoglio}
-          notazione={notazione}
-          contestoColore={partita.myColor}
-          approfondita={imp.spiegazione === 'approfondita'}
-          onLinea={(l) => { if (!pc) setSpiegaAperta(false); anteprima.mostra(l); }}
-        />
-      </div>
-
-      <div class="fila ana-fila">
-        <PulsanteIcona icona="indietro" etichetta={testo('comune.mossaPrecedente')} disabilitato={k === 0} onClick={() => vaiA(k - 1)} class="ana-prima" />
-        {anteprima.attiva ? (
-          <Pulsante variante="primario" onClick={anteprima.ripristina}>{testo('scheda.ripristina')}</Pulsante>
-        ) : prova ? (
-          <Pulsante key="torna" variante="primario" onClick={esci} data-testid="ana-torna">{testo('analisi.torna')}</Pulsante>
-        ) : riprovabile ? (
-          <Pulsante key="riprova" variante="primario" onClick={inizia} data-testid="ana-riprova">{testo('analisi.riprova')}</Pulsante>
-        ) : !inCorso && a.positions.length > 0 ? (
-          <Pulsante key="riepilogo" onClick={() => setRiepilogo(true)} data-testid="ana-apri-riepilogo">{testo('analisi.riepilogo')}</Pulsante>
-        ) : <span class="ana-vuoto" />}
-        <PulsanteIcona icona="avanti" etichetta={testo('comune.mossaSuccessiva')} disabilitato={k === n} onClick={() => vaiA(k + 1)} class="ana-dopo" />
-      </div>
-
-      {basso && grafico}
+      {sotto}
 
       <FoglioInferiore aperto={riepilogo} titolo={testo('analisi.riepilogo')} onChiudi={() => setRiepilogo(false)}>
         <Riepilogo

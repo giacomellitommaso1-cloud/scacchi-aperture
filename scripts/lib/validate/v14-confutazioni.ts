@@ -13,6 +13,7 @@ import { GAP_MINIMAL_CP, MAX_PV_PLIES, MIN_EVAL_DEPTH, MIN_TOLERANCE_CP, SOUND_L
 import { controllaEffetti } from './effetti-indipendente';
 import { controllaFraseConfutazione } from './frase-indipendente';
 import { indiceDi } from './indice';
+import { controllaMateriale } from './materiale-indipendente';
 import type { Contesto, Controllo, EsitoControllo, Scarto } from './tipi';
 import { LESSICO_FILE, fontiNelTesto } from './v6-spiegazioni';
 
@@ -130,6 +131,11 @@ export const v14Confutazioni: Controllo = {
             const v = verifyExplanation(x, fattiConfutazione(ingresso).data, lessico);
             if (!v.ok) motivi.push(...v.issues.map((i) => `${i.path}: ${i.reason}`));
             motivi.push(...controllaEffetti(x));
+            // Stessa fonte del testo: se la linea di questa mossa è nell'analisi della posizione, vale quella.
+            const inP = record?.eval && record.eval.depth >= MIN_EVAL_DEPTH ? record.eval.pvs.find((y) => y.moves[0] === w && y.moves.length > 1) : undefined;
+            const linea = inP ? inP.moves.slice(1) : pv.moves;
+            const migliore = record?.eval && record.eval.depth >= MIN_EVAL_DEPTH ? record.eval.pvs[0]?.moves : undefined;
+            motivi.push(...controllaMateriale(x.facts as { type: string }[], { pos: set.key, move: w, daP: migliore, daQ: linea }));
             const parole = controllaParole(`${x.base} ${x.deep}`, perdita);
             if (parole) motivi.push(parole);
             const nomi = fontiNelTesto(x);
@@ -137,13 +143,10 @@ export const v14Confutazioni: Controllo = {
             if (x.frase === undefined) senzaFrase++;
             else {
               conFrase++;
-              // Stessa fonte del testo: se la linea di questa mossa è nell'analisi della posizione, vale quella.
-              const inP = record?.eval && record.eval.depth >= MIN_EVAL_DEPTH ? record.eval.pvs.find((y) => y.moves[0] === w && y.moves.length > 1) : undefined;
-              const linea = inP ? inP.moves.slice(1) : pv.moves;
               const matto = inP ? inP.mate : pv.mate;
               const io = set.key.split(' ')[1] === 'w' ? 1 : -1;
               motivi.push(...controllaFraseConfutazione(x.frase, {
-                pos: set.key, move: w, giusta: scelta.mia, linea, perdita,
+                pos: set.key, move: w, giusta: scelta.mia, linea, migliore, perdita,
                 ...(typeof matto === 'number' && Math.sign(matto) === -io ? { mattoContro: Math.abs(matto) } : {}),
                 ...(record?.eval?.pvs[0]?.moves[0] ? { prima: record.eval.pvs[0].moves[0] } : {}),
               }));

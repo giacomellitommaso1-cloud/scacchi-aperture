@@ -4,6 +4,7 @@
 // ogni affermazione provata. Ciò che non si riconosce è uno scarto.
 import { Chess, type Square } from 'chess.js';
 import { controllaDifesa, controllaEffetto, type FattoLetto, type SpiegazioneLetta } from './effetti-indipendente';
+import { perditaVera } from './materiale-indipendente';
 
 export const MAX_PAROLE = 12;
 /** Ripetuta qui apposta: il controllo non prende la soglia dal codice che controlla. */
@@ -113,6 +114,7 @@ const REGOLE: Regola[] = [
   { nome: 'scelta del motore', re: /\bmotore\b/iu, prova: (f) => f.type === 'migliore' || f.type === 'perdita' },
   { nome: 'errore', re: /\berrore\b/iu, prova: (f) => f.type === 'perdita' && Number(f['minCp']) > SOGLIA_ERRORE_CP },
   { nome: 'guadagno', re: /guadagna|si può vincere/iu, prova: (f) => f.type === 'materiale' && Number(f['points']) > 0 },
+  { nome: 'chi guadagna', re: /il (?:Bianco|Nero) guadagna/u, prova: (f, t) => f.type === 'materiale' && t.includes(`il ${f['side'] === 'w' ? 'Bianco' : 'Nero'} guadagna`) },
   { nome: 'vantaggio', re: /vantaggio/iu, prova: (f) => f.type === 'valutazione' && String(f['scale']).includes('vantaggio') },
 ];
 
@@ -260,6 +262,8 @@ export interface DatiFraseConfutazione {
   mattoContro?: number | undefined;
   /** La prima scelta dell'analisi salvata della posizione. */
   prima?: string | undefined;
+  /** La sua linea intera: ciò che si perderebbe comunque non si conta. */
+  migliore?: readonly string[] | undefined;
   /** Perdita ricalcolata dal chiamante. */
   perdita: number;
 }
@@ -276,31 +280,25 @@ export function controllaFraseConfutazione(frase: string, d: DatiFraseConfutazio
   const t = letta.testo;
   const io = s.P.turn();
   const mia = letta.mosse.length === 1 ? letta.mosse[0]!.uci : undefined;
-  const conto = (g: Chess): number => g.board().flat().reduce((a, q) => a + (q ? (q.color === io ? 1 : -1) * VAL[q.type]! : 0), 0);
-  const quanti = (g: Chess, tipo: string): number => g.board().flat().filter((q) => q && q.color === io && q.type === tipo).length;
-
-  let m: RegExpExecArray | null;
+    let m: RegExpExecArray | null;
   if ((m = /^(?:Dopo MOSSA l'avversario ti dà|Con MOSSA rischi il) matto (?:subito|in (\p{L}+) mosse)\.$/u.exec(t))) {
     if (mia !== d.move || d.mattoContro !== (m[1] ? NUMERI[m[1]] : 1)) errori.push('il matto detto non è nella linea');
   } else if ((m = /^Con MOSSA perdi (?:un |una |il |la |l')?(pedone|cavallo|alfiere|torre|donna|materiale)\.$/u.exec(t))) {
     const tipo = m[1] === 'materiale' ? undefined : NOMI[m[1]!];
     let provato = false;
     try {
-      const g = new Chess(s.Q.fen());
-      // Si guarda solo dopo una mia mossa o alla fine della linea: a metà di uno scambio non si è perso niente.
-      for (const [i, u] of d.linea.entries()) {
-        g.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
-        if ((i % 2 === 1 || i === d.linea.length - 1) && conto(g) < conto(s.P) && (tipo === undefined || quanti(g, tipo) < quanti(s.P, tipo))) provato = true;
-      }
+      const perso = perditaVera(d.pos, d.move, d.linea, d.migliore);
+      provato = perso !== undefined && (tipo === undefined || perso.pezzi.includes(tipo));
     } catch {
       errori.push('la linea non si può rigiocare');
     }
-    if (mia !== d.move || !provato) errori.push(`lungo la linea non si perde ${m[1]}`);
+    if (mia !== d.move || !provato) errori.push(`il ${m[1]} perso non resta perso alla fine della linea`);
     if (!(d.perdita > 0)) errori.push('la mossa non perde niente');
   } else if ((m = /^(?:Con MOSSA (?:il |la |l')(\p{L}+) in ([a-h][1-8]) resta senza difesa|Dopo MOSSA nessuno salva (?:il |la |l')(\p{L}+) in ([a-h][1-8]))\.$/u.exec(t))) {
     const casa = m[2] ?? m[4]!, tipo = NOMI[m[1] ?? m[3]!];
     const p = su(s.Q, casa);
     const altro = io === 'w' ? 'b' : 'w';
+    if (m[3] !== undefined && perditaVera(d.pos, d.move, d.linea, d.migliore) === undefined) errori.push('«nessuno salva» un pezzo che non risulta perso');
     if (mia !== d.move || p?.type !== tipo || p?.color !== io || s.Q.attackers(casa as Square, io).length > 0 || s.Q.attackers(casa as Square, altro).length === 0) errori.push(`il pezzo in ${casa} non è senza difesa`);
   } else if (/^Per il motore era più forte MOSSA\.$/u.test(t)) {
     if (mia === undefined || mia !== d.prima || mia === d.move) errori.push('non è la prima scelta del motore');
@@ -308,6 +306,7 @@ export function controllaFraseConfutazione(frase: string, d: DatiFraseConfutazio
     if (mia === undefined || mia !== d.giusta || mia === d.move) errori.push('non è la mossa del repertorio');
     if (!(d.perdita <= SOGLIA_ERRORE_CP)) errori.push(`«va bene» con una perdita di ${d.perdita}`);
     if (d.mattoContro !== undefined) errori.push('«va bene» con un matto contro');
+    if (perditaVera(d.pos, d.move, d.linea, d.migliore) !== undefined) errori.push('«va bene» ma il materiale resta perso');
   } else errori.push('forma non riconosciuta per una confutazione');
   return [...new Set(errori)].map((e) => `frase: ${e}`);
 }

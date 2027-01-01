@@ -9,7 +9,7 @@ import { statisticheDi } from '../../src/core/statistiche-fasce';
 import { difficoltaValuta } from '../../src/core/valuta';
 
 /** Perché una posizione con valutazione non si usa, nell'ordine dei filtri. */
-export const MOTIVI_VALUTA = ['profondita', 'matto', 'ambigua', 'troppo-ovvia', 'scacco', 'non-ferma'] as const;
+export const MOTIVI_VALUTA = ['profondita', 'matto', 'ambigua', 'al-confine', 'troppo-ovvia', 'scacco', 'non-ferma'] as const;
 export type MotivoValuta = (typeof MOTIVI_VALUTA)[number];
 
 export interface CandidataValuta extends VoceValuta {
@@ -27,6 +27,7 @@ export function esaminaValuta(r: PositionRecord): CandidataValuta | MotivoValuta
   const cp = pv.cp;
   const forza = Math.abs(cp);
   if (forza > VALUTA.pariFinoCp && forza < VALUTA.meglioDaCp) return 'ambigua';
+  if (forza > VALUTA.pariFinoCp - VALUTA.margineCp && forza < VALUTA.meglioDaCp + VALUTA.margineCp) return 'al-confine';
   if (forza > VALUTA.oltreEscluseCp) return 'troppo-ovvia';
   const g = new Chess(`${r.key} 0 1`);
   if (g.inCheck()) return 'scacco';

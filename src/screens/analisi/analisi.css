@@ -69,9 +69,20 @@
   .ana-fila { padding-block: var(--spazio-1) var(--area-sicura-sotto); }
 }
 
+/* Nella tabella (tablet e PC) le mosse usano tutta la colonna. */
+.ana-mosse .mosse-tabella { max-width: 100%; }
+
 /* Tablet in verticale: sotto la scacchiera il maestro a sinistra, mosse e pulsanti a destra. */
 @media (min-width: 600px) and (max-width: 1023px) and (orientation: portrait) {
   .ana { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: 'testa testa' 'campo campo' 'maestro mosse' 'maestro grafico' 'maestro fila'; column-gap: var(--spazio-4); }
+  .ana-grafico .grafico { height: 80px; }
+}
+/* Tablet alto: la pagina sta nello schermo, scorre solo l'elenco; grafico e pulsanti subito sotto le mosse. */
+@media (min-width: 600px) and (max-width: 1023px) and (orientation: portrait) and (min-height: 960px) {
+  .contenuto:has(> .ana) { padding-block: var(--spazio-4); }
+  .contenuto > .ana { height: calc(100dvh - 2 * var(--spazio-4)); }
+  .ana { grid-template-areas: 'testa testa' 'campo campo' 'maestro mosse' 'maestro grafico' 'maestro fila' '. .'; grid-template-rows: auto auto minmax(0, max-content) auto auto minmax(0, 1fr); }
+  .ana-mosse { overflow-y: auto; }
 }
 
 /* PC e schermi orizzontali: scacchiera a sinistra alta quanto lo schermo, il resto in una colonna a destra. */
@@ -80,11 +91,15 @@
   .contenuto > .ana { max-width: none; }
   .ana {
     --lato-pc: min(100dvh - 40px, 728px, 100vw - var(--larghezza-laterale) - 440px);
-    height: calc(100dvh - 40px);
+    /* Alta quanto la scacchiera (ma abbastanza per la colonna), in mezzo allo schermo. */
+    --alto-pc: max(var(--lato-pc), min(100dvh - 40px, 600px));
+    height: var(--alto-pc);
+    margin-top: max(0px, calc((100dvh - 40px - var(--alto-pc)) / 2));
     min-height: 30rem;
     grid-template-columns: calc(var(--lato-pc) + 16px) minmax(0, 30rem);
-    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
-    grid-template-areas: 'campo testa' 'campo grafico' 'campo mosse' 'campo maestro' 'campo fila';
+    /* Maestro e pulsanti subito sotto le mosse: il vuoto va in fondo. */
+    grid-template-rows: auto auto minmax(0, max-content) auto auto minmax(0, 1fr);
+    grid-template-areas: 'campo testa' 'campo grafico' 'campo mosse' 'campo maestro' 'campo fila' 'campo .';
     column-gap: var(--spazio-5);
     justify-content: center;
   }
@@ -95,6 +110,7 @@
   .ana-testa .ana-numero { order: -1; min-width: 7rem; text-align: left; font-size: 2.6rem; }
   .ana-testa .ana-indietro { order: 1; }
   /* La spiegazione prende il posto dell'elenco. */
+  .ana[data-spiega] { grid-template-rows: auto auto minmax(0, 1fr) auto auto; grid-template-areas: 'campo testa' 'campo grafico' 'campo mosse' 'campo maestro' 'campo fila'; }
   .ana[data-spiega] .ana-mosse, .ana[data-spiega] .frase-maestro { display: none; }
   .ana[data-spiega] .ana-maestro { grid-row: 3 / 5; display: flex; flex-direction: column; min-height: 0; overflow-y: auto; }
 }
@@ -105,8 +121,10 @@
   .ana {
     --lato-pc: min(100dvh - 1rem, 100vw - 22rem);
     height: auto;
+    margin-top: 0;
     min-height: calc(100dvh - 1rem);
     grid-template-rows: auto auto auto auto auto;
+    grid-template-areas: 'campo testa' 'campo grafico' 'campo mosse' 'campo maestro' 'campo fila';
   }
   .ana-testa { min-height: 3rem; }
   .ana-testa .ana-numero { font-size: 1.5rem; min-width: 4rem; }

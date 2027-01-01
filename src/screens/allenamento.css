@@ -107,17 +107,18 @@
     --lato: clamp(280px, calc(100dvh - var(--fissi)), min(100vw - 4rem, 640px));
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: auto auto auto auto 1fr;
+    grid-template-rows: auto auto auto auto auto 1fr;
+    grid-template-areas: 'testa testa' 'avanzamento avanzamento' 'campo campo' 'maestro striscia' 'maestro azioni' '. .';
     column-gap: var(--spazio-4);
     align-content: start;
     max-width: 720px;
   }
-  .all-testa, .all-avanzamento, .all-campo, .all-azioni { grid-column: 1 / -1; }
-  .all-campo { justify-self: center; margin-top: var(--spazio-3); }
-  .all-striscia { align-self: center; }
-  .all-azioni { align-self: end; margin-bottom: var(--spazio-4); }
-  .all-azioni .pulsante-primario, .all-azioni .pulsante-secondario { max-width: 20rem; }
-  .all-azioni { justify-content: center; }
+  .all-testa { grid-area: testa; }
+  .all-avanzamento { grid-area: avanzamento; }
+  .all-campo { grid-area: campo; justify-self: center; margin-top: var(--spazio-3); }
+  .all-maestro { grid-area: maestro; align-self: start; }
+  .all-striscia { grid-area: striscia; }
+  .all-azioni { grid-area: azioni; align-self: start; margin-top: 0; }
 }
 
 /* Un avviso coprirebbe comandi o scacchiera: in allenamento non si disegna, lo annuncia solo il lettore di schermo. */
@@ -131,10 +132,12 @@ body:has(.all) .toast-area { width: 1px; height: 1px; padding: 0; overflow: hidd
     display: grid;
     height: 100dvh;
     min-height: 34rem;
-    padding-block: var(--spazio-4);
+    /* Blocco in mezzo allo schermo; i pulsanti stanno subito sotto il resto, non in fondo alla colonna. */
+    padding-block: max(var(--spazio-4), calc((100dvh - var(--lato)) / 2)) var(--spazio-4);
     grid-template-columns: var(--lato) minmax(0, 30rem);
-    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
-    grid-template-areas: 'campo testa' 'campo avanzamento' 'campo maestro' 'campo striscia' 'campo azioni';
+    grid-template-rows: auto auto auto minmax(0, max-content) auto minmax(0, 1fr);
+    grid-template-areas: 'campo testa' 'campo avanzamento' 'campo maestro' 'campo striscia' 'campo azioni' 'campo .';
+    align-content: start;
     column-gap: clamp(var(--spazio-4), 4vw, var(--spazio-8));
     row-gap: var(--spazio-2);
     justify-content: center;
@@ -143,8 +146,9 @@ body:has(.all) .toast-area { width: 1px; height: 1px; padding: 0; overflow: hidd
   .all-avanzamento { grid-area: avanzamento; }
   .all-maestro { grid-area: maestro; }
   .all-campo { grid-area: campo; align-self: start; justify-self: start; }
-  .all-azioni { grid-area: azioni; }
-  .all-striscia { grid-area: striscia; min-height: 0; overflow-y: auto; }
+  .all-azioni { grid-area: azioni; margin-top: 0; }
+  /* Altezza minima: i pulsanti non si spostano quando le mosse compaiono. */
+  .all-striscia { grid-area: striscia; min-height: 9rem; overflow-y: auto; }
   /* Titolo a sinistra, «Gira» ed «Esci» a destra, come nel disegno per PC. */
   .all-testa .all-esci { order: 3; min-width: 0; }
   .all-testa .barra-centro { text-align: left; }
@@ -169,11 +173,14 @@ body:has(.all) .toast-area { width: 1px; height: 1px; padding: 0; overflow: hidd
     --lato: max(240px, min(100dvh - 1rem, 100vw - 20rem));
     min-height: 20rem;
     padding-block: var(--spazio-2);
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+    grid-template-areas: 'campo testa' 'campo avanzamento' 'campo maestro' 'campo striscia' 'campo azioni';
     column-gap: var(--spazio-4);
     row-gap: var(--spazio-1);
   }
   .all-testa h1 { font-size: 0.875rem; }
   .all-maestro .frase-testo { font-size: var(--t-base); -webkit-line-clamp: 2; line-clamp: 2; }
+  .all-striscia { min-height: 0; }
   .all-azioni { min-height: 3.25rem; }
   .all-azioni .pulsante { min-height: 44px; }
 }

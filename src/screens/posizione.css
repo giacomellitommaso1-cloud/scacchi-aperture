@@ -65,15 +65,24 @@
 /* PC e tablet in orizzontale: scacchiera a sinistra, tutto il resto a destra (almeno 320 px).
    Quando manca spazio si restringe prima la scacchiera. */
 @media (min-width: 1024px) and (min-height: 501px), (min-width: 900px) and (orientation: landscape) and (min-height: 501px) {
-  .contenuto > .pos { max-width: 1136px; }
+  .contenuto > .pos { max-width: none; }
+  /* La pagina non scorre: scorre la colonna, e la fila sta subito sotto ciò che c'è. */
   .pos {
-    grid-template-columns: minmax(0, clamp(360px, calc(100dvh - 80px), 746px)) minmax(320px, 1fr);
-    grid-template-rows: auto auto 1fr;
-    grid-template-areas: 'tavola testa' 'tavola corpo' 'tavola fila';
+    --lato: clamp(360px, calc(100dvh - 4rem), 980px);
+    height: calc(100dvh - 3rem);
+    min-height: 30rem;
+    grid-template-columns: minmax(0, var(--lato)) minmax(320px, 30rem);
+    grid-template-rows: auto minmax(0, max-content) auto minmax(0, 1fr);
+    grid-template-areas: 'tavola testa' 'tavola corpo' 'tavola fila' 'tavola .';
     column-gap: var(--spazio-5);
+    justify-content: center;
+    align-content: start;
   }
-  .pos-tavola { align-self: start; position: sticky; top: var(--spazio-4); }
-  .pos .pos-controlli { align-self: end; bottom: 0; }
+  .pos-tavola { align-self: start; }
+  /* Spazio per il contorno del fuoco dentro la parte che scorre. */
+  .pos-corpo { align-self: stretch; min-height: 0; overflow-y: auto; padding: 4px; }
+  .pos-corpo > * { flex: none; }
+  .pos .pos-controlli { position: static; }
 }
 
 /* Telefono orizzontale: scacchiera a sinistra, colonna a destra (almeno 280 px) che scorre da sola, fila in fondo;

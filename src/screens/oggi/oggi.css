@@ -49,10 +49,19 @@ html:has(.og-copia) { scroll-padding-bottom: calc(var(--altezza-barra) + var(--a
   .og-pc { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); align-items: start; column-gap: var(--spazio-8); }
   .og-pc > * { min-width: 0; }
   .og-scacchiera { width: min(540px, 100%, max(280px, 100dvh - 200px)); margin: 0; }
+  /* Niente a destra: titolo e colonna in mezzo. */
+  .contenuto:has(.og-sola) > * { max-width: 480px; }
+  .og-pc.og-sola { grid-template-columns: minmax(0, 1fr); }
+  .og-sola > .og-destra { display: none; }
   .og-scacchiera .scacchiera { padding: 0; background: none; }
   .og-scacchiera figcaption { display: flex; align-items: center; gap: var(--spazio-3); margin-top: var(--spazio-4); font-weight: 600; }
   .og-colore { width: 1.125rem; height: 1.125rem; border: 2px solid var(--colore-bordo-forte); background: #fff; }
   .og-colore-b { background: #111; }
+}
+/* Schermo grande: riquadri più alti e scacchiera più grande. */
+@media (min-width: 1600px) and (min-height: 960px) {
+  .og-destra .riquadro { min-height: 184px; }
+  .og-scacchiera { width: min(640px, 100%); }
 }
 
 /* Regole della serie: colonna di 640 px. */

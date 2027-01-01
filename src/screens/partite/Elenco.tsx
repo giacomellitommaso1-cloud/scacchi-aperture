@@ -1,4 +1,5 @@
 // Le partite salvate sul dispositivo. Dei giocatori non si salva il nome (SPEC_ANALISI 6.3): l'avversario è il punteggio.
+import type { ComponentChildren } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
 import { impostazioni } from '../../app/impostazioni';
 import { apriStorage } from '../../app/archivio';
@@ -13,7 +14,7 @@ import { mostraToast } from '../../ui/toast';
 import { famiglieItaliane, Nome, nomeMostrato } from '../nomi-aperture';
 import { useDati } from '../usa-dati';
 import { aperturaDi, cadenzaDi, caricaAperture, dataDi, esitoDi, indirizzoAnalisi, statoAnalisi, type Aperture } from './dati';
-import { dimenticaRicerche } from './Importa';
+import { dimenticaRicerche, Importa } from './Importa';
 
 /** Righe disegnate alla volta: apertura e precisione si calcolano solo per queste. */
 const A_VOLTA = 30;
@@ -69,22 +70,35 @@ function Riga({ g, analisi, aperture, onTogli }: { g: ImportedGame; analisi: Gam
   );
 }
 
-export function Elenco() {
+export function Elenco({ pc }: { pc: boolean }) {
   const { esito, riprova } = useDati(carica, []);
   const [filtroEsito, setFiltroEsito] = useState<FiltroEsito>('tutti');
   const [filtroColore, setFiltroColore] = useState<FiltroColore>('tutti');
   const [mostrate, setMostrate] = useState(mostrateUltime);
   const [daTogliere, setDaTogliere] = useState<ImportedGame | 'tutto' | null>(null);
   const [fallito, setFallito] = useState(false);
+  /** Cambia quando si toglie qualcosa: l'importazione accanto rilegge che cosa è già salvato. */
+  const [versione, setVersione] = useState(0);
   const titolo = testo('partite.titolo');
   const testa = (
     <TitoloPagina
       titolo={titolo}
-      azione={<a class="pulsante-icona" href="#/partite/importa" aria-label={testo('partite.importa')} title={testo('partite.importa')}><Icona nome="importa" /></a>}
+      // Sul PC l'importazione è già lì accanto.
+      azione={pc ? undefined : <a class="pulsante-icona" href="#/partite/importa" aria-label={testo('partite.importa')} title={testo('partite.importa')}><Icona nome="importa" /></a>}
     />
   );
-  if (esito.stato === 'carico') return <>{testa}<StatoCaricamento /></>;
-  if (esito.stato === 'errore') return <>{testa}<StatoErrore frase={esito.testo} onRiprova={riprova} /></>;
+  // Sul PC la pagina ha sempre la stessa forma, così l'importazione non riparte da capo mentre l'elenco si carica.
+  const accanto = (lista: ComponentChildren) => (
+    <div class="partite partite-pc">
+      {testa}
+      <Importa accanto versione={versione} />
+      <div class="partite-lista">{lista}</div>
+    </div>
+  );
+  if (esito.stato !== 'pronto') {
+    const attesa = esito.stato === 'carico' ? <StatoCaricamento /> : <StatoErrore frase={esito.testo} onRiprova={riprova} />;
+    return pc ? accanto(attesa) : <>{testa}{attesa}</>;
+  }
   const { partite, analisi, aperture, nomi } = esito.dati;
   const filtrate = partite.filter((g) =>
     (filtroEsito === 'tutti' || esitoDi(g) === filtroEsito) && (filtroColore === 'tutti' || g.myColor === filtroColore));
@@ -100,6 +114,7 @@ export function Elenco() {
         dimenticaRicerche();
       } else await storage.games.delete(cosa.id);
       setFallito(false);
+      setVersione((v) => v + 1);
       mostraToast(testo(cosa === 'tutto' ? 'partite.eliminate' : 'partite.tolta'));
       riprova();
       // La riga col fuoco sparisce: il fuoco va al titolo.
@@ -110,14 +125,13 @@ export function Elenco() {
   };
   const cambiaMostrate = (n: number) => { mostrateUltime = n; setMostrate(n); };
 
-  return (
-    <div class="partite">
-      {testa}
+  const corpo = (
+    <>
       {fallito && <p class="partite-avviso" role="alert">{testo('stato.nonSalvato')}</p>}
       {!partite.length ? (
         <StatoVuoto
           maestro={impostazioni.value.maestro} frase={testo('partite.vuoto')}
-          azione={<Pulsante variante="primario" href="#/partite/importa">{testo('partite.importa')}</Pulsante>}
+          azione={pc ? undefined : <Pulsante variante="primario" href="#/partite/importa">{testo('partite.importa')}</Pulsante>}
         />
       ) : (
         <>
@@ -154,6 +168,7 @@ export function Elenco() {
         onConferma={() => { void conferma(); }}
         onAnnulla={() => setDaTogliere(null)}
       />
-    </div>
+    </>
   );
+  return pc ? accanto(corpo) : <div class="partite">{testa}{corpo}</div>;
 }

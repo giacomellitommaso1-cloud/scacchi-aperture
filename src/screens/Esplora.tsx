@@ -276,7 +276,7 @@ function Anteprima({ apertura, onApri }: { apertura: Opening; onApri: () => void
         fen={mosseDi(apertura.uci).at(-1)?.fen ?? FEN_INIZIALE}
         bloccata
         tastiera={false}
-        latoMassimo={360}
+        latoMassimo={520}
         etichetta={testo('esplora.posizioneDi', { nome: testoNome(nomeDiA(apertura)) })}
       />
       <Pulsante variante="primario" href={`#/esplora/${apertura.id}`} onClick={(e) => { if (clicSemplice(e)) onApri(); }} data-testid="espl-apri">{testo('esplora.apri')}</Pulsante>
@@ -360,7 +360,7 @@ function Scheda({ apertura, aperture, famiglie }: { apertura: Opening; aperture:
           frecce={evidenza?.frecce}
           bloccata
           tastiera={false}
-          latoMassimo={480}
+          latoMassimo={800}
           etichetta={testo('scheda.posizione', { nome: testoNome(nome) })}
         />
       </div>

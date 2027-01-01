@@ -29,11 +29,11 @@
 
 @media (min-width: 600px) and (max-width: 1023px) { .contenuto > .espl { max-width: 640px; margin-inline: auto; } }
 @media (min-width: 1024px) {
-  .contenuto > .espl { max-width: 960px; }
+  .contenuto > .espl { max-width: 1040px; margin-inline: auto; }
   .espl-colonne { display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: var(--spazio-5); align-items: start; }
   .espl-voce { padding-inline: var(--spazio-2); }
   .espl-voce[data-scelta] { box-shadow: inset 0 0 0 3px var(--colore-primario); }
-  .espl-anteprima { display: flex; flex-direction: column; gap: var(--spazio-3); max-width: 360px; position: sticky; top: var(--spazio-4); }
+  .espl-anteprima { display: flex; flex-direction: column; gap: var(--spazio-3); max-width: 520px; position: sticky; top: var(--spazio-4); }
   .espl-anteprima .pulsante { align-self: flex-start; }
   .espl-anteprima-titolo { display: flex; flex-direction: column; margin: 0; font-size: 1.125rem; line-height: 1.5rem; }
 }
@@ -51,8 +51,8 @@
   .espl-scheda-scacchiera, .espl-scheda-azioni { width: 100%; max-width: 480px; }
 }
 @media (min-width: 900px) and (min-height: 501px) {
-  .contenuto > .espl-scheda { max-width: 1040px; }
-  .espl-scheda { grid-template-columns: minmax(0, 480px) minmax(320px, 1fr); grid-template-rows: auto auto 1fr; column-gap: var(--spazio-5); }
+  .contenuto > .espl-scheda { max-width: none; margin-inline: auto; }
+  .espl-scheda { grid-template-columns: minmax(0, clamp(360px, calc(100dvh - 13rem), 800px)) minmax(320px, 30rem); grid-template-rows: auto auto 1fr; column-gap: var(--spazio-5); justify-content: center; }
   .espl-scheda-testa { grid-column: 1 / -1; }
   .espl-scheda-scacchiera { grid-column: 1; grid-row: 2; }
   .espl-scheda-azioni { grid-column: 1; grid-row: 3; }
@@ -82,5 +82,5 @@
 /* Tablet in verticale: una colonna al centro, sotto il titolo. */
 @media (min-width: 600px) and (max-width: 899px) and (orientation: portrait) {
   .contenuto > .espl-scheda { max-width: 640px; margin-inline: auto; }
-  .espl-scheda-scacchiera, .espl-scheda-azioni { width: 100%; max-width: 480px; margin-inline: auto; }
+  .espl-scheda-scacchiera, .espl-scheda-azioni { width: 100%; max-width: 640px; margin-inline: auto; }
 }

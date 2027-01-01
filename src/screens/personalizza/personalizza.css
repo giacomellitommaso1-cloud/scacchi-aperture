@@ -41,3 +41,23 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-tema='chiaro']):not([data-tema='scuro']) .aspetto .segmentato-parte[aria-checked='true'] .pezzo-icona { background-image: var(--p-chiaro); }
 }
+
+/* ---- Tablet e PC (H39) ---------------------------------------------------------------------------------------- */
+@media (min-width: 600px) {
+  /* Colori in una riga, maestri in una riga: le schede riempiono la colonna senza diventare enormi. */
+  .aspetto-schede { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); }
+  .aspetto-schede .scheda-anteprima > span[aria-hidden], .aspetto-schede .maestro-volto { max-width: 6rem; }
+  .pers-pagina > .pers-fondo { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+  .pers-pagina > .pers-fondo > .pulsante-primario { flex: 1 1 12rem; }
+  .pers-pagina > .pers-fondo > .pulsante-testuale { flex: 0 0 auto; width: auto; }
+}
+/* Portatile: righe un poco più basse, così le pagine stanno nello schermo. */
+@media (min-width: 1024px) and (max-height: 860px) {
+  .pers, .pers-pagina, .pers-comandi { gap: var(--spazio-3); }
+  .pers-comandi > .voci { margin-top: 0; }
+  .pers-comandi .voce { min-height: 44px; padding-block: 2px; }
+  .pers-griglia { gap: var(--spazio-2); }
+  .pers-griglia .interruttore-riquadro { min-height: 52px; }
+  .pers-ordine li { min-height: 48px; }
+  .pers-pagina > .pers-fondo { margin-top: 0; }
+}

@@ -52,3 +52,9 @@
 @media (min-width: 1024px) {
   .solo-pc { display: list-item; }
 }
+
+/* Portatile (H39): righe un poco più basse, così l'elenco sta nello schermo. */
+@media (min-width: 1024px) and (max-height: 860px) {
+  .impo { gap: var(--spazio-3); }
+  .impo .voce { min-height: 44px; padding-block: 2px; }
+}

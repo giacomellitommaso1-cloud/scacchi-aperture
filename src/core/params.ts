@@ -369,6 +369,8 @@ export const DUELLO = { formato: 1, caratteriApertura: 3, lunghezzaMax: 200, pun
 
 /** «Valuta la posizione» (4.1). Le soglie di «pari» e «meglio» sono quelle delle parole usate altrove. */
 export const VALUTA = {
+  /** Posizioni a meno di questi centesimi dal confine di una classe: escluse, a un'altra profondità cambierebbero risposta. */
+  margineCp: 5,
   profonditaMin: 22, pariFinoCp: WORD_SCALE_CP.balanced, meglioDaCp: WORD_SCALE_CP.slight, oltreEscluseCp: 600,
   perClasse: 400, domande: 10,
 } as const;

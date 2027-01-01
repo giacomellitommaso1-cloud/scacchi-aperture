@@ -84,7 +84,8 @@ function Riga({ p, salvata, aperture, onScegli }: { p: PartitaTrovata; salvata: 
   );
 }
 
-export function Importa() {
+/** `accanto`: sul PC sta a sinistra dell'elenco, senza la sua barra. `versione` cambia quando si toglie una partita. */
+export function Importa({ accanto = false, versione = 0 }: { accanto?: boolean; versione?: number }) {
   const s = sorgente.value;
   const sito = s === 'pgn' ? null : s;
   const esito = trovate.value[s];
@@ -106,14 +107,20 @@ export function Importa() {
     void caricaAperture().then((a) => { if (vivo.current) setAperture(a); });
     void (async () => {
       const storage = await apriStorage();
-      const [meta, partite] = await Promise.all([storage.meta.get(), storage.games.list()]);
+      const meta = await storage.meta.get();
       if (!vivo.current) return;
-      setSalvate(new Set(partite.filter((g) => !g.deleted).map((g) => g.id)));
       // Il nome ricordato si scrive nel campo: la ricerca parte solo col tocco.
       scritto.value = { chesscom: meta.accounts?.chesscom, lichess: meta.accounts?.lichess, ...scritto.peek() };
     })().catch(() => { /* senza archivio si cerca lo stesso */ });
     return () => { vivo.current = false; annulla.current?.abort('lascia'); };
   }, []);
+
+  useEffect(() => {
+    void apriStorage()
+      .then((s) => s.games.list())
+      .then((partite) => { if (vivo.current) setSalvate(new Set(partite.filter((g) => !g.deleted).map((g) => g.id))); })
+      .catch(() => { /* senza archivio si cerca lo stesso */ });
+  }, [versione]);
 
   const cambiaMostrate = (n: number) => { mostrateUltime = n; setMostrate(n); };
 
@@ -230,8 +237,8 @@ export function Importa() {
   };
 
   return (
-    <div class="partite importa">
-      <Barra titolo={testo('partite.importa')} href="#/partite" onIndietro={(e) => tornaA(e, 'partite')} />
+    <div class="partite importa" {...(accanto ? { role: 'region', 'aria-label': testo('partite.importa') } : {})}>
+      {!accanto && <Barra titolo={testo('partite.importa')} href="#/partite" onIndietro={(e) => tornaA(e, 'partite')} />}
       <Segmentato<Sorgente>
         etichetta={testo('partite.sorgente')} valore={s} onCambia={cambia}
         opzioni={[

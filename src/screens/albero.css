@@ -57,7 +57,7 @@
   .alb-compatta .miniatura-posizione { width: 128px; }
 }
 @media (min-width: 900px) and (min-height: 501px) {
-  .contenuto > .alb { max-width: 1040px; }
+  .contenuto > .alb { max-width: 1200px; margin-inline: auto; }
   .alb { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); align-items: start; }
   .alb-cima, .alb-intro { grid-column: 1 / -1; }
   .alb-lato { grid-column: 2; grid-row: 3; top: var(--spazio-3); max-height: calc(100vh - 2 * var(--spazio-3)); overflow-y: auto; border-bottom: 0; }

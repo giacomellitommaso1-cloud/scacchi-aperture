@@ -5,6 +5,7 @@
 //    con --solo-cache lo script lo riusa senza rete. Per ripartire dopo un errore basta rilanciare (la passata dura pochi minuti).
 //  - --prova: legge solo l'inizio dell'archivio e scrive in .cache/puzzle/prova (non tocca public/data, né fonti, né riepiloghi).
 // Produce: public/data/puzzles/{index,f-<famiglia>,t-<tema>}.json.gz, reports/data/puzzle.json, fonte "lichess-puzzles".
+import { puzzleDelleEdizioni } from './lib/giorno-file';
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
@@ -60,6 +61,7 @@ async function passata(): Promise<Passata> {
     if (p.prova !== prova) throw new Error('--solo-cache: la passata salvata è di un altro tipo (prova o completa).');
     return p;
   }
+  const delGiorno = puzzleDelleEdizioni(RADICE);
   const client = new ClientHttp({ log: (m) => console.log(`  [avviso] ${m}`) });
   const secchi = new Secchi<Puzzle>();
   const stat: Statistiche = {
@@ -109,6 +111,7 @@ async function passata(): Promise<Passata> {
       }
       stat.passanoFiltro++;
       conta(stat.filtrati);
+      if (delGiorno.has(r.id)) continue; // la sfida del giorno non si ripete nelle raccolte (V16)
       const bFam = fascia(r.rating);
       const bTema = fascia(r.rating, PUZZLE_SELECTION.courseMaxRating);
       const chiavi: string[] = [];

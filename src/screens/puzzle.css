@@ -149,14 +149,16 @@ body:has(.pz) .toast-area { top: var(--spazio-2); bottom: auto; }
 @media (min-width: 1024px), (min-width: 700px) and (orientation: landscape), (orientation: landscape) and (max-height: 500px) {
   .contenuto > .pz { max-width: none; }
   .pz {
-    --lato: max(240px, min(100dvh - 2.5rem, 100vw - 27rem, 745px));
+    --lato: max(240px, min(100dvh - 2.5rem, 100vw - 27rem, 960px));
     display: grid;
     height: 100dvh;
     min-height: 30rem;
-    padding-block: var(--spazio-4);
+    /* Blocco in mezzo allo schermo; i pulsanti stanno subito sotto il resto. */
+    padding-block: max(var(--spazio-4), calc((100dvh - var(--lato)) / 2)) var(--spazio-4);
     grid-template-columns: auto minmax(0, 28rem);
-    grid-template-rows: auto auto auto auto minmax(0, 1fr) auto;
-    grid-template-areas: 'campo barra' 'campo turno' 'campo righe' 'campo esito' 'campo spiega' 'campo azioni';
+    grid-template-rows: auto auto auto auto minmax(0, max-content) auto minmax(0, 1fr);
+    grid-template-areas: 'campo barra' 'campo turno' 'campo righe' 'campo esito' 'campo spiega' 'campo azioni' 'campo .';
+    align-content: start;
     column-gap: clamp(var(--spazio-4), 4vw, var(--spazio-8));
     justify-content: center;
   }
@@ -166,7 +168,7 @@ body:has(.pz) .toast-area { top: var(--spazio-2); bottom: auto; }
   .pz-righe { grid-area: righe; }
   .pz-esito { grid-area: esito; }
   .pz-spiega { grid-area: spiega; min-height: 0; overflow-y: auto; }
-  .pz-azioni { grid-area: azioni; padding-inline: 0; }
+  .pz-azioni { grid-area: azioni; margin-top: var(--spazio-3); padding-inline: 0; }
 }
 
 /* Telefono in orizzontale: tutto nell'altezza visibile. */
@@ -181,7 +183,18 @@ body:has(.pz) .toast-area { top: var(--spazio-2); bottom: auto; }
     min-height: 18rem;
     padding-block: var(--spazio-2);
     column-gap: var(--spazio-4);
+    grid-template-rows: auto auto auto auto minmax(0, 1fr) auto;
+    grid-template-areas: 'campo barra' 'campo turno' 'campo righe' 'campo esito' 'campo spiega' 'campo azioni';
   }
   .pz-turno h1:not(.solo-lettori) { font-size: 1.375rem; }
   .pz-azioni .pulsante { min-height: 44px; }
+}
+
+/* Tablet in piedi: i pulsanti subito sotto il resto, non in fondo allo schermo. */
+@media (min-width: 600px) and (max-width: 1023px) and (min-height: 900px) and (orientation: portrait) {
+  .pz-azioni { margin-top: var(--spazio-4); }
+}
+/* PC: ingresso e scelte in una colonna al centro. */
+@media (min-width: 1024px) and (min-height: 501px) {
+  .contenuto:has(.pz-voci) > *, .contenuto:has(.pz-scelte) > * { max-width: 640px; margin-inline: auto; }
 }

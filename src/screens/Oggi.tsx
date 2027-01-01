@@ -22,6 +22,7 @@ import { Programma } from './oggi/Programma';
 import { salutoDi, settimanaDi } from './oggi/programma';
 import { fontiDi, riquadriAttivi, type Riquadro } from './oggi/registro';
 import { useDati } from './usa-dati';
+import { useMedia } from './usa-media';
 import './oggi/oggi.css';
 
 /** Il giorno in cui si è già visto «Fatto per oggi»: compare una volta sola. */
@@ -31,17 +32,6 @@ const scrivi = (k: string, v: string): void => { try { localStorage.setItem(k, v
 
 /** Come il CSS: da 1024 px la composizione a due colonne. */
 const PC = '(min-width: 1024px)';
-function useLargo(): boolean {
-  const [largo, setLargo] = useState(() => window.matchMedia(PC).matches);
-  useEffect(() => {
-    const m = window.matchMedia(PC);
-    const cambia = () => setLargo(m.matches);
-    cambia();
-    m.addEventListener('change', cambia);
-    return () => m.removeEventListener('change', cambia);
-  }, []);
-  return largo;
-}
 
 interface DatiSchermata { fonti: DatiFonti; copia: boolean }
 
@@ -62,7 +52,7 @@ export function Oggi() {
     },
     [pronte, chiavi, i.nuoveAlGiorno, i.ripassiAlGiorno, i.minuti, i.maxMosse, i.tolleranzaCp],
   );
-  const largo = useLargo();
+  const largo = useMedia(PC);
   const [finitoAperto, setFinitoAperto] = useState('');
   const [dopo, setDopo] = useState(() => leggi(CHIAVE_DOPO));
 
@@ -127,11 +117,13 @@ export function Oggi() {
       celle = celle.filter((r) => r.id !== 'linee');
       celle.splice(celle.findIndex((r) => r.id === 'errori'), 0, attivi.find((r) => r.id === 'linee')!);
     }
+    const posizione = celle.length === 0 && piano.ok ? piano.valore.primoRipasso : undefined;
     corpo = (
-      <div class="og-pc">
+      // Senza niente per la destra, la colonna sta in mezzo.
+      <div class={celle.length > 0 || posizione ? 'og-pc' : 'og-pc og-sola'}>
         <div class="og-sinistra">{attivi.filter(inTesta).map((r) => <div key={r.id}>{testa(r)}</div>)}</div>
         <div class="og-destra">
-          {celle.length > 0 ? griglia(celle) : piano.ok && piano.valore.primoRipasso && <PrimaPosizione p={piano.valore.primoRipasso} />}
+          {celle.length > 0 ? griglia(celle) : posizione && <PrimaPosizione p={posizione} />}
         </div>
       </div>
     );
@@ -176,7 +168,7 @@ function PrimaPosizione({ p }: { p: NonNullable<FontePiano['primoRipasso']> }) {
   const fen = p.key.split(' ').length < 6 ? `${p.key} 0 1` : p.key;
   return (
     <figure class="og-scacchiera" data-testid="oggi-posizione">
-      <Scacchiera fen={fen} orientamento={bianco ? 'bianco' : 'nero'} bloccata latoMassimo={540} />
+      <Scacchiera fen={fen} orientamento={bianco ? 'bianco' : 'nero'} bloccata latoMassimo={640} />
       <figcaption>
         <span class={`og-colore og-colore-${p.color}`} aria-hidden="true" />
         {testo(bianco ? 'colore.muoveBianco' : 'colore.muoveNero')}

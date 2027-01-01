@@ -265,7 +265,7 @@ function Aperture({ ripresa, onPunto, onAvanti }: { ripresa: PuntoProva | undefi
           cerchi={tavola.cerchi}
           suoni={imp.suoni}
           volume={imp.volume}
-          latoMassimo={640}
+          latoMassimo={960}
           onMossa={onMossa}
           etichetta={testo('all.scacchiera', { colore: testo(orientamento === 'bianco' ? 'all.bianco' : 'all.nero') })}
         />

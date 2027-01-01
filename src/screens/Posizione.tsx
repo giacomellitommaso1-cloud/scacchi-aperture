@@ -355,6 +355,7 @@ export function Posizione({ apertura, indice, aperture }: { apertura: Opening; i
             suoni={imp.suoni}
             volume={imp.volume}
             onMossa={(m) => { gioca(m.uci); return true; }}
+            latoMassimo={980}
             etichetta={testo('scacchiera.nome', { colore })}
           />
         </div>
