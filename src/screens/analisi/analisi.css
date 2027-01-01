@@ -110,9 +110,9 @@
   .ana-testa .ana-numero { order: -1; min-width: 7rem; text-align: left; font-size: 2.6rem; }
   .ana-testa .ana-indietro { order: 1; }
   /* La spiegazione prende il posto dell'elenco. */
-  .ana[data-spiega] { grid-template-rows: auto auto minmax(0, 1fr) auto auto; grid-template-areas: 'campo testa' 'campo grafico' 'campo mosse' 'campo maestro' 'campo fila'; }
   .ana[data-spiega] .ana-mosse, .ana[data-spiega] .frase-maestro { display: none; }
-  .ana[data-spiega] .ana-maestro { grid-row: 3 / 5; display: flex; flex-direction: column; min-height: 0; overflow-y: auto; }
+  /* Nella riga dell'elenco: i pulsanti restano subito sotto il testo, e un testo lungo scorre da sé. */
+  .ana[data-spiega] .ana-maestro { grid-area: mosse; display: flex; flex-direction: column; min-height: 0; overflow-y: auto; }
 }
 
 /* Telefono in orizzontale. */

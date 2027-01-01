@@ -98,6 +98,8 @@ test.describe('impostazioni', () => {
     await voce(page, 'Ripassi');
     await expect(page.getByRole('radio', { name: 'Tutta la linea' })).toHaveAttribute('aria-checked', 'true');
     await page.getByRole('radio', { name: 'Solo la posizione' }).click();
+    // La scrittura è asincrona: si ricarica solo a salvataggio fatto.
+    await expect(page.getByText('Salvato', { exact: true })).toBeVisible();
     await page.reload();
     await voce(page, 'Ripassi');
     await expect(page.getByRole('radio', { name: 'Solo la posizione' })).toHaveAttribute('aria-checked', 'true');

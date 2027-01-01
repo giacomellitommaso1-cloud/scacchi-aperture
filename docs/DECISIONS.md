@@ -1679,3 +1679,10 @@ Quando il motore conosce la mossa più forte ma nessun fatto verificato spiega p
 - «Rivedi»: la scacchiera è dal lato giusto (come durante il gioco); ora si legge anche «Muove il Bianco/Nero», e ← → scorrono la soluzione.
 - «0 su 5»: il timbro «Fatta» resta com'è (dice che è fatta; numero e croci dicono com'è andata).
 - Tasti fatti qui: 1, 2, 3, «Invio», frecce, P, F. Il pannello «?» e «G poi…» (DESIGN_V3 4.28) restano da fare in `ui/` e `app/`.
+
+## 2027-01-01 — frontend-dev: PC e tablet di Oggi, Personalizza, Impostazioni, Partite, Analisi, Errori (H39, H40) — DA RIVEDERE
+- Analisi su PC: la spiegazione sta nella riga dell'elenco mosse, e i pulsanti restano subito sotto.
+- Anteprima di Personalizza: quattro riquadri per riga come in Oggi, più bassi sui portatili.
+- Partite su PC: importazione e elenco affiancati; i due pulsanti «Importa» non compaiono.
+- Scacchiera di Analisi ed Errori: al massimo 728 px anche a 1920x1080 (DESIGN_V3 4.0).
+- A 1366x768 Partite (elenco lungo) scorre; Impostazioni scorre di pochi pixel solo con l'avviso del motore non scaricato.
