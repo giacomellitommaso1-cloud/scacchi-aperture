@@ -18,6 +18,13 @@ function chiavi(): string[] {
   for (const a of bianco) for (const b of ['a7a6', 'b7b6', 'c7c6']) out.push(positionKey(applicaUci(applicaUci(inizio, a), b)));
   return out;
 }
+/** Tante posizioni legali diverse con soli i re e un pedone: servono solo come chiavi. */
+const posizioni: string[] = (() => {
+  const out: string[] = [];
+  const riga = (c: number, p: string): string => `${c > 0 ? c : ''}${p}${c < 7 ? 7 - c : ''}`;
+  for (let a = 0; a < 8; a++) for (let b = 0; b < 8; b++) for (let c = 0; c < 8; c++) out.push(`${riga(a, 'k')}/8/8/8/${riga(b, 'P')}/8/8/${riga(c, 'K')} w - -`);
+  return out;
+})();
 const CP: Record<ClasseValuta, number> = { bianco: 150, pari: 10, nero: -150 };
 const voci: VoceValuta[] = chiavi().map((key, i) => {
   const classe = (['bianco', 'pari', 'nero'] as const)[i % 3]!;
@@ -76,6 +83,32 @@ describe('scelta delle domande', () => {
     expect(quante).toEqual([3, 3, 4]);
     const gradi = a.map((k) => ['facile', 'media', 'difficile'].indexOf(perChiave.get(k)!.difficolta));
     expect(gradi).toEqual([...gradi].sort((x, y) => x - y));
+  });
+  it('il posto della domanda non dice la classe, anche se i gradi sono molto diversi da una classe all’altra', () => {
+    // Come nei dati veri: ogni classe ha quasi tutto in un grado diverso.
+    const pesi: Record<ClasseValuta, readonly number[]> = { bianco: [80, 15, 12], pari: [200, 30, 12], nero: [12, 90, 12] };
+    const sbilanciate = new Map<string, VoceValuta>();
+    let n = 0;
+    for (const classe of ['bianco', 'pari', 'nero'] as const) {
+      pesi[classe].forEach((quante, g) => {
+        for (let i = 0; i < quante; i++) {
+          // Chiavi diverse e tutte valide: i due re in case diverse.
+          const key = posizioni[n++]!;
+          sbilanciate.set(key, { ...voci[0]!, key, classe, difficolta: (['facile', 'media', 'difficile'] as const)[g]! });
+        }
+      });
+    }
+    const semi = 3000;
+    const conti = Array.from({ length: VALUTA.domande }, () => ({ bianco: 0, pari: 0, nero: 0 }));
+    for (let s = 0; s < semi; s++) {
+      const scelte = scegliValuta(sbilanciate, casuale32(s));
+      const gradi = scelte.map((k) => sbilanciate.get(k)!.difficolta);
+      expect(gradi).toEqual(['facile', 'facile', 'facile', 'facile', 'media', 'media', 'media', 'difficile', 'difficile', 'difficile']);
+      scelte.forEach((k, i) => conti[i]![sbilanciate.get(k)!.classe]++);
+    }
+    for (const [posto, c] of conti.entries()) {
+      for (const [classe, quante] of Object.entries(c)) expect(quante / semi, `posto ${posto + 1}, ${classe}`).toBeCloseTo(1 / 3, 1);
+    }
   });
   it('rispondere sempre «pari» rende un terzo', () => {
     let pari = 0;

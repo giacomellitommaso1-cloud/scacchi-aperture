@@ -63,18 +63,29 @@ function posizioneBuona(key: string): boolean {
   }
 }
 
-/** Le chiavi di una partita: classi uguali (il posto che avanza va a una classe a caso), ordinate per difficoltà. */
+/**
+ * Le chiavi di una partita, dalle facili alle difficili. Il grado di ogni posto è fissato prima (un terzo per grado) e la
+ * classe è estratta a parte, a classi uguali: così il numero della domanda non dà indizi sulla risposta. Solo con dati
+ * ridotti, se manca una voce di quella classe e di quel grado, se ne prende un'altra.
+ */
 export function scegliValuta(voci: ReadonlyMap<string, VoceValuta>, caso: () => number, quante: number = VALUTA.domande): string[] {
   const ordinate = [...voci.values()].sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
-  const mazzi = mescola(CLASSI_VALUTA, caso).map((c) => mescola(ordinate.filter((v) => v.classe === c), caso));
-  const scelte: VoceValuta[] = [];
-  // Uno per classe a giro. Se una classe finisce (dati ridotti) continuano le altre.
-  for (let giro = 0; scelte.length < quante && mazzi.some((m) => m.length > 0); giro++) {
-    const v = mazzi[giro % mazzi.length]!.pop();
-    if (v && posizioneBuona(v.key)) scelte.push(v);
-  }
+  const mazzi = new Map(CLASSI_VALUTA.map((c) => [c, mescola(ordinate.filter((v) => v.classe === c && posizioneBuona(v.key)), caso)]));
+  // Una classe per posto, in parti uguali (il posto che avanza va a una classe a caso), in ordine mescolato.
+  const giro = mescola(CLASSI_VALUTA, caso);
+  const classi = mescola(Array.from({ length: quante }, (_, i) => giro[i % giro.length]!), caso);
   const grado = (v: VoceValuta): number => DIFFICOLTA_VALUTA.indexOf(v.difficolta);
-  return mescola(scelte, caso).sort((a, b) => grado(a) - grado(b)).map((v) => v.key);
+  const scelte: VoceValuta[] = [];
+  classi.forEach((classe, posto) => {
+    const voluto = Math.floor((posto * DIFFICOLTA_VALUTA.length) / quante);
+    // Se la classe è finita, continuano le altre.
+    const mazzo = [classe, ...giro].map((c) => mazzi.get(c)!).find((m) => m.length > 0);
+    if (!mazzo) return;
+    const i = mazzo.findIndex((v) => grado(v) === voluto);
+    scelte.push(...mazzo.splice(Math.max(i, 0), 1));
+  });
+  // Con dati completi è già in ordine: conta solo quando si è dovuto ripiegare.
+  return scelte.sort((a, b) => grado(a) - grado(b)).map((v) => v.key);
 }
 
 async function analisi(dati: Pick<Dati, 'posizione'>, v: VoceValuta): Promise<AnalisiValuta | null> {

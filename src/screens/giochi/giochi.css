@@ -1,0 +1,123 @@
+/* «Valuta» e «Indovina l'Elo» (DESIGN_V3 4.17 e 4.18). Solo token, tranne i due colori dei pezzi. */
+.senza-nav .contenuto:has(.gioco) { padding: 0 var(--spazio-2); overflow-x: clip; }
+.gioco {
+  --h-barra: 3.75rem;
+  /* Quanto resta sotto la scacchiera: uguale per domanda e risposta, così la scacchiera ha sempre la stessa misura. */
+  --h-sotto: 14.5rem;
+  --lato: clamp(min(100vw - 1rem, 296px), calc(100dvh - var(--h-barra) - var(--h-sotto) - var(--area-sicura-sotto)), min(100vw - 1rem, 640px));
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 100dvh;
+}
+.gioco:has(.elo-passi), .gioco:has(.elo-esito) { --h-sotto: 17rem; }
+.contenuto > .gioco { max-width: 720px; margin-inline: auto; }
+.gioco-testa .barra-pagina { min-height: var(--h-barra); flex-wrap: nowrap; }
+.gioco-campo { position: relative; width: var(--lato); margin-inline: auto; }
+/* In vista solo quando ha il fuoco (e sempre per chi legge lo schermo). Sta sopra la scacchiera, senza spostarla. */
+.gioco-leggi { position: absolute; z-index: 5; top: 0; left: 0; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); border: 0; }
+.gioco-leggi:focus-visible { width: auto; height: auto; min-height: 44px; padding: 0 var(--spazio-3); clip-path: none; border: 2px solid var(--colore-bordo-forte); background: var(--colore-superficie); color: var(--colore-testo); font: inherit; }
+.gioco-sotto { display: flex; flex: 1; flex-direction: column; align-items: center; gap: var(--spazio-2); min-width: 0; padding: var(--spazio-2) var(--spazio-2) var(--area-sicura-sotto); text-align: center; }
+.gioco-sotto p, .elo-esito p, .gioco-fine p, .elo-spiega, .gioco-vuoto p { margin: 0; }
+.gioco-turno { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--spazio-2); }
+.gioco-domanda { margin: 0; font-family: var(--font-titoli); font-size: min(1.75rem, 10vw); line-height: 1.15; }
+.gioco-colore { flex: none; width: 1em; height: 1em; border: 2px solid var(--colore-bordo-forte); }
+.gioco-colore-w, .gioco-colore-bianco { background: #fff; }
+.gioco-colore-b, .gioco-colore-nero { background: #111; }
+.gioco-colore-pari { background: linear-gradient(135deg, #fff 50%, #111 50%); }
+.gioco-nota { font-size: var(--t-piccolo); color: var(--colore-testo-secondario); }
+.gioco-nota:empty { display: none; }
+.gioco-guasto { margin: 0; color: var(--colore-errore); font-weight: 600; text-align: center; }
+.gioco-vuoto { display: flex; flex-direction: column; align-items: center; gap: var(--spazio-4); padding-block: var(--spazio-5); text-align: center; }
+.gioco-principale { width: 100%; margin-top: auto; padding-bottom: var(--spazio-2); }
+.gioco-azioni { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spazio-3); margin-top: auto; padding: var(--spazio-2) var(--spazio-2) calc(var(--spazio-2) + var(--area-sicura-sotto)); }
+.gioco-azioni .pulsante { flex: 0 1 auto; width: auto; min-height: 52px; margin: 0; }
+.gioco-azioni .pulsante-primario { flex: 1 1 8rem; margin-left: auto; }
+
+/* Fine */
+.gioco-fine { display: flex; flex-direction: column; align-items: center; gap: var(--spazio-3); padding-block: var(--spazio-8); text-align: center; }
+.gioco-fine b { display: block; font: 700 var(--t-grande) / 1.1 var(--font-numeri); }
+.gioco-fine .gioco-nota b { display: inline; font-size: 1.25rem; }
+
+/* Valuta */
+.valuta-scelte { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr)); gap: var(--spazio-3); width: 100%; }
+.valuta-scelte button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--spazio-2); min-width: 0; min-height: 84px; border: 1.5px solid var(--colore-bordo-controlli); background: var(--colore-superficie); color: var(--colore-testo); font: inherit; font-weight: 700; overflow-wrap: anywhere; cursor: pointer; }
+.valuta-scelte .gioco-colore { width: 1.5rem; height: 1.5rem; }
+.valuta-esito { display: flex; flex-direction: column; align-items: center; gap: var(--spazio-1); width: 100%; }
+.valuta-numero { font: 700 var(--t-grande) / 1.1 var(--font-numeri); }
+.valuta-barra { width: 100%; }
+.valuta-barra .barra-val-pista { flex: 1; }
+.valuta-azioni { display: flex; flex-direction: column; align-items: center; gap: var(--spazio-1); width: 100%; margin-top: auto; padding-bottom: var(--spazio-2); }
+.valuta-azioni .pulsante-testuale { min-height: 44px; margin: 0; }
+
+/* Elo */
+.elo-passi { display: flex; justify-content: center; gap: var(--spazio-8); padding-top: var(--spazio-1); }
+.elo-passi .pulsante-icona, .elo-cursore .pulsante-icona, .elo-rivedi { flex: none; width: 48px; height: 48px; border: 1.5px solid var(--colore-bordo-controlli); background: var(--colore-superficie); }
+.elo-domanda { display: flex; flex-direction: column; align-items: center; }
+.elo-numero { font: 700 var(--t-grande) / 1.1 var(--font-numeri); font-variant-numeric: tabular-nums; }
+.elo-cursore { display: flex; align-items: center; gap: var(--spazio-3); width: 100%; }
+.elo-cursore input { flex: 1; min-width: 0; height: 48px; margin: 0; accent-color: var(--colore-primario); cursor: pointer; }
+.elo-cursore input.elo-vuoto::-webkit-slider-thumb { opacity: 0; }
+.elo-cursore input.elo-vuoto::-moz-range-thumb { opacity: 0; }
+/* Finché non si è scelto, la pista non mostra nessun riempimento. */
+.elo-cursore input.elo-vuoto { accent-color: var(--colore-bordo-controlli); appearance: none; background: linear-gradient(var(--colore-bordo-controlli), var(--colore-bordo-controlli)) center / 100% 6px no-repeat; }
+.elo-cursore input.elo-vuoto::-webkit-slider-thumb { appearance: none; width: 24px; height: 24px; }
+.elo-esito { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: var(--spazio-3); padding-inline: var(--spazio-2); text-align: center; }
+.elo-era { font-weight: 700; }
+.elo-era b { display: block; font: 700 4.5rem / 1.1 var(--font-numeri); }
+.elo-segni { position: relative; width: calc(100% - 2rem); height: 14px; border: 1.5px solid var(--colore-bordo-forte); background: var(--colore-superficie); margin-block: var(--spazio-3); }
+.elo-segni span { position: absolute; top: 50%; translate: -50% -50%; }
+.elo-segno-vero { width: 6px; height: 40px; background: var(--colore-giusto); }
+.elo-segno-tuo { width: 28px; height: 28px; border: 2px solid var(--colore-bordo-forte); border-radius: 50%; background: var(--colore-primario); }
+/* Sotto il pallino il segno verde resta visibile anche quando coincidono. */
+.elo-segni .elo-segno-vero { z-index: 1; }
+.elo-spiega { font-size: var(--t-piccolo); line-height: 1.4; color: var(--colore-testo-secondario); text-align: center; padding-inline: var(--spazio-2); }
+
+/* Telefono basso: domanda e numero sulla stessa riga, così tutto sta senza scorrere. */
+@media (max-height: 760px) and (orientation: portrait) {
+  .elo-domanda { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: var(--spazio-4); }
+  .elo-numero { font-size: 2.5rem; }
+  .elo-era b { font-size: 3.4rem; }
+  .gioco:has(.elo-passi) { --h-sotto: 14.5rem; }
+  .elo-passi + .gioco-sotto { gap: var(--spazio-1); padding-top: var(--spazio-1); }
+}
+
+/* Telefono basso: la risposta di «Valuta» sta sotto la scacchiera anche con un nome di apertura su due righe. */
+@media (max-height: 700px) and (orientation: portrait) {
+  .valuta-numero { font-size: var(--t-serie); }
+  /* Timbro e numero sulla stessa riga: il posto serve al nome. */
+  .valuta-esito { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 0 var(--spazio-4); }
+  .valuta-esito .gioco-nota { width: 100%; }
+  .valuta-azioni { gap: 0; }
+  .valuta-azioni { padding-bottom: var(--spazio-1); }
+  .valuta-esito + .valuta-azioni { line-height: 1.3; }
+}
+
+/* Un avviso coprirebbe i comandi: durante il gioco si sposta in alto. */
+body:has(.gioco) .toast-area { top: var(--spazio-2); bottom: auto; }
+
+/* PC, tablet largo e telefono in orizzontale: scacchiera a sinistra, tutto il resto a destra. */
+@media (min-width: 1024px), (min-width: 700px) and (orientation: landscape), (orientation: landscape) and (max-height: 500px) {
+  .contenuto > .gioco:has(.gioco-campo) {
+    --lato: max(240px, min(100dvh - 2.5rem, 100vw - 27rem, 728px));
+    max-width: none;
+    display: grid;
+    min-height: 30rem;
+    padding-block: var(--spazio-4);
+    grid-template-columns: auto minmax(0, 26rem);
+    grid-template-rows: auto auto 1fr auto;
+    column-gap: clamp(var(--spazio-4), 4vw, var(--spazio-8));
+    justify-content: center;
+    align-content: start;
+    height: 100dvh;
+  }
+  .gioco:has(.gioco-campo) > * { grid-column: 2; }
+  .gioco:has(.gioco-campo) > .gioco-campo { grid-column: 1; grid-row: 1 / span 4; align-self: start; margin: 0; }
+  .gioco:has(.gioco-campo) > .gioco-testa { grid-row: 1; }
+  .gioco:has(.gioco-campo) > .elo-passi { grid-row: 2; }
+  .gioco:has(.gioco-campo) > .gioco-sotto { grid-row: 3; align-self: stretch; justify-content: center; }
+  .gioco:has(.gioco-campo) > .gioco-azioni { grid-row: 4; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .contenuto > .gioco:has(.gioco-campo) { --lato: max(220px, min(100dvh - 1rem, 100vw - 20rem)); min-height: 18rem; height: auto; padding-block: var(--spazio-2); }
+}

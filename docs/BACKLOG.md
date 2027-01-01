@@ -701,7 +701,7 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [x] H09 (edizione A congelata; manca revisione)
 - [x] H10
 - [x] H11 (V16, V11, V12; manca revisione)
-- [~] H12 (Valuta ed Elo fatti e corretti; resta il giorno, dopo H08-H09. Da fare insieme: in `scegliValuta` il grado di ogni posto va assegnato senza guardare la classe, altrimenti il numero della domanda dà un indizio; testo per l'avviso `altrove`)
+- [~] H12 (Valuta ed Elo fatti; resta il giorno, in corso con H31)
 - [x] H13
 - [x] H14
 - [ ] H15
@@ -727,7 +727,7 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [x] H30 (rivista e corretta; manca collaudo; prove dei puzzle in `tocco-e-scorrimento.spec.ts` da aggiornare dopo H28)
 - [~] H31 (Palestra fatta; resta la sfida del giorno, dopo H08-H09)
 - [x] H32 (manca revisione e collaudo)
-- [~] H33
+- [x] H33 (manca revisione e collaudo)
 - [x] H34 (rivista; manca collaudo; Chess.com dal telefono dell'utente ancora non verificato)
 - [x] H35 (rivista e corretta; manca collaudo)
 - [x] H36 (rivista e corretta; manca collaudo; `useLayoutEffect` in `ui/Scacchiera.tsx`: la scacchiera si sblocca un fotogramma tardi e perde un tasto)
@@ -736,7 +736,7 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [ ] H39
 - [ ] H40
 - [ ] H41 (il link di un duello deve sopravvivere al primo avvio)
-- [ ] H42
+- [x] H42 (anticipato alla prima pubblicazione; manca revisione e collaudo)
 - [ ] H43
 - [ ] H44
 - [ ] H45

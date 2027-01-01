@@ -78,3 +78,9 @@ Sul PC:
 | Ingresso (si riempirà con gli altri giochi) | Fino all'errore |
 |---|---|
 | ![Palestra](palestra.png) | ![Gara](gara.png) |
+
+## Minigiochi
+
+| Valuta la posizione | Risposta | Indovina l'Elo | Risposta |
+|---|---|---|---|
+| ![Valuta](valuta.png) | ![Risposta](valuta-risposta.png) | ![Elo](elo.png) | ![Risposta](elo-risposta.png) |
