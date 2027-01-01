@@ -761,7 +761,9 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
       } else {
         voce = {
           annuncio, x: c.spiegazione,
-          attacco: lieve ? testo('all.altraMossa') : c.spiegazione ? undefined : testo('stato.spiegazioneMancante'),
+          // Se la frase breve dice già che nel repertorio c'è un'altra mossa, non lo si ripete.
+          attacco: lieve && !(c.spiegazione && fraseBreve(c.spiegazione)?.includes('nel repertorio')) ? testo('all.altraMossa')
+            : c.spiegazione ? undefined : testo('stato.spiegazioneMancante'),
           tono: grave ? 'errore' : 'info', espressione: grave ? 'avverte' : 'spiega',
         };
       }
@@ -781,7 +783,7 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
   // La confutazione è scritta per chi ha sbagliato; le altre per chi gioca la mossa: il colore che si studia è sempre `p.color`.
   const x = voce.x ?? null;
   const corpo = x && !voce.soloAttacco ? testoSpiegazione(x, notazione) : null;
-  const breve = x ? fraseBreve(x) : undefined;
+  const breve = x ? fraseBreve(x) : undefined; // con le mosse nel markup: si disegna con `testoSpiegazione`
   const nienteDaDire = voce.attacco === undefined && !corpo;
   // Chi riprende lo deve sapere, e così per le mosse cambiate nei dati: all'inizio della sessione.
   // Stanno sotto la scacchiera, al posto delle mosse: nel blocco del maestro il testo si taglia.
@@ -1003,7 +1005,7 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
         frase={(
           <>
             {nome && <span class="all-nome-intero">{nome.intero}</span>}
-            <span class="all-frase-foglio">{breve ?? voce.attacco}</span>
+            <span class="all-frase-foglio">{x && breve ? testoSpiegazione(x, notazione) : voce.attacco}</span>
           </>
         )}
       />

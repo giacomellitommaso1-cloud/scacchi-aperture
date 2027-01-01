@@ -1618,3 +1618,24 @@ Quando il motore conosce la mossa più forte ma nessun fatto verificato spiega p
 - Se la linea prende materiale non si dice «va bene», anche con perdita piccola.
 - Controllo a parte in `validate/frase-indipendente` (V6, V14): anche i testi a mano; una frase del coach che non passa fa cadere il suo testo.
 - Inglese: la funzione prende la lingua ma per ora non dà frasi.
+
+## 2027-01-01 — data-engineer: frase del maestro, completamento (V2-032) — DA RIVEDERE
+- Le schermate leggono `Explanation.frase`, riempita alla lettura (`src/data`) con un caricamento su richiesta di `core/explain/frase`: fuori dal primo caricamento. Unica eccezione alle frecce tra moduli, controllata in `architettura.test.ts`.
+- Mossa senza effetti propri: rinuncia all'arrocco, margine netto, risposta del motore che minaccia, vantaggio, risposta del motore, equilibrio, seconda scelta. Sparite «è la mossa più forte» e «al primo posto».
+- Mossa che i fatti dicono errore (perdita oltre 50): la frase parla dell'errore, mai di ciò che la mossa fa.
+- Sviluppo insieme ad attacco, difesa o inchiodatura in una frase; «senza ripresa immediata» diventa «nessuno può riprendere».
+- «Perdi» in confutazione si controlla dopo la mia risposta o a fine linea, non a metà di uno scambio.
+- Inglese non fatto (V2-031 b): vanno riscritti compositore e controllo.
+
+## 2027-01-01 — data-engineer: sfida del giorno, edizione A (H09) e V16 (H11) — DA RIVEDERE
+- Edizione A dal 2027-01-01, congelata in `data/riferimento/edizioni.json` (impronta del testo JSON, non dei byte compressi).
+- Puzzle dai candidati già letti dall'archivio; esclusi quelli di tutte le raccolte (non solo `g-*`), al massimo 3 mosse da trovare, vari per tema e colore. `data:puzzle-generale` d'ora in poi salta quelli del giorno.
+- «Valuta»: stesso numero per classe e difficoltà, prima le posizioni non usate nel gioco «Valuta» (58 su 730 sono comuni); la seconda del giorno non è mai più facile della prima. Ogni domanda porta 6 semimosse della linea.
+- V16 confronta il giorno con `pos/` solo con un avviso: l'edizione è congelata e i dati possono cambiare.
+- Crediti: aggiunta la voce dell'archivio delle partite (serviva a «Indovina l'Elo»).
+
+## 2027-01-01 — frontend-dev: difetti di Analisi e «I tuoi errori», frase breve nelle schermate — DA RIVEDERE
+- In inglese la frase breve non si mostra (è solo italiana): si legge il testo base, come prima.
+- Errore lieve in Allenamento: se la frase breve dice già «nel repertorio c’è…», non si ripete la frase di servizio.
+- Posizione: la nota «Qui “tu” è…» compare nel foglio quando la frase breve non dà del «tu».
+- «Riprova» da tastiera: la scacchiera resta bloccata per un fotogramma dopo il disegno (`ui/Scacchiera` aggiorna in `useEffect`), e un «/» in quell’istante si perde. Le prove aspettano lo sblocco. Passare a `useLayoutEffect` è da valutare in `ui/Scacchiera`.

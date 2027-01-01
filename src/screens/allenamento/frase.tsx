@@ -1,17 +1,17 @@
 // Il testo del maestro in allenamento. Nessun testo scacchistico proprio: la frase o il testo base arrivano dai dati.
 import type { ComponentChildren } from 'preact';
 import type { Explanation } from '../../core/model/types';
-import { testo } from '../../testi';
+import { linguaAttiva, testo } from '../../testi';
 import { MossaSan } from '../../ui/MossaSan';
 import { descriviSan, type Notazione } from '../../ui/notazione';
 import { parlaATu } from '../../ui/seconda-persona';
 import { segmentiDaMarkup } from '../../ui/spiegazioni';
 
 /**
- * La frase breve dei dati (V2-032), quando ci sarà. Finché manca si mostra il testo base, fermo a 3 righe dal blocco del
- * maestro e intero nel foglio: non si accorcia né si riscrive.
+ * La frase breve del maestro (V2-032). Senza, si mostra il testo base, fermo a 3 righe dal blocco del maestro e intero nel
+ * foglio: non si accorcia né si riscrive. Le frasi brevi ci sono solo in italiano: in inglese resta il testo base.
  */
-export const fraseBreve = (x: Explanation): string | undefined => (x as Explanation & { frase?: string }).frase || undefined;
+export const fraseBreve = (x: Explanation): string | undefined => (linguaAttiva.value === 'en' ? undefined : x.frase || undefined);
 
 /** `null` = il testo manca o non è leggibile. */
 export function testoSpiegazione(x: Explanation, notazione: Notazione): ComponentChildren {

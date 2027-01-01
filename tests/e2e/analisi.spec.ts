@@ -439,9 +439,11 @@ test('«Riprendi l’analisi» durante una prova: «Torna alla partita» non fer
   await expect(page.getByTestId('ana-maestro')).toContainText('Controllo');
   await page.getByTestId('ana-riprendi').press('Enter');
   await expect(page.getByTestId('ana-ferma')).toBeFocused();
+  // La ripresa ha chiesto la sua posizione al motore, la prova aspetta ancora la sua.
+  await page.waitForTimeout(1000);
   await page.getByTestId('ana-torna').click();
-  await page.waitForTimeout(1500);
-  await expect(schermata(page)).toHaveAttribute('data-stato', 'in-corso');
+  // L'analisi ripresa arriva in fondo da sola: uscire dalla prova non la ferma.
+  await finita(page);
   expect(errori).toEqual([]);
 });
 

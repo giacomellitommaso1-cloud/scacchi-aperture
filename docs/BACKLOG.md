@@ -698,9 +698,9 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [x] H06
 - [x] H07
 - [x] H08 (fatto; manca revisione del chess-validator)
-- [ ] H09
+- [x] H09 (edizione A congelata; manca revisione)
 - [x] H10
-- [ ] H11
+- [x] H11 (V16, V11, V12; manca revisione)
 - [~] H12 (Valuta ed Elo fatti e corretti; resta il giorno, dopo H08-H09. Da fare insieme: in `scegliValuta` il grado di ogni posto va assegnato senza guardare la classe, altrimenti il numero della domanda dà un indizio; testo per l'avviso `altrove`)
 - [x] H13
 - [x] H14
@@ -727,10 +727,10 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [x] H30 (rivista e corretta; manca collaudo; prove dei puzzle in `tocco-e-scorrimento.spec.ts` da aggiornare dopo H28)
 - [~] H31 (Palestra fatta; resta la sfida del giorno, dopo H08-H09)
 - [x] H32 (manca revisione e collaudo)
-- [ ] H33
-- [x] H34 (manca revisione e collaudo; Chess.com dal telefono dell'utente ancora non verificato)
-- [x] H35 (manca revisione e collaudo)
-- [x] H36 (revisione in corso; manca collaudo; collegare il campo `frase` in `analisi/errore.tsx`)
+- [~] H33
+- [x] H34 (rivista; manca collaudo; Chess.com dal telefono dell'utente ancora non verificato)
+- [x] H35 (rivista e corretta; manca collaudo)
+- [x] H36 (rivista e corretta; manca collaudo; `useLayoutEffect` in `ui/Scacchiera.tsx`: la scacchiera si sblocca un fotogramma tardi e perde un tasto)
 - [ ] H37
 - [~] H38
 - [ ] H39

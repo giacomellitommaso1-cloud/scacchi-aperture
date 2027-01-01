@@ -208,7 +208,7 @@ test('giro completo: presentazione, risposta giusta, errore con confutazione, ri
   const male = await sbagliata(page, albero);
   await muovi(page, male);
   await expect(all(page)).toHaveAttribute('data-fase', 'errore');
-  await expect(messaggio(page)).toContainText(/Non è questa|Nel repertorio c’è un’altra mossa/);
+  await expect(messaggio(page)).toContainText(/Non è questa|nel repertorio c[’']è/i);
   let grave = false;
   await expect(page.locator('.all-linea, [data-testid="all-senza-analisi"]').first()).toBeVisible({ timeout: 15_000 });
   if (await page.locator('.all-linea').count()) {
@@ -252,6 +252,31 @@ test('giro completo: presentazione, risposta giusta, errore con confutazione, ri
   await foto(page, info, 'riepilogo');
   await page.getByTestId('all-fatto').click();
   await expect(page).toHaveURL(/#\/repertorio/);
+  expect(errori).toEqual([]);
+});
+
+test('la frase breve del maestro: in vista la corta, «Di più» la base, senza markup', async ({ page }, info) => {
+  const errori = ascolta(page);
+  const { albero, id } = await scegliRepertorio(page);
+  await ripassa(page, albero, id);
+  await allaDomanda(page);
+  await muovi(page, await sbagliata(page, albero));
+  await expect(page.locator('.all-linea, [data-testid="all-senza-analisi"]').first()).toBeVisible({ timeout: 15_000 });
+  const corta = page.getByTestId('all-frase');
+  if (!(await corta.count())) test.skip(true, 'per questa mossa non c’è una spiegazione');
+  // Le parole che si vedono (la mossa letta dal lettore di schermo non conta).
+  const vista = await corta.evaluate((e) => {
+    const c = e.cloneNode(true) as HTMLElement;
+    c.querySelectorAll('.solo-lettori').forEach((n) => n.remove());
+    return c.textContent!.trim();
+  });
+  expect(vista.split(/\s+/).length).toBeLessThanOrEqual(12);
+  await foto(page, info, 'frase-errore');
+  await inPiedi(page);
+  await page.getByRole('button', { name: 'Di più' }).click();
+  await expect(page.locator('.spiega-testo')).toBeVisible();
+  await expect(page.locator('.spiega-testo')).not.toContainText('[[');
+  expect(await page.locator('.spiega-testo .pannello-paragrafo').count()).toBeGreaterThan(0);
   expect(errori).toEqual([]);
 });
 
@@ -471,7 +496,9 @@ test('errore lieve: «Nel repertorio c’è un’altra mossa», nel messaggio e 
     return perdita >= 0 && perdita <= SOUND_LOSS_CP && !prese;
   });
   expect(fen).toBeTruthy();
-  await expect(messaggio(page)).toContainText('Nel repertorio c’è un’altra mossa');
+  // La frase del maestro o, se parla d'altro, la frase di servizio: lo si dice una volta sola.
+  await expect(messaggio(page)).toContainText(/nel repertorio c[’']è/i);
+  expect((await messaggio(page).innerText()).match(/nel repertorio c[’']è/gi)!.length).toBe(1);
   await expect(messaggio(page)).not.toContainText('Non è questa');
   await expect(messaggio(page)).not.toHaveClass(/errore/);
   await expect(page.locator('.all .timbro')).toContainText('Vicino');

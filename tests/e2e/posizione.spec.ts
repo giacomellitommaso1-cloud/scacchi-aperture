@@ -358,6 +358,7 @@ test('Base/Approfondita cambiata nelle Impostazioni vale anche qui', async ({ pa
   const vai = (h: string) => page.evaluate((x) => { window.location.hash = x; }, h);
   await page.keyboard.press('Escape');
   await vai('#/impostazioni');
+  await page.getByRole('button', { name: /^Spiegazioni/ }).click();
   await page.getByRole('radio', { name: 'Approfondita', exact: true }).click();
   await expect(page.getByRole('radio', { name: 'Approfondita', exact: true })).toBeChecked();
   await vai(`#/esplora/${PIENA.id}/posizione`);
@@ -536,6 +537,8 @@ test('testo del coach: sopra si legge chi è «tu»', async ({ page }) => {
     const a = APERTURE.find((x) => x.uci.length > 0 && spiega(x)?.you === you && parlaATu(spiega(x)!.base));
     expect(a, `nessun testo con «tu» ${colore} nei dati`).toBeDefined();
     await apriPosizione(page, a!);
+    // La frase breve non dà del «tu»: la nota sta nel foglio, sopra il testo base che lo fa.
+    await diPiu(page);
     await expect(page.getByTestId('pannello-tu')).toHaveText(`Qui «tu» è chi gioca il ${colore}.`);
     await senzaScorrimento(page);
   }
