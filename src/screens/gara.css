@@ -51,6 +51,10 @@
 .gara-colore { flex: none; width: 0.8em; height: 0.8em; border: 2px solid var(--colore-bordo-forte); }
 .gara-colore-w { background: #fff; }
 .gara-colore-b { background: #111; }
+.gara-passi { display: flex; align-items: center; justify-content: center; gap: var(--spazio-3); }
+.gara-passi p { margin: 0; min-width: 7rem; text-align: center; color: var(--colore-testo-secondario); font-variant-numeric: tabular-nums; }
+.gara-passi .pulsante-icona { width: 44px; height: 44px; border: 1.5px solid var(--colore-bordo-controlli); background: var(--colore-superficie); }
+.gara-testa .barra-destra .gara-record { white-space: nowrap; }
 .gara-guasto { margin: 0; color: var(--colore-errore); font-weight: 600; text-align: center; }
 .gara-azioni { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spazio-3); min-height: var(--h-azioni); margin-top: auto; padding: 0 var(--spazio-2) var(--area-sicura-sotto); }
 .gara-azioni .pulsante { flex: 0 1 auto; width: auto; min-height: 52px; margin: 0; }

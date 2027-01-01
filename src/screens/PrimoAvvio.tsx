@@ -147,10 +147,7 @@ export function PrimoAvvio({ onFine }: { onFine: (verso?: FineAvvio) => void }) 
             {azioni(<>
               {persistenza === 'non-attiva' && <Pulsante onClick={() => { void consenti(); }} data-testid="pa-proteggi">{testo('imp.proteggi')}</Pulsante>}
               <Pulsante variante="primario" onClick={() => onFine('oggi')} data-testid="pa-fine">{testo('comune.inizia')}</Pulsante>
-              {/* Con un duello in attesa nell'indirizzo non lo si porta via. */}
-              {!window.location.hash.startsWith('#/duello/') && (
-                <Pulsante variante="testuale" onClick={() => onFine('da-dove-parti')} data-testid="pa-da-dove">{testo('parti.titolo')}</Pulsante>
-              )}
+              <Pulsante variante="testuale" onClick={() => onFine('da-dove-parti')} data-testid="pa-da-dove">{testo('parti.titolo')}</Pulsante>
             </>)}
           </section>
         )}

@@ -9,7 +9,7 @@ describe('registro dei riquadri', () => {
     expect([...fontiDi(riquadriAttivi('pulita'))].sort()).toEqual(['piano', 'serie']);
   });
   it('«Completa» è quella di DESIGN_V3 4.1', () => {
-    expect(ids('completa')).toEqual(['settimana', 'programma', 'andamento', 'rivedere', 'errori', 'linee', 'ricordate', 'gravi', 'record', 'sfida']);
+    expect(ids('completa')).toEqual(['settimana', 'programma', 'andamento', 'rivedere', 'linee', 'ricordate', 'gravi', 'record', 'sfida']);
   });
   it('id unici e ammessi come chiavi', () => {
     expect(new Set(RIQUADRI.map((r) => r.id)).size).toBe(RIQUADRI.length);
@@ -20,6 +20,11 @@ describe('registro dei riquadri', () => {
     expect(ids('mia', salvati)).toEqual(['sfida', 'programma']);
     expect(elencoMio('mia', salvati)[1]).toEqual({ id: 'futuro', on: true });
     expect(elencoMio('completa', salvati).at(-1)).toEqual({ id: 'futuro', on: true });
+  });
+  it('chi aveva acceso un riquadro rimandato non perde gli altri, e la scelta resta salvata', () => {
+    const salvati = [{ id: 'linea', on: true }, { id: 'rivedere', on: true }, { id: 'errori', on: true }, { id: 'programma', on: true }];
+    expect(ids('mia', salvati)).toEqual(['rivedere', 'programma']);
+    expect(elencoMio('mia', salvati).filter((v) => v.id === 'linea' || v.id === 'errori')).toEqual([{ id: 'linea', on: true }, { id: 'errori', on: true }]);
   });
   it('doppioni: vale il primo; i nuovi in fondo, spenti; il programma non si spegne', () => {
     const elenco = elencoMio('mia', [{ id: 'record', on: false }, { id: 'programma', on: false }, { id: 'record', on: true }]);

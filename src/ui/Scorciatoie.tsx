@@ -1,4 +1,4 @@
-// Pannello «?» con i tasti (H40, DESIGN_V3 4.28). Arriva con un `import()` al primo «?»: non pesa sul primo caricamento.
+// Pannello con i tasti (H40, DESIGN_V3 4.28), aperto con «?» o dalle Impostazioni. Non pesa sul primo caricamento.
 // Elenca solo tasti che funzionano davvero nell'app.
 import { testo, type ChiaveTesto } from '../testi';
 import { FoglioInferiore } from './Sovrapposti';
@@ -17,9 +17,10 @@ const RIGHE: readonly [string, ChiaveTesto][] = [
   ['?', 'tasti.elenco'],
 ];
 
-/** «G» poi la lettera della sezione (le stesse di `app/navigazione`). */
+/** «G» poi la lettera della sezione: le voci del menù (`app/navigazione`) e i tasti in più di `app/App`. */
 const SEZIONI: readonly [string, ChiaveTesto][] = [
   ['O', 'nav.oggi'], ['A', 'nav.aperture'], ['P', 'nav.puzzle'], ['L', 'nav.palestra'], ['T', 'nav.partite'],
+  ['E', 'esplora.titolo'], ['S', 'stat.titolo'],
 ];
 
 /** « / » separa due tasti; il tasto «/» da solo resta intero. */

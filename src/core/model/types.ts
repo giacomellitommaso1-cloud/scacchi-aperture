@@ -194,6 +194,8 @@ export interface AlberoUnito {
   key?: string;
   label?: string;
   firstMove?: string;
+  /** Posizione che dà il nome all'apertura (`posizioneChiave`). Non sta nei file: la aggiunge chi carica l'albero per studiarlo. */
+  posizioneChiave?: string;
   /** Fasce unite, in ordine crescente. */
   bands: Level[];
   params: Partial<Record<Level, Record<string, number>>>;

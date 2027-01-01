@@ -120,7 +120,7 @@ test('dalla Palestra alla fine: poche parole, senza scorrere a 360x640, solo `an
   await expect(page).toHaveTitle('Sfida del giorno · Scacchi Aperture');
 
   await alPuzzle(page, 1);
-  await expect(page.getByTestId('puz-aiuto')).toBeHidden();
+  await expect(page.getByTestId('puz-aiuto')).toHaveCount(0);
   await entroIlTetto(page);
   await senzaScorrere(page);
   await risolvi(page, 1);

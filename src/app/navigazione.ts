@@ -24,11 +24,11 @@ export const VOCI: readonly Voce[] = [
 /** La voce del menù da evidenziare per ogni rotta (la sezione da cui ci si arriva). */
 export const VOCE_DI: Record<Rotta, VoceMenu> = {
   oggi: 'oggi', allenamento: 'oggi', serie: 'oggi', personalizza: 'oggi', impostazioni: 'oggi', statistiche: 'oggi',
-  errori: 'oggi', 'da-dove-parti': 'oggi', 'primi-passi': 'oggi',
+  'da-dove-parti': 'oggi', 'primi-passi': 'oggi',
   repertorio: 'repertorio', esplora: 'repertorio',
   puzzle: 'puzzle',
-  palestra: 'palestra', corso: 'palestra', giorno: 'palestra', gara: 'palestra', duello: 'palestra', botta: 'palestra',
-  valuta: 'palestra', elo: 'palestra', linea: 'palestra', maestri: 'palestra',
+  palestra: 'palestra', corso: 'palestra', giorno: 'palestra', gara: 'palestra',
+  valuta: 'palestra', elo: 'palestra',
   partite: 'partite', analisi: 'partite', 'errori-miei': 'partite',
 };
 
@@ -37,13 +37,10 @@ export const TITOLI: Record<Rotta, ChiaveTesto> = {
   oggi: 'nav.oggi', repertorio: 'nav.aperture', esplora: 'esplora.titolo', allenamento: 'all.titolo', puzzle: 'nav.puzzle',
   palestra: 'pal.titolo', partite: 'partite.titolo', corso: 'corso.titolo', statistiche: 'stat.titolo',
   impostazioni: 'imp.titolo', personalizza: 'pers.titolo', serie: 'serie.titolo', giorno: 'giorno.titolo', gara: 'pal.titolo',
-  duello: 'duello.titolo', botta: 'botta.titolo', valuta: 'pal.valuta', elo: 'pal.elo', linea: 'linea.titolo',
-  errori: 'mappa.titolo', maestri: 'maestri.titolo', 'errori-miei': 'errori.titolo', analisi: 'analisi.titolo',
+  valuta: 'pal.valuta', elo: 'pal.elo', 'errori-miei': 'errori.titolo', analisi: 'analisi.titolo',
   'primi-passi': 'passi.titolo', 'da-dove-parti': 'parti.titolo',
 };
 
 /** Rotte senza la loro schermata: mostrano `screens/Provvisoria`. Chi ne costruisce una la toglie da qui. */
-export const PROVVISORIE = [
-  'duello', 'botta', 'linea', 'errori', 'maestri',
-] as const satisfies readonly Rotta[];
+export const PROVVISORIE = [] as const satisfies readonly Rotta[];
 export type RottaProvvisoria = (typeof PROVVISORIE)[number];

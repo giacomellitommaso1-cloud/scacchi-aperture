@@ -66,7 +66,7 @@ interface RepertoireTree {
 ```
 
 ### 1.5 Ordine delle linee
-**Giro, poi `reach` nella fascia del giro (decrescente), poi id.** Dentro un giro resta la scelta di SPEC_MEMORIA 1 (prima la linea iniziata). Confronto su 11 aperture: mosse mie, per partita, ancora dentro ciò che ho studiato **[MISURATO]**:
+**Giro, poi `reach` nella fascia del giro (decrescente), poi id.** Dal 2027-01-01 (V2-043, DECISIONS) nello stesso albero le linee dell'apertura scelta vengono prima delle altre risposte dell'avversario. Dentro un giro resta la scelta di SPEC_MEMORIA 1 (prima la linea iniziata). Confronto su 11 aperture: mosse mie, per partita, ancora dentro ciò che ho studiato **[MISURATO]**:
 
 | Ordine | 20 posizioni studiate, fasce 1/3/5 | 80 posizioni, fasce 1/3/5 | Mie mosse nelle prime 5 linee | Linee finite con 20 posizioni |
 |---|---|---|---|---|

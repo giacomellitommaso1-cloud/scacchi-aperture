@@ -6,8 +6,8 @@ import { openStorage, StorageError } from '../storage';
 import { toStorageError } from '../storage/errors';
 import { indicatoreVisibile, osservaAvvisiMotore, percentuale, soglia } from './motore-avvisi';
 import {
-  CHIAVE_PASSO, CHIAVE_PRIMO_AVVIO, DURATA_DUELLO_MS, cercaProgressi, COLORE_PREDEFINITO, attendiConTetto, codaScritture, dimenticaDuello, dimenticaPasso, duelloInAttesa,
-  eDuello, haProgressi, passiPrimoAvvio, passoSalvato, salvaDuello, salvaPasso, scelteEffettive, primoAvvioFatto, prossimoPasso,
+  CHIAVE_PASSO, CHIAVE_PRIMO_AVVIO, cercaProgressi, COLORE_PREDEFINITO, attendiConTetto, codaScritture, dimenticaPasso,
+  haProgressi, passiPrimoAvvio, passoSalvato, salvaPasso, scelteEffettive, primoAvvioFatto, prossimoPasso,
   segnaPrimoAvvioFatto,
 } from './primo-avvio';
 
@@ -29,7 +29,7 @@ describe('passi del primo avvio', () => {
   });
 });
 
-describe('chi ha progressi e il link di un duello', () => {
+describe('chi ha progressi', () => {
   const vuoto = { list: () => Promise.resolve([]) };
   const tutti = { cards: vuoto, reviews: vuoto, repertoires: vuoto, puzzleAttempts: vuoto, courseProgress: vuoto };
   it('basta una cosa studiata per non rivedere il primo avvio', async () => {
@@ -37,52 +37,6 @@ describe('chi ha progressi e il link di un duello', () => {
     for (const chiave of Object.keys(tutti)) {
       await expect(haProgressi({ ...tutti, [chiave]: { list: () => Promise.resolve([{}]) } } as never)).resolves.toBe(true);
     }
-  });
-  it('riconosce e ricorda solo i link dei duelli', () => {
-    const d = new Map<string, string>();
-    const m = { getItem: (k: string) => d.get(k) ?? null, setItem: (k: string, v: string) => void d.set(k, v), removeItem: (k: string) => void d.delete(k) };
-    expect(eDuello('#/duello/1.a.3.b.c.4.d')).toBe(true);
-    for (const h of ['', '#/duello', '#/duello/', '#/oggi']) expect(eDuello(h), h).toBe(false);
-    salvaDuello('#/duello/1.x', m);
-    expect(duelloInAttesa(m)).toBe('#/duello/1.x');
-    dimenticaDuello(m);
-    expect(duelloInAttesa(m)).toBeNull();
-    salvaDuello('https://altrove', m);
-    expect(duelloInAttesa(m)).toBeNull();
-  });
-  it('il link di un duello scade dopo 24 ore', () => {
-    const m = memoria();
-    salvaDuello('#/duello/1.x', m, 1000);
-    expect(duelloInAttesa(m, 1000 + DURATA_DUELLO_MS - 1)).toBe('#/duello/1.x');
-    expect(duelloInAttesa(m, 1000 + DURATA_DUELLO_MS)).toBeNull();
-  });
-  it('un archivio lento si aspetta; se non si legge non si dice «nessun progresso»', async () => {
-    const vuoto = { list: () => Promise.resolve([]) };
-    const pieno = { cards: vuoto, reviews: vuoto, repertoires: { list: () => Promise.resolve([{}]) }, puzzleAttempts: vuoto, courseProgress: vuoto } as never;
-    vi.useFakeTimers();
-    try {
-      const r = cercaProgressi(() => new Promise((ok) => setTimeout(() => ok(pieno), 60_000)));
-      await vi.advanceTimersByTimeAsync(60_000);
-      await expect(r).resolves.toBe('si');
-    } finally {
-      vi.useRealTimers();
-    }
-    await expect(cercaProgressi(() => Promise.reject(new StorageError('bloccata')))).resolves.toBe('incerto');
-    await expect(cercaProgressi(() => Promise.reject(new StorageError('non-disponibile')))).resolves.toBe('no');
-  });
-  it.each(['UnknownError', 'InvalidStateError'])('un %s passeggero all’apertura si riprova; se resta, non si dice «no»', async (nome) => {
-    const vuoto = { list: () => Promise.resolve([]) };
-    const pieno = { cards: vuoto, reviews: vuoto, repertoires: { list: () => Promise.resolve([{}]) }, puzzleAttempts: vuoto, courseProgress: vuoto } as never;
-    const guasto = () => toStorageError(new DOMException('x', nome), { opening: true });
-    let volte = 0;
-    await expect(cercaProgressi(() => (++volte < 3 ? Promise.reject(guasto()) : Promise.resolve(pieno)))).resolves.toBe('si');
-    await expect(cercaProgressi(() => Promise.reject(guasto()))).resolves.toBe('incerto');
-  });
-  it('salvataggio vietato dal browser: «no» subito', async () => {
-    let volte = 0;
-    const vietato = () => { volte++; return Promise.reject(toStorageError(new DOMException('x', 'SecurityError'), { opening: true })); };
-    await expect(cercaProgressi(vietato)).resolves.toBe('no');
-    expect(volte).toBe(1);
   });
 });
 

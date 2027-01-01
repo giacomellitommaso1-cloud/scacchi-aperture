@@ -3,6 +3,7 @@
 // Nessun testo scacchistico: posizioni e mosse vengono dai dati.
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { posizioneImparata } from '../core/srs/linee';
 import { applicaAlProfilo, cambia, impostazioni, impostazioniPronte } from '../app/impostazioni';
 import { apriStorage } from '../app/motore-completo';
 import { barraPropria } from '../app/schermo-intero';
@@ -352,7 +353,11 @@ function Programma({ partenza }: { partenza: number | undefined }) {
     void (async () => {
       const st = await apriStorage();
       const indice = indicizza(studio(await leggiScelti(st, dati())).alberi);
-      const n = (await st.cards.list()).filter((c) => indice.has(c.id)).length;
+      const ultima = new Map<string, number>((await st.reviews.list()).map((r) => [r.cardId, r.rating])); // in ordine di data
+      const n = (await st.cards.list()).filter((c) => {
+        const p = indice.get(c.id);
+        return !!p && posizioneImparata(c, p.uci, ultima.get(c.id));
+      }).length;
       if (vivo && indice.size > 0) setSapute(n);
     })().catch(() => { /* dato mancante: la riga non compare */ });
     return () => { vivo = false; };

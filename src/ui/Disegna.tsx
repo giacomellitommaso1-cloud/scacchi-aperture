@@ -10,7 +10,8 @@ const TOCCO = '(any-pointer: coarse)';
 
 /**
  * `proprieta` va sulla `Scacchiera`, `pulsante` nella barra in alto, `barra` vicino alla scacchiera (non sopra: compare
- * solo a disegno acceso, con «Cancella i segni», e non deve spostarla).
+ * solo a disegno acceso, con «Cancella i segni», e non deve spostarla). Che il disegno è acceso lo dice il pulsante premuto;
+ * la frase intera è per il lettore di schermo. `spegni` serve a chi passa a un esercizio sulla stessa scacchiera.
  */
 export function useDisegna() {
   const [tocco, setTocco] = useState(() => window.matchMedia(TOCCO).matches);
@@ -27,6 +28,8 @@ export function useDisegna() {
   const attivo = tocco && acceso === true;
   return {
     proprieta: { modoDisegna: attivo, cancellaSegni: cancella },
+    attivo,
+    spegni: () => setAcceso((a) => (a === null ? null : false)),
     pulsante: tocco ? (
       <button
         type="button" class="pulsante-icona disegna-pulsante" aria-pressed={attivo} aria-label={testo('disegna.attiva')}
@@ -37,7 +40,7 @@ export function useDisegna() {
     ) : null,
     barra: tocco ? (
       <div class={attivo ? 'disegna-barra' : 'solo-lettori'}>
-        <p role="status" data-testid="disegna-stato">{acceso === null ? '' : testo(attivo ? 'disegna.accesa' : 'disegna.spenta')}</p>
+        <p role="status" class="solo-lettori" data-testid="disegna-stato">{acceso === null ? '' : testo(attivo ? 'disegna.accesa' : 'disegna.spenta')}</p>
         {attivo && <Pulsante variante="secondario" onClick={() => setCancella((n) => n + 1)} data-testid="disegna-cancella">{testo('disegna.cancella')}</Pulsante>}
       </div>
     ) : null,

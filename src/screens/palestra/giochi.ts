@@ -26,12 +26,8 @@ export interface Gioco {
 export const GIOCHI: readonly Gioco[] = [
   { id: 'errore', rotta: 'gara', href: '#/gara/errore', segno: '1×', nome: 'pal.errore', info: 'pal.infoErrore', record: (r) => r.cat.startsWith('errore:') },
   { id: 'tempo', rotta: 'gara', href: '#/gara/tempo', segno: '3′', nome: 'pal.tempo', info: 'pal.infoTempo', record: (r) => r.cat.startsWith('tempo:') },
-  { id: 'duello', rotta: 'duello', href: '#/duello', segno: '⇄', nome: 'pal.duello', info: 'pal.infoDuello' },
-  { id: 'botta', rotta: 'botta', href: '#/botta', segno: '1·2', nome: 'pal.inDue', info: 'pal.infoInDue' },
   { id: 'valuta', rotta: 'valuta', href: '#/valuta', segno: '±', nome: 'pal.valuta', info: 'pal.infoValuta', file: 'giochi/valuta.json.gz', record: (r) => r.cat === 'valuta', inCorso: 'valuta' },
   { id: 'elo', rotta: 'elo', href: '#/elo', segno: '?', nome: 'pal.elo', info: 'pal.infoElo', file: 'giochi/elo.json.gz', record: (r) => r.cat === 'elo', inCorso: 'elo' },
-  { id: 'maestri', rotta: 'maestri', href: '#/maestri', segno: '!', nome: 'pal.indovina', info: 'pal.infoIndovina', file: 'maestri/' },
-  { id: 'linea', rotta: 'linea', href: '#/linea', segno: '1.', nome: 'pal.linea', info: 'pal.infoLinea' },
 ];
 
 /** Il Corso non ha una rotta provvisoria: compare se ha almeno una lezione da mostrare. */

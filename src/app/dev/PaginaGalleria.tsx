@@ -104,7 +104,7 @@ export function PaginaGalleria() {
           <GrigliaRiquadri>
             <Riquadro etichetta={testo('riquadro.punti')} href="#punti" dato={{ tipo: 'grafico', valore: 1042, punti: [1, 3, 2, 5, 4, 7, 6, 9, 8, 11], nome: testo('riquadro.andamentoNome', { da: 990, a: 1042 }) }} />
             <Riquadro etichetta={testo('riquadro.rivedere')} onClick={nulla} dato={{ tipo: 'miniatura', fen: FEN, orientamento: 'bianco', nome: testo('riquadro.rivedereNome') }} />
-            <Riquadro etichetta={testo('riquadro.errori')} largo dato={{ tipo: 'barre', righe: [{ nome: 'Italiana', valore: 6 }, { nome: 'Caro-Kann', valore: 3 }] }} />
+            <Riquadro etichetta={testo('riquadro.rivedere')} largo dato={{ tipo: 'barre', righe: [{ nome: 'Italiana', valore: 6 }, { nome: 'Caro-Kann', valore: 3 }] }} />
             <Riquadro etichetta={testo('riquadro.linee')} dato={{ tipo: 'numero', valore: '3/9' }} />
             <Riquadro etichetta={testo('riquadro.record')} dato={{ tipo: 'senza', frase: testo('riquadro.nessunaGara') }} />
             <Riquadro etichetta={testo('riquadro.gravi')} dato={{ tipo: 'senza' }} />

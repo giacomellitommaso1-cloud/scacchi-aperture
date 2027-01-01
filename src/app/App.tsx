@@ -6,17 +6,19 @@ import { avviaIndietro } from '../ui/indietro';
 import { pannelloAperto } from '../ui/pila';
 import { Pulsante, StatoCaricamento, StatoErrore } from '../ui/Componenti';
 import { AreaToast } from '../ui/Sovrapposti';
+import { mostraToast } from '../ui/toast';
 import { AvvisoAggiornamento } from './AvvisoAggiornamento';
-import { avviaImpostazioni, impostazioni } from './impostazioni';
+import { avviaImpostazioni, impostazioni, impostazioniPronte } from './impostazioni';
 import { Navigazione } from './Navigazione';
-import { apriStorage } from './archivio';
+import { apriStorage, usaArchivio } from './archivio';
 import {
-  avvioDaRifare, cercaProgressi, dimenticaPasso, eDuello, passoSalvato, primoAvvioFatto, salvaDuello, segnaPrimoAvvioFatto,
+  avvioDaRifare, cercaProgressi, dimenticaPasso, passoSalvato, primoAvvioFatto, segnaPrimoAvvioFatto,
   type FineAvvio,
 } from './primo-avvio';
 import { TITOLI, VOCI } from './navigazione';
-import { avviaRouter, eraAutomatica, rottaCorrente, vai, type Rotta } from './router';
+import { avviaRouter, eraAutomatica, indirizzoRimandato, rottaCorrente, vai, type Rotta } from './router';
 import { barraPropria, schermoIntero } from './schermo-intero';
+import { StorageError } from '../storage/errors';
 import { testo } from '../testi';
 import { avviaTema } from './tema';
 
@@ -77,11 +79,15 @@ export function App() {
   const [stato, setFatto] = useState<boolean | null>(() => (primoAvvioFatto() ? true : passoSalvato() === 'benvenuto' ? null : false));
   // Finché non si sa, niente primo avvio: dopo un po' si dice che cosa si aspetta, e si può riprovare.
   const [attesa, setAttesa] = useState<'breve' | 'lunga' | 'guasta'>('breve');
+  // «Continua senza i progressi»: si entra con un archivio vuoto che non scrive, e il primo avvio non si segna come fatto.
+  const [senza, setSenza] = useState(false);
+  const senzaScelto = useRef(false);
   useEffect(() => {
     if (stato !== null) return;
     const lenta = window.setTimeout(() => setAttesa('lunga'), ATTESA_LUNGA_MS);
     void cercaProgressi(apriStorage).then((ha) => {
       clearTimeout(lenta);
+      if (senzaScelto.current) return; // risposta arrivata dopo la scelta: non cambia più nulla
       if (ha === 'incerto') return setAttesa('guasta');
       if (ha === 'si') segnaPrimoAvvioFatto();
       setFatto(ha === 'si');
@@ -92,8 +98,19 @@ export function App() {
   const fatto = stato === true && !rifa;
   const mostraAvvio = stato === false || rifa;
   const dopoPrimoAvvio = useRef(false);
+  const continuaSenza = () => {
+    senzaScelto.current = true;
+    void import('./senza-progressi').then((m) => {
+      usaArchivio(m.archivioVuoto(() => new StorageError('non-disponibile')));
+      // Restano le scelte ricordate dal dispositivo (tema, colori, lingua): non c'è un profilo da leggere.
+      impostazioniPronte.value = true;
+      dopoPrimoAvvio.current = true;
+      setSenza(true);
+      setFatto(true);
+    }, () => { senzaScelto.current = false; });
+  };
   const fineAvvio = (verso: FineAvvio = 'oggi') => {
-    segnaPrimoAvvioFatto();
+    if (!senzaScelto.current) segnaPrimoAvvioFatto();
     dimenticaPasso();
     dopoPrimoAvvio.current = true;
     if (rifa) {
@@ -102,14 +119,18 @@ export function App() {
       if (verso !== 'salta') vai(verso);
       return;
     }
-    // Il link di un duello aperto prima del primo avvio resta nell'indirizzo; chi va prima a Primi passi lo ritrova alla fine.
-    const duello = eDuello(window.location.hash);
-    if (verso === 'primi-passi') {
-      if (duello) salvaDuello(window.location.hash);
-      vai(verso, true);
-    } else if (!duello) vai(verso === 'salta' ? 'oggi' : verso, true);
+    vai(verso === 'salta' ? 'oggi' : verso, true);
     setFatto(true);
   };
+
+  // Un indirizzo di una schermata rimandata ha portato a Oggi: lo si dice, appena c'è l'app (e la lingua).
+  const rimandato = indirizzoRimandato.value;
+  const fraseRimandato = testo('stato.nonPronta');
+  useEffect(() => {
+    if (!fatto || !rimandato || !fraseRimandato) return;
+    indirizzoRimandato.value = false;
+    mostraToast(fraseRimandato);
+  }, [fatto, rimandato, fraseRimandato]);
 
   // Finito il primo avvio il pulsante premuto sparisce: il fuoco va al titolo di Oggi (non resta su BODY).
   useEffect(() => {
@@ -201,6 +222,7 @@ export function App() {
               <Pulsante onClick={() => window.location.reload()}>{testo('comune.riprova')}</Pulsante>
             </>
           )}
+          <Pulsante variante="testuale" onClick={continuaSenza} data-testid="avvio-senza">{testo('avvio.senza')}</Pulsante>
         </main>
       )}
       {mostraAvvio && <AvvisoAggiornamento />}
@@ -223,6 +245,12 @@ export function App() {
       {/* Nel flusso della pagina, sotto la testata: ha un posto suo e non copre mai comandi o testo. Con la scacchiera in uso
           (allenamento, puzzle, lezione) la sposterebbe: aspetta che si esca. */}
       {fatto && !senzaBarra && <AvvisoAggiornamento />}
+      {fatto && senza && !senzaBarra && (
+        <div class="avviso-aggiornamento" role="status" data-testid="avviso-senza">
+          <span>{testo('avvio.senzaAvviso')}</span>
+          <div class="avviso-azioni"><Pulsante variante="testuale" onClick={() => window.location.reload()}>{testo('comune.riprova')}</Pulsante></div>
+        </div>
+      )}
       {fatto && (
         <main id="contenuto" class="contenuto" key={rotta}>
           <Sezione rotta={rotta} />

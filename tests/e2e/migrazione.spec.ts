@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { hashOfBackup } from '../../src/storage/backup';
+import { TITOLO_OGGI } from './allenare';
 import { expect, test, type Page } from './csp';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 
@@ -294,3 +295,69 @@ test('scheda vecchia che non lascia il database: l’app lo dice, e chiusa quell
   await expect(page.getByTestId('rep-mio')).toHaveCount(3);
   await tuttoCome(page);
 });
+
+// ---- Il database non si apre mai: «Continua senza i progressi» ------------------------------------
+
+const CHIAVE_AVVIO = 'scacchi-aperture:primo-avvio';
+type Guasto = 'spazio finito' | 'migrazione fallita' | 'versione futura' | 'nessuna risposta';
+
+/** Rompe l'apertura del database in questa scheda, finché c'è il segno in `sessionStorage`. */
+async function rompi(page: Page, guasto: Guasto) {
+  await page.addInitScript((g) => {
+    if (sessionStorage.getItem('guasto') !== g) return;
+    if (g === 'nessuna risposta') {
+      // Il browser non risponde mai: una richiesta che non avvisa nessuno, e il database non si tocca.
+      IDBFactory.prototype.open = () => new EventTarget() as IDBOpenDBRequest;
+      return;
+    }
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (this: IDBObjectStore, ...a: [unknown, IDBValidKey?]) {
+      const tx = this.transaction;
+      if (tx.mode !== 'versionchange') return put.apply(this, a);
+      if (g === 'migrazione fallita') throw new DOMException('rotta', 'DataError');
+      const r = put.apply(this, a);
+      Object.defineProperty(tx, 'error', { get: () => new DOMException('', 'QuotaExceededError') });
+      tx.abort();
+      return r;
+    };
+  }, guasto);
+}
+
+for (const guasto of ['spazio finito', 'migrazione fallita', 'versione futura', 'nessuna risposta'] as const) {
+  test(`${guasto}, senza il segno del primo avvio: «Continua senza i progressi», dati intatti`, async ({ page }) => {
+    const errori = ascolta(page);
+    await databaseV1(page, RICCHI);
+    // La versione di un'app più nuova: gli stessi dati, numero più alto.
+    if (guasto === 'versione futura') {
+      await page.evaluate(() => new Promise<void>((ok) => {
+        const r = indexedDB.open('scacchi-aperture', 99);
+        r.onsuccess = () => { r.result.close(); ok(); };
+      }));
+    }
+    const prima = (await leggi(page));
+    await rompi(page, guasto);
+    await page.evaluate((g) => sessionStorage.setItem('guasto', g), guasto);
+    await page.goto(`${BASE}#/oggi`);
+    const attesa = page.getByTestId('avvio-attesa');
+    await expect(attesa.getByRole('button', { name: 'Riprova' })).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('.primo-avvio')).toHaveCount(0);
+    await page.getByTestId('avvio-senza').click();
+    await expect(page.getByRole('heading', { level: 1, name: TITOLO_OGGI })).toBeFocused();
+    await expect(page.getByTestId('avviso-senza')).toContainText('Senza i progressi: ora non si salva nulla.');
+    await expect(page.locator('main .riquadro-attesa, [data-testid="avvio-attesa"]')).toHaveCount(0);
+    await expect(page.getByTestId('oggi-piano')).toBeVisible();
+    // Si gira per l'app: nessuna schermata scrive sui dati.
+    for (const [rotta, h1] of [['repertorio', 'Aperture'], ['palestra', 'Palestra'], ['impostazioni', 'Impostazioni']] as const) {
+      await page.evaluate((r) => { window.location.hash = `#/${r}`; }, rotta);
+      await expect(page.getByRole('heading', { level: 1, name: h1 })).toBeVisible();
+    }
+    await page.getByRole('switch', { name: 'Suoni' }).click();
+    expect(await page.evaluate((k) => localStorage.getItem(k), CHIAVE_AVVIO)).toBeNull();
+    expect(errori).toEqual([]);
+
+    // Tolto il guasto, i dati sono quelli di prima.
+    await page.evaluate(() => sessionStorage.removeItem('guasto'));
+    await page.goto(`${BASE}vuota.html`);
+    expect(await leggi(page)).toEqual(prima);
+  });
+}

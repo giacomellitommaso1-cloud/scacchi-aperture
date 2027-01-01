@@ -389,6 +389,34 @@ test('il motore non parte: si dice, con «Riprova», e la partita si sfoglia lo 
   await expect(schermata(page)).toHaveAttribute('data-ply', '1');
 });
 
+test('«Disegna»: a tocco traccia senza muovere e senza spostare nulla, e si spegne con «Riprova»', async ({ page }, info) => {
+  test.skip(info.project.name === 'pc', 'solo a tocco');
+  const errori = ascolta(page);
+  if (info.project.name === 'telefono-piccolo') await page.setViewportSize({ width: 360, height: 640 });
+  await semina(page, DONNA, { analisi: donnaAnalizzata() });
+  await page.goto(indirizzo());
+  await expect(page.getByTestId('ana-riprova')).toBeVisible();
+  await expect(page.locator('.ana-posto .scacchiera-tavola')).toBeVisible();
+  const posti = () => page.evaluate(() => ['.scacchiera-tavola', '.ana-maestro', '.ana-fila'].map((s) => {
+    const r = document.querySelector(s)!.getBoundingClientRect();
+    return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)];
+  }));
+  const prima = await posti();
+  const bottone = page.getByTestId('disegna');
+  await bottone.tap();
+  await expect(bottone).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('disegna-cancella')).toBeInViewport({ ratio: 1 });
+  await expect(page.getByTestId('disegna-stato')).toHaveText('Disegno acceso: i pezzi non si muovono.');
+  expect(await posti()).toEqual(prima);
+  await senzaScorrimento(page);
+  await tocchiGrandi(page);
+  await page.screenshot({ path: `${process.env.FOTO_DISEGNA ?? info.outputDir}/analisi-disegna-${info.project.name}.png` });
+  await page.getByTestId('ana-riprova').tap();
+  await expect(bottone).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByTestId('disegna-cancella')).toHaveCount(0);
+  expect(errori).toEqual([]);
+});
+
 test('«Non riesco a giudicarla»: il pezzo torna indietro; il fuoco non si perde con «Riprova» e «Torna»', async ({ page }) => {
   await page.addInitScript(() => {
     window.Worker = class { constructor() { throw new Error('motore assente'); } } as unknown as typeof Worker;

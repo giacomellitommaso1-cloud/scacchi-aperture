@@ -2,7 +2,7 @@
 // proprie, uguali in gioco e a fine gara: la scacchiera non si sposta.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { impostazioni } from '../../app/impostazioni';
-import type { FrecciaScacchiera, LineaScacchiera } from '../../board';
+import type { FrecciaScacchiera } from '../../board';
 import { hashAllenamento } from '../allenamento-dati';
 import { apriStorage } from '../../app/motore-completo';
 import { testo } from '../../testi';
@@ -19,10 +19,12 @@ import { mostraToast } from '../../ui/toast';
 import { Barra } from '../../ui/Titoli';
 import { testoSpiegazione } from '../allenamento/frase';
 import type { Partita } from './dati';
-import { useErrore } from './errore';
+import { passiDi, useErrore, type Passo } from './errore';
 
 /** Tempo per leggere «analisi non disponibile» (il tempo della gara è fermo). */
-const ATTESA_SENZA_ANALISI_MS = 1500;
+const ATTESA_SENZA_ANALISI_MS = 2000;
+/** Il segno dell'ultima risposta resta anche sopra la domanda dopo, per il tempo di vederlo. */
+const SEGNO_MS = 1200;
 /** Sotto questo tempo lo si annuncia una volta a chi legge lo schermo. Nessun colore e nessun lampeggio. */
 const ANNUNCIO_MS = 30_000;
 
@@ -170,6 +172,19 @@ function InCorso({ partita, s, mossa, setMossa, giusteFinora, record, annuncio, 
   const timbro = esito ? timbri[esito.risultato] : undefined;
   const muove = testo(q.lato === 'w' ? 'colore.muoveBianco' : 'colore.muoveNero');
   const restante = s.restanteMs;
+  // L'attesa dopo l'esito è breve: il segno resta ancora un poco, finché non si risponde di nuovo.
+  const [ultimoSegno, setSegno] = useState<{ tipo: TipoTimbro; parola: string } | null>(null);
+  const senzaAnalisi = esito?.risultato === 'senza-analisi';
+  const segnoOra = senzaAnalisi ? { tipo: 'avviso' as const, parola: testo('stato.analisiMancante').replace(/\.$/, '') } : timbro;
+  useEffect(() => {
+    if (segnoOra) { setSegno(segnoOra); return undefined; }
+    const t = window.setTimeout(() => setSegno(null), SEGNO_MS);
+    return () => clearTimeout(t);
+  }, [esito]);
+  const segno = segnoOra ?? (s.fase === 'domanda' && !mia ? ultimoSegno : null);
+  const punti = regola === 'tempo' && restante !== null && (
+    <p class="gara-record" data-testid="gara-punteggio"><b>{giusteFinora}</b> {testo(giusteFinora === 1 ? 'tempo.giusta' : 'tempo.giuste')}</p>
+  );
 
   const onMossa = (m: { uci: string; fenDopo: string }): boolean => {
     if (s.fase !== 'domanda' || (mossa && mossa.da === q.fen)) return false;
@@ -205,12 +220,12 @@ function InCorso({ partita, s, mossa, setMossa, giusteFinora, record, annuncio, 
           onIndietro={onEsci}
           centro={centro}
           destra={regola === 'tempo'
-            ? (!inPausa && <PulsanteIcona icona="pausa" etichetta={testo('comune.pausa')} onClick={() => sfida.pausa()} />)
+            ? <>{punti}{!inPausa && <PulsanteIcona icona="pausa" etichetta={testo('comune.pausa')} onClick={() => sfida.pausa()} />}</>
             : record !== undefined && <p class="gara-record" data-testid="gara-record"><b>{record}</b> {testo('gara.record')}</p>}
         />
       </div>
       <div class="gara-timbro" role="status" data-testid="gara-timbro">
-        {timbro && <Timbro tipo={timbro.tipo} parola={timbro.parola} />}
+        {!inPausa && segno && <Timbro tipo={segno.tipo} parola={segno.parola} />}
       </div>
       <div class="gara-campo">
         <div class={inPausa ? 'gara-scacchiera gara-coperta' : 'gara-scacchiera'}>
@@ -240,7 +255,7 @@ function InCorso({ partita, s, mossa, setMossa, giusteFinora, record, annuncio, 
           <>
             <p class="gara-turno" data-testid="gara-turno"><span class={`gara-colore gara-colore-${q.lato}`} aria-hidden="true" />{testo('colore.toccaATe')}<span class="solo-lettori">. {muove}</span></p>
             <p class="gara-nota" role="status" data-testid="gara-nota">
-              {esito?.risultato === 'senza-analisi' ? testo('gara.senzaAnalisi') : restante === 0 ? testo('tempo.finito') : ''}
+              {senzaAnalisi ? testo('gara.valeZero') : restante === 0 ? testo('tempo.finito') : ''}
             </p>
             {s.fase === 'esito' && s.avviso && <p class="gara-guasto" role="alert">{testoAvviso(s.avviso)}</p>}
             {partita.avviso && <p class="gara-nota">{partita.avviso}</p>}
@@ -369,11 +384,10 @@ function Spiegato({ errore, children }: {
 }) {
   const imp = impostazioni.value;
   const x = useErrore(errore);
-  const [linea, setLinea] = useState<LineaScacchiera | undefined>();
-  const [passo, setPasso] = useState<{ fen: string; uci: string } | null>(null);
+  /** `null` = la posizione di cui parla la frase; poi quella che si è scelta con le frecce. */
+  const [scorso, setScorso] = useState<{ passi: Passo[]; k: number } | null>(null);
   const [foglio, setFoglio] = useState(false);
   const [scheda, setScheda] = useState<string | null>(null);
-  const giro = useRef(0);
   const carta = errore.domanda.carta;
 
   // «Ripassa» c'è solo per una posizione che ho già studiato: è l'allenamento normale di quella scheda.
@@ -386,13 +400,31 @@ function Spiegato({ errore, children }: {
     return () => { vivo = false; };
   }, []);
 
+  const passi = scorso?.passi ?? x?.passi ?? [{ fen: errore.domanda.fen }];
+  const k = scorso?.k ?? x?.inizio ?? 0;
+  const passo = passi[k]!;
+  const vai = (d: number) => setScorso((p) => {
+    const da = p ?? { passi, k };
+    return { passi: da.passi, k: Math.min(da.passi.length - 1, Math.max(0, da.k + d)) };
+  });
+  // ← → scorrono la linea (DESIGN_V3 4.28).
+  useEffect(() => {
+    if (!scorso) return undefined;
+    const giu = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || pannelloAperto()) return;
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      if ((e.target as HTMLElement).closest('textarea, select, input, [contenteditable], [role="gridcell"]')) return;
+      e.preventDefault();
+      vai(e.key === 'ArrowLeft' ? -1 : 1);
+    };
+    window.addEventListener('keydown', giu);
+    return () => window.removeEventListener('keydown', giu);
+  }, [scorso !== null]);
+
   const lato = errore.domanda.lato;
   const orientamento = lato === 'w' ? 'bianco' : 'nero';
-  const rivedi = x?.linea && (
-    <Pulsante
-      variante="testuale" data-testid="gara-linea"
-      onClick={() => { setPasso(null); setLinea({ id: ++giro.current, mosse: x.linea!.mosse }); }}
-    >
+  const rivedi = x && x.passi.length > 1 && (
+    <Pulsante variante="testuale" data-testid="gara-linea" onClick={() => setScorso({ passi: x.passi, k: 0 })}>
       {testo('giorno.rivedi')}
     </Pulsante>
   );
@@ -406,13 +438,11 @@ function Spiegato({ errore, children }: {
       <div class="gara-campo">
         <div class="gara-scacchiera">
           <Scacchiera
-            fen={linea ? passo?.fen ?? x!.linea!.fen : x?.fen ?? errore.domanda.fen}
+            fen={passo.fen}
             orientamento={orientamento}
             bloccata
-            ultimaMossa={linea ? passo?.uci : x?.ultima}
-            frecce={!linea && x?.freccia ? [x.freccia] : []}
-            lineaDaMostrare={linea}
-            onPassoLinea={(_i, uci, fen) => setPasso({ uci, fen })}
+            ultimaMossa={passo.ultima}
+            frecce={passo.freccia ? [passo.freccia] : []}
             suoni={imp.suoni}
             volume={imp.volume}
             latoMassimo={960}
@@ -421,6 +451,13 @@ function Spiegato({ errore, children }: {
         </div>
       </div>
       <div class="gara-sotto">
+        {scorso && (
+          <div class="gara-passi" data-testid="gara-passi" data-passo={k}>
+            <PulsanteIcona icona="indietro" etichetta={testo('comune.mossaPrecedente')} disabilitato={k === 0} onClick={() => vai(-1)} />
+            <p role="status">{testo('linea.mossa', { n: k, t: passi.length - 1 })}</p>
+            <PulsanteIcona icona="avanti" etichetta={testo('comune.mossaSuccessiva')} disabilitato={k === passi.length - 1} onClick={() => vai(1)} />
+          </div>
+        )}
         <FraseMaestro
           chi={imp.maestro}
           espressione={x?.senzaAnalisi ? 'riflette' : 'avverte'}
@@ -437,7 +474,12 @@ function Spiegato({ errore, children }: {
           notazione={imp.notazione}
           contestoColore={lato}
           approfondita={imp.spiegazione === 'approfondita'}
-          onLinea={(l) => { setFoglio(false); setPasso(null); setLinea({ id: ++giro.current, mosse: l.mosse }); }}
+          onLinea={(l) => {
+            // Una linea toccata nel testo si scorre allo stesso modo, dalla sua prima mossa.
+            setFoglio(false);
+            const nuovi = passiDi(l.fen, l.mosse);
+            setScorso({ passi: nuovi, k: Math.min(1, nuovi.length - 1) });
+          }}
         />
       </div>
       {children(rivedi, ripassa)}

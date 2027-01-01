@@ -4,7 +4,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { impostazioni } from '../app/impostazioni';
 import { apriStorage } from '../app/motore-completo';
-import { dimenticaDuello, duelloInAttesa } from '../app/primo-avvio';
 import { barraPropria } from '../app/schermo-intero';
 import { applicaUci, caricaPosizione } from '../core/chess';
 import { PRIMI_PASSI } from '../core/params';
@@ -64,11 +63,9 @@ async function preparaTappa(n: number, t: TestiPrimiPassi, seme: number): Promis
   return [prima, ...esercizi];
 }
 
-/** Esce da Primi passi: se un link di duello aspettava, si va lì. */
+/** Esce da Primi passi senza lasciarli nella cronologia. */
 function lascia(hash: string): void {
-  const duello = duelloInAttesa();
-  dimenticaDuello();
-  window.location.replace(duello ?? hash);
+  window.location.replace(hash);
 }
 
 export function PrimiPassi() {
@@ -80,8 +77,6 @@ export function PrimiPassi() {
   const [giro, setGiro] = useState(0);
   const [guasto, setGuasto] = useState(false);
 
-  // Usciti da Primi passi in qualunque modo (anche con «Indietro» del telefono), il link del duello messo da parte si toglie.
-  useEffect(() => () => dimenticaDuello(), []);
   useLayoutEffect(() => {
     barraPropria.value = true;
     return () => { barraPropria.value = false; };
@@ -143,13 +138,12 @@ export function PrimiPassi() {
 function Elenco({ dati, onRifai }: { dati: TestiPrimiPassi; onRifai: (n: number) => void }) {
   const h = useRef<HTMLHeadingElement>(null);
   useEffect(() => { h.current?.focus({ preventScroll: true }); }, []);
-  const duello = duelloInAttesa();
   return (
     <div class="passi passi-elenco" data-testid="passi" data-fase="elenco">
       <Barra esci titolo={testo('passi.titolo')} onIndietro={() => lascia('#/oggi')} />
       <h2 ref={h} tabIndex={-1} class="passi-titolo">{testo('passi.fine')}</h2>
       <p>{dati.testi['chiusura']}</p>
-      <Pulsante variante="primario" largo onClick={() => lascia('#/repertorio')} data-testid="passi-apertura">{testo(duello ? 'passi.duello' : 'passi.primaApertura')}</Pulsante>
+      <Pulsante variante="primario" largo onClick={() => lascia('#/repertorio')} data-testid="passi-apertura">{testo('passi.primaApertura')}</Pulsante>
       <ul class="passi-tappe">
         {TAPPE.map((n) => (
           <li key={n}>

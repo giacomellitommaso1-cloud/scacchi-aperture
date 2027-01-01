@@ -250,6 +250,8 @@ test.describe('gara', () => {
     await giusta(page);
     await page.reload();
     await expect(page.getByTestId('gara-record')).toHaveText('2 record');
+    // La serie interrotta dalla ricarica non sparisce in silenzio.
+    await expect(page.getByTestId('gara-interrotta')).toHaveText('La partita di prima si è interrotta. Punteggio salvato: 2 su 2.');
     expect((await runs(page)).map((r) => r.score).sort()).toEqual([1, 2]);
     expect(errori).toEqual([]);
   });

@@ -2,9 +2,10 @@ import { describe, expect, it as prova } from 'vitest';
 import { en } from './en';
 import { enGiochi, itGiochi } from './giochi';
 import { it as itBase } from './it';
+import { enRimandati, itRimandati } from './rimandati';
 
-const it: Record<string, string> = { ...itBase, ...itGiochi };
-const inglese: Record<string, string> = { ...en, ...enGiochi };
+const it: Record<string, string> = { ...itBase, ...itGiochi, ...itRimandati };
+const inglese: Record<string, string> = { ...en, ...enGiochi, ...enRimandati };
 
 const chiavi = Object.keys(it);
 const segnaposto = (t: string): string[] => (t.match(/\{\w+\}/g) ?? []).sort();
@@ -13,10 +14,12 @@ describe('testi nelle due lingue', () => {
   prova('hanno le stesse chiavi', () => {
     expect(Object.keys(en).sort()).toEqual(Object.keys(itBase).sort());
     expect(Object.keys(enGiochi).sort()).toEqual(Object.keys(itGiochi).sort());
+    expect(Object.keys(enRimandati).sort()).toEqual(Object.keys(itRimandati).sort());
   });
 
   prova('nessuna chiave è sia nel primo caricamento sia nei testi dei giochi', () => {
     expect(Object.keys(itGiochi).filter((k) => k in itBase)).toEqual([]);
+    expect(Object.keys(itRimandati).filter((k) => k in itBase || k in itGiochi)).toEqual([]);
   });
 
   prova('nessun testo vuoto e stessi segnaposto', () => {

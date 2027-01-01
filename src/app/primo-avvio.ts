@@ -66,30 +66,6 @@ export async function cercaProgressi(apri: () => Promise<Archivio>): Promise<'si
   }
 }
 
-// ---- Link di un duello aperto prima del primo avvio -------------------------------------------
-
-export const CHIAVE_DUELLO = 'scacchi-aperture:duello-in-attesa';
-export const eDuello = (hash: string): boolean => /^#\/duello\/./i.test(hash);
-
-/** Dopo quanto un link messo da parte non vale più: un duello di ieri non deve portare via chi finisce oggi i Primi passi. */
-export const DURATA_DUELLO_MS = 24 * 60 * 60 * 1000;
-
-/** Il link si ricorda quando il primo avvio porta altrove (Primi passi). */
-export function salvaDuello(hash: string, m: Memoria | undefined = memoriaLocale(), adesso = Date.now()): void {
-  try { m?.setItem(CHIAVE_DUELLO, `${adesso} ${hash}`); } catch { /* senza memoria il link va riaperto */ }
-}
-export function duelloInAttesa(m: Memoria | undefined = memoriaLocale(), adesso = Date.now()): string | null {
-  try {
-    const [quando, h] = m?.getItem(CHIAVE_DUELLO)?.split(' ') ?? [];
-    return h && eDuello(h) && adesso - Number(quando) < DURATA_DUELLO_MS ? h : null;
-  } catch {
-    return null;
-  }
-}
-export function dimenticaDuello(m: Pick<globalThis.Storage, 'removeItem'> | undefined = memoriaLocale()): void {
-  try { m?.removeItem(CHIAVE_DUELLO); } catch { /* niente da fare */ }
-}
-
 // ---- Memoria del primo avvio ------------------------------------------------------------------
 
 export const CHIAVE_PRIMO_AVVIO = 'scacchi-aperture:primo-avvio';

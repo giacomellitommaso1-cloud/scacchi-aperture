@@ -1,6 +1,7 @@
 // Il duello con un link (SPEC_HUB 6.4): `#/duello/1.<seq>.<minuti>.<aperture>.<seme>.<punti>.<controllo>`. Nel link non c'è
 // nessun dato personale. Chi legge non lancia mai eccezioni: un testo sbagliato dà un esito. Il controllo serve contro i tagli,
 // non contro i bari (il codice è pubblico): i punti di chi invita non sono certificati.
+import '../testi/rimandati';
 import { fnv1a32 } from '../core/model/bucket';
 import type { Run } from '../core/model/types';
 import { CHALLENGE, DUELLO, GARE } from '../core/params';

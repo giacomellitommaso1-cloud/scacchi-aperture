@@ -35,7 +35,6 @@ export const RIQUADRI: readonly Riquadro[] = [
   { id: 'programma', titolo: 'riquadro.programma', fonti: ['piano', 'serie'], pulita: true, completa: true, largo: true, fisso: true },
   { id: 'andamento', titolo: 'riquadro.andamento', fonti: ['puzzle', 'schede'], completa: true, carica: () => import('./riquadri/andamento') },
   { id: 'rivedere', titolo: 'riquadro.rivedere', fonti: ['schede'], completa: true, carica: () => import('./riquadri/rivedere') },
-  { id: 'errori', titolo: 'riquadro.errori', fonti: ['schede'], completa: true, largo: true, carica: () => import('./riquadri/errori') },
   { id: 'linee', titolo: 'riquadro.linee', fonti: ['schede'], completa: true, carica: () => import('./riquadri/linee') },
   { id: 'ricordate', titolo: 'riquadro.ricordate', fonti: ['schede'], completa: true, carica: () => import('./riquadri/ricordate') },
   { id: 'gravi', titolo: 'riquadro.gravi', fonti: ['partite'], completa: true, carica: () => import('./riquadri/gravi') },
@@ -43,7 +42,6 @@ export const RIQUADRI: readonly Riquadro[] = [
   { id: 'sfida', titolo: 'riquadro.sfida', fonti: ['runs'], completa: true, largo: true, carica: () => import('./riquadri/sfida') },
   { id: 'partita', titolo: 'riquadro.partita', fonti: ['partite'], largo: true, carica: () => import('./riquadri/partita') },
   { id: 'giorni', titolo: 'riquadro.giorni', fonti: ['serie'], soloPc: true, carica: () => import('./riquadri/giorni') },
-  { id: 'linea', titolo: 'riquadro.linea', fonti: ['piano'], carica: () => import('./riquadri/linea') },
 ];
 
 export type Modello = 'pulita' | 'completa' | 'mia';

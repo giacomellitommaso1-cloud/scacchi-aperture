@@ -176,20 +176,13 @@ test.describe('primo avvio', () => {
     await expect(page.getByTestId('parti')).toBeVisible();
   });
 
-  test('il link di un duello aperto prima del primo avvio non va perso', async ({ page }) => {
+  test('il link di un duello (rimandato) aperto prima del primo avvio porta a Oggi, e lo dice dopo', async ({ page }) => {
     await apri(page, DUELLO);
+    await expect(page.getByText('Questa schermata non è ancora pronta.')).toHaveCount(0);
     await page.getByTestId('pa-salta').click();
-    await expect(page.locator('.primo-avvio')).toHaveCount(0);
-    expect(new URL(page.url()).hash).toBe(DUELLO);
-  });
-
-  test('duello e «No, insegnami»: prima Primi passi, poi il link', async ({ page }) => {
-    await apri(page, DUELLO);
-    await page.getByTestId('pa-insegnami').click();
-    await expect(page).toHaveURL(/#\/primi-passi$/);
-    await expect(page.getByTestId('passi')).toHaveAttribute('data-tappa', '1');
-    await page.getByTestId('passi-so').click();
-    await expect.poll(() => new URL(page.url()).hash).toBe(DUELLO);
+    await oggi(page);
+    expect(new URL(page.url()).hash).toBe('#/oggi');
+    await expect(page.getByText('Questa schermata non è ancora pronta.')).toBeVisible();
   });
 
   test('si rifà dalle Impostazioni: «Salta» e «Indietro» tornano lì, senza toccare i dati', async ({ page }) => {
@@ -250,17 +243,6 @@ test.describe('primo avvio', () => {
     expect(parseFloat(area.top)).toBeLessThan(100);
     await expect(page.locator('.toast-area')).toHaveCount(1);
   });
-});
-
-test('«Indietro» da Primi passi toglie il link del duello messo da parte', async ({ page }) => {
-  await apri(page, DUELLO);
-  await page.getByTestId('pa-insegnami').click();
-  await expect(page.getByTestId('passi')).toHaveAttribute('data-tappa', '1');
-  expect(await page.evaluate(() => localStorage.getItem('scacchi-aperture:duello-in-attesa'))).toContain(DUELLO);
-  // Come «Indietro» verso una pagina dell'app: la schermata si smonta senza passare dai suoi pulsanti.
-  await page.evaluate(() => { window.location.hash = '#/oggi'; });
-  await oggi(page);
-  await expect.poll(() => page.evaluate(() => localStorage.getItem('scacchi-aperture:duello-in-attesa'))).toBeNull();
 });
 
 test('archivio lento senza il segno sul dispositivo: si aspetta, mai il primo avvio', async ({ page }) => {

@@ -190,8 +190,8 @@ test('backup: su un altro dispositivo tornano aspetto, riquadri e voci sconosciu
   await casella(page, 'Linee').click();
   await expect.poll(() => profilo(page).then((p) => p?.prefs)).toMatchObject({ colori: 'circolo', maestro: 'ada', oggi: 'mia' });
   await aggiungiIgnote(page);
-  await casella(page, 'Errori').click();
-  await expect.poll(() => profilo(page).then((p) => (p?.oggi as { id: string; on: boolean }[]).find((v) => v.id === 'errori')?.on)).toBe(true);
+  await casella(page, 'Da rivedere').click();
+  await expect.poll(() => profilo(page).then((p) => (p?.oggi as { id: string; on: boolean }[]).find((v) => v.id === 'rivedere')?.on)).toBe(true);
   const prima = await profilo(page);
   await page.goto(`${BASE}#/impostazioni/backup`);
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Esporta', exact: true }).click()]);
@@ -227,7 +227,7 @@ test('anteprima: un foglio sotto i 1024 px, a destra sul PC; non si tocca', asyn
   if (largo) await expect(apre).toHaveCount(0);
   else await apre.click();
   const finta = page.getByTestId('anteprima');
-  await expect(finta.locator('.riquadro')).toHaveCount(8);
+  await expect(finta.locator('.riquadro')).toHaveCount(7);
   await expect(finta).toHaveAttribute('inert', /.*/);
   if (!largo) {
     await page.keyboard.press('Escape');

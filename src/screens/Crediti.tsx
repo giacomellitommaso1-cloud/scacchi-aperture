@@ -16,6 +16,8 @@ interface DatiCrediti {
   librerie: Voce[];
 }
 const DATI = crediti as unknown as DatiCrediti;
+/** Fonti di contenuti non pubblicati (schermate rimandate, vedi `vite.config.ts`): restano nel file, non in pagina. */
+const NON_PUBBLICATE = new Set(['lichess-broadcast']);
 
 function Elenco({ titolo, voci }: { titolo: string; voci: Voce[] }) {
   return (
@@ -47,7 +49,7 @@ export function Crediti() {
           <p class="crediti-licenza"><span class="crediti-etichetta">Licenza: </span>{p.licenza}</p>
           <a class="crediti-link" href={p.link} target="_blank" rel="noopener noreferrer">{p.link.replace(/^https:\/\//, '')}</a>
         </section>
-        <Elenco titolo="Dati" voci={DATI.fonti} />
+        <Elenco titolo="Dati" voci={DATI.fonti.filter((v) => !NON_PUBBLICATE.has(v.id ?? ''))} />
         <Elenco titolo="Librerie e materiali" voci={DATI.librerie} />
       </div>
     </>

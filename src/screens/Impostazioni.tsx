@@ -11,7 +11,7 @@ import { tornaA } from '../app/router';
 import { DAILY_NEW, DAILY_REVIEWS, MAX_MOVES, TETTO, TOLERANCE_CP } from '../core/params';
 import { caricaLingua, linguaAttiva, testo } from '../testi';
 import { Pulsante, Segmentato, StatoCaricamento, Stepper } from '../ui/Componenti';
-import { FoglioInferiore } from '../ui/Sovrapposti';
+import { Scorciatoie } from '../ui/Scorciatoie';
 import { Barra } from '../ui/Titoli';
 import { mostraToast } from '../ui/toast';
 import { Crediti } from './Crediti';
@@ -114,22 +114,6 @@ function Avanzate({ i, salva }: { i: Imp; salva: Salva }) {
   );
 }
 
-/** Il foglio sta fuori dalla voce (che il CSS mostra solo su PC): stringendo la finestra non sparisce da aperto. */
-function Scorciatoie({ aperto, onChiudi }: { aperto: boolean; onChiudi: () => void }) {
-  return (
-    <FoglioInferiore aperto={aperto} titolo={testo('imp.scorciatoieTitolo')} onChiudi={onChiudi}>
-      <div class="impo-tasti-riquadro">
-        <dl class="impo-tasti">
-          <dt>{testo('imp.tastiSezioni')}</dt><dd>{testo('imp.tastiSezioniDesc')}</dd>
-          <dt>B / A</dt><dd>{testo('imp.tastiSpiegazione')}</dd>
-          <dt>/</dt><dd>{testo('imp.tastiMossa')}</dd>
-          <dt>Esc</dt><dd>{testo('imp.tastiChiudi')}</dd>
-        </dl>
-      </div>
-    </FoglioInferiore>
-  );
-}
-
 /** Stato del funzionamento senza internet (si scrive solo se non è ancora pronto) e versione. */
 function Piede() {
   const stato = statoOffline.value;
@@ -207,12 +191,13 @@ export function Impostazioni() {
         <Avanzate i={i} salva={salva} />
         <VoceLink nome={testo('imp.crediti')} href="#/impostazioni/crediti" />
         <li class="solo-pc">
-          <button type="button" class="voce" aria-label={testo('imp.scorciatoieTitolo')} onClick={() => setTasti(true)}>
+          <button type="button" class="voce" aria-label={testo('tasti.titolo')} onClick={() => setTasti(true)}>
             <span class="voce-nome">{testo('imp.scorciatoie')}</span>
           </button>
         </li>
       </Voci>
-      <Scorciatoie aperto={tasti} onChiudi={() => setTasti(false)} />
+      {/* Fuori dalla voce, che il CSS mostra solo su PC: stringendo la finestra il foglio non sparisce da aperto. */}
+      {tasti && <Scorciatoie onChiudi={() => setTasti(false)} />}
       <Piede />
     </Pagina>
   );

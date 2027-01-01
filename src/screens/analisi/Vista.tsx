@@ -18,6 +18,7 @@ import { uscitaDalRepertorio, type UscitaRepertorio } from '../../trainer/uscita
 import { useAnteprimaLinea } from '../../ui/anteprima';
 import { BarraValutazione } from '../../ui/BarraValutazione';
 import { Avanzamento } from '../../ui/Titoli';
+import { useDisegna } from '../../ui/Disegna';
 import { Pulsante, PulsanteIcona } from '../../ui/Componenti';
 import { ElencoMosse } from '../../ui/ElencoMosse';
 import { FoglioSpiegazione } from '../../ui/FoglioSpiegazione';
@@ -99,6 +100,7 @@ export function Vista({ partita }: { partita: ImportedGame }) {
   const k = scelta ?? iniziale.current ?? 0;
   const mossa = k > 0 ? valutata.mosse[k - 1] : undefined;
 
+  const disegna = useDisegna();
   const [girata, setGirata] = useState(false);
   const [spiegaAperta, setSpiegaAperta] = useState(false);
   const [riepilogo, setRiepilogo] = useState(false);
@@ -233,6 +235,7 @@ export function Vista({ partita }: { partita: ImportedGame }) {
     anteprima.ripristina();
     setSpiegaAperta(false);
     a.libera();
+    disegna.spegni();
     setProva({ m: mossa!, stato: 'gioco', fen: r.fens[mossa!.ply]! });
   };
   const rispondi = (uci: string, fenDopo: string): boolean => {
@@ -364,8 +367,11 @@ export function Vista({ partita }: { partita: ImportedGame }) {
         </p>
   );
   const gira = !telefono && <PulsanteIcona key="gira" icona="gira" etichetta={testo('comune.giraScacchiera')} premuto={girata} class="ana-gira" onClick={() => setGirata((g) => !g)} />;
+  const disegnaPulsante = <span key="disegna" class="ana-disegna-posto">{disegna.pulsante}</span>;
   // Sul PC la valutazione è in testa e «chiudi» in fondo alla riga.
-  const testata = pc ? [titolo, valutazione, statoAnalisi, gira, indietro] : [indietro, titolo, statoAnalisi, valutazione, gira];
+  const testata = pc
+    ? [titolo, valutazione, statoAnalisi, disegnaPulsante, gira, indietro]
+    : [indietro, titolo, statoAnalisi, valutazione, disegnaPulsante, gira];
 
   const elencoMosse = (
       <div key="mosse" class="ana-mosse" ref={elenco} data-testid="ana-mosse">
@@ -380,6 +386,8 @@ export function Vista({ partita }: { partita: ImportedGame }) {
         />
       </div>
   );
+  // Sta nella stessa casella dell'elenco mosse, che intanto non si vede: accendendo «Disegna» nulla si sposta.
+  const barraDisegno = <div key="disegna-barra" class="ana-disegna">{disegna.barra}</div>;
   const parla = (
       <div key="maestro" class="ana-maestro" data-testid="ana-maestro">
         <FraseMaestro
@@ -423,13 +431,14 @@ export function Vista({ partita }: { partita: ImportedGame }) {
         <PulsanteIcona icona="avanti" etichetta={testo('comune.mossaSuccessiva')} disabilitato={k === n} onClick={() => vaiA(k + 1)} class="ana-dopo" />
       </div>
   );
-  const sotto = pc ? [grafico, elencoMosse, parla, fila]
-    : tablet ? [parla, elencoMosse, grafico, fila]
-      : basso ? [elencoMosse, parla, fila, grafico]
-        : [elencoMosse, grafico, parla, fila];
+  const mosse = [elencoMosse, barraDisegno];
+  const sotto = pc ? [grafico, mosse, parla, fila]
+    : tablet ? [parla, mosse, grafico, fila]
+      : basso ? [mosse, parla, fila, grafico]
+        : [mosse, grafico, parla, fila];
 
   return (
-    <div ref={radice} class="ana" data-testid="analisi" data-stato={a.stato} data-ply={k} data-spiega={spiegaAperta && !prova ? 'si' : undefined}>
+    <div ref={radice} class="ana" data-disegna={disegna.attivo ? 'si' : undefined} data-testid="analisi" data-stato={a.stato} data-ply={k} data-spiega={spiegaAperta && !prova ? 'si' : undefined}>
       <header class="ana-testa">{testata}</header>
 
       <div class="ana-campo">
@@ -448,6 +457,7 @@ export function Vista({ partita }: { partita: ImportedGame }) {
               frecce={freccia && !prova && !anteprima.attiva ? [{ ...freccia, tipo: 'maestro' }] : []}
               suoni={imp.suoni}
               volume={imp.volume}
+              {...disegna.proprieta}
               onMossa={(m) => rispondi(m.uci, m.fenDopo)}
               latoMassimo={728}
               etichetta={testo('scacchiera.nome', { colore: coloreNome })}

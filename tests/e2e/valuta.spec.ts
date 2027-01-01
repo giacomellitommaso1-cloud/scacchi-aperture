@@ -72,6 +72,9 @@ test('domanda e risposta: niente indizi, scacchiera ferma, tutto senza scorrere 
   await expect(page.getByTestId('gioco-annuncio')).toContainText('Giusto. Valutazione');
   // La linea di pos/ arriva dopo, come freccia.
   await expect(page.getByTestId('descrizioni-segni')).toContainText('Freccia');
+  // La mossa migliore è verde, non rossa, e una parola dice che cos'è.
+  await expect(page.locator('.segno-freccia')).toHaveAttribute('data-tipo', 'giusta');
+  await expect(page.getByTestId('valuta-nota')).toContainText('Migliore');
   await expect(page.getByRole('button', { name: 'Avanti' })).toBeFocused();
   const q = await parole(page);
   // «Vai a …» porta un nome di apertura, lungo quanto è: non conta nel tetto.

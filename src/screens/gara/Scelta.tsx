@@ -25,6 +25,7 @@ interface Letti {
   /** Posizioni studiate che si possono chiedere. */
   studiate: number;
   avviso?: string | undefined;
+  interrotta?: Run | undefined;
 }
 
 function voce(t: VoceIndiceRepertorio, aperture: readonly Opening[]): Voce {
@@ -34,7 +35,8 @@ function voce(t: VoceIndiceRepertorio, aperture: readonly Opening[]): Voce {
 }
 
 async function carica(regola: Regola): Promise<Letti> {
-  await recupera().catch(() => undefined);
+  // Una partita chiusa a metà (pagina ricaricata, app chiusa) si salva ora, e lo si dice.
+  const interrotta = await recupera().catch(() => null);
   const st = await apriStorage();
   const [indice, aperture, miei, runs] = await Promise.all([
     dati().indiceRepertori(), dati().aperture().catch(() => [] as Opening[]), st.repertoires.list(), st.runs.list(),
@@ -55,7 +57,7 @@ async function carica(regola: Regola): Promise<Letti> {
       studiate = (await st.cards.list()).filter((c) => !c.deleted && !c.suspended && mie.has(`${c.id}:${c.uci}`)).length;
     } catch { /* senza posizioni */ }
   }
-  return { voci, predefinite: consigliate, runs, studiate, avviso };
+  return { voci, predefinite: consigliate, runs, studiate, avviso, interrotta: interrotta?.game === regola ? interrotta : undefined };
 }
 
 interface Props { regola: Regola; titolo: string; scelte: Scelte; vuota: Niente | undefined; onInizia: (s: Scelte) => void }
@@ -84,6 +86,9 @@ export function Scelta({ regola, titolo, scelte, vuota, onInizia }: Props) {
   return (
     <div class="gara-scelta">
       {barra}
+      {l.interrotta && (
+        <p class="gara-nota" role="status" data-testid="gara-interrotta">{testo('gara.interrotta', { g: l.interrotta.score, t: l.interrotta.total ?? l.interrotta.score })}</p>
+      )}
       {regola === 'tempo' && (
         <Segmentato
           etichetta={testo('tempo.cosa')} valore={cosa} onCambia={(x) => setS({ ...s, cosa: x })}

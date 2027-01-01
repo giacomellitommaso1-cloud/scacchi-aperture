@@ -81,7 +81,12 @@ test('domanda, partita da scorrere e risposta, senza scorrere a 360x640', async 
   const n = p.uci.split(' ').length;
   await expect(page.getByTestId('elo-mossa')).toContainText(`Mossa ${n - 2} di ${n}`);
   expect(await posizione(page)).not.toBe(finale);
-  await page.keyboard.press('ArrowRight');
+  // Un tocco solo per tornare all'inizio; il cursore mostra gli estremi.
+  await page.getByRole('button', { name: it['elo.inizio'] }).click();
+  await expect(page.getByTestId('elo-mossa')).toContainText(`Mossa 0 di ${n}`);
+  await expect(page.locator('.elo-estremi')).toHaveText(`${ELO.cursore.min}${ELO.cursore.max}`);
+  for (let k = 0; k < n - 1; k++) await page.keyboard.press('ArrowRight');
+  await expect(page.getByTestId('elo-mossa')).toContainText(`Mossa ${n - 1} di ${n}`);
   await avanti.click();
   await expect.poll(() => posizione(page)).toBe(finale);
 

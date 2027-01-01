@@ -110,7 +110,7 @@ export function DomandaDaValutare({ domanda, esito, uci, nota = '', collegamento
     <>
       <Campo
         fen={domanda.fen} turno={`${muove}.`}
-        frecce={esito && uci ? [{ da: uci.slice(0, 2), a: uci.slice(2, 4), tipo: 'maestro' }] : []}
+        frecce={esito && uci ? [{ da: uci.slice(0, 2), a: uci.slice(2, 4), tipo: 'giusta' }] : []}
       />
       <div class="gioco-sotto">
         {!esito ? (
@@ -134,7 +134,9 @@ export function DomandaDaValutare({ domanda, esito, uci, nota = '', collegamento
               <div class="valuta-barra" aria-hidden="true">
                 <BarraValutazione valutazione={{ cp: esito.cp }} direzione="orizzontale" sottile numero={false} />
               </div>
-              <p class="gioco-nota" role="status" data-testid="valuta-nota">{nota}</p>
+              <p class="gioco-nota" role="status" data-testid="valuta-nota">
+                {nota || (uci && <span class="valuta-freccia"><span aria-hidden="true">→</span> {testo('valuta.freccia')}</span>)}
+              </p>
             </div>
             <div class="valuta-azioni">
               {collegamento}

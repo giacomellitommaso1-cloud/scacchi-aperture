@@ -30,6 +30,18 @@
 
 .ana-mosse { position: relative; grid-area: mosse; min-width: 0; min-height: 52px; }
 .ana-grafico { grid-area: grafico; min-width: 0; }
+.ana-disegna-posto { display: contents; }
+/* Telefono stretto con «Disegna» nella barra: «Ferma» resta accanto all'avanzamento, la barra non si allunga. */
+@media (max-width: 599px) and (orientation: portrait) {
+  .ana-testa:has(.disegna-pulsante) { gap: var(--spazio-1); }
+  .ana-testa:has(.disegna-pulsante) .ana-numero { min-width: 4rem; }
+  .ana-testa:has(.disegna-pulsante) .ana-avanti { flex-basis: 4.5rem; }
+}
+/* «Disegna» acceso: «Cancella i segni» prende il posto dell'elenco mosse, che resta lì (nulla cambia misura). */
+.ana-disegna { grid-area: mosse; align-self: start; justify-self: center; min-width: 0; }
+.ana-disegna .disegna-barra .pulsante { min-height: 44px; }
+.ana[data-disegna] .ana-mosse { visibility: hidden; }
+.ana[data-spiega] .ana-disegna { display: none; }
 .ana-grafico .grafico { border: 0; background: none; }
 .ana-maestro { grid-area: maestro; min-width: 0; min-height: 8rem; }
 .ana-maestro .frase-intera { height: 8rem; min-height: 8rem; overflow-y: auto; }

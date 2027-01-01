@@ -18,6 +18,13 @@
   .pos-testa:has(.disegna-pulsante) .barra-destra { gap: 0; }
   .pos-testa:has(.disegna-pulsante) .pos-numero { min-width: 2.8em; margin-right: var(--spazio-1); font-size: 1.125rem; }
 }
+/* Telefono stretto: un nome lungo sta in tre righe, dentro l'altezza della barra. */
+@media (max-width: 380px) and (orientation: portrait) {
+  .pos-testa:has(.disegna-pulsante) h1 { font-size: 1rem; line-height: 1.2; }
+  .pos-testa:has(.disegna-pulsante) .barra-centro { margin-inline: 0; padding-inline: 0; }
+  .pos-testa:has(.disegna-pulsante) { column-gap: var(--spazio-1); }
+  .pos-testa:has(.disegna-pulsante) .pos-numero { min-width: 2.4em; margin-right: 0; font-size: 1rem; }
+}
 @media (orientation: landscape) and (max-height: 500px) {
   /* Nella colonna stretta il numero si legge già sulla barra accanto alla scacchiera. */
   .pos-testa:has(.disegna-pulsante) .pos-numero { display: none; }

@@ -64,6 +64,7 @@ function Vista({ s, gioco, barra }: PropsVista<DomandaElo, number, EsitoElo>) {
       if ((e.target as HTMLElement).tagName === 'INPUT') return;
       if (e.key === 'ArrowLeft') avanza(-1);
       else if (e.key === 'ArrowRight') avanza(1);
+      else if (e.key === 'Home') vai(0);
       else return;
       e.preventDefault();
     };
@@ -85,6 +86,7 @@ function Vista({ s, gioco, barra }: PropsVista<DomandaElo, number, EsitoElo>) {
         <>
           <Campo fen={fens[i]!} ultimaMossa={uci} turno={`${dove}.`} />
           <div class="elo-passi">
+            <PulsanteIcona icona="ripristina" etichetta={testo('elo.inizio')} disabilitato={i === 0} onClick={() => vai(0)} />
             <PulsanteIcona icona="indietro" etichetta={testo('comune.mossaPrecedente')} disabilitato={i === 0} onClick={() => avanza(-1)} />
             <PulsanteIcona icona="avanti" etichetta={testo('comune.mossaSuccessiva')} disabilitato={i === mosse.length} onClick={() => avanza(1)} />
             <p class="solo-lettori" role="status" data-testid="elo-mossa">{punto?.id === id ? dove : ''}</p>
@@ -99,13 +101,16 @@ function Vista({ s, gioco, barra }: PropsVista<DomandaElo, number, EsitoElo>) {
           </div>
           <div class="elo-cursore">
             <PulsanteIcona icona="meno" etichetta={testo('elo.meno')} disabilitato={valore === min} onClick={() => scegli(valore === null ? META : valore - passo)} />
-            <input
-              type="range" min={min} max={max} step={passo} value={valore ?? META} class={valore === null ? 'elo-vuoto' : ''}
-              aria-label={testo('elo.cursore')} aria-valuetext={valore === null ? descrivi().nonScelto : String(valore)}
-              onInput={(e) => scegli(Number(e.currentTarget.value))}
-              // Un tocco dove il pallino nascosto già sta non cambia il valore: conta lo stesso come scelta.
-              onClick={(e) => scegli(Number(e.currentTarget.value))}
-            />
+            <span class="elo-pista">
+              <input
+                type="range" min={min} max={max} step={passo} value={valore ?? META} class={valore === null ? 'elo-vuoto' : ''}
+                aria-label={testo('elo.cursore')} aria-valuetext={valore === null ? descrivi().nonScelto : String(valore)}
+                onInput={(e) => scegli(Number(e.currentTarget.value))}
+                // Un tocco dove il pallino nascosto già sta non cambia il valore: conta lo stesso come scelta.
+                onClick={(e) => scegli(Number(e.currentTarget.value))}
+              />
+              <span class="elo-estremi" aria-hidden="true"><span>{min}</span><span>{max}</span></span>
+            </span>
             <PulsanteIcona icona="piu" etichetta={testo('elo.piu')} disabilitato={valore === max} onClick={() => scegli(valore === null ? META : valore + passo)} />
           </div>
           <div class="gioco-principale">

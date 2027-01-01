@@ -5,8 +5,9 @@ import { signal } from '@preact/signals';
 import { PREFERENZE } from '../core/params';
 import { it, type ChiaveTesto as ChiaveBase } from './it';
 import type { ChiaveGiochi } from './giochi';
+import type { ChiaveRimandata } from './rimandati';
 
-export type ChiaveTesto = ChiaveBase | ChiaveGiochi;
+export type ChiaveTesto = ChiaveBase | ChiaveGiochi | ChiaveRimandata;
 export type Lingua = (typeof PREFERENZE.lingua.valori)[number];
 
 /** Chiave di `localStorage` con la lingua scelta, per non aspettare il profilo all'avvio. */

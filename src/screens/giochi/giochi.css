@@ -47,22 +47,24 @@
 .valuta-numero { font: 700 var(--t-grande) / 1.1 var(--font-numeri); }
 .valuta-chi { margin-left: var(--spazio-3); font-family: system-ui, sans-serif; font-size: 1.25rem; font-weight: 700; }
 .valuta-barra { width: 100%; }
+.valuta-freccia span { color: var(--colore-giusto); font-weight: 700; }
 .valuta-barra .barra-val-pista { flex: 1; }
 .valuta-azioni { display: flex; flex-direction: column; align-items: center; gap: var(--spazio-1); width: 100%; margin-top: auto; padding-bottom: var(--spazio-2); }
 .valuta-azioni .pulsante-testuale { min-height: 44px; margin: 0; }
 
 /* Elo */
-.elo-passi { display: flex; justify-content: center; gap: var(--spazio-8); padding-top: var(--spazio-1); }
+.elo-passi { display: flex; justify-content: center; gap: var(--spazio-6); padding-top: var(--spazio-1); }
 .elo-passi .pulsante-icona, .elo-cursore .pulsante-icona, .elo-rivedi { flex: none; width: 48px; height: 48px; border: 1.5px solid var(--colore-bordo-controlli); background: var(--colore-superficie); }
 .elo-domanda { display: flex; flex-direction: column; align-items: center; }
 .elo-numero { font: 700 var(--t-grande) / 1.1 var(--font-numeri); font-variant-numeric: tabular-nums; }
 .elo-cursore { display: flex; align-items: center; gap: var(--spazio-3); width: 100%; }
-.elo-cursore input { flex: 1; min-width: 0; height: 48px; margin: 0; accent-color: var(--colore-primario); cursor: pointer; }
-.elo-cursore input.elo-vuoto::-webkit-slider-thumb { opacity: 0; }
-.elo-cursore input.elo-vuoto::-moz-range-thumb { opacity: 0; }
-/* Finché non si è scelto, la pista non mostra nessun riempimento. */
+.elo-pista { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.elo-estremi { display: flex; justify-content: space-between; font-size: var(--t-piccolo); line-height: 1; color: var(--colore-testo-secondario); font-variant-numeric: tabular-nums; }
+.elo-cursore input { width: 100%; height: 44px; margin: 0; accent-color: var(--colore-primario); cursor: pointer; }
 .elo-cursore input.elo-vuoto { accent-color: var(--colore-bordo-controlli); appearance: none; background: linear-gradient(var(--colore-bordo-controlli), var(--colore-bordo-controlli)) center / 100% 6px no-repeat; }
-.elo-cursore input.elo-vuoto::-webkit-slider-thumb { appearance: none; width: 24px; height: 24px; }
+/* Prima di scegliere il pallino è vuoto, a metà corsa: si vede dove toccare, senza suggerire un numero. */
+.elo-cursore input.elo-vuoto::-webkit-slider-thumb { appearance: none; box-sizing: border-box; width: 24px; height: 24px; border: 2px solid var(--colore-bordo-controlli); border-radius: 50%; background: var(--colore-superficie); }
+.elo-cursore input.elo-vuoto::-moz-range-thumb { box-sizing: border-box; width: 24px; height: 24px; border: 2px solid var(--colore-bordo-controlli); border-radius: 50%; background: var(--colore-superficie); }
 .elo-esito { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: var(--spazio-3); padding-inline: var(--spazio-2); text-align: center; }
 .elo-era { font-weight: 700; }
 .elo-era b { display: block; font: 700 4.5rem / 1.1 var(--font-numeri); }

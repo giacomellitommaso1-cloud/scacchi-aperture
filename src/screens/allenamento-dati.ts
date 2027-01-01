@@ -1,14 +1,15 @@
 // Allenamento (V1-043): indirizzo, caricamento del repertorio e del piano, date e frasi di servizio.
 // Nessun testo scacchistico: mosse, nomi e valutazioni arrivano dai dati e da `trainer`.
 import { ANALISI_NON_DISPONIBILE } from '../core/explain';
-import type { AlberoUnito, Opening } from '../core/model/types';
-import { lineeDi, localDay, scadenza, startOfLocalDay } from '../core/srs';
+import type { AlberoUnito, Color, Opening } from '../core/model/types';
+import { lineeDi, localDay, scadenza, startOfLocalDay, stradaChiave } from '../core/srs';
 import { riservaPuzzle, secondiPuzzle } from '../core/srs/programma-oggi';
 import type { Dati } from '../data';
 import type { Storage } from '../storage';
 import { linguaAttiva, testo, type ChiaveTesto } from '../testi';
 import { descriviSan, etichettaMosse, type Notazione } from '../ui/notazione';
 import { indicizza, nomiLinee, pianoImpara, pianoMirato, preparaPiano, type NomeLinea, type Indice, type Modo, type OggiPreparato, type PrincipioCalcolato } from '../trainer';
+import { mosseDi } from './esplora-comune';
 import { famiglieItaliane, nomeDiLinea, testoNome } from './nomi-aperture';
 import { AVVISI, leggiScelti, nomeAlbero, studio, type Scelto } from './repertorio-dati';
 
@@ -69,6 +70,8 @@ export interface Pronto {
   nomi: Map<string, { nome: string; originale?: string }>;
   /** Nome di ogni linea (SPEC_MEMORIA 7): il più specifico lungo il percorso, dai dati. */
   linee?: Map<string, NomeLinea>;
+  /** Per le linee che non passano dall'apertura scelta: la risposta dell'avversario che le porta altrove. */
+  risposte?: ReadonlyMap<string, Risposta>;
   /** Nome italiano delle famiglie che i dati ne hanno uno, e le aperture per nome: per i nomi mostrati. */
   famiglie: ReadonlyMap<string, string>;
   perNome?: ReadonlyMap<string, Opening>;
@@ -79,6 +82,15 @@ export interface Pronto {
   /** Posizioni che non si allenano per le mosse cambiate: lo si dice. */
   avviso?: string;
 }
+export interface Risposta { numero: string; san: string }
+
+/** La prima mossa dell'avversario con cui la linea lascia la strada dell'apertura scelta. */
+export function rispostaDiversa(mosse: readonly string[], strada: readonly string[], colore: Color): Risposta | undefined {
+  const i = mosse.findIndex((m, j) => strada[j] !== m);
+  if (i < 0 || i % 2 !== (colore === 'w' ? 1 : 0)) return undefined;
+  return { numero: `${Math.floor(i / 2) + 1}${i % 2 === 0 ? '.' : '…'}`, san: mosseDi(mosse)[i]!.san };
+}
+
 export type Caricato = Pronto | { stato: 'senza-repertorio' | 'repertorio-assente' | 'senza-linee' | 'posizione-assente' | 'linea-assente' };
 
 /** Le impostazioni che decidono il piano del giorno: i minuti sono il tetto, le nuove un massimo (SPEC_MEMORIA 10). */
@@ -138,6 +150,10 @@ export async function carica(
     stato: 'pronto', storage, alberi, indice, oggi, giaOggi, dal,
     nomi: new Map(alberi.map((a) => [a.id, nomeAlbero(a, aperture)])),
     linee: nomiLinee(linee, aperture),
+    risposte: new Map(linee.flatMap((l) => {
+      const r = l.altra ? rispostaDiversa(l.mosse, stradaChiave(l.albero)!, l.albero.color) : undefined;
+      return r ? [[l.id, r] as const] : [];
+    })),
     famiglie: famiglieItaliane(aperture),
     perNome: new Map(aperture.map((a) => [a.name, a])),
     ...(forzato ? { modo: forzato } : {}),
@@ -173,6 +189,34 @@ export function nomeInBarra(
     ...(taglio < 0 ? {} : { variante: m.nome.slice(taglio + 2) }),
     intero,
   };
+}
+
+export interface TitoloAllenamento {
+  /** L'apertura scelta. */
+  titolo: string;
+  inglese: boolean;
+  /** Sotto il titolo: perché si studia questa linea (`risposta`), o il nome della linea se ce n'è uno italiano. */
+  sotto?: { risposta?: Risposta; nome?: string; inglese: boolean };
+  /** Il nome della linea per intero: nel foglio della spiegazione. */
+  intero: string;
+}
+
+export function titoloAllenamento(
+  apertura: Pick<NomeLinea, 'nome' | 'originale'>, linea: Pick<NomeLinea, 'nome' | 'originale'> | undefined, risposta: Risposta | undefined,
+  famiglie: ReadonlyMap<string, string>, perNome?: ReadonlyMap<string, Opening>,
+): TitoloAllenamento {
+  const a = nomeInBarra(apertura, famiglie, perNome);
+  const base = { titolo: a.titolo, inglese: a.inglese, intero: a.intero };
+  if (!linea) return base;
+  const { intero } = nomeInBarra(linea, famiglie, perNome);
+  const m = nomeDiLinea(linea, perNome, famiglie);
+  // Una variante rimasta in inglese (`m.variante`) sta solo nel foglio; senza nome italiano resta la famiglia.
+  let nome = m.inglese ? m.nome.split(': ')[0]! : m.nome;
+  if (nome.startsWith(`${a.titolo}: `)) nome = nome.slice(a.titolo.length + 2);
+  const doppio = nome === a.titolo;
+  if (risposta) return { ...base, intero, sotto: { risposta, inglese: m.inglese, ...(doppio ? {} : { nome }) } };
+  // Senza una risposta diversa un nome tutto inglese non dice perché: resta nel foglio.
+  return { ...base, intero, ...(doppio || m.inglese ? {} : { sotto: { nome, inglese: false } }) };
 }
 
 /** Quante posizioni ha in coda una sessione di quel modo (le sbagliate di oggi comprese). */

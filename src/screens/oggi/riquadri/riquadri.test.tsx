@@ -29,14 +29,12 @@ beforeAll(() => caricaLingua('it'));
 const ATTESI: Record<string, string> = {
   andamento: 'Punti—',
   rivedere: 'Da rivedereNessuna mossa da rivedere',
-  errori: 'Errori—',
   linee: 'Linee—',
   ricordate: 'Mosse ricordate—',
   gravi: 'Errori gravi—',
   record: 'Record garaNessuna gara',
   sfida: 'Sfida del giorno',
   partita: 'Ultima partitaImporta una partita',
-  linea: 'Linea del giornoScegli un’apertura',
 };
 
 describe('riquadri di Oggi', () => {

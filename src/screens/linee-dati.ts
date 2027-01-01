@@ -2,7 +2,7 @@
 // dalle schede salvate: qui nessun contenuto scacchistico.
 import type { AlberoUnito, Card, Opening, Review } from '../core/model/types';
 import { lineeDi } from '../core/srs';
-import { posizioneImparata } from '../core/srs/linee';
+import { ordineLinee, posizioneChiave, posizioneImparata } from '../core/srs/linee';
 import { indicizza, nomiLinee } from '../trainer';
 import { mosseDi } from './esplora-comune';
 import { famiglieItaliane, nomeDiLinea, type NomeMostrato } from './nomi-aperture';
@@ -28,9 +28,10 @@ export function elencoLinee(
   const ultima = new Map<string, number>(ripassi.map((r) => [r.cardId, r.rating])); // in ordine di data
   const carte = new Map(schede.filter((c) => !c.deleted).map((c) => [c.id, c]));
   const indice = indicizza([albero]);
-  // Nell'ordine in cui si studiano: giro più basso, poi le più giocate.
-  const linee = lineeDi([albero], (id) => indice.get(id)?.uci)
-    .sort((a, b) => a.giro - b.giro || b.reach - a.reach || a.id.localeCompare(b.id));
+  const chiave = albero.posizioneChiave ?? posizioneChiave(albero, aperture);
+  // Nell'ordine in cui si studiano: prima l'apertura scelta (`ordineLinee`).
+  const linee = lineeDi([chiave === undefined ? albero : { ...albero, posizioneChiave: chiave }], (id) => indice.get(id)?.uci)
+    .sort(ordineLinee);
   const nomi = nomiLinee(linee, aperture);
   const famiglie = famiglieItaliane(aperture);
   const perNome = new Map(aperture.map((a) => [a.name, a]));

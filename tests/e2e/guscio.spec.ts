@@ -129,12 +129,30 @@ test.describe('guscio', () => {
   test('ogni rotta apre una pagina con un titolo, senza scorrimento di lato', async ({ page }) => {
     const errori = ascolta(page);
     await page.goto(BASE);
-    for (const r of ['partite', 'serie', 'giorno', 'gara/errore', 'duello/1.abc', 'botta', 'valuta', 'elo', 'linea', 'errori', 'maestri', 'errori-miei', 'analisi/x', 'primi-passi', 'da-dove-parti', 'personalizza/aspetto', 'palestra']) {
+    for (const r of ['partite', 'serie', 'giorno', 'gara/errore', 'valuta', 'elo', 'errori-miei', 'analisi/x', 'primi-passi', 'da-dove-parti', 'personalizza/aspetto', 'palestra']) {
       await page.goto(`${BASE}#/${r}`);
       await expect(page.locator('main h1'), r).not.toBeEmpty();
       await expect(page).toHaveURL(new RegExp(`#/${r.replace(/\./g, '\\.')}$`));
       await senzaScorrimento(page);
     }
+    expect(errori).toEqual([]);
+  });
+
+  test('una schermata rimandata, da un link o scritta a mano, porta a Oggi e lo dice', async ({ page }) => {
+    const errori = ascolta(page);
+    const frase = page.getByText('Questa schermata non è ancora pronta.');
+    for (const r of ['duello/1.abc.3.xyz', 'botta', 'linea', 'errori', 'maestri']) {
+      await page.goto(`${BASE}#/${r}`);
+      await expect(page, r).toHaveURL(/#\/oggi$/);
+      await expect(page.getByRole('heading', { level: 1, name: TITOLO_OGGI }), r).toBeVisible();
+      await expect(frase, r).toBeVisible();
+      await page.goto(`${BASE}#/palestra`);
+      await expect(frase, r).toHaveCount(0, { timeout: 6000 });
+    }
+    // Anche da aperta, cambiando solo l'indirizzo.
+    await page.evaluate(() => { window.location.hash = '#/maestri'; });
+    await expect(page).toHaveURL(/#\/oggi$/);
+    await expect(frase).toBeVisible();
     expect(errori).toEqual([]);
   });
 
@@ -245,7 +263,7 @@ test('Shift+G non fa partire la scorciatoia', async ({ page }) => {
 test('testo al 200% a 360 px: menù e pagine nuove stanno nello schermo, voci da 44 px', async ({ page }) => {
   test.skip((page.viewportSize()?.width ?? 0) !== 360, 'solo 360 px');
   const titolo = page.locator('main h1');
-  for (const r of ['oggi', 'palestra', 'personalizza', 'partite', 'duello']) {
+  for (const r of ['oggi', 'palestra', 'personalizza', 'partite']) {
     await page.goto(`${BASE}#/${r}`);
     await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
     await expect(titolo, r).not.toBeEmpty();

@@ -3,11 +3,20 @@ import { signal } from '@preact/signals';
 export const ROTTE = [
   'oggi', 'repertorio', 'esplora', 'puzzle', 'palestra', 'partite',
   'allenamento', 'corso', 'statistiche', 'impostazioni', 'personalizza', 'serie', 'primi-passi', 'da-dove-parti',
-  'giorno', 'gara', 'duello', 'botta', 'valuta', 'elo', 'linea', 'errori', 'maestri', 'errori-miei', 'analisi',
+  'giorno', 'gara', 'valuta', 'elo', 'errori-miei', 'analisi',
 ] as const;
 
 /** Indirizzi di prima che ora portano altrove: la pagina «Altro» del telefono non c'è più. */
 const VECCHI = new Map<string, Rotta>([['altro', 'personalizza']]);
+
+/**
+ * Schermate rimandate alla seconda pubblicazione: il loro indirizzo (scritto a mano o arrivato con un link) porta a Oggi,
+ * e lo si dice.
+ */
+const RIMANDATE: ReadonlySet<string> = new Set(['duello', 'botta', 'linea', 'errori', 'maestri']);
+
+/** Vero dopo un indirizzo rimandato, finché chi lo dice non lo rimette a falso. */
+export const indirizzoRimandato = signal(false);
 
 export type Rotta = (typeof ROTTE)[number];
 
@@ -49,6 +58,7 @@ export function avviaRouter(): () => void {
   const aggiorna = () => {
     const hash = window.location.hash;
     const rotta = rottaDaHash(hash);
+    if (RIMANDATE.has(primoSegmento(hash))) indirizzoRimandato.value = true;
     // Indirizzo sconosciuto: lo si corregge senza aggiungere voci alla cronologia.
     if (hash !== '' && hash !== '#' && hash !== '#/' && primoSegmento(hash) !== rotta) {
       window.history.replaceState(null, '', hashDaRotta(rotta));

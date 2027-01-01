@@ -1,6 +1,6 @@
 // Repertorio scelto dall'utente (V1-041): quali alberi, come si sceglie e si toglie, come si allineano le schede di ripasso.
 // Nessun testo scacchistico: nomi, mosse e numeri vengono dagli alberi e da `openings.json.gz`.
-import { posizioneImparata } from '../core/srs/linee';
+import { posizioneChiave, posizioneImparata } from '../core/srs/linee';
 import { positionKey, uciToSan } from '../core/chess';
 import type { AlberoUnito, Card, Color, IndiceRepertori, Level, Opening, RepertoireRecord, Review } from '../core/model/types';
 import { keyLineOf } from '../core/repertoire';
@@ -25,6 +25,8 @@ export interface Scelto {
   motivo?: Motivo;
   /** La profondità di Avanzate ha accorciato le linee. */
   ridotta?: true;
+  /** La posizione che dà il nome all'apertura (`posizioneChiave`): la porta `studio` sugli alberi da allenare. */
+  chiave?: string;
   /** La mossa di ogni scheda salvata (id → UCI): serve a dire quando quella da giocare non è più la stessa. */
   imparate?: ReadonlyMap<string, string>;
 }
@@ -94,14 +96,17 @@ export async function risolvi(record: readonly RepertoireRecord[], dati: Dati, s
   // Senza le schede si perde solo l'avviso: le linee si leggono lo stesso.
   const carte = storage ? await (async () => storage.cards.list())().catch(() => []) : [];
   const imparate = new Map(carte.map((c) => [c.id, c.uci]));
+  // Per l'ordine di studio (prima l'apertura scelta); senza l'elenco si va per frequenza.
+  const aperture = await (async () => dati.aperture())().catch(() => []);
   return Promise.all(record.map(async (r) => {
     const trovato = r.treeId === undefined ? null : await dati.albero(r.treeId);
     const albero = trovato?.color === r.color ? trovato : null;
     if (!albero) return { record: r, albero };
     // Il ricalcolo legge le posizioni: se non si leggono si mostra l'albero pubblicato e lo si dice.
     const e: Effettivo = await effettivo(r, albero, dati, storage).catch(() => ({ albero, motivo: 'dati' as const }));
+    const chiave = posizioneChiave(e.albero, aperture);
     return {
-      record: r, ...e, imparate,
+      record: r, ...e, imparate, ...(chiave !== undefined ? { chiave } : {}),
       ...(e.albero !== albero || 'motivo' in e || diverse(albero, r.choices).length > 0 ? { consigliato: albero } : {}),
     };
   }));
@@ -144,7 +149,11 @@ export function studio(scelti: readonly Scelto[], miei: readonly Scelto[] = scel
   const ridotti = alberi.some((a) => a !== miei.find((s) => s.albero?.id === a.id)?.albero);
   const avviso = [motivo ? AVVISI[motivo] : ridotti ? testo('rep.avvisoAltro') : undefined, avvisoCambiate(miei, alberi, mosse)]
     .filter(Boolean).join(' ');
-  return { alberi, ...(avviso ? { avviso } : {}) };
+  const conChiave = alberi.map((a) => {
+    const chiave = miei.find((s) => s.albero?.id === a.id)?.chiave;
+    return chiave === undefined ? a : { ...a, posizioneChiave: chiave };
+  });
+  return { alberi: conChiave, ...(avviso ? { avviso } : {}) };
 }
 
 /**

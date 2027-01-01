@@ -1,7 +1,6 @@
 /* Sfida del giorno (DESIGN_V3 4.12). Solo token; le domande usano gli stili di «Puzzle» e di «Valuta». */
 .giorno-puzzle { display: contents; }
 /* Un solo tentativo, uguale per tutti: niente «Aiuto». */
-.giorno-puzzle [data-testid="puz-aiuto"] { display: none; }
 .giorno-posto { margin: 0; font-weight: 700; }
 .giorno-punti { margin: 0; font: 700 var(--t-grande) / 1.1 var(--font-numeri); }
 .giorno-caselle { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--spazio-2); margin: 0; padding: 0; list-style: none; }

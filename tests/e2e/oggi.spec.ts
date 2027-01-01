@@ -292,7 +292,7 @@ test('«Completa»: tutti i riquadri, parole entro il tetto, anche in inglese e 
   await modello(page, 'completa', undefined, { maestro: 'tasso' });
   await ricarica(page);
   const riquadri = page.locator('main .riquadro');
-  await expect(riquadri).toHaveCount(8);
+  await expect(riquadri).toHaveCount(7);
   await expect(page.locator('main .riquadro-attesa')).toHaveCount(0);
   await expect(page.locator('main')).not.toContainText('Non disponibile');
   await expect(page.getByRole('link', { name: /Punti puzzle: 1032/ })).toHaveAttribute('href', '#/statistiche');
@@ -322,7 +322,7 @@ test('«Completa» nel caso più lungo: tutti i riquadri vuoti e il saluto del r
     await modello(page, 'completa', undefined, { maestro: 'tasso', lingua });
     await page.evaluate((l) => localStorage.setItem('scacchi-aperture:lingua', l), lingua);
     await ricarica(page);
-    await expect(page.locator('main .riquadro')).toHaveCount(8);
+    await expect(page.locator('main .riquadro')).toHaveCount(7);
     await expect(page.locator('main .riquadro-attesa')).toHaveCount(0);
     await expect(page.locator('.og-saluto')).toContainText(lingua === 'it' ? 'Eccoti!' : /\S+/);
     await entroIlTetto(page, 35);
@@ -342,7 +342,8 @@ test('«La mia»: ordine e accensione dell’utente; il programma resta anche se
   await expect(page.locator('main .riquadro').first()).toContainText('Record gara');
   await expect(programma(page)).toBeVisible();
   await expect(page.locator('main .settimana')).toHaveCount(0);
-  await expect(page.locator('main .riquadro').filter({ hasText: 'Linea del giorno' })).toContainText('Scegli un’apertura');
+  // Un riquadro rimandato alla seconda pubblicazione, scelto prima, non si vede e non toglie gli altri.
+  await expect(page.locator('main .riquadro').filter({ hasText: 'Linea del giorno' })).toHaveCount(0);
   await expect(page.locator('main .riquadro').filter({ hasText: 'Ultime 5 settimane' })).toHaveCount(largo(page) ? 1 : 0);
   await senzaScorrimentoDiLato(page);
   if (!largo(page)) {
@@ -444,7 +445,7 @@ test('360 e 740x360, chiaro e scuro, tocchi da 44 px, testo raddoppiato', async 
     for (const [w, h] of [[360, 800], [740, 360]] as const) {
       await page.setViewportSize({ width: w, height: h });
       await ricarica(page);
-      await expect(page.locator('main .riquadro')).toHaveCount(8);
+      await expect(page.locator('main .riquadro')).toHaveCount(7);
       await senzaScorrimentoDiLato(page);
       await foto(page, info, `${tema}-${w}x${h}`);
     }

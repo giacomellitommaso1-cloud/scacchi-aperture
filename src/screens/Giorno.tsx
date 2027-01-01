@@ -140,10 +140,9 @@ export function Giorno() {
 function Puzzle({ sfida, domanda, posto }: { sfida: SfidaGiorno; domanda: Extract<DomandaGiorno, { tipo: 'puzzle' }>; posto: string }) {
   const sessione = useMemo(() => sessionePuzzleGiorno(domanda.puzzle, (r, uci) => { sfida.rispondi(r, uci); })!, [domanda]);
   return (
-    // «Aiuto» non c'è (un solo tentativo, uguale per tutti): lo nasconde il foglio di stile.
     <div class="giorno-puzzle" data-testid="giorno" data-fase="puzzle">
       <Gioco
-        sessione={sessione} punti={{ r: 0, provvisorio: false }} modo={<span data-testid="giorno-posto">{posto}</span>}
+        senzaAiuto sessione={sessione} punti={{ r: 0, provvisorio: false }} modo={<span data-testid="giorno-posto">{posto}</span>}
         onEsci={() => { window.location.hash = PALESTRA; }} onAvanti={async () => sfida.avanti()} onDeciso={() => undefined}
       />
     </div>
@@ -293,7 +292,7 @@ function Rivedi({ domande, segni, onChiudi }: { domande: readonly DomandaGiorno[
           <>
             <Campo
               fen={`${domanda.posizione.key} 0 1`} turno={testo(domanda.posizione.key.split(' ')[1] === 'b' ? 'colore.muoveNero' : 'colore.muoveBianco')}
-              frecce={[{ da: domanda.posizione.linea[0]!.slice(0, 2), a: domanda.posizione.linea[0]!.slice(2, 4), tipo: 'maestro' }]}
+              frecce={[{ da: domanda.posizione.linea[0]!.slice(0, 2), a: domanda.posizione.linea[0]!.slice(2, 4), tipo: 'giusta' }]}
             />
             <div class="gioco-sotto">
               <Turno lato={domanda.posizione.key.split(' ')[1] === 'b' ? 'b' : 'w'} />
@@ -337,7 +336,7 @@ function SoluzionePuzzle({ puzzle }: { puzzle: Extract<DomandaGiorno, { tipo: 'p
     <>
       <Campo
         orientamento={lato === 'w' ? 'bianco' : 'nero'} fen={fens[i]!} ultimaMossa={i === 0 ? puzzle.moves[0] : mosse[i - 1]} turno={i === 0 ? `${muove}.` : ''}
-        frecce={prossima ? [{ da: prossima.slice(0, 2), a: prossima.slice(2, 4), tipo: 'maestro' }] : []}
+        frecce={prossima ? [{ da: prossima.slice(0, 2), a: prossima.slice(2, 4), tipo: 'giusta' }] : []}
       />
       <div class="gioco-sotto">
         {/* La scacchiera sta dal lato di chi muove, come quando si è giocato: lo si dice anche. */}

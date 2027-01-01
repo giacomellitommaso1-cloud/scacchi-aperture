@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { avviaRouter, eraAutomatica, hashDaRotta, primoSegmento, ROTTE, rottaCorrente, rottaDaHash, tornaA, vai } from './router';
+import { avviaRouter, eraAutomatica, hashDaRotta, indirizzoRimandato, primoSegmento, ROTTE, rottaCorrente, rottaDaHash, tornaA, vai } from './router';
 
 describe('router con #', () => {
   it('riconosce ogni rotta nota', () => {
@@ -26,16 +26,32 @@ describe('router con #', () => {
     expect(primoSegmento('#')).toBe('');
   });
 
-  it('gli indirizzi di prima restano validi; il duello tiene il suo codice', () => {
+  it('gli indirizzi di prima restano validi', () => {
     for (const r of ['esplora', 'repertorio', 'corso', 'statistiche', 'impostazioni', 'allenamento', 'puzzle']) expect(rottaDaHash(`#/${r}`)).toBe(r);
     expect(rottaDaHash('#/altro')).toBe('personalizza');
-    expect(rottaDaHash('#/duello/1.abc.3.xyz')).toBe('duello');
     expect(rottaDaHash('#/errori-miei')).toBe('errori-miei');
   });
 
   describe('nel browser', () => {
     beforeEach(() => {
       window.location.hash = '';
+    });
+    it.each(['duello/1.abc.3.xyz', 'botta', 'linea', 'errori', 'maestri', 'Duello'])('la schermata rimandata %s porta a Oggi e si ricorda di dirlo', (r) => {
+      indirizzoRimandato.value = false;
+      window.history.replaceState(null, '', `#/${r}`);
+      const stop = avviaRouter();
+      expect(rottaCorrente.value).toBe('oggi');
+      expect(window.location.hash).toBe('#/oggi');
+      expect(indirizzoRimandato.value).toBe(true);
+      stop();
+    });
+    it('un indirizzo solo sbagliato non dice nulla', () => {
+      indirizzoRimandato.value = false;
+      window.history.replaceState(null, '', '#/boh');
+      const stop = avviaRouter();
+      expect(rottaCorrente.value).toBe('oggi');
+      expect(indirizzoRimandato.value).toBe(false);
+      stop();
     });
     it('segue hashchange e vai()', async () => {
       const stop = avviaRouter();

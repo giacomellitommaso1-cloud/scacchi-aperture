@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readdirSync, statSync } from 'node:fs';
+import { readdirSync, rmSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import preact from '@preact/preset-vite';
@@ -91,6 +91,20 @@ function proveFuoriDaDist(): Plugin {
   };
 }
 
+// Le partite di «Indovina la mossa» (CC BY-SA 4.0) servono solo a quella schermata, rimandata alla seconda pubblicazione:
+// restano in public/data ma non si pubblicano e non si scaricano. Per rimetterle vedi docs/DECISIONS.md.
+const DATI_RIMANDATI = 'data/maestri';
+
+function fuoriDatiRimandati(): Plugin {
+  let uscita = '';
+  return {
+    name: 'fuori-dati-rimandati',
+    apply: 'build',
+    configResolved(c) { uscita = resolve(c.root, c.build.outDir); },
+    closeBundle() { rmSync(join(uscita, DATI_RIMANDATI), { recursive: true, force: true }); },
+  };
+}
+
 export default defineConfig({
   base: BASE,
   plugins: [
@@ -99,6 +113,7 @@ export default defineConfig({
     limiteFile(),
     proveFuoriDaDist(),
     contentSecurityPolicy(),
+    fuoriDatiRimandati(),
     VitePWA({
       // Il service worker si registra a mano in src/app/pwa.ts, dopo l'evento `load`.
       injectRegister: false,
@@ -124,7 +139,7 @@ export default defineConfig({
       workbox: {
         // App, motore leggero (js + wasm + licenza) e tutti i dati di public/data. Il motore completo non va mai in precache.
         globPatterns: ['**/*.{js,css,html,svg,png,wasm,json,gz,txt,woff2}'],
-        globIgnores: ['engine/full/**'],
+        globIgnores: ['engine/full/**', `${DATI_RIMANDATI}/**`],
         maximumFileSizeToCacheInBytes: LIMITE_CACHE,
         navigateFallback: `${BASE}index.html`,
         cleanupOutdatedCaches: true,

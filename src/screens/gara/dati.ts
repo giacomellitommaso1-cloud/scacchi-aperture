@@ -2,6 +2,7 @@
 // Le gare sulle aperture usano gli alberi pubblicati (`preparaGara`, SPEC_HUB 6.1: uguali per tutti, o seme e duello non
 // valgono). «Le mie posizioni» usa invece le linee di studio (`studio`), con il suo avviso.
 import { impostazioni } from '../../app/impostazioni';
+import type { Run } from '../../core/model/types';
 import { apriStorage } from '../../app/motore-completo';
 import { dati } from '../../data';
 import { lettorePuzzle } from '../../puzzles';
@@ -44,8 +45,8 @@ export function salvaScelteGara(s: Scelte): void {
 }
 
 /** Salva le gare rimaste a metà (app chiusa, scrittura fallita). Non tocca quelle ancora in corso in un'altra scheda. */
-export async function recupera(): Promise<void> {
-  await recuperaGara(await apriStorage(), bozzaIn(deposito()));
+export async function recupera(): Promise<Run | null> {
+  return recuperaGara(await apriStorage(), bozzaIn(deposito()));
 }
 
 export interface Partita {

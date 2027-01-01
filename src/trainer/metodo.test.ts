@@ -196,7 +196,7 @@ describe('linee e tappe', () => {
   it('le presenze nelle linee si contano una volta sola per tutte le tappe', () => {
     let letture = 0;
     const linee = Array.from({ length: 50 }, (_, i) => ({
-      id: `l${i}`, albero: DUE, foglia: 0, mosse: [], giro: 1 as const, reach: 1,
+      id: `l${i}`, albero: DUE, foglia: 0, mosse: [], giro: 1 as const, reach: 1, posto: i,
       get posizioni() { letture++; return [{ cardId: `c${i}`, nodo: 0, uci: 'e2e4', reach: 1, mossa: 1 }]; },
     }));
     expect(componiTappe(linee, new Set())).toHaveLength(50);

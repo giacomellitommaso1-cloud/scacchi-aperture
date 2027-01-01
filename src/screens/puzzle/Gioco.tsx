@@ -41,11 +41,13 @@ interface Props {
   modo?: ComponentChildren;
   onEsci: () => void;
   onAvanti: () => Promise<void>;
+  /** Un solo tentativo, uguale per tutti (sfida del giorno): niente «Aiuto», né col pulsante né con «S». */
+  senzaAiuto?: boolean;
   /** Il tentativo è stato salvato: chi sta sopra rilegge il punteggio. */
   onDeciso: () => void;
 }
 
-export function Gioco({ sessione, punti, modo, onEsci, onAvanti, onDeciso }: Props) {
+export function Gioco({ sessione, punti, modo, onEsci, onAvanti, onDeciso, senzaAiuto = false }: Props) {
   const { puzzle } = sessione;
   const imp = impostazioni.value;
   const inizio = useMemo(() => sessione.vista(), [sessione]);
@@ -170,7 +172,7 @@ export function Gioco({ sessione, punti, modo, onEsci, onAvanti, onDeciso }: Pro
     lavoro.current = false;
   };
   const aiuto = (): void => {
-    if (fase !== 'gioco' || occupata) return;
+    if (senzaAiuto || fase !== 'gioco' || occupata) return;
     void inFila(async () => {
       const da = await sessione.aiuto();
       if (!montato.current || da === null) return;
@@ -347,7 +349,7 @@ export function Gioco({ sessione, punti, modo, onEsci, onAvanti, onDeciso }: Pro
         {fatto && !anteprima && spiegazione && (
           <Pulsante variante="testuale" onClick={() => setFoglio(!foglio)} aria-expanded={foglio} data-testid="puz-perche">{testo('spiega.titolo')}</Pulsante>
         )}
-        {fase === 'gioco' && <Pulsante variante="primario" onClick={aiuto} data-testid="puz-aiuto">{testo('puzzle.aiuto')}</Pulsante>}
+        {fase === 'gioco' && !senzaAiuto && <Pulsante variante="primario" onClick={aiuto} data-testid="puz-aiuto">{testo('puzzle.aiuto')}</Pulsante>}
         {fase === 'fallito' && <Pulsante variante="primario" onClick={soluzione} data-testid="puz-principale">{testo('puzzle.soluzione')}</Pulsante>}
         {fatto && (
           <span style={{ display: 'contents' }} onKeyDown={(e) => { if (e.repeat) e.preventDefault(); }}>

@@ -408,6 +408,8 @@ test.describe('impostazioni', () => {
     const foglio = page.getByRole('dialog', { name: 'Scorciatoie da tastiera' });
     await expect(foglio).toBeVisible();
     await expect(foglio.locator('.foglio-chiudi')).toBeFocused(); // il pannello è pronto: Esc è già ascoltato
+    // Lo stesso elenco del tasto «?».
+    await expect(foglio.getByTestId('scorciatoie')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });

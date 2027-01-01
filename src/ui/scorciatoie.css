@@ -6,3 +6,8 @@
 .tasti kbd { min-width: 1.75rem; padding: 2px var(--spazio-2); border: 1px solid var(--colore-bordo-controlli); border-bottom-width: 3px; border-radius: 4px; text-align: center; font: 700 0.875rem / 1.4 var(--font-numeri); }
 .tasti-titolo { margin: var(--spazio-4) 0 var(--spazio-2); font-size: var(--t-base); }
 .tasti-nota { margin: var(--spazio-3) 0 0; font-size: var(--t-piccolo); color: var(--colore-testo-secondario); }
+/* Testo grande o font largo: tasto e spiegazione uno sotto l'altra, niente scorrimento di lato. */
+[role='dialog']:has(.tasti) .tasti { container-type: inline-size; }
+@container (max-width: 18rem) {
+  .tasti > div { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}

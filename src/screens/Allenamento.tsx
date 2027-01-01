@@ -27,6 +27,7 @@ import { apriStrato } from '../ui/indietro';
 import type { Espressione } from '../ui/maestri/tipi';
 import { Mossa, sanDi as san } from '../ui/Mossa';
 import { MossaSan } from '../ui/MossaSan';
+import type { Notazione } from '../ui/notazione';
 import { pannelloAperto } from '../ui/pila';
 import { Scacchiera } from '../ui/Scacchiera';
 import { segmentiDaMarkup } from '../ui/spiegazioni';
@@ -36,7 +37,7 @@ import { svuotaToast } from '../ui/toast';
 import { Timbro, type TipoTimbro } from '../ui/Timbro';
 import { Avanzamento, Barra } from '../ui/Titoli';
 import {
-  carica, dettaLinea, dettaMossa, fraseDati, fusoOrario, hashAllenamento, leggiParametri, nomeInBarra, paroleValutazione, prossimoRipasso,
+  carica, dettaLinea, dettaMossa, fraseDati, fusoOrario, hashAllenamento, leggiParametri, titoloAllenamento, paroleValutazione, prossimoRipasso,
   quante, valorePrincipio,
   type Parametri, type Pronto, type Caricato,
 } from './allenamento-dati';
@@ -228,6 +229,11 @@ interface PropsGioco {
   modo: NonNullable<Parametri['modo']>;
   uscita: string;
 }
+
+/** La mossa in figura, e a parole per chi legge lo schermo. */
+const MossaSanDetta = ({ san: s, notazione }: { san: string; notazione: Notazione }) => (
+  <><span aria-hidden="true"><MossaSan san={s} notazione={notazione} /></span><span class="solo-lettori">{dettaMossa(s)}</span></>
+);
 
 function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
   const imp = impostazioni.value;
@@ -673,8 +679,12 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
 
   const p = s.passo;
   const attesaUci = pronto.indice.get(p.cardId)!.uci;
-  const nomeDati = (p.lineaId ? pronto.linee?.get(p.lineaId) : undefined) ?? pronto.nomi.get(p.alberoId);
-  const nome = nomeDati ? nomeInBarra(nomeDati, pronto.famiglie, pronto.perNome) : undefined;
+  const apertura = pronto.nomi.get(p.alberoId);
+  const nome = apertura ? titoloAllenamento(
+    apertura, p.lineaId ? pronto.linee?.get(p.lineaId) : undefined, p.lineaId ? pronto.risposte?.get(p.lineaId) : undefined,
+    pronto.famiglie, pronto.perNome,
+  ) : undefined;
+  const perche = nome?.sotto;
   const ultimaAvversario = p.mosse.length ? { fen: fenDopo(p.mosse.slice(0, -1), p.fenPartenza), uci: p.mosse.at(-1)! } : null;
   const detta = (fen: string, uci: string) => dettaMossa(san(fen, uci));
   const mossa = (fen: string, uci: string) => <Mossa fen={fen} uci={uci} notazione={notazione} />;
@@ -937,7 +947,15 @@ function Gioco({ pronto, parametri, modo, uscita }: PropsGioco) {
       <div class="barra-centro">
         <h1 id="titolo-pagina" tabIndex={-1} lang={nome?.inglese ? 'en' : undefined}>{nome?.titolo ?? testo('all.titolo')}</h1>
         <p>
-          {nome?.variante && <><span class="all-variante" lang="en" title={nome.variante}>{nome.variante}</span><span class="solo-lettori">, </span></>}
+          {perche && (
+            <>
+              <span class="all-variante" data-testid="all-perche">
+                {perche.risposta && <>{testo('all.seRisponde')} {perche.risposta.numero}<MossaSanDetta san={perche.risposta.san} notazione={notazione} />{perche.nome && ': '}</>}
+                {perche.nome && <span lang={perche.inglese ? 'en' : undefined}>{perche.nome}</span>}
+              </span>
+              <span class="solo-lettori">, </span>
+            </>
+          )}
           <span class="all-fase">{testo(p.momento === 'saputa' && !fuori ? 'all.laSoGia' : FASI[p.sezione] ?? 'all.ripassi')}</span>
         </p>
       </div>

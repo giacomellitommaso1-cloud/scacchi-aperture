@@ -104,19 +104,14 @@ export function Oggi() {
   const griglia = (celle: readonly Riquadro[]) => (
     <GrigliaRiquadri>
       {celle.map((r) => (
-        <Cella key={r.id} riquadro={r} dati={fonti} largo={largo && (r.id === 'andamento' || r.id === 'record')} />
+        <Cella key={r.id} riquadro={r} dati={fonti} />
       ))}
     </GrigliaRiquadri>
   );
 
   let corpo: ComponentChildren;
   if (largo) {
-    let celle = attivi.filter((r) => !inTesta(r));
-    // A quattro colonne «Linee» chiude la prima riga, come nel disegno: si sposta nel documento, non solo alla vista.
-    if (i.modello === 'completa') {
-      celle = celle.filter((r) => r.id !== 'linee');
-      celle.splice(celle.findIndex((r) => r.id === 'errori'), 0, attivi.find((r) => r.id === 'linee')!);
-    }
+    const celle = attivi.filter((r) => !inTesta(r));
     const posizione = celle.length === 0 && piano.ok ? piano.valore.primoRipasso : undefined;
     corpo = (
       // Senza niente per la destra, la colonna sta in mezzo.
