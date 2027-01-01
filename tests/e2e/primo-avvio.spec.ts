@@ -251,3 +251,45 @@ test.describe('primo avvio', () => {
     await expect(page.locator('.toast-area')).toHaveCount(1);
   });
 });
+
+test('«Indietro» da Primi passi toglie il link del duello messo da parte', async ({ page }) => {
+  await apri(page, DUELLO);
+  await page.getByTestId('pa-insegnami').click();
+  await expect(page.getByTestId('passi')).toHaveAttribute('data-tappa', '1');
+  expect(await page.evaluate(() => localStorage.getItem('scacchi-aperture:duello-in-attesa'))).toContain(DUELLO);
+  // Come «Indietro» verso una pagina dell'app: la schermata si smonta senza passare dai suoi pulsanti.
+  await page.evaluate(() => { window.location.hash = '#/oggi'; });
+  await oggi(page);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('scacchi-aperture:duello-in-attesa'))).toBeNull();
+});
+
+test('archivio lento senza il segno sul dispositivo: si aspetta, mai il primo avvio', async ({ page }) => {
+  await apri(page);
+  await page.getByTestId('pa-salta').click();
+  await oggi(page);
+  await page.evaluate(() => new Promise<void>((ok) => {
+    const r = indexedDB.open('scacchi-aperture');
+    r.onsuccess = () => {
+      const t = r.result.transaction('repertoires', 'readwrite');
+      const ts = '2026-12-20T10:00:00.000Z';
+      t.objectStore('repertoires').put({ id: 'x', color: 'w', dataVersion: '1', choices: [], createdAt: ts, updatedAt: ts, deleted: false });
+      t.oncomplete = () => { r.result.close(); ok(); };
+    };
+  }));
+  // L'apertura dell'archivio risponde dopo 7 secondi.
+  await page.addInitScript(() => {
+    localStorage.removeItem('scacchi-aperture:primo-avvio');
+    const vero = IDBOpenDBRequest.prototype.addEventListener;
+    IDBOpenDBRequest.prototype.addEventListener = function (this: IDBOpenDBRequest, tipo: string, f: EventListenerOrEventListenerObject, o?: boolean | AddEventListenerOptions) {
+      const lento = tipo === 'success' && typeof f === 'function' ? (e: Event) => { setTimeout(() => f.call(this, e), 7000); } : f;
+      vero.call(this, tipo, lento, o);
+    } as typeof vero;
+  });
+  await page.goto(`${BASE}#/oggi`);
+  await page.reload();
+  await expect(page.getByTestId('avvio-attesa')).toContainText('Sto cercando i tuoi progressi.', { timeout: 6000 });
+  await expect(page.getByTestId('avvio-attesa').getByRole('button', { name: 'Riprova' })).toBeVisible();
+  await expect(page.locator('.primo-avvio')).toHaveCount(0);
+  await expect(titolo(page, TITOLO_OGGI)).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.primo-avvio')).toHaveCount(0);
+});

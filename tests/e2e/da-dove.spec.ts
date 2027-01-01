@@ -117,3 +117,35 @@ test('«Impara questa linea»: parte dalla linea scelta; una linea che non c’�
   await expect(page.getByTestId('all-indizio')).toHaveCount(0);
   expect(errori).toEqual([]);
 });
+
+test('chi ha 30 minuti li ritrova, e le mosse nuove messe a mano restano', async ({ page }) => {
+  const errori = ascolta(page);
+  const piano = () => page.evaluate(() => new Promise<Record<string, unknown> | undefined>((ok) => {
+    const r = indexedDB.open('scacchi-aperture');
+    r.onsuccess = () => {
+      const g = r.result.transaction('profile').objectStore('profile').getAll();
+      g.onsuccess = () => { r.result.close(); ok((g.result[0] as { plan?: Record<string, unknown> } | undefined)?.plan); };
+    };
+  }));
+  await page.goto(`${BASE}#/impostazioni`);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.evaluate(() => new Promise<void>((ok) => {
+    const r = indexedDB.open('scacchi-aperture');
+    r.onsuccess = () => {
+      const t = r.result.transaction('profile', 'readwrite');
+      const ts = '2026-12-20T10:00:00.000Z';
+      t.objectStore('profile').put({ id: 'profile', createdAt: ts, updatedAt: ts, deleted: false, plan: { minutes: 30, dailyNew: 4 } });
+      t.oncomplete = () => { r.result.close(); ok(); };
+    };
+  }));
+  await page.goto(`${BASE}#/da-dove-parti`);
+  await page.reload();
+  await expect(parti(page)).toHaveAttribute('data-passo', '1');
+  await expect(page.getByRole('radio', { name: '30 min' })).toBeChecked();
+  await senzaScorrimentoDiLato(page);
+  await page.getByTestId('parti-avanti').click();
+  // Senza posizioni da provare il passo 2 può chiudersi subito: basta aver lasciato il primo.
+  await expect(parti(page)).not.toHaveAttribute('data-passo', '1');
+  expect(await piano()).toMatchObject({ minutes: 30, dailyNew: 4 });
+  expect(errori).toEqual([]);
+});

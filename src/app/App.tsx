@@ -3,13 +3,14 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { Pigra, Sezione } from '../screens/Sezione';
 import { Icona } from '../ui/Icona';
 import { avviaIndietro } from '../ui/indietro';
+import { Pulsante, StatoCaricamento, StatoErrore } from '../ui/Componenti';
 import { AreaToast } from '../ui/Sovrapposti';
 import { AvvisoAggiornamento } from './AvvisoAggiornamento';
 import { avviaImpostazioni, impostazioni } from './impostazioni';
 import { Navigazione } from './Navigazione';
 import { apriStorage } from './archivio';
 import {
-  attendiConTetto, avvioDaRifare, dimenticaPasso, eDuello, haProgressi, passoSalvato, primoAvvioFatto, salvaDuello, segnaPrimoAvvioFatto,
+  avvioDaRifare, cercaProgressi, dimenticaPasso, eDuello, passoSalvato, primoAvvioFatto, salvaDuello, segnaPrimoAvvioFatto,
   type FineAvvio,
 } from './primo-avvio';
 import { TITOLI, VOCI } from './navigazione';
@@ -64,18 +65,27 @@ function inCampoDiTesto(t: EventTarget | null): boolean {
   );
 }
 
+/** Dopo quanto, senza sapere se ci sono progressi, si dice che si sta aspettando. */
+const ATTESA_LUNGA_MS = 4000;
+
 export function App() {
   const rotta = rottaCorrente.value;
   const primaVolta = useRef(true);
   // `null`: senza il segno sul dispositivo si guarda prima se ci sono già dei progressi (arriva dalla versione 1, o ha
   // perso solo quel segno): chi ne ha non rivede il primo avvio.
   const [stato, setFatto] = useState<boolean | null>(() => (primoAvvioFatto() ? true : passoSalvato() === 'benvenuto' ? null : false));
+  // Finché non si sa, niente primo avvio: dopo un po' si dice che cosa si aspetta, e si può riprovare.
+  const [attesa, setAttesa] = useState<'breve' | 'lunga' | 'guasta'>('breve');
   useEffect(() => {
     if (stato !== null) return;
-    void attendiConTetto(apriStorage().then(haProgressi), 4000).then((ha) => {
-      if (ha) segnaPrimoAvvioFatto();
-      setFatto(ha === true);
+    const lenta = window.setTimeout(() => setAttesa('lunga'), ATTESA_LUNGA_MS);
+    void cercaProgressi(apriStorage).then((ha) => {
+      clearTimeout(lenta);
+      if (ha === 'incerto') return setAttesa('guasta');
+      if (ha === 'si') segnaPrimoAvvioFatto();
+      setFatto(ha === 'si');
     });
+    return () => clearTimeout(lenta);
   }, []);
   const rifa = avvioDaRifare.value;
   const fatto = stato === true && !rifa;
@@ -171,6 +181,17 @@ export function App() {
       <a class="salta" href="#contenuto" onClick={(e) => { e.preventDefault(); (document.getElementById('titolo-pagina') ?? document.querySelector<HTMLElement>('main h1'))?.focus(); }}>
         {testo('comune.saltaContenuto') || 'Salta al contenuto'}
       </a>
+      {stato === null && attesa !== 'breve' && (
+        <main id="contenuto" class="contenuto" data-testid="avvio-attesa">
+          {attesa === 'guasta' ? <StatoErrore frase={testo('avvio.nonLetti')} onRiprova={() => window.location.reload()} tornaA={null} /> : (
+            <>
+              <p role="status">{testo('avvio.attesa')}</p>
+              <StatoCaricamento />
+              <Pulsante onClick={() => window.location.reload()}>{testo('comune.riprova')}</Pulsante>
+            </>
+          )}
+        </main>
+      )}
       {mostraAvvio && <AvvisoAggiornamento />}
       {mostraAvvio && <Pigra carica={() => import('../screens/PrimoAvvio').then((m) => () => <m.PrimoAvvio onFine={fineAvvio} />)} />}
       {fatto && !senzaBarra && <Navigazione rotta={rotta} />}

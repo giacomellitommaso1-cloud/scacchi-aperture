@@ -364,11 +364,11 @@ export function StatoErrore({ senzaRete = false, frase = testo(senzaRete ? 'stat
 }
 
 /** «Analisi non disponibile»: blocco neutro, bordo tratteggiato, icona «i». Non riempie mai il vuoto con altro. */
-export function StatoNonDisponibile({ testo = 'Analisi non disponibile per questa posizione.' }: { testo?: string }) {
+export function StatoNonDisponibile({ testo: frase }: { testo?: string }) {
   return (
     <div class="non-disponibile" role="status">
       <Icona nome="info" dimensione={24} />
-      <p>{testo}</p>
+      <p>{frase ?? testo('ui.senzaAnalisi')}</p>
     </div>
   );
 }

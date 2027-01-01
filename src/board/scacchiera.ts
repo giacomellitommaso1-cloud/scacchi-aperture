@@ -13,6 +13,7 @@ import {
   descrizioneMossaFreccia,
   destinazioni,
   etichetteCaselle,
+  fraseErrore,
   giocaMossa,
   inScacco,
   latoAlTratto,
@@ -24,19 +25,19 @@ import {
   tipoSuonoMossa,
 } from './logica';
 import type { MossaUtente, PezzoPromozione, TastoDirezione, TipoSuono } from './logica';
-import { NOMI_SEGNI, disegnaSegni } from './segni';
+import { disegnaSegni } from './segni';
 import { creaSuoni } from './suoni';
 import { alternaSegno, casaDaPunto, coloreDaTasti, disegnaSegniUtente, gestoDestro, segnoDaGesto } from './segni-utente';
 import type { ColoreUtente, SegnoUtente } from './segni-utente';
 import type { EsitoLinea } from './tipi';
-import type { ControlloScacchiera, ProprietaScacchiera } from './tipi';
+import type { ControlloScacchiera, ProprietaScacchiera, TestiScacchiera } from './tipi';
 import './scacchiera.css';
 
-const PROMOZIONE: Record<PezzoPromozione, { nome: string; ruolo: string }> = {
-  q: { nome: 'Donna', ruolo: 'queen' },
-  r: { nome: 'Torre', ruolo: 'rook' },
-  n: { nome: 'Cavallo', ruolo: 'knight' },
-  b: { nome: 'Alfiere', ruolo: 'bishop' },
+const PROMOZIONE: Record<PezzoPromozione, { nome: 'Q' | 'R' | 'N' | 'B'; ruolo: string }> = {
+  q: { nome: 'Q', ruolo: 'queen' },
+  r: { nome: 'R', ruolo: 'rook' },
+  n: { nome: 'N', ruolo: 'knight' },
+  b: { nome: 'B', ruolo: 'bishop' },
 };
 
 function movimentoRidotto(): boolean {
@@ -59,9 +60,10 @@ function elemento<K extends keyof HTMLElementTagNameMap>(tag: K, classe: string,
   return el;
 }
 
-/** Monta la scacchiera dentro `contenitore`. Restituisce il controllo per aggiornarla e smontarla. */
-export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaScacchiera): ControlloScacchiera {
+/** Monta la scacchiera dentro `contenitore`, con le parole di `testi`. Restituisce il controllo per aggiornarla e smontarla. */
+export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaScacchiera, testi: TestiScacchiera): ControlloScacchiera {
   let p = iniziali;
+  let t = testi;
   const esterno = elemento('div', 'scacchiera', contenitore);
   esterno.dataset.testid = 'scacchiera';
   esterno.setAttribute('data-testid', 'scacchiera');
@@ -72,7 +74,6 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
   annuncio.setAttribute('aria-live', 'polite');
   // Descrizione a parole delle frecce e dei cerchi (DESIGN 6): solo per i lettori di schermo.
   const descrizioni = elemento('ul', 'scacchiera-annuncio', esterno);
-  descrizioni.setAttribute('aria-label', 'Frecce e cerchi sulla scacchiera');
   descrizioni.setAttribute('data-testid', 'descrizioni-segni');
   descrizioni.hidden = true;
   // Livello sopra le caselle (non intercetta i gesti): frecce e griglia delle 64 caselle per la tastiera.
@@ -92,7 +93,6 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
   sopra.append(segni, segniUtente);
   const griglia = elemento('div', 'scacchiera-caselle', sopra);
   griglia.setAttribute('role', 'grid');
-  griglia.setAttribute('aria-label', 'Caselle');
   const celle: HTMLElement[] = [];
   for (let r = 0; r < 8; r++) {
     const riga = elemento('div', 'scacchiera-riga', griglia);
@@ -268,7 +268,7 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
     mostra(m.fenDopo, [m.da as Key, m.a as Key]);
     cade(m.a as Key);
     suona(tipoSuonoMossa(m.san));
-    annuncio.textContent = annuncioMossa(m.san);
+    annuncio.textContent = annuncioMossa(m.san, t);
     if (p.onMossa?.(m) === false) {
       // Mossa non accettata da chi usa il componente: si torna alla posizione ricevuta.
       mostra(p.fen, daUci(p.ultimaMossa));
@@ -326,12 +326,12 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
     const gruppo = elemento('div', 'promozione-scelta', velo);
     gruppo.setAttribute('role', 'dialog');
     gruppo.setAttribute('aria-modal', 'true');
-    gruppo.setAttribute('aria-label', 'Scegli il pezzo per la promozione');
+    gruppo.setAttribute('aria-label', t.sceltaPromozione);
     for (const pz of PEZZI_PROMOZIONE) {
       const b = elemento('button', '', gruppo);
       b.type = 'button';
-      b.setAttribute('aria-label', PROMOZIONE[pz].nome);
-      b.title = PROMOZIONE[pz].nome;
+      b.setAttribute('aria-label', t.pezzi[PROMOZIONE[pz].nome]);
+      b.title = t.pezzi[PROMOZIONE[pz].nome];
       b.dataset.pezzo = pz;
       elemento('span', `pezzo-promozione ${PROMOZIONE[pz].ruolo} ${bianco ? 'white' : 'black'}`, b);
       b.addEventListener('click', () => {
@@ -388,9 +388,9 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
     descrizioni.replaceChildren();
     descrizioni.hidden = frecce.length + cerchi.length === 0;
     for (const f of frecce) {
-      elemento('li', '', descrizioni).textContent = `Freccia ${NOMI_SEGNI[f.tipo]}: ${descrizioneMossaFreccia(fenMostrata, f.da, f.a)}`;
+      elemento('li', '', descrizioni).textContent = t.freccia(f.tipo, descrizioneMossaFreccia(fenMostrata, f.da, f.a, t));
     }
-    for (const c of cerchi) elemento('li', '', descrizioni).textContent = `Cerchio ${NOMI_SEGNI[c.tipo]}: ${c.casa}`;
+    for (const c of cerchi) elemento('li', '', descrizioni).textContent = t.cerchio(c.tipo, c.casa);
   }
 
   // ---- Segni dell'utente (tasto destro e modalità «disegna») -----------------------------------
@@ -592,7 +592,7 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
     for (const c of celle) c.setAttribute('aria-selected', c.dataset.casa === sel ? 'true' : 'false');
   }
   function aggiornaCelle() {
-    const etichette = etichetteCaselle(fenMostrata);
+    const etichette = etichetteCaselle(fenMostrata, t);
     celle.forEach((c, i) => {
       const casa = casaDaIndice(i);
       c.dataset.casa = casa;
@@ -609,9 +609,7 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
 
   function annunciaSelezione(casa: string) {
     const mosse = destinazioni(fenMostrata).get(casa) ?? [];
-    annuncio.textContent = mosse.length
-      ? `${casa} selezionato. Mosse possibili: ${mosse.join(', ')}.`
-      : `${casa}: nessuna mossa possibile.`;
+    annuncio.textContent = mosse.length ? t.selezionato(casa, mosse) : t.nessunaMossa(casa);
   }
 
   /** Invio o Spazio su una casa: sceglie il pezzo, poi la casa di arrivo. */
@@ -624,7 +622,7 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
       if (sel === casa) {
         cg.cancelMove();
         aggiornaSelezione();
-        annuncio.textContent = 'Selezione annullata.';
+        annuncio.textContent = t.selezioneAnnullata;
       } else if (dest.get(sel)?.includes(casa)) {
         cg.selectSquare(casa as Key); // chessground gioca la mossa e chiama dopoMossa
       } else if (dest.has(casa)) {
@@ -633,14 +631,14 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
       } else {
         cg.cancelMove();
         aggiornaSelezione();
-        annuncio.textContent = 'Non è una mossa possibile.';
+        annuncio.textContent = t.nonPossibile;
       }
       return;
     }
     if (dest.has(casa)) {
       cg.selectSquare(casa as Key);
       annunciaSelezione(casa);
-    } else annuncio.textContent = `${casa}: nessuna mossa possibile.`;
+    } else annuncio.textContent = t.nessunaMossa(casa);
   }
 
   // Un lettore di schermo «tocca» la casella con un clic: i tocchi veri non arrivano qui (il livello è trasparente).
@@ -679,7 +677,7 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
       e.stopPropagation(); // Esc annulla la selezione e basta: non chiude anche la schermata
       cg.cancelMove();
       aggiornaSelezione();
-      annuncio.textContent = 'Selezione annullata.';
+      annuncio.textContent = t.selezioneAnnullata;
     }
   });
 
@@ -698,7 +696,6 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
   const idCampo = `scacchiera-mossa-${idIstanza}`;
   const etichettaCampo = elemento('label', 'scacchiera-digita-etichetta', campo);
   etichettaCampo.htmlFor = idCampo;
-  etichettaCampo.textContent = 'Scrivi una mossa, per esempio e2e4';
   const rigaCampo = elemento('div', 'scacchiera-digita-riga', campo);
   const ingresso = elemento('input', '', rigaCampo);
   ingresso.id = idCampo;
@@ -707,13 +704,20 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
   ingresso.autocapitalize = 'off';
   ingresso.spellcheck = false;
   ingresso.enterKeyHint = 'go';
-  ingresso.placeholder = 'es. e2e4 o Nf3';
   ingresso.setAttribute('autocorrect', 'off');
   const invia = elemento('button', 'scacchiera-digita-invia', rigaCampo);
   invia.type = 'submit';
-  invia.textContent = 'Gioca';
   const esitoCampo = elemento('p', 'scacchiera-digita-esito', campo);
   esitoCampo.setAttribute('role', 'status');
+  /** Le parole fisse: si riscrivono quando cambia la lingua. */
+  function scriviTesti() {
+    descrizioni.setAttribute('aria-label', t.elencoSegni);
+    griglia.setAttribute('aria-label', t.caselle);
+    etichettaCampo.textContent = t.campoMossa;
+    ingresso.placeholder = t.campoEsempio;
+    invia.textContent = t.gioca;
+  }
+  scriviTesti();
   let focusPrimaCampo: HTMLElement | null = null;
 
   function apriCampo() {
@@ -751,7 +755,7 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
     if (p.bloccata) return;
     const r = mossaDaTesto(fenMostrata, ingresso.value);
     if (r.tipo === 'errore') {
-      esitoCampo.textContent = r.motivo;
+      esitoCampo.textContent = fraseErrore(r.motivo, t);
       ingresso.setAttribute('aria-invalid', 'true');
       return;
     }
@@ -845,9 +849,17 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
   osservatore.observe(esterno);
 
   let mossaMostrataPrima: string | undefined;
-  function applica(nuove: ProprietaScacchiera) {
+  function applica(nuove: ProprietaScacchiera, parole?: TestiScacchiera) {
     const vecchie = p;
     p = nuove;
+    if (parole && parole !== t) {
+      // Altra lingua: le parole già scritte si riscrivono; ciò che era stato annunciato non si ripete.
+      t = parole;
+      scriviTesti();
+      aggiornaCelle();
+      annuncio.textContent = '';
+      esitoCampo.textContent = '';
+    }
     esterno.dataset.bloccata = p.bloccata ? 'si' : 'no';
     esterno.dataset.orientamento = p.orientamento ?? 'bianco';
     esterno.dataset.disegna = p.modoDisegna ? 'si' : 'no';
@@ -856,7 +868,7 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
       if (p.modoDisegna) interrompiTrascinamento(); // niente pezzo selezionato o a metà trascinamento
     }
     if (p.segniUtente === false && vecchie.segniUtente !== false) cancellaSegniUtente();
-    tavola.setAttribute('aria-label', p.etichetta ?? `Scacchiera, ${p.orientamento ?? 'bianco'} in basso`);
+    tavola.setAttribute('aria-label', p.etichetta ?? t.etichetta(p.orientamento ?? 'bianco'));
     if (p.orientamento !== vecchie.orientamento) {
       cg.set({ orientation: coloreChessground(p.orientamento ?? 'bianco') });
       ancora(); // il cambio di lato ridisegna tutto e svuota il contenitore
@@ -893,7 +905,7 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
       const mossa = p.ultimaMossa ? daUci(p.ultimaMossa) : p.fen === fenMostrata ? evidenziata : undefined;
       // La nuova posizione è una mossa giocata da fuori (es. «Mostrami una mossa»): si annuncia quella, non resta la precedente.
       const san = p.ultimaMossa && p.fen !== fenMostrata ? sanSeArrivaA(fenMostrata, p.ultimaMossa, p.fen) : null;
-      if (san) annuncio.textContent = annuncioMossa(san);
+      if (san) annuncio.textContent = annuncioMossa(san, t);
       mostra(p.fen, mossa);
     }
 

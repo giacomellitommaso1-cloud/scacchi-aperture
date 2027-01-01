@@ -126,8 +126,9 @@ test.describe('puzzle', () => {
     await ingresso(page);
     await page.getByTestId('puz-inizia').press('Enter');
     await expect(page.getByRole('heading', { level: 1, name: 'Da quanti punti parti?' })).toBeFocused();
-    await expect(page.locator('[data-partenza]')).toHaveText(['600', '1.000', '1.400', '1.800', 'Non lo so']);
-    await entroIlTetto(page);
+    await expect(page.locator('[data-partenza]')).toHaveText([/^600\s*Principiante$/, /^1\.000\s*Gioco ogni tanto$/, /^1\.400\s*Gioco spesso$/, /^1\.800\s*Esperto$/, /^Non lo so$/]);
+    // La domanda ha una parola accanto a ogni numero, per chi non li conosce.
+    await entroIlTetto(page, 14);
     for (const b of await page.locator('[data-partenza]').all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     expect((await scorre(page)).lato).toBeLessThanOrEqual(0);
     await page.goBack(); // senza rispondere non si salva niente
@@ -571,7 +572,7 @@ test.describe('puzzle', () => {
     await page.reload();
     await page.getByRole('button', { name: 'Solve' }).click();
     await expect(page.locator('[data-partenza="non-so"]')).toHaveText('Not sure');
-    await entroIlTetto(page);
+    await entroIlTetto(page, 14);
     await page.locator('[data-partenza="non-so"]').click();
     const id = await pronto(page);
     await entroIlTetto(page);
@@ -626,4 +627,28 @@ test.describe('puzzle senza service worker', () => {
     await expect(page.getByText('Nessun puzzle disponibile.')).toBeVisible();
     await expect(page.locator('.pz')).toHaveCount(0);
   });
+});
+
+test('«Indietro» mentre si salva la partenza: si torna all’ingresso e nessun puzzle parte', async ({ page }) => {
+  const errori = ascolta(page);
+  await ingresso(page);
+  await page.getByTestId('puz-inizia').click();
+  await expect(page.locator('[data-partenza="1400"]')).toBeVisible();
+  // Da qui ogni scrittura finisce dopo un secondo e mezzo.
+  await page.evaluate(() => {
+    const vero = IDBTransaction.prototype.addEventListener;
+    IDBTransaction.prototype.addEventListener = function (this: IDBTransaction, tipo: string, f: EventListenerOrEventListenerObject, o?: boolean | AddEventListenerOptions) {
+      const lento = tipo === 'complete' && this.mode === 'readwrite' && typeof f === 'function' ? (e: Event) => { setTimeout(() => f.call(this, e), 1500); } : f;
+      vero.call(this, tipo, lento, o);
+    } as typeof vero;
+  });
+  await page.locator('[data-partenza="1400"]').click();
+  await expect(page.locator('[data-partenza="1400"]')).toHaveAttribute('aria-busy', 'true');
+  await expect(page.locator('[data-partenza="1400"]')).toContainText('Carico');
+  await page.getByRole('button', { name: 'Indietro' }).click();
+  await expect(page.getByTestId('puz-inizia')).toBeVisible();
+  await page.waitForTimeout(3000);
+  await expect(page.locator('.pz')).toHaveCount(0);
+  await expect(page.getByTestId('puz-inizia')).toBeVisible();
+  expect(errori).toEqual([]);
 });

@@ -2,6 +2,7 @@
 // dalle schede salvate: qui nessun contenuto scacchistico.
 import type { AlberoUnito, Card, Opening, Review } from '../core/model/types';
 import { lineeDi } from '../core/srs';
+import { posizioneImparata } from '../core/srs/linee';
 import { indicizza, nomiLinee } from '../trainer';
 import { mosseDi } from './esplora-comune';
 import { famiglieItaliane, nomeDiLinea, type NomeMostrato } from './nomi-aperture';
@@ -20,12 +21,12 @@ export interface LineaElenco {
   stato: StatoLinea;
 }
 
-/** «Imparata» come nel traguardo: c'è la scheda con quella mossa e l'ultima risposta non è uno sbaglio. */
+/** Le mosse fatte sono quelle imparate (`posizioneImparata`). */
 export function elencoLinee(
   albero: AlberoUnito, schede: readonly Card[], ripassi: readonly Review[], aperture: readonly Opening[],
 ): LineaElenco[] {
   const ultima = new Map<string, number>(ripassi.map((r) => [r.cardId, r.rating])); // in ordine di data
-  const attese = new Map(schede.filter((c) => !c.deleted).map((c) => [c.id, c.uci]));
+  const carte = new Map(schede.filter((c) => !c.deleted).map((c) => [c.id, c]));
   const indice = indicizza([albero]);
   // Nell'ordine in cui si studiano: giro più basso, poi le più giocate.
   const linee = lineeDi([albero], (id) => indice.get(id)?.uci)
@@ -35,8 +36,8 @@ export function elencoLinee(
   const perNome = new Map(aperture.map((a) => [a.name, a]));
   return linee.map((l) => {
     const n = nomi.get(l.id)!;
-    const studiate = l.posizioni.filter((p) => attese.get(p.cardId) === p.uci);
-    const fatte = studiate.filter((p) => ultima.get(p.cardId) !== 1).length;
+    const studiate = l.posizioni.filter((p) => carte.get(p.cardId)?.uci === p.uci);
+    const fatte = studiate.filter((p) => posizioneImparata(carte.get(p.cardId), p.uci, ultima.get(p.cardId))).length;
     const d = n.distintiva;
     return {
       id: l.id,

@@ -73,6 +73,7 @@
 .pz-voce { display: flex; align-items: center; gap: var(--spazio-3); width: 100%; min-height: 60px; padding: var(--spazio-2) 0; border: 0; border-bottom: 1px solid var(--colore-bordo); background: none; color: var(--colore-testo); font: inherit; font-size: var(--t-frase); font-weight: 600; text-align: left; cursor: pointer; }
 .pz-voce-nome { flex: 1; min-width: 0; overflow-wrap: break-word; }
 .pz-voce-dato { font-family: var(--font-numeri); color: var(--colore-testo-secondario); }
+.pz-voce-parola { font-size: var(--t-piccolo); font-weight: 400; color: var(--colore-testo-secondario); text-align: right; }
 .pz-originale { display: block; font-size: var(--t-piccolo); font-weight: 400; color: var(--colore-testo-secondario); }
 .pz-scelte { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); column-gap: var(--spazio-4); }
 

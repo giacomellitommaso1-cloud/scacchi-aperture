@@ -1,6 +1,7 @@
 // Logica del primo avvio (SPEC_HUB 7, DESIGN_V3 4.26): quali passi, in che ordine, che cosa si ricorda. Niente interfaccia qui.
 import { signal } from '@preact/signals';
 import type { Color } from '../core/model/types';
+import { isStorageError } from '../storage/errors';
 import type { Storage } from '../storage';
 
 export type PassoId = 'benvenuto' | 'apertura' | 'tempo' | 'installa' | 'archivio';
@@ -37,19 +38,37 @@ export async function haProgressi(st: Pick<Storage, 'cards' | 'reviews' | 'reper
   return elenchi.some((e) => e.length > 0);
 }
 
+type Archivio = Parameters<typeof haProgressi>[0];
+
+/**
+ * Che cosa si sa dei progressi. Senza tetto di tempo: un archivio lento risponde comunque, e finché non risponde il primo
+ * avvio non si mostra. `incerto`: non si è potuto leggere (si offre «Riprova»). Dove il salvataggio proprio non esiste
+ * (navigazione privata) non c'è nulla da ritrovare: è un `no`.
+ */
+export async function cercaProgressi(apri: () => Promise<Archivio>): Promise<'si' | 'no' | 'incerto'> {
+  try {
+    return (await haProgressi(await apri())) ? 'si' : 'no';
+  } catch (e) {
+    return isStorageError(e) && e.code === 'non-disponibile' ? 'no' : 'incerto';
+  }
+}
+
 // ---- Link di un duello aperto prima del primo avvio -------------------------------------------
 
 export const CHIAVE_DUELLO = 'scacchi-aperture:duello-in-attesa';
 export const eDuello = (hash: string): boolean => /^#\/duello\/./i.test(hash);
 
+/** Dopo quanto un link messo da parte non vale più: un duello di ieri non deve portare via chi finisce oggi i Primi passi. */
+export const DURATA_DUELLO_MS = 24 * 60 * 60 * 1000;
+
 /** Il link si ricorda quando il primo avvio porta altrove (Primi passi). */
-export function salvaDuello(hash: string, m: Memoria | undefined = memoriaLocale()): void {
-  try { m?.setItem(CHIAVE_DUELLO, hash); } catch { /* senza memoria il link va riaperto */ }
+export function salvaDuello(hash: string, m: Memoria | undefined = memoriaLocale(), adesso = Date.now()): void {
+  try { m?.setItem(CHIAVE_DUELLO, `${adesso} ${hash}`); } catch { /* senza memoria il link va riaperto */ }
 }
-export function duelloInAttesa(m: Memoria | undefined = memoriaLocale()): string | null {
+export function duelloInAttesa(m: Memoria | undefined = memoriaLocale(), adesso = Date.now()): string | null {
   try {
-    const h = m?.getItem(CHIAVE_DUELLO);
-    return h && eDuello(h) ? h : null;
+    const [quando, h] = m?.getItem(CHIAVE_DUELLO)?.split(' ') ?? [];
+    return h && eDuello(h) && adesso - Number(quando) < DURATA_DUELLO_MS ? h : null;
   } catch {
     return null;
   }

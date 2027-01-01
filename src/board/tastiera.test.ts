@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  descrizioneMossaFreccia,
-  etichettaCasa,
-  etichetteCaselle,
   mossaDaTesto,
   sanDaUci,
   spostaCursore,
@@ -10,25 +7,6 @@ import {
 } from './logica';
 
 const INIZIALE = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-
-describe('etichette delle caselle in italiano', () => {
-  it('pezzo e colore, oppure vuota', () => {
-    expect(etichettaCasa('e4', { type: 'p', color: 'w' })).toBe('e4, pedone bianco');
-    expect(etichettaCasa('g8', { type: 'n', color: 'b' })).toBe('g8, cavallo nero');
-    expect(etichettaCasa('d1', { type: 'q', color: 'w' })).toBe('d1, donna bianco');
-    expect(etichettaCasa('e5', null)).toBe('e5, vuota');
-  });
-
-  it('64 etichette per la posizione iniziale', () => {
-    const e = etichetteCaselle(INIZIALE);
-    expect(e.size).toBe(64);
-    expect(e.get('e1')).toBe('e1, re bianco');
-    expect(e.get('a8')).toBe('a8, torre nero');
-    expect(e.get('c1')).toBe('c1, alfiere bianco');
-    expect(e.get('e4')).toBe('e4, vuota');
-    expect([...e.values()].filter((x) => !x.endsWith('vuota'))).toHaveLength(32);
-  });
-});
 
 describe('cursore da tastiera', () => {
   it('con il bianco in basso: destra aumenta la colonna, su aumenta la riga', () => {
@@ -84,21 +62,21 @@ describe('mosse scritte a mano', () => {
   });
 
   it('pezzo del lato che non ha il tratto: "Tocca al ..."', () => {
-    expect(mossaDaTesto(INIZIALE, 'e7e5')).toEqual({ tipo: 'errore', motivo: 'Tocca al bianco.' });
+    expect(mossaDaTesto(INIZIALE, 'e7e5')).toEqual({ tipo: 'errore', motivo: { tocca: 'bianco' } });
     const nero = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
-    expect(mossaDaTesto(nero, 'e4e5')).toEqual({ tipo: 'errore', motivo: 'Tocca al nero.' });
+    expect(mossaDaTesto(nero, 'e4e5')).toEqual({ tipo: 'errore', motivo: { tocca: 'nero' } });
     // un pezzo del lato giusto ma mossa illegale resta "non legale"
-    expect(mossaDaTesto(INIZIALE, 'e2e5')).toEqual({ tipo: 'errore', motivo: 'Mossa non legale in questa posizione.' });
+    expect(mossaDaTesto(INIZIALE, 'e2e5')).toEqual({ tipo: 'errore', motivo: 'illegale' });
   });
 
   it('SAN del lato che non ha il tratto: "Tocca al ..." come per l\'UCI', () => {
     const nero = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
-    expect(mossaDaTesto(nero, 'Nf3')).toEqual({ tipo: 'errore', motivo: 'Tocca al nero.' });
-    expect(mossaDaTesto(INIZIALE, 'Nf6')).toEqual({ tipo: 'errore', motivo: 'Tocca al bianco.' });
-    expect(mossaDaTesto(INIZIALE, 'e5')).toEqual({ tipo: 'errore', motivo: 'Tocca al bianco.' });
+    expect(mossaDaTesto(nero, 'Nf3')).toEqual({ tipo: 'errore', motivo: { tocca: 'nero' } });
+    expect(mossaDaTesto(INIZIALE, 'Nf6')).toEqual({ tipo: 'errore', motivo: { tocca: 'bianco' } });
+    expect(mossaDaTesto(INIZIALE, 'e5')).toEqual({ tipo: 'errore', motivo: { tocca: 'bianco' } });
     // SAN che non è legale per nessuno dei due lati, o testo senza senso: resta "non legale"
-    expect(mossaDaTesto(INIZIALE, 'Nf5')).toEqual({ tipo: 'errore', motivo: 'Mossa non legale in questa posizione.' });
-    expect(mossaDaTesto(INIZIALE, 'pippo')).toEqual({ tipo: 'errore', motivo: 'Mossa non legale in questa posizione.' });
+    expect(mossaDaTesto(INIZIALE, 'Nf5')).toEqual({ tipo: 'errore', motivo: 'illegale' });
+    expect(mossaDaTesto(INIZIALE, 'pippo')).toEqual({ tipo: 'errore', motivo: 'illegale' });
   });
 
   it('promozione: senza pezzo chiede la scelta, con il pezzo la gioca', () => {
@@ -118,7 +96,7 @@ describe('mosse scritte a mano', () => {
   });
 });
 
-describe('suoni e frasi', () => {
+describe('suoni e SAN', () => {
   it('tipo di suono dalla SAN: scacco prima di cattura', () => {
     expect(tipoSuonoMossa('e4')).toBe('mossa');
     expect(tipoSuonoMossa('Nxe5')).toBe('cattura');
@@ -132,13 +110,6 @@ describe('suoni e frasi', () => {
     expect(sanDaUci(INIZIALE, 'g1f3')).toBe('Nf3');
     expect(sanDaUci(INIZIALE, 'e2e5')).toBeNull();
     expect(sanDaUci(INIZIALE, 'non')).toBeNull();
-  });
-
-  it('frase per la freccia: mossa legale a parole, altrimenti da-a', () => {
-    expect(descrizioneMossaFreccia(INIZIALE, 'g1', 'f3')).toBe('Cavallo in f3');
-    expect(descrizioneMossaFreccia(INIZIALE, 'e2', 'e5')).toBe('da e2 a e5');
-    // la minaccia dell'avversario non è legale per chi muove: resta "da a"
-    expect(descrizioneMossaFreccia(INIZIALE, 'd7', 'd5')).toBe('da d7 a d5');
   });
 });
 

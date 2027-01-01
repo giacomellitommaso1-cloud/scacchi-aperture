@@ -126,7 +126,7 @@ export function CampoRicerca({ valore, onCambia, etichetta, segnaposto, onInvio 
         }}
       />
       {valore !== '' && (
-        <button type="button" class="ricerca-cancella" aria-label="Cancella la ricerca" title="Cancella la ricerca" onClick={svuota}>
+        <button type="button" class="ricerca-cancella" aria-label={testo('ui.cancellaRicerca')} title={testo('ui.cancellaRicerca')} onClick={svuota}>
           <Icona nome="chiudi" dimensione={20} />
         </button>
       )}

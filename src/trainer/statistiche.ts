@@ -3,7 +3,7 @@
 import type { Color, Review } from '../core/model/types';
 import { STATS } from '../core/params';
 import { endOfLocalDay, giornoPrima, localDay } from '../core/srs/day';
-import { lineaImparata, lineeDi } from '../core/srs/linee';
+import { lineaImparata, lineeDi, posizioneImparata } from '../core/srs/linee';
 import { scadenza } from '../core/srs/plan';
 import type { Storage } from '../storage';
 import { indicizza } from './indice';
@@ -71,10 +71,9 @@ export async function calcolaStatistiche(o: OpzioniStatistiche): Promise<Statist
     ultima.set(r.cardId, r);
   }
 
-  // Imparata (SPEC_MEMORIA 1): ogni posizione della linea ha una scheda e l'ultima risposta non è uno sbaglio.
+  // Linea imparata: lo è ogni sua posizione.
   const percorsi = lineeDi(alberi, (id) => indice.get(id)?.uci);
-  const studiate = new Set(valide.keys());
-  const inErrore = new Set([...ultima].filter(([, r]) => r.rating === 1).map(([id]) => id));
+  const imparate = new Set([...valide].filter(([id, c]) => posizioneImparata(c, indice.get(id)!.uci, ultima.get(id)?.rating)).map(([id]) => id));
 
   const fine = endOfLocalDay(o.now, o.timeZone).getTime();
   const oggi = localDay(o.now, o.timeZone);
@@ -115,7 +114,7 @@ export async function calcolaStatistiche(o: OpzioniStatistiche): Promise<Statist
 
   return {
     vuote: ripassi.length === 0,
-    lineeImparate: percorsi.filter((l) => lineaImparata(l, studiate, inErrore)).length,
+    lineeImparate: percorsi.filter((l) => lineaImparata(l, imparate, new Set())).length,
     lineeTotali: percorsi.length,
     daRipassare: [...valide.values()].filter((c) => !(scadenza(c, o.now) >= fine)).length,
     posizioniNuove: indice.size - valide.size,

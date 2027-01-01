@@ -2,6 +2,7 @@
 // Telefono: scheda a scorrimento dal basso (maniglia, Esc la riduce). Tablet e PC: colonna con scorrimento interno.
 import type { ComponentChildren } from 'preact';
 import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
+import { testo as parola } from '../testi';
 import { Chip, Segmentato, StatoNonDisponibile } from './Componenti';
 import { Icona } from './Icona';
 import { MossaSan } from './MossaSan';
@@ -12,11 +13,6 @@ import type { LineaDaMostrare } from './anteprima';
 import { pannelloAperto } from './pila';
 
 export type ModoSpiegazione = 'base' | 'approfondita';
-
-const OPZIONI = [
-  { valore: 'base', etichetta: 'Base' },
-  { valore: 'approfondita', etichetta: 'Approfondita' },
-] as const;
 
 interface Props {
   /** Titolo («Perché questa mossa», «Perché non funziona», «Idea del piano»): arriva da chi usa il pannello. */
@@ -53,7 +49,7 @@ interface Props {
  */
 export function NotaTu({ you, colore, testo }: { you: 'w' | 'b' | undefined; colore: 'w' | 'b' | null; testo: string }) {
   if (!you || you === colore || !parlaATu(testo)) return null;
-  return <p class="pannello-tu" data-testid="pannello-tu">Qui «tu» è chi gioca il {you === 'w' ? 'Bianco' : 'Nero'}.</p>;
+  return <p class="pannello-tu" data-testid="pannello-tu">{parola(you === 'w' ? 'ui.tuBianco' : 'ui.tuNero')}</p>;
 }
 
 /** Vero sotto i 600 px (telefono): la forma `auto` diventa scheda dal basso. */
@@ -80,7 +76,7 @@ function ChipLinea({ s, notazione, onLinea }: { s: Extract<Segmento, { tipo: 'li
   return (
     <Chip
       class="chip-linea"
-      etichetta={`Mostra sulla scacchiera: ${etichettaMosse(s.mosse.map((m) => m.san), notazione)}`}
+      etichetta={parola('ui.mostraLinea', { mosse: etichettaMosse(s.mosse.map((m) => m.san), notazione) })}
       onClick={() => onLinea?.({ fen: s.fen, mosse: s.mosse.map((m) => m.uci) })}
     >
       {s.mosse.map((m, i) => (
@@ -154,7 +150,7 @@ export function PannelloSpiegazioni({
     return () => window.removeEventListener('keydown', giu);
   }, [scorciatoie]);
 
-  const nonDisp = !spiegazione && conValutazione ? 'Spiegazione non disponibile.' : undefined;
+  const nonDisp = !spiegazione && conValutazione ? parola('stato.spiegazioneMancante') : undefined;
   return (
     <section
       class={`pannello ${scheda ? 'pannello-scheda' : 'pannello-colonna'}${scheda && !aperta ? ' pannello-chiuso' : ''}`}
@@ -174,7 +170,7 @@ export function PannelloSpiegazioni({
         class="pannello-maniglia"
         aria-expanded={aperta}
         aria-controls={idCorpo}
-        aria-label={aperta ? 'Riduci la spiegazione' : 'Mostra la spiegazione'}
+        aria-label={parola(aperta ? 'ui.riduciSpiegazione' : 'ui.apriSpiegazione')}
         onClick={() => setAperta(!aperta)}
       >
         <span class="pannello-barretta" aria-hidden="true" />
@@ -182,7 +178,12 @@ export function PannelloSpiegazioni({
       </button>
       <header class="pannello-testata">
         <h2 class="pannello-titolo">{titolo}</h2>
-        <Segmentato opzioni={OPZIONI} valore={modo} onCambia={cambia} etichetta="Tipo di spiegazione" />
+        <Segmentato<ModoSpiegazione>
+          opzioni={[{ valore: 'base', etichetta: parola('imp.base') }, { valore: 'approfondita', etichetta: parola('imp.approfondita') }]}
+          valore={modo}
+          onCambia={cambia}
+          etichetta={parola('ui.tipoSpiegazione')}
+        />
       </header>
       <div class="pannello-corpo" id={idCorpo} data-testid="pannello-corpo">
         {paragrafi && contestoColore !== undefined && <NotaTu you={spiegazione?.you} colore={contestoColore} testo={testo} />}
@@ -196,7 +197,7 @@ export function PannelloSpiegazioni({
         {lineaAttiva && (
           <button type="button" class="pulsante pulsante-testuale pannello-ripristina" onClick={onRipristina}>
             <Icona nome="ripristina" dimensione={20} />
-            Ripristina
+            {parola('all.ripristina')}
           </button>
         )}
       </div>

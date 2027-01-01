@@ -68,14 +68,11 @@ const salvate = (page: Page) => page.evaluate((id) => new Promise<number>((ok) =
 }), ID);
 
 const schermata = (page: Page) => page.getByTestId('analisi');
-/** La scacchiera riceve le proprietà un fotogramma dopo il disegno della schermata: «/» prima si perde. */
-const sbloccata = (page: Page) => expect(page.locator('.ana-posto .scacchiera')).toHaveAttribute('data-bloccata', 'no');
 /** `DONNA` già analizzata: un solo errore mio certo, la quinta mossa. `fino` = ultima posizione salvata. */
 const donnaAnalizzata = (fino = DONNA.length) => Array.from({ length: fino + 1 }, (_, ply) => ({
   ply, pass: 2, eval: { depth: 18, src: 'prova', pvs: [{ cp: ply >= 9 ? -900 : 0, moves: ply === 8 ? ['b1c3'] : ply === 9 ? ['f6g4'] : [] }] },
 }));
 async function muovi(page: Page, uci: string) {
-  await sbloccata(page);
   await page.locator('.ana-posto .scacchiera').press('/');
   await page.locator('.scacchiera-digita input').fill(uci);
   await page.keyboard.press('Enter');
@@ -166,7 +163,6 @@ test('partita breve col motore vero: analisi, riepilogo, sfoglia, spiegazione, R
   // Riprova: la posizione di prima, sbloccata; la mossa della partita è sbagliata, senza salvare nulla.
   await page.getByTestId('ana-riprova').click();
   await expect(page.getByTestId('ana-maestro')).toContainText('Trova una mossa migliore');
-  await sbloccata(page);
   await page.locator('.scacchiera').press('/');
   await page.locator('.scacchiera-digita input').fill('d1g4');
   await page.keyboard.press('Enter');
@@ -403,7 +399,8 @@ test('«Non riesco a giudicarla»: il pezzo torna indietro; il fuoco non si perd
   await page.getByTestId('ana-riprova').press('Enter');
   await expect(page.locator('.ana-posto [data-casa]:focus')).toHaveCount(1);
   const scacchiera = page.locator('.ana-posto .scacchiera');
-  await sbloccata(page);
+  // La posizione dell'errore è quella col tratto a chi ha sbagliato: si aspetta che sia lei sulla scacchiera.
+  await expect(scacchiera).toHaveAttribute('data-fen', / w KQkq - 1 5$/);
   const prima = await scacchiera.getAttribute('data-fen');
   await muovi(page, 'h2h3');
   await expect(page.getByTestId('ana-maestro')).toContainText('Non riesco a giudicarla');

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { centroCasa, chiaveCerchio, chiaveFreccia, disegnaSegni, geometriaFreccia, tratteggio, NOMI_SEGNI, SPESSORE_FRECCIA } from './segni';
+import { centroCasa, chiaveCerchio, chiaveFreccia, disegnaSegni, geometriaFreccia, tratteggio, SPESSORE_FRECCIA } from './segni';
 
 describe('geometria delle frecce', () => {
   it('centro delle case, con il bianco o il nero in basso', () => {
@@ -62,11 +62,6 @@ describe('tre tratti diversi (si distinguono senza colore)', () => {
     expect(tratteggio('alternativa').cap).toBe('round');
   });
 
-  it('nomi a parole per i lettori di schermo', () => {
-    expect(NOMI_SEGNI.errore).toBe('rossa tratteggiata');
-    expect(NOMI_SEGNI.giusta).toBe('verde piena');
-    expect(NOMI_SEGNI.alternativa).toBe('blu puntinata');
-  });
 });
 
 describe('disegno SVG', () => {

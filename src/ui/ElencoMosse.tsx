@@ -100,7 +100,7 @@ export function ElencoMosse({ mosse, notazione, corrente, onScegli, forma = 'aut
 
   if (chip) {
     return (
-      <ol class="mosse-fila" ref={fila} aria-label="Mosse">
+      <ol class="mosse-fila" ref={fila} aria-label={testo('ui.mosse')}>
         {coppie.map((n) => (
           <li key={n} class="mosse-coppia">
             <span class="mosse-numero">{n + 1}.</span>
@@ -116,10 +116,10 @@ export function ElencoMosse({ mosse, notazione, corrente, onScegli, forma = 'aut
   }
   return (
     <table class="mosse-tabella">
-      <caption class="solo-lettori">Mosse</caption>
+      <caption class="solo-lettori">{testo('ui.mosse')}</caption>
       <colgroup><col class="mosse-col-numero" /><col /><col /></colgroup>
       <thead class="solo-lettori">
-        <tr><th scope="col">Numero</th><th scope="col">Bianco</th><th scope="col">Nero</th></tr>
+        <tr><th scope="col">{testo('ui.numero')}</th><th scope="col">{testo('colore.bianco')}</th><th scope="col">{testo('colore.nero')}</th></tr>
       </thead>
       <tbody>
         {coppie.map((n) => (

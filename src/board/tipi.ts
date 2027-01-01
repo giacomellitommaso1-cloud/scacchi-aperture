@@ -30,6 +30,42 @@ export type EsitoLinea = 'finita' | 'interrotta' | 'illegale';
 
 export type { TipoSuono };
 
+/**
+ * Tutte le parole che la scacchiera mostra o fa leggere: il modulo non ne ha di sue, le passa chi la monta
+ * (`ui/Scacchiera` le prende da `testi/scacchiera`, nella lingua attiva).
+ */
+export interface TestiScacchiera {
+  /** Nomi dei pezzi per lettera SAN (`P` il pedone), con l'iniziale maiuscola. */
+  pezzi: Record<'K' | 'Q' | 'R' | 'B' | 'N' | 'P', string>;
+  arroccoCorto: string;
+  arroccoLungo: string;
+  vaIn(pezzo: string, casa: string): string;
+  prende(pezzo: string, casa: string): string;
+  /** Aggiunta per la promozione, col nome del pezzo. */
+  promosso(pezzo: string): string;
+  scacco: string;
+  matto: string;
+  daA(da: string, a: string): string;
+  casaVuota(casa: string): string;
+  casaPiena(casa: string, pezzo: string, bianco: boolean): string;
+  elencoSegni: string;
+  freccia(tipo: TipoSegno, mossa: string): string;
+  cerchio(tipo: TipoSegno, casa: string): string;
+  caselle: string;
+  etichetta(orientamento: Orientamento): string;
+  sceltaPromozione: string;
+  selezionato(casa: string, mosse: string[]): string;
+  nessunaMossa(casa: string): string;
+  selezioneAnnullata: string;
+  nonPossibile: string;
+  campoMossa: string;
+  campoEsempio: string;
+  gioca: string;
+  scriviMossa: string;
+  toccaA(lato: Orientamento): string;
+  mossaIllegale: string;
+}
+
 /** Interfaccia della scacchiera per i moduli futuri. */
 export interface ProprietaScacchiera {
   /** Posizione da mostrare (FEN completa). */
@@ -88,14 +124,14 @@ export interface ProprietaScacchiera {
   tastiera?: boolean;
   /** Lato massimo in px (predefinito 640). Il lato reale è un multiplo di 8. */
   latoMassimo?: number;
-  /** Testo per i lettori di schermo (predefinito: "Scacchiera, bianco in basso"). */
+  /** Testo per i lettori di schermo (predefinito: `TestiScacchiera.etichetta`, che dice chi sta in basso). */
   etichetta?: string;
 }
 
 /** Controllo restituito da `montaScacchiera`. */
 export interface ControlloScacchiera {
   /** Passa le proprietà nuove (tutte, anche quelle invariate). */
-  aggiorna(proprieta: ProprietaScacchiera): void;
+  aggiorna(proprieta: ProprietaScacchiera, testi?: TestiScacchiera): void;
   /** Ferma la linea animata, se c'è (la posizione resta dov'è). */
   interrompiLinea(): void;
   /** Suona un effetto (per esempio `giusto` o `errore`) se i suoni sono attivi. */

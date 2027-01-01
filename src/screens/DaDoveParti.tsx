@@ -109,13 +109,12 @@ export function DaDoveParti() {
 }
 
 function Tempo({ onAvanti }: { onAvanti: () => void }) {
-  type Minuti = '5' | '10' | '20';
-  const [minuti, setMinuti] = useState<Minuti>(() => {
-    const ora = String(impostazioni.value.minuti);
-    return ora === '5' || ora === '20' ? ora : '10';
-  });
+  type Minuti = `${(typeof TETTO.minuti)[number]}`;
+  const [minuti, setMinuti] = useState<Minuti>(() => `${impostazioni.value.minuti}`);
   const conferma = () => {
-    void cambia({ minuti: Number(minuti) as (typeof TETTO.minuti)[number] });
+    // Si scrive solo se cambia: scrivere i minuti riporta le mosse nuove al giorno al massimo, e un numero messo a mano resta.
+    const scelti = TETTO.minuti.find((m) => `${m}` === minuti);
+    if (scelti !== undefined && scelti !== impostazioni.value.minuti) void cambia({ minuti: scelti });
     onAvanti();
   };
   return (
@@ -127,7 +126,7 @@ function Tempo({ onAvanti }: { onAvanti: () => void }) {
         etichetta={testo('parti.tempo')}
         valore={minuti}
         onCambia={setMinuti}
-        opzioni={(['5', '10', '20'] as const).map((m) => ({ valore: m, etichetta: `${m} min` }))}
+        opzioni={TETTO.minuti.map((m) => ({ valore: `${m}` as Minuti, etichetta: testo('comune.min', { n: m }) }))}
       />
       <div class="parti-azioni">
         <Pulsante variante="primario" onClick={conferma} data-testid="parti-avanti">{testo('comune.avanti')}</Pulsante>

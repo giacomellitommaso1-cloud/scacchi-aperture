@@ -1,5 +1,6 @@
 // Repertorio scelto dall'utente (V1-041): quali alberi, come si sceglie e si toglie, come si allineano le schede di ripasso.
 // Nessun testo scacchistico: nomi, mosse e numeri vengono dagli alberi e da `openings.json.gz`.
+import { posizioneImparata } from '../core/srs/linee';
 import { positionKey } from '../core/chess';
 import type { AlberoUnito, Card, Color, IndiceRepertori, Level, Opening, RepertoireRecord, Review } from '../core/model/types';
 import { keyLineOf } from '../core/repertoire';
@@ -143,18 +144,18 @@ export const daStudiare = (scelti: readonly Scelto[], miei: readonly Scelto[] = 
 
 /**
  * Il prossimo traguardo (SPEC_UNICA 2): le mie posizioni fino al primo giro non ancora imparato tutto, e quante di quelle
- * lo sono. Imparata come nelle statistiche: c'è la scheda, con quella mossa, e l'ultima risposta non è uno sbaglio.
+ * lo sono (`posizioneImparata`).
  * `totale` 0 = in questo albero non c'è nulla da allenare.
  */
 export function traguardo(albero: Pick<AlberoUnito, 'color' | 'nodes'>, schede: readonly Card[], ripassi: readonly Review[]): { fatte: number; totale: number } {
   const ultima = new Map<string, number>(ripassi.map((r) => [r.cardId, r.rating])); // in ordine di data
-  const attese = new Map(schede.filter((c) => !c.deleted).map((c) => [c.id, c.uci]));
+  const carte = new Map(schede.filter((c) => !c.deleted).map((c) => [c.id, c]));
   const mie = new Map<string, { giro: Level; fatta: boolean }>();
   for (const n of albero.nodes) {
     if (!n.my) continue;
     const id = idScheda(albero.color, n.key);
     const giro = mie.get(id)?.giro;
-    mie.set(id, { giro: giro !== undefined && giro < n.giro ? giro : n.giro, fatta: attese.get(id) === n.my.uci && ultima.get(id) !== 1 });
+    mie.set(id, { giro: giro !== undefined && giro < n.giro ? giro : n.giro, fatta: posizioneImparata(carte.get(id), n.my.uci, ultima.get(id)) });
   }
   let meta = { fatte: 0, totale: 0 };
   for (const giro of [1, 2, 3, 4, 5]) {

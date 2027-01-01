@@ -433,8 +433,8 @@ function NonTrovata() {
       <h1 id="titolo-pagina" tabIndex={-1}>{testo('esplora.titolo')}</h1>
       <StatoVuoto
         illustrazione="lente"
-        frase="Questa apertura non c'è più nell'elenco."
-        azione={<Pulsante variante="primario" href="#/esplora">Torna all'elenco</Pulsante>}
+        frase={testo('esplora.nonTrovata')}
+        azione={<Pulsante variante="primario" href="#/esplora">{testo('esplora.tornaElenco')}</Pulsante>}
       />
     </>
   );

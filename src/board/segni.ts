@@ -7,13 +7,6 @@ import type { CerchioScacchiera, FrecciaScacchiera, TipoSegno } from './tipi';
 const NS = 'http://www.w3.org/2000/svg';
 
 export const COLORI_SEGNI: Record<TipoSegno, string> = { giusta: '#1E7A46', errore: '#B3261E', alternativa: '#1F5FA8', maestro: '#C0291D' };
-/** Nome a parole, per i lettori di schermo ("Freccia rossa tratteggiata: ..."). */
-export const NOMI_SEGNI: Record<TipoSegno, string> = {
-  giusta: 'verde piena',
-  errore: 'rossa tratteggiata',
-  alternativa: 'blu puntinata',
-  maestro: 'rossa del maestro',
-};
 
 /** Spessore: 12% di una casella. Il disegno è in unità "casella" (viewBox 0 0 8 8). */
 export const SPESSORE_FRECCIA = 0.12;

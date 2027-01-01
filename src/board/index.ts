@@ -1,6 +1,6 @@
 // Punto d'ingresso del modulo `board`. NON importa Chessground né chess.js in modo statico:
 // la scacchiera vera si carica con `import()` (pezzo `board-*.js`), così il primo caricamento resta leggero.
-import type { ControlloScacchiera, ProprietaScacchiera } from './tipi';
+import type { ControlloScacchiera, ProprietaScacchiera, TestiScacchiera } from './tipi';
 
 export type {
   CerchioScacchiera,
@@ -9,12 +9,13 @@ export type {
   FrecciaScacchiera,
   LineaScacchiera,
   ProprietaScacchiera,
+  TestiScacchiera,
   TipoSegno,
   TipoSuono,
 } from './tipi';
 export type { MossaUtente, Orientamento, PezzoPromozione } from './logica';
 
-type Monta = (contenitore: HTMLElement, proprieta: ProprietaScacchiera) => ControlloScacchiera;
+type Monta = (contenitore: HTMLElement, proprieta: ProprietaScacchiera, testi: TestiScacchiera) => ControlloScacchiera;
 
 let caricamento: Promise<Monta> | null = null;
 

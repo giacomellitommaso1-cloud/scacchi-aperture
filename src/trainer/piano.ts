@@ -43,6 +43,8 @@ export interface OggiPreparato {
   /** Schede già studiate, e tra queste quelle con l'ultima risposta sbagliata. */
   studiate: string[];
   inErrore: string[];
+  /** Schede non ancora in ripasso (`state` diverso da 2): non contano come imparate. */
+  nonInRipasso?: string[];
   /** Schede sicure (stabilità alta): nei tratti lunghi la loro mossa la scorre l'app. */
   sicure: string[];
 }
@@ -151,7 +153,7 @@ export async function preparaPiano(o: OpzioniPiano): Promise<OggiPreparato> {
   return {
     piano, daRiproporre, tempi, minuti: Math.ceil(piano.seconds! / 60),
     tappe: scelte.map(inPiano), tappeFuori: resto.map(inPiano),
-    studiate: [...conScheda], inErrore: [...conScheda].filter((id) => ultima.get(id)?.rating === 1), sicure: [...sicure],
+    studiate: [...conScheda], nonInRipasso: valide.filter((c) => c.state !== 2).map((c) => c.id), inErrore: [...conScheda].filter((id) => ultima.get(id)?.rating === 1), sicure: [...sicure],
   };
 }
 

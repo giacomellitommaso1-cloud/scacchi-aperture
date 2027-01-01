@@ -44,6 +44,16 @@ async function fintoChesscom(page: Page, games: object[] = MESE): Promise<string
 
 const titolo = (page: Page, nome: string) => page.getByRole('heading', { level: 1, name: nome, exact: true });
 const righe = (page: Page) => page.locator('li.partita');
+// Sul PC importazione ed elenco stanno affiancati (DESIGN_V3 4.23): si guarda la parte che serve.
+const largo = (page: Page) => page.viewportSize()!.width >= 1024;
+const salvate = (page: Page) => page.locator(largo(page) ? '.partite-lista li.partita' : 'li.partita');
+const trovate = (page: Page) => page.locator('.importa-trovate li.partita');
+/** Dall'elenco all'importazione: sul PC è già lì accanto. */
+async function apriImporta(page: Page) {
+  if (largo(page)) return;
+  await page.getByRole('link', { name: 'Importa', exact: true }).last().click();
+  await expect(titolo(page, 'Importa')).toBeFocused();
+}
 const nome = (page: Page) => page.getByRole('textbox', { name: 'Nome utente' });
 const cerca = (page: Page) => page.getByRole('button', { name: 'Cerca partite' });
 const radio = (page: Page, voce: string) => page.getByRole('radio', { name: voce });
@@ -74,7 +84,9 @@ const parole = (page: Page) => page.evaluate(() => {
 });
 async function entroIlTetto(page: Page) {
   const p = await parole(page);
-  expect(p.length, p.join(' ')).toBeLessThanOrEqual(20);
+  // Sul PC l'elenco porta con sé anche le parole dell'importazione.
+  const insieme = largo(page) && (await page.locator('.partite-pc').count()) > 0;
+  expect(p.length, p.join(' ')).toBeLessThanOrEqual(insieme ? 32 : 20);
 }
 
 /** Salva direttamente `n` partite (per elenchi lunghi e filtri). */
@@ -114,8 +126,7 @@ test('stato vuoto, poi Chess.com: parte solo col tocco, si salva solo la partita
   await expect(titolo(page, 'Partite')).toBeVisible();
   await expect(page.getByText('Importa la prima partita.')).toBeVisible();
   await entroIlTetto(page);
-  await page.getByRole('link', { name: 'Importa', exact: true }).last().click();
-  await expect(titolo(page, 'Importa')).toBeFocused();
+  await apriImporta(page);
   await entroIlTetto(page);
   await nome(page).fill(IO);
   expect(richieste).toEqual([]);
@@ -135,11 +146,11 @@ test('stato vuoto, poi Chess.com: parte solo col tocco, si salva solo la partita
   await expect(page.getByText('Già salvata')).toHaveCount(1);
 
   await page.goto(PARTITE);
-  await expect(righe(page)).toHaveCount(1);
-  for (const t of ['Vinta', 'Avversario 1020', 'Blitz', 'Da analizzare']) await expect(righe(page)).toContainText(t);
-  await expect(righe(page).locator('.partita-apertura')).not.toBeEmpty();
-  await expect(righe(page)).not.toContainText(ALTRO); // i nomi non si salvano
-  await expect(righe(page).getByRole('link')).toHaveAccessibleName(/Con il Bianco/);
+  await expect(salvate(page)).toHaveCount(1);
+  for (const t of ['Vinta', 'Avversario 1020', 'Blitz', 'Da analizzare']) await expect(salvate(page)).toContainText(t);
+  await expect(salvate(page).locator('.partita-apertura')).not.toBeEmpty();
+  await expect(salvate(page)).not.toContainText(ALTRO); // i nomi non si salvano
+  await expect(salvate(page).getByRole('link')).toHaveAccessibleName(/Con il Bianco/);
 
   const prima = richieste.length;
   await page.goto(IMPORTA);
@@ -165,7 +176,7 @@ test('Lichess: elenco, e tastiera dal campo alla partita', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/#\/analisi\/lichess%3Aabcd1234$/);
   await page.goto(PARTITE);
-  await expect(righe(page)).toContainText('Vinta');
+  await expect(salvate(page)).toContainText('Vinta');
   expect(errori).toEqual([]);
 });
 
@@ -235,7 +246,7 @@ test('senza rete: messaggio chiaro, il PGN funziona e le partite salvate si apro
   await context.setOffline(true);
   await page.reload();
   await expect(righe(page)).toHaveCount(2);
-  await page.getByRole('link', { name: 'Importa', exact: true }).click();
+  if (!largo(page)) await page.getByRole('link', { name: 'Importa', exact: true }).click();
   await page.route('https://api.chess.com/**', (route) => route.abort('internetdisconnected'));
   await nome(page).fill(IO);
   await cerca(page).click();
@@ -243,7 +254,7 @@ test('senza rete: messaggio chiaro, il PGN funziona e le partite salvate si apro
   await page.getByRole('button', { name: 'Incolla PGN' }).click();
   await page.getByRole('textbox', { name: 'Testo PGN' }).fill(MOSSE);
   await page.getByRole('button', { name: 'Leggi partite' }).click();
-  await expect(righe(page)).toHaveCount(1);
+  await expect(trovate(page)).toHaveCount(1);
   await context.setOffline(false);
   expect(errori.filter((e) => !/ERR_INTERNET_DISCONNECTED/.test(e))).toEqual([]);
 });
@@ -274,7 +285,7 @@ test('PGN: rotto, più partite, varianti, doppioni, colore chiesto, testo mai in
   await foglio.getByRole('button', { name: `Nero: ${ALTRO}` }).click();
   await expect(page).toHaveURL(/#\/analisi\/pgn%3A[0-9a-f]{64}$/);
   await page.goto(PARTITE);
-  await expect(righe(page)).toContainText('Persa');
+  await expect(salvate(page)).toContainText('Persa');
 
   await page.goto(IMPORTA);
   await radio(page, 'Incolla PGN').click();
@@ -337,7 +348,7 @@ test('testo al 200%, inglese e parole', async ({ page }) => {
   await page.goto(PARTITE);
   await inInglese(page);
   await expect(titolo(page, 'Games')).toBeVisible();
-  await expect(righe(page).first()).toContainText('Opponent');
+  await expect(salvate(page).first()).toContainText('Opponent');
   await entroIlTetto(page);
   await page.goto(IMPORTA);
   await expect(titolo(page, 'Import')).toBeVisible();

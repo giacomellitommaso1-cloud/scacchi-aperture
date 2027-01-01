@@ -35,3 +35,15 @@
   .passi-gioco > .passi-campo { grid-area: campo; width: 100%; align-self: start; }
   .passi-gioco > .passi-piede { grid-area: piede; }
 }
+
+/* Telefono basso (360×640): la tappa sta tutta nello schermo, con la scacchiera ferma e «Avanti» in vista. I testi non cambiano. */
+@media (max-width: 699px) and (max-height: 700px) and (orientation: portrait) {
+  .senza-nav .contenuto:has(.passi-gioco) { padding-block: var(--spazio-2); }
+  .passi-gioco { gap: var(--spazio-1); }
+  .passi-gioco > .barra-pagina { min-height: 0; margin-block: 0; padding-block: 0; }
+  .passi-gioco > .passi-testo { font-size: 0.9375rem; line-height: 1.35; }
+  .passi-gioco .passi-titolo { font-size: 1.125rem; }
+  .passi-gioco > .passi-campo { width: min(100%, max(272px, 100dvh - 23rem)); }
+  .passi-gioco .timbro-posto { padding-block: 0; }
+  .passi-gioco .timbro-grande { padding-block: var(--spazio-1); font-size: 1.125rem; }
+}

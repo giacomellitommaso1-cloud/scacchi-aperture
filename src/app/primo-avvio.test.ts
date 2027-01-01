@@ -2,10 +2,10 @@ import 'fake-indexeddb/auto';
 import { describe, expect, it, vi } from 'vitest';
 import { MESSAGGI_ERRORE } from '../engine';
 import type { StatoMotoreCompleto } from '../engine';
-import { openStorage } from '../storage';
+import { openStorage, StorageError } from '../storage';
 import { indicatoreVisibile, osservaAvvisiMotore, percentuale, soglia } from './motore-avvisi';
 import {
-  CHIAVE_PASSO, CHIAVE_PRIMO_AVVIO, COLORE_PREDEFINITO, attendiConTetto, codaScritture, dimenticaDuello, dimenticaPasso, duelloInAttesa,
+  CHIAVE_PASSO, CHIAVE_PRIMO_AVVIO, DURATA_DUELLO_MS, cercaProgressi, COLORE_PREDEFINITO, attendiConTetto, codaScritture, dimenticaDuello, dimenticaPasso, duelloInAttesa,
   eDuello, haProgressi, passiPrimoAvvio, passoSalvato, salvaDuello, salvaPasso, scelteEffettive, primoAvvioFatto, prossimoPasso,
   segnaPrimoAvvioFatto,
 } from './primo-avvio';
@@ -48,6 +48,26 @@ describe('chi ha progressi e il link di un duello', () => {
     expect(duelloInAttesa(m)).toBeNull();
     salvaDuello('https://altrove', m);
     expect(duelloInAttesa(m)).toBeNull();
+  });
+  it('il link di un duello scade dopo 24 ore', () => {
+    const m = memoria();
+    salvaDuello('#/duello/1.x', m, 1000);
+    expect(duelloInAttesa(m, 1000 + DURATA_DUELLO_MS - 1)).toBe('#/duello/1.x');
+    expect(duelloInAttesa(m, 1000 + DURATA_DUELLO_MS)).toBeNull();
+  });
+  it('un archivio lento si aspetta; se non si legge non si dice «nessun progresso»', async () => {
+    const vuoto = { list: () => Promise.resolve([]) };
+    const pieno = { cards: vuoto, reviews: vuoto, repertoires: { list: () => Promise.resolve([{}]) }, puzzleAttempts: vuoto, courseProgress: vuoto } as never;
+    vi.useFakeTimers();
+    try {
+      const r = cercaProgressi(() => new Promise((ok) => setTimeout(() => ok(pieno), 60_000)));
+      await vi.advanceTimersByTimeAsync(60_000);
+      await expect(r).resolves.toBe('si');
+    } finally {
+      vi.useRealTimers();
+    }
+    await expect(cercaProgressi(() => Promise.reject(new StorageError('bloccata')))).resolves.toBe('incerto');
+    await expect(cercaProgressi(() => Promise.reject(new StorageError('non-disponibile')))).resolves.toBe('no');
   });
 });
 

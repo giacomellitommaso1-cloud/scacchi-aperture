@@ -198,10 +198,11 @@ export function Puzzle() {
   };
 
   /** La risposta alla domanda del primo «Risolvi»: la difficoltà di partenza. */
-  const parti = async (puzzleStart: number): Promise<void> => {
+  const parti = async (puzzleStart: number, voce: string): Promise<void> => {
     if (occupato.current) return;
     occupato.current = true;
-    setCarico(String(puzzleStart));
+    const mia = ++richiesta.current;
+    setCarico(voce);
     try {
       const st = await apriStorage();
       await st.profile.put({ ...applicaAlProfilo(await st.profile.get(), {}), puzzleStart });
@@ -209,8 +210,10 @@ export function Puzzle() {
     } catch {
       mostraToast(testo('stato.nonSalvato'));
     }
+    // «Indietro» mentre si salvava: la scelta resta scritta, ma nessun puzzle parte.
+    if (mia !== richiesta.current) { rileggi(); return; }
     occupato.current = false;
-    void prossimo({ tipo: 'risolvi' }, String(puzzleStart));
+    void prossimo({ tipo: 'risolvi' }, voce);
   };
 
   const apriTemi = async (): Promise<void> => {
@@ -252,7 +255,7 @@ export function Puzzle() {
       />
     );
   }
-  if (vista.nome === 'partenza') return <Partenza carico={carico} onIndietro={esci} onScegli={(n) => { void parti(n); }} />;
+  if (vista.nome === 'partenza') return <Partenza carico={carico} onIndietro={esci} onScegli={(n, voce) => { void parti(n, voce); }} />;
   if (vista.nome === 'temi' && temi) {
     const voci = temi.map((t) => ({ id: t, nome: nomeTema(t)! })).sort((a, b) => a.nome.localeCompare(b.nome, linguaAttiva.value));
     return <Scelta titolo={testo('puzzle.tema')} voci={voci} carico={carico} onIndietro={esci} onScegli={(tema) => inizia({ tipo: 'tema', tema }, tema)} />;

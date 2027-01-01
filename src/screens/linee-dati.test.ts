@@ -20,12 +20,16 @@ describe('linee con avanzamento', () => {
     expect(prima.length).toBeGreaterThan(1);
     expect(prima.every((l) => l.stato === 'daIniziare' && l.fatte === 0 && l.totale > 0)).toBe(true);
     const linea = lineeDi([a])[0]!;
-    const schede = linea.posizioni.map((p) => ({ id: p.cardId, uci: p.uci }) as Card);
+    const schede = linea.posizioni.map((p) => ({ id: p.cardId, uci: p.uci, state: 2 }) as Card);
     const imparata = elencoLinee(a, schede, [], APERTURE).find((l) => l.id === linea.id)!;
     expect([imparata.fatte, imparata.stato]).toEqual([imparata.totale, 'imparata']);
     const sbaglio = [{ cardId: schede[0]!.id, rating: 1 } as Review];
     const dopo = elencoLinee(a, schede, sbaglio, APERTURE).find((l) => l.id === linea.id)!;
     expect([dopo.fatte, dopo.stato]).toEqual([dopo.totale - 1, 'inCorso']);
+    // Come nell'albero: una scheda non ancora in ripasso è «in studio», non imparata.
+    const acerbe = schede.map((c, i) => (i === 0 ? { ...c, state: 1 as const } : c));
+    const qui = elencoLinee(a, acerbe, [], APERTURE).find((l) => l.id === linea.id)!;
+    expect([qui.fatte, qui.stato]).toEqual([qui.totale - 1, 'inCorso']);
   });
 });
 

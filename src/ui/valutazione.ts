@@ -1,5 +1,6 @@
 // Barra di valutazione (DESIGN 4.9): calcoli puri. Il dato è sempre dal punto di vista del bianco.
 // Non decide nulla di scacchistico: converte un numero già calcolato dal motore in una quota di barra e in testo.
+import { testo as parola } from '../testi';
 
 export interface DatoValutazione {
   /** Centipedoni dal punto di vista del bianco. */
@@ -38,11 +39,9 @@ export function testoValutazione(v: DatoValutazione | null | undefined): string 
 
 /** Testo per i lettori di schermo: "Vantaggio al bianco: +0,3". */
 export function etichettaValutazione(v: DatoValutazione | null | undefined): string {
-  if (valutazioneMancante(v)) return 'Valutazione non disponibile';
-  const testo = testoValutazione(v);
-  if (haMatto(v)) {
-    return `Matto in ${Math.abs(v!.matto!)} per il ${v!.matto! > 0 ? 'bianco' : 'nero'}: ${testo}`;
-  }
-  if (testo === '0,0') return `Valutazione: ${testo}`;
-  return `Vantaggio al ${v!.cp! > 0 ? 'bianco' : 'nero'}: ${testo}`;
+  if (valutazioneMancante(v)) return parola('ui.senzaValutazione');
+  const valore = testoValutazione(v);
+  if (haMatto(v)) return parola(v!.matto! > 0 ? 'ui.mattoBianco' : 'ui.mattoNero', { n: Math.abs(v!.matto!), valore });
+  if (valore === '0,0') return parola('ui.valutazione', { valore });
+  return parola(v!.cp! > 0 ? 'ui.vantaggioBianco' : 'ui.vantaggioNero', { valore });
 }

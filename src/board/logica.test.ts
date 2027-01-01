@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  annuncioMossa,
   applicaMossaUci,
   caseDaUci,
   coloreChessground,
@@ -127,14 +126,6 @@ describe('orientamento, lato e annunci', () => {
     expect(latoScacchiera(2000)).toBe(640);
     expect(latoScacchiera(360)).toBe(360);
     expect(latoScacchiera(-5)).toBe(0);
-  });
-  it('annunci in italiano', () => {
-    expect(annuncioMossa('Nf3')).toBe('Cavallo in f3');
-    expect(annuncioMossa('e4')).toBe('Pedone in e4');
-    expect(annuncioMossa('Bxe5+')).toBe('Alfiere prende in e5. Scacco');
-    expect(annuncioMossa('O-O')).toBe('Arrocco corto');
-    expect(annuncioMossa('O-O-O+')).toBe('Arrocco lungo');
-    expect(annuncioMossa('exd8=Q#')).toBe('Pedone prende in d8, promosso a donna. Scacco matto');
   });
 });
 

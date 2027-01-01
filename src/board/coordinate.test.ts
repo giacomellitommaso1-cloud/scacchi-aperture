@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Config } from 'chessground/config';
 import { montaScacchiera } from './scacchiera';
+import { TESTI_FINTI } from './testi-finti';
 
 // Gli eventi creati dai test non sono "trusted": qui si dice a Chessground di accettarli.
 vi.mock('chessground', async (originale) => {
@@ -36,7 +37,7 @@ const richiami = () => new Promise((r) => setTimeout(r, 10));
 function monta() {
   const contenitore = document.body.appendChild(document.createElement('div'));
   const onMossa = vi.fn(() => true);
-  const controllo = montaScacchiera(contenitore, { fen: FEN, onMossa });
+  const controllo = montaScacchiera(contenitore, { fen: FEN, onMossa }, TESTI_FINTI);
   const board = contenitore.querySelector('cg-board')!;
   const gesto = (tipo: string, dove: Element | Document, casa: string) =>
     dove.dispatchEvent(new MouseEvent(tipo, { bubbles: true, cancelable: true, button: 0, ...centro(casa) }));

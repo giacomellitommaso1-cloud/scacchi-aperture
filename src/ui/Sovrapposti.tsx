@@ -183,7 +183,7 @@ function useVelo(chiudi: () => void) {
   };
 }
 
-function DialogoAperto({ titolo, frase, etichettaConferma, etichettaAnnulla = 'Annulla', primarioAnnulla, pericolo, onConferma, onAnnulla, children }: Omit<PropsDialogo, 'aperto'>) {
+function DialogoAperto({ titolo, frase, etichettaConferma, etichettaAnnulla = testo('comune.annulla'), primarioAnnulla, pericolo, onConferma, onAnnulla, children }: Omit<PropsDialogo, 'aperto'>) {
   const radice = useRef<HTMLDivElement>(null);
   const idTitolo = useId();
   const idFrase = useId();

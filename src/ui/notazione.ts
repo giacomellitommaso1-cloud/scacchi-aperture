@@ -1,13 +1,14 @@
 // Notazione delle mosse (DESIGN 4.10, decisione Q11): la SAN dei dati ha sempre le lettere internazionali;
 // qui diventa presentazione: simboli (icone SVG, predefinito) oppure lettere. Nessuna lettera italiana.
 import { parseSan } from '../core/chess';
+import { testo, type ChiaveTesto } from '../testi';
 
 export type Notazione = 'simboli' | 'lettere';
 export type LetteraPezzo = 'K' | 'Q' | 'R' | 'B' | 'N';
 
 export type PezzoSan = { tipo: 'pezzo'; pezzo: LetteraPezzo } | { tipo: 'testo'; testo: string };
 
-const NOMI: Record<LetteraPezzo, string> = { K: 'Re', Q: 'Donna', R: 'Torre', B: 'Alfiere', N: 'Cavallo' };
+const NOMI: Record<LetteraPezzo, ChiaveTesto> = { K: 'ui.re', Q: 'ui.donna', R: 'ui.torre', B: 'ui.alfiere', N: 'ui.cavallo' };
 
 /**
  * Scompone una SAN in pezzi di testo e icone di pezzo. Con `lettere` resta un solo pezzo di testo.
@@ -26,7 +27,7 @@ export function segmentiSan(san: string, notazione: Notazione): PezzoSan[] {
   return out;
 }
 
-/** Descrizione in italiano per i lettori di schermo: "Cavallo in f3", mai il simbolo. */
+/** Descrizione a parole per i lettori di schermo, nella lingua attiva: "Cavallo in f3", mai il simbolo. */
 export function descriviSan(san: string): string {
   let p;
   try {
@@ -34,18 +35,18 @@ export function descriviSan(san: string): string {
   } catch {
     return san;
   }
-  const fine = p.suffisso === '#' ? ', scacco matto' : p.suffisso === '+' ? ', scacco' : '';
-  if (p.arrocco) return `Arrocco ${p.arrocco}${fine}`;
-  const nome = p.pezzo ? NOMI[p.pezzo] : 'Pedone';
-  const promo = p.promozione ? `, promozione a ${NOMI[p.promozione]}` : '';
+  const fine = p.suffisso === '#' ? testo('ui.sanMatto') : p.suffisso === '+' ? testo('ui.sanScacco') : '';
+  if (p.arrocco) return `${testo(p.arrocco === 'lungo' ? 'ui.arroccoLungo' : 'ui.arroccoCorto')}${fine}`;
+  const nome = testo(p.pezzo ? NOMI[p.pezzo] : 'ui.pedone');
+  const promo = p.promozione ? testo('ui.sanPromo', { pezzo: testo(NOMI[p.promozione]) }) : '';
   // Pedone che prende: la partenza è la colonna («Pedone e prende in d5», SPEC 3.1). Pezzo ambiguo: «Torre da a in d1».
-  if (!p.pezzo && p.cattura && p.partenza) return `${nome} ${p.partenza} prende in ${p.casa}${promo}${fine}`;
-  const da = p.partenza ? ` da ${p.partenza}` : '';
-  return `${nome}${da} ${p.cattura ? 'prende in' : 'in'} ${p.casa}${promo}${fine}`;
+  if (!p.pezzo && p.cattura && p.partenza) return `${testo('ui.sanPrende', { pezzo: `${nome} ${p.partenza}`, casa: p.casa! })}${promo}${fine}`;
+  const chi = p.partenza ? testo('ui.sanDa', { pezzo: nome, da: p.partenza }) : nome;
+  return `${testo(p.cattura ? 'ui.sanPrende' : 'ui.sanVa', { pezzo: chi, casa: p.casa! })}${promo}${fine}`;
 }
 
 export function nomePezzo(p: LetteraPezzo): string {
-  return NOMI[p];
+  return testo(NOMI[p]);
 }
 
 /** Il testo che si vede nel chip di una mossa: con i simboli i pezzi sono icone, quindi restano le sole parti di testo. */

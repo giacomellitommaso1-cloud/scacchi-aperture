@@ -189,3 +189,30 @@ test('360x640, testo al 200%, scuro, in inglese e offline dopo il primo caricame
   await expect(avanti(page)).toBeVisible();
   expect(errori).toEqual([]);
 });
+
+test('360x640: la prima tappa sta nello schermo, la scacchiera non si muove e «Avanti» si vede', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto(`${BASE}#/primi-passi`);
+  const viste: string[] = [];
+  const scorre = () => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+  const tavola = async () => Math.round((await page.locator('.scacchiera-tavola').boundingBox())!.y);
+  for (let i = 0; i < 4; i++) {
+    await pronta(page, 1, i);
+    expect(await scorre()).toBeLessThanOrEqual(0);
+    const prima = await tavola();
+    if (i === 0) await scrivi(page, DATI.esempi[0]!.expect[0]!);
+    else {
+      const tre = eserciziTappa(1, Number(await radice(page).getAttribute('data-seme')), viste);
+      const e = tre[i - 1]!;
+      if (e.tipo === 'case') for (const casa of e.case) await casella(page, casa).press('Enter');
+      else for (const m of e.soluzioni[0]!) await scrivi(page, m);
+    }
+    await expect(radice(page)).toHaveAttribute('data-risolta', 'si');
+    await expect(avanti(page)).toBeInViewport({ ratio: 1 });
+    // Il campo per scrivere le mosse è solo di chi usa la tastiera: si chiude prima di misurare.
+    if (await page.getByTestId('campo-mosse').isVisible()) await page.getByTestId('campo-mosse').getByRole('textbox').press('Escape');
+    expect(await scorre(), `prova ${i} risolta`).toBeLessThanOrEqual(0);
+    expect(await tavola()).toBe(prima);
+    await avanti(page).click();
+  }
+});

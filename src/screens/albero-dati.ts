@@ -1,6 +1,7 @@
 // Albero delle linee (V1-042): ricalcolo con le scelte dell'utente, mosse che si possono offrire, stato delle schede e forma a rami.
 // L'albero si costruisce solo con `buildTree` di core/repertoire (SPEC 3.6.5) sui dati pubblicati. Regola n.1: se un dato manca
 // il ramo non si offre e non si applica; qui non c'è nessun testo né giudizio scacchistico.
+import { posizioneImparata } from '../core/srs/linee';
 import { positionKey, uciToSan, applicaUci } from '../core/chess';
 import type { AlberoUnito, Card, Color, Level, NodoUnito, Opening, RepertoireTree, Review, TreeNode } from '../core/model/types';
 import { buildTree, candidatesWithinTolerance, conFreqTutti, INITIAL_FEN, keyLineOf, partiteMossa, unisciAlberi } from '../core/repertoire';
@@ -506,7 +507,7 @@ export async function alternativeAlla(
 
 export type StatoNodo = 'nuova' | 'studio' | 'imparata';
 
-/** Come in Statistiche (SPEC 3.13): imparata = in ripasso e ultima risposta non sbagliata; con un'altra mossa attesa è nuova. */
+/** Imparata: `posizioneImparata`. Con un'altra mossa attesa è nuova. */
 export function statiSchede(schede: readonly Card[], ripassi: readonly Review[]): (color: Color, key: string, uci: string) => StatoNodo {
   const carte = new Map(schede.filter((c) => !c.deleted).map((c) => [c.id, c]));
   const ultima = new Map<string, Review>();
@@ -514,7 +515,7 @@ export function statiSchede(schede: readonly Card[], ripassi: readonly Review[])
   return (color, key, uci) => {
     const c = carte.get(`${color}:${key}`);
     if (!c || c.uci !== uci || (c.state === 0 && c.reps === 0)) return 'nuova';
-    return c.state === 2 && ultima.get(c.id)?.rating !== 1 ? 'imparata' : 'studio';
+    return posizioneImparata(c, uci, ultima.get(c.id)?.rating) ? 'imparata' : 'studio';
   };
 }
 

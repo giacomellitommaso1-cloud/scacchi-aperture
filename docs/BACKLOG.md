@@ -730,8 +730,8 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [x] H33 (manca revisione e collaudo)
 - [x] H34 (rivista; manca collaudo; Chess.com dal telefono dell'utente ancora non verificato)
 - [x] H35 (rivista e corretta; manca collaudo)
-- [x] H36 (rivista e corretta; manca collaudo; `useLayoutEffect` in `ui/Scacchiera.tsx`: la scacchiera si sblocca un fotogramma tardi e perde un tasto)
-- [ ] H37
+- [x] H36 (rivista e corretta; manca collaudo)
+- [~] H37
 - [x] H38 (revisione in corso; manca collaudo; a 360x640 la tappa 1 scorre di circa 60 px)
 - [~] H39 (fatte Palestra, gare e giochi; in corso Oggi, Personalizza, Partite)
 - [~] H40 (fatte gare e giochi; in corso Analisi; restano Allenamento, Posizione, Puzzle, `ui/Scorciatoie.tsx` col pannello «?» e «G poi…»)
@@ -748,6 +748,7 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [ ] V2-037 Rilettura delle 7 frasi sulle frequenze riscritte dal data-engineer: `w2-three-knights-opening` n. 3 e 8, `b2-king-s-pawn-game-e2e4` n. 5, 7, 10, 11, 19 — responsabile: coach-writer
 - [ ] V2-038 Prova instabile `tocco-e-scorrimento` «spiegazione: Puzzle» (dipende dal puzzle estratto): causa e correzione — responsabile: test-engineer
 - [x] V2-039 Correzioni della revisione delle gare e dei giochi, dopo la sfida del giorno: due `h1` e fuoco perso in «rivedi» (`gara/Partita.tsx:274,316`); timbro rosso «errore» in una gara finita senza errori (`:319`); puzzle finiti detti «analisi non disponibile» (`gara/Scelta.tsx:125`); Elo letto come «Posizione» (`giochi/Comune.tsx:168`); gara che parte con l'app in secondo piano (`gara/Partita.tsx:58`) — responsabile: frontend-dev
+- [ ] V2-040 Testi ancora solo in italiano con l'app in inglese: Corso ed esercizi, `puzzle/Esercizio`, Statistiche, Crediti, frasi di `app/filtro-partite`; allineare SPEC_MEMORIA 1 alla regola unica di «imparata» — responsabile: frontend-dev — seconda pubblicazione
 - [ ] V2-034 Nomi italiani delle varianti: il glossario copre 285 aperture su 3.865, negli elenchi quelle più comuni restano in inglese («Sicilian Defense: Open»). Regola proposta: famiglia dal glossario e variante originale («Difesa Siciliana: Open»), mai traduzioni inventate; estendere il glossario solo con nomi verificabili — responsabile: researcher (fonti), frontend-dev
 - [x] V2-035 `tests/e2e/csp.spec.ts:99` instabile: il tema messo solo in `localStorage` è sovrascritto dal profilo; impostarlo nel profilo — responsabile: test-engineer
 - [ ] V2-015 Collaudo completo, controlli finali e pull request — dipende da: tutti i precedenti

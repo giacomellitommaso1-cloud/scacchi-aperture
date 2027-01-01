@@ -2,6 +2,7 @@
 // V2-025: gesti di disegno interrotti, sulla scacchiera montata davvero.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { montaScacchiera } from './scacchiera';
+import { TESTI_FINTI } from './testi-finti';
 import type { ControlloScacchiera, ProprietaScacchiera } from './tipi';
 
 const INIZIALE = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -18,7 +19,7 @@ afterEach(() => {
 function monta(extra: Partial<ProprietaScacchiera> = {}) {
   const props: ProprietaScacchiera = { fen: INIZIALE, ...extra };
   const ospite = document.body.appendChild(document.createElement('div'));
-  const c = (controllo = montaScacchiera(ospite, props));
+  const c = (controllo = montaScacchiera(ospite, props, TESTI_FINTI));
   const tavola = ospite.querySelector<HTMLElement>('.scacchiera-tavola')!;
   // happy-dom non impagina: scacchiera di 400 px nell'angolo, bianco in basso.
   tavola.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 400 }) as DOMRect;

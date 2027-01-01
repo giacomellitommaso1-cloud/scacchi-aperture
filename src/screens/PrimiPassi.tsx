@@ -80,6 +80,8 @@ export function PrimiPassi() {
   const [giro, setGiro] = useState(0);
   const [guasto, setGuasto] = useState(false);
 
+  // Usciti da Primi passi in qualunque modo (anche con «Indietro» del telefono), il link del duello messo da parte si toglie.
+  useEffect(() => () => dimenticaDuello(), []);
   useLayoutEffect(() => {
     barraPropria.value = true;
     return () => { barraPropria.value = false; };

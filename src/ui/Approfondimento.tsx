@@ -1,5 +1,6 @@
 // Contenuto del modo «Approfondita» (DESIGN 4.8): «Alternative» (mossa · valutazione) e «Linee concrete».
 // Non contiene testi scacchistici: mostra le linee e le valutazioni che riceve.
+import { testo } from '../testi';
 import { Chip } from './Componenti';
 import { MossaSan } from './MossaSan';
 import { etichettaMosse, type Notazione } from './notazione';
@@ -23,7 +24,7 @@ function Linea({ l, mosse, notazione, onLinea }: { l: LineaApprofondimento; moss
   return (
     <Chip
       class="chip-linea"
-      etichetta={`Mostra sulla scacchiera: ${etichettaMosse(mosse.map((m) => m.san), notazione)}`}
+      etichetta={testo('ui.mostraLinea', { mosse: etichettaMosse(mosse.map((m) => m.san), notazione) })}
       onClick={() => onLinea?.({ fen: l.fen, mosse: l.mosse.map((m) => m.uci) })}
     >
       {mosse.map((m, i) => (
@@ -50,7 +51,7 @@ export function Approfondimento({ alternative, linee, notazione, onLinea }: Prop
     <>
       {alternative.length > 0 && (
         <section class="approf">
-          <h3 class="approf-titolo">Alternative</h3>
+          <h3 class="approf-titolo">{testo('ui.alternative')}</h3>
           <ul>
             {alternative.map((l) => (
               <li key={l.mosse[0]!.uci}>
@@ -64,7 +65,7 @@ export function Approfondimento({ alternative, linee, notazione, onLinea }: Prop
       )}
       {linee.length > 0 && (
         <section class="approf">
-          <h3 class="approf-titolo">Linee concrete</h3>
+          <h3 class="approf-titolo">{testo('ui.linee')}</h3>
           <ul>
             {linee.map((l, i) => (
               <li key={i}>

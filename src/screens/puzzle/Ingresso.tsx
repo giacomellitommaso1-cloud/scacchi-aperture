@@ -74,17 +74,20 @@ export function Ingresso(p: Props) {
   );
 }
 
-/** Le difficoltà di partenza proposte; «Non lo so» vale come 1000. */
-const PARTENZE = [600, 1000, 1400, 1800] as const;
+/** Le difficoltà di partenza proposte, ognuna con una parola per chi non conosce i numeri; «Non lo so» vale come 1000. */
+const PARTENZE = [
+  [600, 'puzzle.partenza600'], [1000, 'puzzle.partenza1000'], [1400, 'puzzle.partenza1400'], [1800, 'puzzle.partenza1800'],
+] as const;
 
 /** La sola domanda del primo «Risolvi» (V2-036). */
-export function Partenza({ carico, onScegli, onIndietro }: { carico: string | null; onScegli: (partenza: number) => void; onIndietro: () => void }) {
+export function Partenza({ carico, onScegli, onIndietro }: { carico: string | null; onScegli: (partenza: number, voce: string) => void; onIndietro: () => void }) {
   const lingua = linguaAttiva.value === 'en' ? 'en-GB' : 'it-IT';
-  const voce = (id: string, nome: string, partenza: number) => (
+  const voce = (id: string, nome: string, partenza: number, parola?: string) => (
     <li key={id}>
-      <button type="button" class="pz-voce" onClick={() => onScegli(partenza)} data-partenza={id} aria-disabled={carico !== null || undefined}>
+      <button type="button" class="pz-voce" onClick={() => onScegli(partenza, id)} data-partenza={id} aria-busy={carico === id || undefined} aria-disabled={carico !== null || undefined}>
         <span class="pz-voce-nome">{nome}</span>
-        <Coda inCorso={false} />
+        {parola !== undefined && <>{' '}<span class="pz-voce-parola">{parola}</span></>}
+        <Coda inCorso={carico === id} />
       </button>
     </li>
   );
@@ -92,7 +95,7 @@ export function Partenza({ carico, onScegli, onIndietro }: { carico: string | nu
     <>
       <Barra titolo={testo('puzzle.partenza')} onIndietro={onIndietro} />
       <ul class="pz-voci pz-scelte">
-        {PARTENZE.map((n) => voce(String(n), n.toLocaleString(lingua, { useGrouping: 'always' }), n))}
+        {PARTENZE.map(([n, parola]) => voce(String(n), n.toLocaleString(lingua, { useGrouping: 'always' }), n, testo(parola)))}
         {voce('non-so', testo('puzzle.nonSo'), 1000)}
       </ul>
     </>

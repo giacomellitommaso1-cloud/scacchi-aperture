@@ -231,7 +231,10 @@ export function creaSessione(o: OpzioniSessione): SessioneAllenamento {
   const studiate = new Set(o.oggi.studiate);
   const inErrore = new Set(o.oggi.inErrore);
   const sicure = new Set(o.oggi.sicure);
-  const giaImparate = new Set(linee.filter((l) => lineaImparata(l, studiate, inErrore)).map((l) => l.id));
+  /** Schede non ancora in ripasso: la loro linea non è imparata finché non si risponde (`posizioneImparata`). */
+  const nonInRipasso = new Set(o.oggi.nonInRipasso);
+  const nonImparata = (): Set<string> => new Set([...inErrore, ...nonInRipasso]);
+  const giaImparate = new Set(linee.filter((l) => lineaImparata(l, studiate, nonImparata())).map((l) => l.id));
   const imparate: string[] = [];
 
   const conRipassi = o.modo === 'piano' || o.modo === 'ripassa';
@@ -781,10 +784,11 @@ export function creaSessione(o: OpzioniSessione): SessioneAllenamento {
       return undefined;
     }
     inErrore.delete(id);
+    nonInRipasso.delete(id);
     attesa.delete(id);
     chiuse.add(id);
     if (primo && !conAiuto && !fallite.has(id)) primoColpo.add(id);
-    const nuove = linee.filter((l) => !giaImparate.has(l.id) && l.posizioni.some((p) => p.cardId === id) && lineaImparata(l, studiate, inErrore));
+    const nuove = linee.filter((l) => !giaImparate.has(l.id) && l.posizioni.some((p) => p.cardId === id) && lineaImparata(l, studiate, nonImparata()));
     for (const l of nuove) {
       giaImparate.add(l.id);
       imparate.push(l.id);

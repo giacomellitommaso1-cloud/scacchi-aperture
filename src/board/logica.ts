@@ -3,6 +3,7 @@
 import { Chess } from 'chess.js';
 import type { Move, Square } from 'chess.js';
 import { applicaUci, arroccoUciStandard, sanToUci } from '../core/chess';
+import type { TestiScacchiera } from './tipi';
 
 export type Orientamento = 'bianco' | 'nero';
 export type PezzoPromozione = 'q' | 'r' | 'b' | 'n';
@@ -102,18 +103,16 @@ export function coloreChessground(o: Orientamento): 'white' | 'black' {
   return o === 'bianco' ? 'white' : 'black';
 }
 
-const NOMI_PEZZI: Record<string, string> = { K: 'Re', Q: 'Donna', R: 'Torre', B: 'Alfiere', N: 'Cavallo' };
-
 /** Frase per i lettori di schermo, es. "Cavallo in f3", "Pedone in e4", "Arrocco corto". */
-export function annuncioMossa(san: string): string {
-  if (san.startsWith('O-O-O')) return 'Arrocco lungo';
-  if (san.startsWith('O-O')) return 'Arrocco corto';
+export function annuncioMossa(san: string, t: TestiScacchiera): string {
+  if (san.startsWith('O-O-O')) return t.arroccoLungo;
+  if (san.startsWith('O-O')) return t.arroccoCorto;
   const m = /^([KQRBN])?[a-h]?[1-8]?(x)?([a-h][1-8])(?:=([QRBN]))?/.exec(san);
   if (!m) return san;
-  const pezzo = m[1] ? NOMI_PEZZI[m[1]]! : 'Pedone';
-  const base = `${pezzo} ${m[2] ? 'prende in' : 'in'} ${m[3]}`;
-  const promo = m[4] ? `, promosso a ${NOMI_PEZZI[m[4]]!.toLowerCase()}` : '';
-  const fine = san.endsWith('#') ? '. Scacco matto' : san.endsWith('+') ? '. Scacco' : '';
+  const nome = (lettera: string) => t.pezzi[lettera as keyof TestiScacchiera['pezzi']];
+  const base = m[2] ? t.prende(nome(m[1] ?? 'P'), m[3]!) : t.vaIn(nome(m[1] ?? 'P'), m[3]!);
+  const promo = m[4] ? t.promosso(nome(m[4])) : '';
+  const fine = san.endsWith('#') ? t.matto : san.endsWith('+') ? t.scacco : '';
   return base + promo + fine;
 }
 
@@ -124,28 +123,26 @@ export function latoScacchiera(disponibile: number, massimo = 640): number {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Etichette in italiano (DESIGN 4.7), cursore da tastiera, mosse digitate, tipo di suono.
+// Etichette delle caselle (DESIGN 4.7), cursore da tastiera, mosse digitate, tipo di suono.
 // ---------------------------------------------------------------------------------------------
 
-const NOMI_PEZZI_ETICHETTA: Record<string, string> = { p: 'pedone', n: 'cavallo', b: 'alfiere', r: 'torre', q: 'donna', k: 're' };
-
 /** Nome di una casa per i lettori di schermo: "e4, pedone bianco" oppure "e4, vuota". */
-export function etichettaCasa(casa: string, pezzo: { type: string; color: string } | null | undefined): string {
-  if (!pezzo) return `${casa}, vuota`;
-  return `${casa}, ${NOMI_PEZZI_ETICHETTA[pezzo.type] ?? pezzo.type} ${pezzo.color === 'w' ? 'bianco' : 'nero'}`;
+export function etichettaCasa(casa: string, pezzo: { type: string; color: string } | null | undefined, t: TestiScacchiera): string {
+  if (!pezzo) return t.casaVuota(casa);
+  return t.casaPiena(casa, t.pezzi[pezzo.type.toUpperCase() as keyof TestiScacchiera['pezzi']], pezzo.color === 'w');
 }
 
 /** Le 64 etichette ("e4, pedone bianco") di una posizione. */
-export function etichetteCaselle(fen: string): Map<string, string> {
+export function etichetteCaselle(fen: string, t: TestiScacchiera): Map<string, string> {
   const g = carica(fen);
   const mappa = new Map<string, string>();
   for (const riga of g.board()) {
-    for (const c of riga) if (c) mappa.set(c.square, etichettaCasa(c.square, c));
+    for (const c of riga) if (c) mappa.set(c.square, etichettaCasa(c.square, c, t));
   }
   for (const f of 'abcdefgh') {
     for (let r = 1; r <= 8; r++) {
       const casa = `${f}${r}`;
-      if (!mappa.has(casa)) mappa.set(casa, etichettaCasa(casa, null));
+      if (!mappa.has(casa)) mappa.set(casa, etichettaCasa(casa, null, t));
     }
   }
   return mappa;
@@ -174,7 +171,14 @@ export function spostaCursore(casa: string, tasto: TastoDirezione, orientamento:
 export type MossaDigitata =
   | { tipo: 'mossa'; mossa: MossaUtente }
   | { tipo: 'promozione'; da: string; a: string }
-  | { tipo: 'errore'; motivo: string };
+  | { tipo: 'errore'; motivo: MotivoErrore };
+
+export type MotivoErrore = 'vuota' | 'illegale' | { tocca: Orientamento };
+
+/** La frase di un errore di `mossaDaTesto`. */
+export function fraseErrore(motivo: MotivoErrore, t: TestiScacchiera): string {
+  return motivo === 'vuota' ? t.scriviMossa : motivo === 'illegale' ? t.mossaIllegale : t.toccaA(motivo.tocca);
+}
 
 /**
  * Interpreta una mossa scritta a mano: UCI ("e2e4", "e7e8q", anche con trattino "e2-e4")
@@ -183,7 +187,7 @@ export type MossaDigitata =
  */
 export function mossaDaTesto(fen: string, testo: string): MossaDigitata {
   const t = testo.trim().replace(/\s+/g, '').replace(/^([a-h][1-8])[-x]?(?=[a-h][1-8])/i, '$1');
-  if (!t) return { tipo: 'errore', motivo: 'Scrivi una mossa, per esempio e2e4.' };
+  if (!t) return { tipo: 'errore', motivo: 'vuota' };
   const uci = /^([a-h][1-8])([a-h][1-8])([qrbn])?$/i.exec(t);
   if (uci) {
     const da = uci[1]!.toLowerCase();
@@ -193,20 +197,20 @@ export function mossaDaTesto(fen: string, testo: string): MossaDigitata {
     // Pezzo del lato che non ha il tratto: il messaggio dice di chi tocca, non "mossa non legale".
     const pezzo = carica(fen).get(da as Square);
     const tratto = latoAlTratto(fen);
-    if (pezzo && (pezzo.color === 'w' ? 'bianco' : 'nero') !== tratto) return { tipo: 'errore', motivo: `Tocca al ${tratto}.` };
+    if (pezzo && (pezzo.color === 'w' ? 'bianco' : 'nero') !== tratto) return { tipo: 'errore', motivo: { tocca: tratto } };
     if (!promo && richiedePromozione(fen, da, a)) return { tipo: 'promozione', da, a };
     const m = giocaMossa(fen, da, a, promo);
-    return m ? { tipo: 'mossa', mossa: m } : { tipo: 'errore', motivo: 'Mossa non legale in questa posizione.' };
+    return m ? { tipo: 'mossa', mossa: m } : { tipo: 'errore', motivo: 'illegale' };
   }
   // SAN severa (stessa funzione dei dati): poi la mossa passa da `giocaMossa`.
   try {
     const u = sanToUci(fen, t);
     const mossa = giocaMossa(fen, u.slice(0, 2), u.slice(2, 4), (u[4] || undefined) as PezzoPromozione | undefined);
-    return mossa ? { tipo: 'mossa', mossa } : { tipo: 'errore', motivo: 'Mossa non legale in questa posizione.' };
+    return mossa ? { tipo: 'mossa', mossa } : { tipo: 'errore', motivo: 'illegale' };
   } catch {
     // Mossa scritta in SAN che sarebbe legale per l'altro lato (es. "Nf3" col Nero al tratto): come per l'UCI si dice di chi tocca.
-    if (sanDelLatoSenzaTratto(fen, t)) return { tipo: 'errore', motivo: `Tocca al ${latoAlTratto(fen)}.` };
-    return { tipo: 'errore', motivo: 'Mossa non legale in questa posizione.' };
+    if (sanDelLatoSenzaTratto(fen, t)) return { tipo: 'errore', motivo: { tocca: latoAlTratto(fen) } };
+    return { tipo: 'errore', motivo: 'illegale' };
   }
 }
 
@@ -250,7 +254,7 @@ export function sanDaUci(fen: string, uci: string): string | null {
 }
 
 /** Frase per una freccia: con la mossa legale in SAN usa la sua frase, altrimenti "da e2 a e4". */
-export function descrizioneMossaFreccia(fen: string, da: string, a: string): string {
+export function descrizioneMossaFreccia(fen: string, da: string, a: string, t: TestiScacchiera): string {
   const san = sanDaUci(fen, `${da}${a}`);
-  return san ? annuncioMossa(san) : `da ${da} a ${a}`;
+  return san ? annuncioMossa(san, t) : t.daA(da, a);
 }

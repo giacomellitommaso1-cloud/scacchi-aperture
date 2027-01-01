@@ -1,7 +1,7 @@
 // Linee e tappe (SPEC_MEMORIA 1, SPEC_UNICA 1.5). Funzioni pure: una «linea» va dalla radice a una fine di un albero scelto; le
 // sue «posizioni» sono i nodi in cui tocca a me. Una «tappa» sono le prossime posizioni senza scheda di una sola linea.
 // Vale sia per l'albero di una fascia (la linea finisce alle foglie, giro 1) sia per l'albero unico (finisce in ogni `fine`).
-import type { AlberoUnito, Level, RepertoireTree } from '../model/types';
+import type { AlberoUnito, Card, Level, RepertoireTree } from '../model/types';
 
 export type AlberoLinee = RepertoireTree | AlberoUnito;
 
@@ -83,7 +83,16 @@ export function lineeDi<A extends AlberoLinee = RepertoireTree>(
   return [...perPosizioni].filter(([k, l]) => unito(l.albero) || !inizi.has(k)).map(([, l]) => l);
 }
 
-/** Tutte le posizioni hanno una scheda e l'ultima risposta di nessuna è `Again`. */
+/**
+ * La sola definizione di «imparata» per una mia posizione (DECISIONS, V1-033): ha la scheda con la mossa del repertorio,
+ * la scheda è in ripasso (`state` 2) e l'ultima risposta (`rating`) non è `Again`. La usano albero, elenco delle linee,
+ * traguardi e statistiche.
+ */
+export function posizioneImparata(c: Card | undefined, uci: string, ultimoVoto: number | undefined): boolean {
+  return !!c && !c.deleted && c.uci === uci && c.state === 2 && ultimoVoto !== 1;
+}
+
+/** Una linea è imparata quando lo è ogni sua posizione: `studiate` = schede in ripasso, `inErrore` = ultima risposta `Again`. */
 export function lineaImparata(l: Linea<AlberoLinee>, studiate: ReadonlySet<string>, inErrore: ReadonlySet<string>): boolean {
   return l.posizioni.every((p) => studiate.has(p.cardId) && !inErrore.has(p.cardId));
 }
