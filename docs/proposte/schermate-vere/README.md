@@ -98,3 +98,9 @@ Sul PC:
 ![Palestra da PC](pc-palestra.png)
 
 ![Valuta da PC](pc-valuta.png)
+
+![Oggi da PC, con tutti i riquadri](pc-oggi.png)
+
+![Analisi da PC](pc-analisi.png)
+
+![Partite da PC](pc-partite.png)

@@ -733,8 +733,8 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [x] H36 (rivista e corretta; manca collaudo)
 - [~] H37
 - [x] H38 (revisione in corso; manca collaudo; a 360x640 la tappa 1 scorre di circa 60 px)
-- [~] H39 (fatte Palestra, gare e giochi; in corso Oggi, Personalizza, Partite)
-- [~] H40 (fatte gare e giochi; in corso Analisi; restano Allenamento, Posizione, Puzzle, `ui/Scorciatoie.tsx` col pannello «?» e «G poi…»)
+- [~] H39 (resta Aperture, in corso con H37)
+- [~] H40 (fatte gare, giochi e Analisi; in corso Allenamento, Posizione, Puzzle e scorciatoie)
 - [ ] H41 (il link di un duello deve sopravvivere al primo avvio)
 - [x] H42 (anticipato alla prima pubblicazione; manca revisione e collaudo)
 - [ ] H43
