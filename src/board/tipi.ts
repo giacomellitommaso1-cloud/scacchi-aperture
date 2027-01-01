@@ -50,6 +50,11 @@ export interface ProprietaScacchiera {
    * Se restituisce `false` la mossa è rifiutata e la scacchiera torna alla `fen` ricevuta.
    */
   onMossa?: (mossa: MossaUtente) => boolean | void;
+  /**
+   * Se c'è, la scacchiera serve a indicare le case: un tocco (o Invio) su una casa chiama questa funzione, e nessun
+   * pezzo si muove né si seleziona. `bloccata` la spegne.
+   */
+  onCasa?: (casa: string) => void;
   /** Frecce da mostrare (verde piena, rossa tratteggiata, blu puntinata). Si disegnano in 250 ms. */
   frecce?: FrecciaScacchiera[];
   /** Cerchi attorno alle caselle. */

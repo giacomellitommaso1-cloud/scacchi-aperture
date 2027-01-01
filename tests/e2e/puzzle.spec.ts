@@ -2,6 +2,7 @@ import { gunzipSync } from 'node:zlib';
 import { readdirSync, readFileSync } from 'node:fs';
 import { Chess } from 'chess.js';
 import { expect, test, type Page, type TestInfo } from './csp';
+import { premiRisolvi } from './partenza';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 
 const BASE = '/scacchi-aperture/';
@@ -31,7 +32,7 @@ const ingresso = async (page: Page): Promise<void> => {
 };
 async function risolviInizia(page: Page): Promise<string> {
   await ingresso(page);
-  await page.getByTestId('puz-inizia').click();
+  await premiRisolvi(page);
   return pronto(page);
 }
 async function pronto(page: Page): Promise<string> {
@@ -120,6 +121,49 @@ async function entroIlTetto(page: Page, tetto = 8) {
 const foto = (page: Page, info: TestInfo, nome: string) => page.screenshot({ path: info.outputPath(`${nome}.png`) });
 
 test.describe('puzzle', () => {
+  test('al primo «Risolvi» una sola domanda, che scrive la partenza; poi non torna', async ({ page }) => {
+    const errori = ascolta(page);
+    await ingresso(page);
+    await page.getByTestId('puz-inizia').press('Enter');
+    await expect(page.getByRole('heading', { level: 1, name: 'Da quanti punti parti?' })).toBeFocused();
+    await expect(page.locator('[data-partenza]')).toHaveText(['600', '1.000', '1.400', '1.800', 'Non lo so']);
+    await entroIlTetto(page);
+    for (const b of await page.locator('[data-partenza]').all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect((await scorre(page)).lato).toBeLessThanOrEqual(0);
+    await page.goBack(); // senza rispondere non si salva niente
+    await expect(page.getByTestId('puz-inizia')).toBeFocused();
+    await page.getByTestId('puz-inizia').click();
+    await page.locator('[data-partenza="1800"]').press('Enter');
+    const id = await pronto(page);
+    expect(Math.abs(puzzleDi(id).rating - 1800)).toBeLessThanOrEqual(400);
+    await page.getByRole('button', { name: 'Esci' }).click();
+    await expect(page.getByTestId('puz-punti')).toHaveText('1800 punti');
+    await page.reload();
+    await page.getByTestId('puz-inizia').click();
+    await pronto(page);
+    await expect(page.locator('[data-partenza]')).toHaveCount(0);
+    expect(errori).toEqual([]);
+  });
+
+  test('chi ha già un punteggio non vede la domanda', async ({ page }) => {
+    await ingresso(page);
+    await premiRisolvi(page);
+    await risolvi(page, await pronto(page));
+    // Si toglie la partenza: resta solo il punteggio dei puzzle fatti.
+    await page.evaluate(() => new Promise<void>((ok) => {
+      const r = indexedDB.open('scacchi-aperture');
+      r.onsuccess = () => {
+        const t = r.result.transaction('profile', 'readwrite');
+        t.objectStore('profile').delete('profile');
+        t.oncomplete = () => { r.result.close(); ok(); };
+      };
+    }));
+    await ingresso(page);
+    await page.getByTestId('puz-inizia').click();
+    await pronto(page);
+    await expect(page.locator('[data-partenza]')).toHaveCount(0);
+  });
+
   test('ingresso: punteggio di partenza, «Risolvi», nessuna voce senza dati', async ({ page }) => {
     const errori = ascolta(page);
     await ingresso(page);
@@ -290,7 +334,7 @@ test.describe('puzzle', () => {
     await expect(page.locator('#titolo-pagina')).toBeFocused();
     await page.goBack();
     await expect(page.getByTestId('puz-tema')).toBeFocused();
-    await page.getByTestId('puz-inizia').click();
+    await premiRisolvi(page);
     await pronto(page);
     await page.getByRole('button', { name: 'Esci' }).click();
     await expect(page.getByTestId('puz-inizia')).toBeFocused();
@@ -377,7 +421,7 @@ test.describe('puzzle', () => {
     await page.goBack(); // «Indietro» del telefono: all'ingresso, non alla sezione di prima
     await expect(page.getByTestId('puz-inizia')).toBeVisible();
     await expect(page.getByTestId('puz-sbagliati')).toContainText('1');
-    await page.getByTestId('puz-inizia').click();
+    await premiRisolvi(page);
     expect(await pronto(page)).not.toBe(id);
     expect(await tentativi(page)).toHaveLength(1);
   });
@@ -507,7 +551,7 @@ test.describe('puzzle', () => {
     await ingresso(page);
     await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
     expect((await scorre(page)).lato).toBeLessThanOrEqual(0);
-    await page.getByTestId('puz-inizia').click();
+    await premiRisolvi(page);
     const id = await pronto(page);
     expect((await scorre(page)).lato).toBeLessThanOrEqual(0);
     await page.getByTestId('puz-soluzione').click();
@@ -526,6 +570,9 @@ test.describe('puzzle', () => {
     await page.evaluate(() => localStorage.setItem('scacchi-aperture:lingua', 'en'));
     await page.reload();
     await page.getByRole('button', { name: 'Solve' }).click();
+    await expect(page.locator('[data-partenza="non-so"]')).toHaveText('Not sure');
+    await entroIlTetto(page);
+    await page.locator('[data-partenza="non-so"]').click();
     const id = await pronto(page);
     await entroIlTetto(page);
     await risolvi(page, id);
@@ -542,7 +589,7 @@ test.describe('puzzle senza service worker', () => {
   test('file non ancora scaricato: «senza rete», con «Riprova»', async ({ page }) => {
     await ingresso(page);
     await page.route('**/data/puzzles/g-*', (r) => r.abort());
-    await page.getByTestId('puz-inizia').click();
+    await premiRisolvi(page);
     await expect(page.getByText('Non è ancora sul dispositivo. Collegati una volta.')).toBeVisible();
     await page.unroute('**/data/puzzles/g-*');
     await page.getByRole('button', { name: 'Riprova' }).click();
@@ -575,7 +622,7 @@ test.describe('puzzle senza service worker', () => {
     delete indice.general;
     await page.route('**/data/puzzles/index.json.gz', (r) => r.fulfill({ body: JSON.stringify(indice) }));
     await ingresso(page);
-    await page.getByTestId('puz-inizia').click();
+    await premiRisolvi(page);
     await expect(page.getByText('Nessun puzzle disponibile.')).toBeVisible();
     await expect(page.locator('.pz')).toHaveCount(0);
   });

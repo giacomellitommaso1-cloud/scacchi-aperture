@@ -1600,3 +1600,21 @@ Quando il motore conosce la mossa più forte ma nessun fatto verificato spiega p
 - «Togli» cancella l'esercizio (con conferma); «Allena gli errori» lo può riproporre.
 - Spiegazione dopo la risposta: è quella dell'errore fatto in partita, con «In partita: [mossa]»; dopo una risposta sbagliata si può riprovare, il voto resta il primo.
 - Analisi su telefono alto fino a 735 px: maestro più basso e grafico sotto i pulsanti. Con il testo molto grande la fila dei pulsanti non resta fissa.
+
+## 2026-12-31 — frontend-dev: H38 (Primi passi, primo avvio) e V2-036 — DA RIVEDERE
+- Testi di Primi passi: `vite-primi-passi.mjs` ne fa un pezzo di codice per lingua, vuoto se lo stato non è `approvato`.
+- Domanda «Sai già muovere i pezzi?» (testo del disegno). Primo avvio: lingua e domanda, apertura (solo le proposte dei dati), minuti, installa, archiviazione. Niente scelta del maestro. Tolto il passo «Analisi più forte»: resta in Impostazioni > Avanzate.
+- «Primo avvio» per rifarlo sta dentro «Avanzate»: nell’elenco delle Impostazioni superava le 25 parole.
+- «No, insegnami» chiude il primo avvio e apre Primi passi; apertura e minuti restano quelli predefiniti, l’apertura si sceglie da «La prima apertura».
+- Chi ha già repertori, ripassi, puzzle o lezioni non vede il primo avvio, anche se il segno sul dispositivo manca.
+- Tappa finita = lezione `primi-n`; rifarla non cambia il giorno in cui è stata fatta, quindi non vale di nuovo come lezione.
+- Tappa 6: tre matti in una mossa dai puzzle, con il Bianco; vale ogni mossa che dà matto; non si salvano come tentativi.
+- Partenza dei puzzle: «Da quanti punti parti?» (la parola «livello» è vietata nei testi), 600, 1.000, 1.400, 1.800, «Non lo so».
+- Scacchiera: nuova proprietà `onCasa` per indicare le case (tocco, Invio, lettore di schermo).
+
+## 2026-12-31 — data-engineer: frase del maestro (V2-032) — DA RIVEDERE
+- La frase non si pubblica in `public/data`: la calcola `core/explain/frase` dai fatti del testo, quando la posizione viene letta (`src/data`), e in confutazione e Analisi insieme al testo. Nei file c'è solo quella scritta a mano (`frase`, facoltativa).
+- Ordine: mossa del repertorio = effetti nell'ordine di `prioritaEffetto`, poi «prima scelta del motore». Errore mio = matto, materiale perso, pezzo senza difesa, «va bene ma nel repertorio» (perdita fino a 50), mossa più forte. Errore dell'avversario = matto, materiale, pezzo senza difesa, vantaggio, «per il motore è un errore».
+- Se la linea prende materiale non si dice «va bene», anche con perdita piccola.
+- Controllo a parte in `validate/frase-indipendente` (V6, V14): anche i testi a mano; una frase del coach che non passa fa cadere il suo testo.
+- Inglese: la funzione prende la lingua ma per ora non dà frasi.

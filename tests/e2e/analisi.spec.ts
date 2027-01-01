@@ -68,6 +68,18 @@ const salvate = (page: Page) => page.evaluate((id) => new Promise<number>((ok) =
 }), ID);
 
 const schermata = (page: Page) => page.getByTestId('analisi');
+/** La scacchiera riceve le proprietà un fotogramma dopo il disegno della schermata: «/» prima si perde. */
+const sbloccata = (page: Page) => expect(page.locator('.ana-posto .scacchiera')).toHaveAttribute('data-bloccata', 'no');
+/** `DONNA` già analizzata: un solo errore mio certo, la quinta mossa. `fino` = ultima posizione salvata. */
+const donnaAnalizzata = (fino = DONNA.length) => Array.from({ length: fino + 1 }, (_, ply) => ({
+  ply, pass: 2, eval: { depth: 18, src: 'prova', pvs: [{ cp: ply >= 9 ? -900 : 0, moves: ply === 8 ? ['b1c3'] : ply === 9 ? ['f6g4'] : [] }] },
+}));
+async function muovi(page: Page, uci: string) {
+  await sbloccata(page);
+  await page.locator('.ana-posto .scacchiera').press('/');
+  await page.locator('.scacchiera-digita input').fill(uci);
+  await page.keyboard.press('Enter');
+}
 const finita = (page: Page) => expect(schermata(page)).toHaveAttribute('data-stato', 'completa', { timeout: 120_000 });
 const riepilogo = (page: Page) => page.getByRole('dialog', { name: 'Riepilogo' });
 const tavola = async (page: Page) => (await page.locator('.ana-posto .scacchiera-tavola').boundingBox())!;
@@ -134,7 +146,8 @@ test('partita breve col motore vero: analisi, riepilogo, sfoglia, spiegazione, R
   await expect(page.getByTestId('ana-segno')).toHaveAttribute('data-casa', 'g4');
   await expect(page.getByTestId('ana-segno')).not.toHaveClass(/ana-segno-vuoto/);
   await expect(page.getByTestId('ana-valutazione')).toHaveClass(/ana-numero-errore/);
-  await expect(page.getByTestId('ana-maestro')).toContainText('donna');
+  // In vista la frase breve del maestro; il perché per intero è dietro «Di più».
+  await expect(page.getByTestId('ana-maestro')).toContainText('perdi');
   // La scacchiera non si sposta cambiando mossa.
   expect(await tavola(page)).toEqual(inizio);
   await senzaScorrimento(page);
@@ -153,6 +166,7 @@ test('partita breve col motore vero: analisi, riepilogo, sfoglia, spiegazione, R
   // Riprova: la posizione di prima, sbloccata; la mossa della partita è sbagliata, senza salvare nulla.
   await page.getByTestId('ana-riprova').click();
   await expect(page.getByTestId('ana-maestro')).toContainText('Trova una mossa migliore');
+  await sbloccata(page);
   await page.locator('.scacchiera').press('/');
   await page.locator('.scacchiera-digita input').fill('d1g4');
   await page.keyboard.press('Enter');
@@ -377,4 +391,66 @@ test('il motore non parte: si dice, con «Riprova», e la partita si sfoglia lo 
   await expect(page.getByTestId('ana-riprendi')).toHaveText('Riprova');
   await page.getByRole('button', { name: 'Mossa successiva' }).click();
   await expect(schermata(page)).toHaveAttribute('data-ply', '1');
+});
+
+test('«Non riesco a giudicarla»: il pezzo torna indietro; il fuoco non si perde con «Riprova» e «Torna»', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.Worker = class { constructor() { throw new Error('motore assente'); } } as unknown as typeof Worker;
+  });
+  await semina(page, DONNA, { analisi: donnaAnalizzata() });
+  await page.goto(indirizzo());
+  await expect(schermata(page)).toHaveAttribute('data-ply', '9');
+  await page.getByTestId('ana-riprova').press('Enter');
+  await expect(page.locator('.ana-posto [data-casa]:focus')).toHaveCount(1);
+  const scacchiera = page.locator('.ana-posto .scacchiera');
+  await sbloccata(page);
+  const prima = await scacchiera.getAttribute('data-fen');
+  await muovi(page, 'h2h3');
+  await expect(page.getByTestId('ana-maestro')).toContainText('Non riesco a giudicarla');
+  await expect(scacchiera).toHaveAttribute('data-fen', prima!);
+  await page.getByTestId('ana-torna').press('Enter');
+  await expect(page.getByTestId('ana-riprova')).toBeFocused();
+  // Esc esce anche con il fuoco sulla scacchiera.
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.ana-posto [data-casa]:focus')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('ana-riprova')).toBeVisible();
+  await expect(page.locator('.ana-posto [data-casa]:focus')).toHaveCount(1);
+});
+
+test('«Riprendi l’analisi» durante una prova: «Torna alla partita» non ferma l’analisi', async ({ page }) => {
+  const errori = ascolta(page);
+  await rallenta(page, 3000);
+  await semina(page, DONNA, { analisi: donnaAnalizzata(9) });
+  // L'analisi è a metà: aspetta «Riprendi».
+  await page.evaluate(() => new Promise<void>((ok) => {
+    const a = indexedDB.open('scacchi-aperture');
+    a.onsuccess = () => {
+      const s = a.result.transaction('analyses', 'readwrite').objectStore('analyses');
+      const g = s.getAll();
+      g.onsuccess = () => { s.put({ ...g.result[0], complete: false }).onsuccess = () => { a.result.close(); ok(); }; };
+    };
+  }));
+  await page.goto(indirizzo());
+  await expect(schermata(page)).toHaveAttribute('data-stato', 'ferma');
+  for (let i = 0; i < 9; i++) await page.getByRole('button', { name: 'Mossa successiva' }).click();
+  await page.getByTestId('ana-riprova').click();
+  await muovi(page, 'h2h3');
+  await expect(page.getByTestId('ana-maestro')).toContainText('Controllo');
+  await page.getByTestId('ana-riprendi').press('Enter');
+  await expect(page.getByTestId('ana-ferma')).toBeFocused();
+  await page.getByTestId('ana-torna').click();
+  await page.waitForTimeout(1500);
+  await expect(schermata(page)).toHaveAttribute('data-stato', 'in-corso');
+  expect(errori).toEqual([]);
+});
+
+test('partita con mosse illegali (copia di sicurezza rovinata): lo dice, senza rompersi', async ({ page }) => {
+  const errori = ascolta(page);
+  await semina(page, ['e2e4', 'e2e4', ...DONNA]);
+  await page.goto(indirizzo());
+  await expect(page.getByRole('alert')).toHaveText('Non riesco a leggere questa partita.');
+  await page.goto(`${BASE}#/oggi`);
+  await expect(page.locator('main')).toBeVisible();
+  expect(errori).toEqual([]);
 });

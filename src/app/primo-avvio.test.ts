@@ -5,8 +5,9 @@ import type { StatoMotoreCompleto } from '../engine';
 import { openStorage } from '../storage';
 import { indicatoreVisibile, osservaAvvisiMotore, percentuale, soglia } from './motore-avvisi';
 import {
-  CHIAVE_PASSO, CHIAVE_PRIMO_AVVIO, COLORE_PREDEFINITO, TETTO_MOTORE_MS, attendiConTetto, codaScritture, dimenticaPasso,
-  passiPrimoAvvio, passoSalvato, salvaPasso, scelteEffettive, primoAvvioFatto, propostaMotore, prossimoPasso, segnaPrimoAvvioFatto,
+  CHIAVE_PASSO, CHIAVE_PRIMO_AVVIO, COLORE_PREDEFINITO, attendiConTetto, codaScritture, dimenticaDuello, dimenticaPasso, duelloInAttesa,
+  eDuello, haProgressi, passiPrimoAvvio, passoSalvato, salvaDuello, salvaPasso, scelteEffettive, primoAvvioFatto, prossimoPasso,
+  segnaPrimoAvvioFatto,
 } from './primo-avvio';
 
 const memoria = () => {
@@ -15,23 +16,38 @@ const memoria = () => {
 };
 
 describe('passi del primo avvio', () => {
-  it('ordine completo con motore e installazione', () => {
-    expect(passiPrimoAvvio({ motore: true, installabile: true })).toEqual(['benvenuto', 'colore', 'motore', 'installa', 'persistenza']);
-  });
-  it('senza motore e senza invito a installare i due passi spariscono', () => {
-    expect(passiPrimoAvvio({ motore: false, installabile: false })).toEqual(['benvenuto', 'colore', 'persistenza']);
+  it('ordine, con e senza invito a installare', () => {
+    expect(passiPrimoAvvio({ installabile: true })).toEqual(['benvenuto', 'apertura', 'tempo', 'installa', 'archivio']);
+    expect(passiPrimoAvvio({ installabile: false })).toEqual(['benvenuto', 'apertura', 'tempo', 'archivio']);
   });
   it('prossimo passo: salta quello che non c\u2019è e finisce con null', () => {
-    const p = passiPrimoAvvio({ motore: false, installabile: true });
-    expect(prossimoPasso(p, 'colore')).toBe('installa');
-    expect(prossimoPasso(p, 'persistenza')).toBeNull();
-    // Dopo «Scarica» l'invito a installare può sparire: si continua comunque con il passo giusto.
-    expect(prossimoPasso(['benvenuto', 'colore', 'persistenza'], 'motore')).toBe('persistenza');
+    const p = passiPrimoAvvio({ installabile: false });
+    expect(prossimoPasso(p, 'tempo')).toBe('archivio');
+    expect(prossimoPasso(p, 'installa')).toBe('archivio');
+    expect(prossimoPasso(p, 'archivio')).toBeNull();
   });
-  it('il passo del motore compare solo con stato assente e dispositivo idoneo', () => {
-    expect(propostaMotore({ stato: 'assente', disponibile: true })).toBe(true);
-    for (const stato of ['non-disponibile', 'pronto', 'in-corso'] as const) expect(propostaMotore({ stato, disponibile: true })).toBe(false);
-    expect(propostaMotore({ stato: 'assente', disponibile: false })).toBe(false);
+});
+
+describe('chi ha progressi e il link di un duello', () => {
+  const vuoto = { list: () => Promise.resolve([]) };
+  const tutti = { cards: vuoto, reviews: vuoto, repertoires: vuoto, puzzleAttempts: vuoto, courseProgress: vuoto };
+  it('basta una cosa studiata per non rivedere il primo avvio', async () => {
+    await expect(haProgressi(tutti as never)).resolves.toBe(false);
+    for (const chiave of Object.keys(tutti)) {
+      await expect(haProgressi({ ...tutti, [chiave]: { list: () => Promise.resolve([{}]) } } as never)).resolves.toBe(true);
+    }
+  });
+  it('riconosce e ricorda solo i link dei duelli', () => {
+    const d = new Map<string, string>();
+    const m = { getItem: (k: string) => d.get(k) ?? null, setItem: (k: string, v: string) => void d.set(k, v), removeItem: (k: string) => void d.delete(k) };
+    expect(eDuello('#/duello/1.a.3.b.c.4.d')).toBe(true);
+    for (const h of ['', '#/duello', '#/duello/', '#/oggi']) expect(eDuello(h), h).toBe(false);
+    salvaDuello('#/duello/1.x', m);
+    expect(duelloInAttesa(m)).toBe('#/duello/1.x');
+    dimenticaDuello(m);
+    expect(duelloInAttesa(m)).toBeNull();
+    salvaDuello('https://altrove', m);
+    expect(duelloInAttesa(m)).toBeNull();
   });
 });
 
@@ -92,18 +108,19 @@ describe('avvisi del download', () => {
   });
 });
 
-describe('attesa con tetto sul passo del motore', () => {
+describe('attesa con tetto', () => {
+  const TETTO = 2000;
   it('se la risposta arriva in tempo la restituisce', async () => {
-    await expect(attendiConTetto(Promise.resolve(7), TETTO_MOTORE_MS)).resolves.toBe(7);
+    await expect(attendiConTetto(Promise.resolve(7), TETTO)).resolves.toBe(7);
   });
   it('se la risposta tarda oltre il tetto, si prosegue senza (undefined)', async () => {
     vi.useFakeTimers();
     try {
       const lenta = new Promise<number>((ok) => setTimeout(() => ok(1), 10_000));
-      const r = attendiConTetto(lenta, TETTO_MOTORE_MS);
+      const r = attendiConTetto(lenta, TETTO);
       let finita = false;
       void r.then(() => { finita = true; });
-      await vi.advanceTimersByTimeAsync(TETTO_MOTORE_MS - 1);
+      await vi.advanceTimersByTimeAsync(TETTO - 1);
       expect(finita).toBe(false); // «Continua» resta in attesa
       await vi.advanceTimersByTimeAsync(2);
       await expect(r).resolves.toBeUndefined();
@@ -112,7 +129,7 @@ describe('attesa con tetto sul passo del motore', () => {
     }
   });
   it('se la richiesta fallisce non lancia', async () => {
-    await expect(attendiConTetto(Promise.reject(new Error('rete')), TETTO_MOTORE_MS)).resolves.toBeUndefined();
+    await expect(attendiConTetto(Promise.reject(new Error('rete')), TETTO)).resolves.toBeUndefined();
   });
 });
 
@@ -124,18 +141,20 @@ describe('passo salvato e valori predefiniti', () => {
   it('si riparte dal passo salvato; valore sconosciuto o assente = benvenuto', () => {
     const m = mem();
     expect(passoSalvato(m)).toBe('benvenuto');
-    salvaPasso('colore', m);
-    expect(passoSalvato(m)).toBe('colore');
+    salvaPasso('tempo', m);
+    expect(passoSalvato(m)).toBe('tempo');
     m.setItem(CHIAVE_PASSO, 'boh');
     expect(passoSalvato(m)).toBe('benvenuto');
-    salvaPasso('motore', m);
+    salvaPasso('archivio', m);
     dimenticaPasso(m);
     expect(passoSalvato(m)).toBe('benvenuto');
   });
-  it('il passo «livello» di una versione precedente riprende dal colore', () => {
+  it('i passi di una versione precedente riprendono dalla scelta dell’apertura', () => {
     const m = mem();
-    m.setItem(CHIAVE_PASSO, 'livello');
-    expect(passoSalvato(m)).toBe('colore');
+    for (const v of ['livello', 'colore', 'motore', 'persistenza']) {
+      m.setItem(CHIAVE_PASSO, v);
+      expect(passoSalvato(m), v).toBe('apertura');
+    }
   });
   it('senza scelte si usa il Bianco; con la scelta, quella del profilo', () => {
     expect(COLORE_PREDEFINITO).toBe('w');

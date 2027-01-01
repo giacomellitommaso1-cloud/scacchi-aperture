@@ -6,9 +6,11 @@ import { impostazioni } from '../../app/impostazioni';
 import { apriStorage } from '../../app/archivio';
 import { tornaA } from '../../app/router';
 import { barraPropria } from '../../app/schermo-intero';
+import { motoreAutomatico } from '../../app/motore-completo';
 import { rigioca, valutaPartita, type MossaValutata } from '../../core/analisi';
 import { positionKey, uciToSan } from '../../core/chess';
 import type { ImportedGame } from '../../core/model/types';
+import type { Motore } from '../../engine';
 import { dati } from '../../data';
 import { giudicaRisposta, type EsitoRisposta } from '../../partite/errori';
 import { testo } from '../../testi';
@@ -101,6 +103,8 @@ export function Vista({ partita }: { partita: ImportedGame }) {
   const [riepilogo, setRiepilogo] = useState(false);
   const [prova, setProva] = useState<Prova | null>(null);
   const annullaProva = useRef<AbortController | null>(null);
+  // «Riprova» ha un motore suo: annullarlo non deve toccare l'analisi della partita, e viceversa.
+  const motoreProva = useRef<Motore | null>(null);
   const ritorno = useRef<number>(0);
   const diPiu = useRef<HTMLButtonElement>(null);
   const radice = useRef<HTMLDivElement>(null);
@@ -122,12 +126,32 @@ export function Vista({ partita }: { partita: ImportedGame }) {
     statoPrima.current = a.stato;
   }, [a.stato]);
 
-  const esci = () => {
+  const chiudiProva = () => {
     annullaProva.current?.abort();
     clearTimeout(ritorno.current);
+    motoreProva.current?.termina();
+    motoreProva.current = null;
+  };
+  const esci = () => {
+    chiudiProva();
     setProva(null);
   };
-  useEffect(() => () => { annullaProva.current?.abort(); clearTimeout(ritorno.current); }, []);
+  useEffect(() => chiudiProva, []);
+
+  // Il fuoco non si perde con i pulsanti che si scambiano: in «Riprova» va sulla scacchiera, all'uscita torna al pulsante.
+  const eraInProva = useRef(false);
+  const fuocoStato = useRef(false);
+  const metti = (selettore: string) =>
+    (radice.current?.querySelector<HTMLElement>(selettore) ?? document.getElementById('titolo-pagina'))?.focus({ preventScroll: true });
+  const perso = () => !document.activeElement || document.activeElement === document.body;
+  useLayoutEffect(() => {
+    const era = eraInProva.current;
+    eraInProva.current = !!prova;
+    if (era !== !!prova && perso()) metti(prova ? '.ana-posto [data-casa][tabindex="0"]' : '[data-testid="ana-riprova"]');
+  }, [!!prova]);
+  useLayoutEffect(() => {
+    if (fuocoStato.current && perso()) metti('.ana-stato button');
+  }, [a.stato]);
 
   const fenPartita = r.fens[k]!;
   const anteprima = useAnteprimaLinea(prova ? prova.fen : fenPartita);
@@ -142,7 +166,7 @@ export function Vista({ partita }: { partita: ImportedGame }) {
   // ---- Il maestro -------------------------------------------------------------------------------
   const certo = !!mossa && eErrore(mossa) && mossa.sicurezza === 'certo';
   const vivo = useMemo(() => (certo ? spiegaMossa(mossa!, r, partita.moves, partita.myColor) : null), [certo, mossa?.ply, mossa?.prima, mossa?.dopo]);
-  const pubblicata = usePubblicata(vivo?.pos, vivo ? mossa!.uci : undefined);
+  const pubblicata = usePubblicata(vivo?.pos, vivo ? mossa!.uci : undefined, mossa?.chi === partita.myColor);
   const mia = mossa?.chi === partita.myColor;
   const u = uscita?.u;
 
@@ -204,24 +228,29 @@ export function Vista({ partita }: { partita: ImportedGame }) {
   const inizia = () => {
     anteprima.ripristina();
     setSpiegaAperta(false);
+    a.libera();
     setProva({ m: mossa!, stato: 'gioco', fen: r.fens[mossa!.ply]! });
   };
   const rispondi = (uci: string, fenDopo: string): boolean => {
     if (!prova || prova.stato === 'controllo' || prova.stato === 'giusta' || prova.stato === 'alternativa') return false;
     const { m } = prova;
     const fen = r.fens[m.ply]!;
+    clearTimeout(ritorno.current);
     const c = new AbortController();
     annullaProva.current = c;
     setProva({ m, stato: 'controllo', fen: fenDopo, uci });
     void giudicaRisposta({
       esercizio: { id: `${partita.myColor}:${positionKey(fen)}`, playedUci: m.uci, before: m.prima!, after: m.dopo! },
-      uci, motore: a.motore(), ferma: c.signal,
+      uci, motore: (motoreProva.current ??= motoreAutomatico()), ferma: c.signal,
     }).then((e) => {
       if (c.signal.aborted || e.esito === 'annullata') return;
       if (e.esito === 'illegale') { setProva({ m, stato: 'gioco', fen }); return; }
       setProva({ m, stato: e.esito, fen: fenDopo, uci });
       // Il pezzo torna indietro: si può riprovare.
-      if (e.esito === 'sbagliata') ritorno.current = window.setTimeout(() => setProva({ m, stato: 'sbagliata', fen }), PAUSA_RITORNO_MS);
+      if (e.esito === 'sbagliata' || e.esito === 'non-giudicata') {
+        const stato = e.esito;
+        ritorno.current = window.setTimeout(() => setProva({ m, stato, fen }), PAUSA_RITORNO_MS);
+      }
     });
     return true;
   };
@@ -230,7 +259,9 @@ export function Vista({ partita }: { partita: ImportedGame }) {
   const tasti = useRef<(e: KeyboardEvent) => void>(() => undefined);
   tasti.current = (e) => {
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || pannelloAperto()) return;
-    if ((e.target as HTMLElement | null)?.closest?.('input, textarea, select, .scacchiera, [role="slider"], [role="radiogroup"]')) return;
+    // Da «Riprova» si esce con Esc anche con il fuoco sulla scacchiera.
+    const salta = e.key === 'Escape' && prova ? 'input, textarea, select' : 'input, textarea, select, .scacchiera, [role="slider"], [role="radiogroup"]';
+    if ((e.target as HTMLElement | null)?.closest?.(salta)) return;
     if (e.key === 'ArrowLeft') vaiA(k - 1);
     else if (e.key === 'ArrowRight') vaiA(k + 1);
     else if (e.key === 'Home') vaiA(0);
@@ -308,13 +339,13 @@ export function Vista({ partita }: { partita: ImportedGame }) {
                 <span>{av ? testo(av.passata === 1 ? 'analisi.analizzo' : 'analisi.momenti', { n: Math.min(av.totale, av.fatte + 1), t: av.totale }) : testo('stato.caricamento')}</span>
                 <Avanzamento fatte={av?.fatte ?? 0} totale={av?.totale ?? 1} />
               </div>
-              <Pulsante variante="testuale" onClick={a.ferma} data-testid="ana-ferma">{testo('analisi.ferma')}</Pulsante>
+              <Pulsante variante="testuale" onClick={() => { fuocoStato.current = true; a.ferma(); }} data-testid="ana-ferma">{testo('analisi.ferma')}</Pulsante>
             </>
           )}
           {fermata && (
             <>
               {a.stato === 'errore' && <span class="ana-guasto" role="alert">{testo(navigator.onLine ? 'analisi.motore' : 'stato.senzaRete')}</span>}
-              <Pulsante variante="testuale" onClick={a.avvia} data-testid="ana-riprendi">{testo(a.stato === 'errore' ? 'comune.riprova' : 'analisi.riprendi')}</Pulsante>
+              <Pulsante variante="testuale" onClick={() => { fuocoStato.current = true; a.avvia(); }} data-testid="ana-riprendi">{testo(a.stato === 'errore' ? 'comune.riprova' : 'analisi.riprendi')}</Pulsante>
             </>
           )}
           {a.salvataggioFallito && <span class="ana-guasto" role="alert">{testo('stato.nonSalvato')}</span>}

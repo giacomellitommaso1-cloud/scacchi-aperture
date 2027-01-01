@@ -11,6 +11,7 @@ import { spiegaConfutazione, verifyExplanation, loadLexicon, fattiConfutazione }
 import type { Evaluation, Level, RefutationSet, RepertoireTree } from '../../../src/core/model';
 import { GAP_MINIMAL_CP, MAX_PV_PLIES, MIN_EVAL_DEPTH, MIN_TOLERANCE_CP, SOUND_LOSS_CP, WRONG_MOVE_MIN_FREQ } from '../../../src/core/params';
 import { controllaEffetti } from './effetti-indipendente';
+import { controllaFraseConfutazione } from './frase-indipendente';
 import { indiceDi } from './indice';
 import type { Contesto, Controllo, EsitoControllo, Scarto } from './tipi';
 import { LESSICO_FILE, fontiNelTesto } from './v6-spiegazioni';
@@ -79,6 +80,7 @@ export const v14Confutazioni: Controllo = {
 
     const avvisi: string[] = [];
     let controllati = 0;
+    let conFrase = 0, senzaFrase = 0;
     let numeriDiversi = 0;
     const diffCp: number[] = [];
     for (const rel of file) {
@@ -132,6 +134,20 @@ export const v14Confutazioni: Controllo = {
             if (parole) motivi.push(parole);
             const nomi = fontiNelTesto(x);
             if (nomi.length > 0) motivi.push(`nome di fonte nel testo: ${nomi.join(', ')}`);
+            if (x.frase === undefined) senzaFrase++;
+            else {
+              conFrase++;
+              // Stessa fonte del testo: se la linea di questa mossa è nell'analisi della posizione, vale quella.
+              const inP = record?.eval && record.eval.depth >= MIN_EVAL_DEPTH ? record.eval.pvs.find((y) => y.moves[0] === w && y.moves.length > 1) : undefined;
+              const linea = inP ? inP.moves.slice(1) : pv.moves;
+              const matto = inP ? inP.mate : pv.mate;
+              const io = set.key.split(' ')[1] === 'w' ? 1 : -1;
+              motivi.push(...controllaFraseConfutazione(x.frase, {
+                pos: set.key, move: w, giusta: scelta.mia, linea, perdita,
+                ...(typeof matto === 'number' && Math.sign(matto) === -io ? { mattoContro: Math.abs(matto) } : {}),
+                ...(record?.eval?.pvs[0]?.moves[0] ? { prima: record.eval.pvs[0].moves[0] } : {}),
+              }));
+            }
             if (motivi.length > 0) scarta(w, 'spiegazione', motivi.slice(0, 3).join('; '));
           } catch (e) {
             scarta(w, 'legalita', `voce non leggibile: ${(e as Error).message.slice(0, 120)}`);
@@ -143,6 +159,7 @@ export const v14Confutazioni: Controllo = {
       diffCp.sort((a, b) => a - b);
       avvisi.push(`coerenza: ${numeriDiversi} voci con perdita dichiarata e linea mostrata diverse di qualche centipedone (mediana ${diffCp[Math.floor(diffCp.length / 2)]} cp, massimo ${diffCp.at(-1)} cp)`);
     }
+    avvisi.push(`frase del maestro: ${conFrase} confutazioni ce l'hanno, ${senzaFrase} no`);
     return { id: 'V14', nome: 'Confutazioni', controllati, scarti, avvisi };
   },
 };

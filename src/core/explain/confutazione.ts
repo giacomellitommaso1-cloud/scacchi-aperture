@@ -6,6 +6,7 @@ import type { Color, Evaluation, Level, PositionRecord } from '../model';
 import { ERROR_MIN_ADVANTAGE_CP, LIVE_ENGINE, MATERIAL_VALUES, MIN_EVAL_DEPTH, MIN_TOLERANCE_CP, TACTIC_GAIN } from '../params';
 import { findLine, lineScore, otherColor, povScore, sideToMove, usableEval } from '../repertoire/score';
 import { difesaDi } from './difesa';
+import { fraseConfutazione } from './frase';
 import { effettiDellaMossa } from './effetti';
 import { casaRicatturabile, distaccoDi, wordScaleOf } from './facts';
 import type { ExplainData } from './facts';
@@ -164,5 +165,10 @@ export function fattiConfutazione(x: IngressoConfutazione): { fatti: FattiSpiega
 /** La spiegazione, solo se i fatti la sostengono. */
 export function spiegaConfutazione(x: IngressoConfutazione, lexicon: Lexicon): RisultatoSpiegazione {
   const { fatti, data, src } = fattiConfutazione(x);
-  return generaSpiegazione('confutazione', fatti, { pos: x.p, move: x.uci, data, lexicon, src, modo: data.dalVivo === true ? 'dal-vivo' : 'salvata' });
+  const r = generaSpiegazione('confutazione', fatti, { pos: x.p, move: x.uci, data, lexicon, src, modo: data.dalVivo === true ? 'dal-vivo' : 'salvata' });
+  if (r.ok) {
+    const frase = fraseConfutazione(x, fatti);
+    if (frase !== undefined) r.spiegazione.frase = frase;
+  }
+  return r;
 }

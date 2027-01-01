@@ -347,6 +347,11 @@ export interface Explanation {
   you?: 'w' | 'b';
   base: string;
   deep: string;
+  /**
+   * La frase del maestro (V2-032): al massimo 12 parole. Nei file c'è solo se scritta a mano; per le altre la calcola
+   * `core/explain` dai fatti (`fraseDi`), quando la posizione viene letta.
+   */
+  frase?: string;
   facts: Fact[];
   src: string[];
   template?: string;

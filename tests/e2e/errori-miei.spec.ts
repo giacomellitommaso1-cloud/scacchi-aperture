@@ -27,7 +27,7 @@ const esercizio = (e: typeof CXE5, scadenza = '2026-01-01T10:00:00.000Z') => ({
   reps: 0, lapses: 0, state: 0, suspended: false, createdAt: scadenza, updatedAt: scadenza, deleted: false,
 });
 /** Sette esercizi diversi per provare il tetto: stessa forma, posizioni diverse della partita. */
-const tanti = () => [0, 2, 4, 6, 8, 10, 12].map((ply) => esercizio({ ...CXE5, ply, playedUci: PARTITA[ply]! }, `2026-01-0${ply / 2 + 1}T10:00:00.000Z`));
+const tanti = () => [0, 2, 4, 6, 8, 10, 12].map((ply) => esercizio({ ...CXE5, ply, playedUci: PARTITA[ply]!, before: ev(0, PARTITA[ply]!) }, `2026-01-0${ply / 2 + 1}T10:00:00.000Z`));
 
 test.beforeEach(({ page }) => saltaPrimoAvvio(page));
 
@@ -141,7 +141,7 @@ test('due esercizi: prima scelta, errore senza motivo, spiegazione, fine; ripass
   await expect(schermata(page)).toHaveAttribute('data-stato', 'giusta', { timeout: 2000 });
   await expect(page.getByTestId('errori-esito')).toContainText('Giusta');
   await expect(page.getByTestId('errori-esito')).toContainText('In partita:');
-  await expect(maestro(page)).toContainText('torre');
+  await expect(maestro(page)).toContainText('perdi materiale'); // la frase breve; la torre è in «Di più»
   expect(await tavola(page)).toEqual(inizio);
   if (info.project.name === 'pc') await foto(page, 'giusta');
   await page.getByTestId('errori-avanti').press('Enter');
@@ -345,5 +345,35 @@ test('senza rete gli esercizi si aprono', async ({ page, context }, info) => {
   await muovi(page, 'f3d4');
   await expect(schermata(page)).toHaveAttribute('data-stato', 'giusta');
   await context.setOffline(false);
+  expect(errori).toEqual([]);
+});
+
+test('esercizi rovinati non si mostrano; «Annulla» tiene il fuoco; la lista si rilegge il giorno dopo', async ({ page }) => {
+  const errori = ascolta(page);
+  const rotto = esercizio({ ...CXF7, before: { ...CXF7.before, pvs: [{ cp: 0, moves: [] }] } });
+  await semina(page, [rotto, esercizio(CXE5)]);
+  await vai(page, '#/errori-miei');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('1 di 1');
+  await page.getByTestId('errori-togli').press('Enter');
+  await page.getByRole('button', { name: 'Annulla' }).press('Enter');
+  await expect(page.getByTestId('errori-togli')).toBeFocused();
+  await muovi(page, 'f3d4');
+  await expect(schermata(page)).toHaveAttribute('data-stato', 'giusta');
+  await page.getByTestId('errori-avanti').click();
+  await expect(page.getByTestId('errori-fine')).toBeVisible();
+
+  // Un esercizio nuovo, e l'app torna in primo piano il giorno dopo.
+  await page.evaluate((e) => new Promise<void>((ok) => {
+    const a = indexedDB.open('scacchi-aperture');
+    a.onsuccess = () => {
+      const t = a.result.transaction('mistakes', 'readwrite');
+      t.objectStore('mistakes').put(e);
+      t.oncomplete = () => { a.result.close(); ok(); };
+    };
+  }), esercizio({ ...CXE5, ply: 0, playedUci: 'e2e4', before: ev(30, 'd2d4') }));
+  await page.clock.setSystemTime(Date.now() + 26 * 3_600_000);
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('1 di 1');
+  await expect(schermata(page)).toHaveAttribute('data-stato', 'gioco');
   expect(errori).toEqual([]);
 });

@@ -7,7 +7,11 @@ import { AreaToast } from '../ui/Sovrapposti';
 import { AvvisoAggiornamento } from './AvvisoAggiornamento';
 import { avviaImpostazioni, impostazioni } from './impostazioni';
 import { Navigazione } from './Navigazione';
-import { dimenticaPasso, primoAvvioFatto, segnaPrimoAvvioFatto } from './primo-avvio';
+import { apriStorage } from './archivio';
+import {
+  attendiConTetto, avvioDaRifare, dimenticaPasso, eDuello, haProgressi, passoSalvato, primoAvvioFatto, salvaDuello, segnaPrimoAvvioFatto,
+  type FineAvvio,
+} from './primo-avvio';
 import { TITOLI, VOCI } from './navigazione';
 import { avviaRouter, eraAutomatica, rottaCorrente, vai, type Rotta } from './router';
 import { barraPropria, schermoIntero } from './schermo-intero';
@@ -63,13 +67,36 @@ function inCampoDiTesto(t: EventTarget | null): boolean {
 export function App() {
   const rotta = rottaCorrente.value;
   const primaVolta = useRef(true);
-  const [fatto, setFatto] = useState(() => primoAvvioFatto());
+  // `null`: senza il segno sul dispositivo si guarda prima se ci sono già dei progressi (arriva dalla versione 1, o ha
+  // perso solo quel segno): chi ne ha non rivede il primo avvio.
+  const [stato, setFatto] = useState<boolean | null>(() => (primoAvvioFatto() ? true : passoSalvato() === 'benvenuto' ? null : false));
+  useEffect(() => {
+    if (stato !== null) return;
+    void attendiConTetto(apriStorage().then(haProgressi), 4000).then((ha) => {
+      if (ha) segnaPrimoAvvioFatto();
+      setFatto(ha === true);
+    });
+  }, []);
+  const rifa = avvioDaRifare.value;
+  const fatto = stato === true && !rifa;
+  const mostraAvvio = stato === false || rifa;
   const dopoPrimoAvvio = useRef(false);
-  const fineAvvio = () => {
+  const fineAvvio = (verso: FineAvvio = 'oggi') => {
     segnaPrimoAvvioFatto();
     dimenticaPasso();
     dopoPrimoAvvio.current = true;
-    vai('oggi', true);
+    if (rifa) {
+      // Rifatto dalle Impostazioni: «Salta» lascia dove si era.
+      avvioDaRifare.value = false;
+      if (verso !== 'salta') vai(verso);
+      return;
+    }
+    // Il link di un duello aperto prima del primo avvio resta nell'indirizzo; chi va prima a Primi passi lo ritrova alla fine.
+    const duello = eDuello(window.location.hash);
+    if (verso === 'primi-passi') {
+      if (duello) salvaDuello(window.location.hash);
+      vai(verso, true);
+    } else if (!duello) vai(verso === 'salta' ? 'oggi' : verso, true);
     setFatto(true);
   };
 
@@ -144,8 +171,8 @@ export function App() {
       <a class="salta" href="#contenuto" onClick={(e) => { e.preventDefault(); (document.getElementById('titolo-pagina') ?? document.querySelector<HTMLElement>('main h1'))?.focus(); }}>
         {testo('comune.saltaContenuto') || 'Salta al contenuto'}
       </a>
-      {!fatto && <AvvisoAggiornamento />}
-      {!fatto && <Pigra carica={() => import('../screens/PrimoAvvio').then((m) => () => <m.PrimoAvvio onFine={fineAvvio} />)} />}
+      {mostraAvvio && <AvvisoAggiornamento />}
+      {mostraAvvio && <Pigra carica={() => import('../screens/PrimoAvvio').then((m) => () => <m.PrimoAvvio onFine={fineAvvio} />)} />}
       {fatto && !senzaBarra && <Navigazione rotta={rotta} />}
       {/* Solo per «Esci»: senza comandi la testata non si vede. */}
       {fatto && <header class="testata">

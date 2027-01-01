@@ -5,6 +5,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { version } from '../../package.json';
 import { impostazioni, impostazioniPronte, ripristinaAvanzate } from '../app/impostazioni';
 import type { Impostazioni as Imp } from '../app/impostazioni';
+import { rifaiPrimoAvvio } from '../app/primo-avvio';
 import { statoOffline } from '../app/pwa';
 import { tornaA } from '../app/router';
 import { DAILY_NEW, DAILY_REVIEWS, MAX_MOVES, TETTO, TOLERANCE_CP } from '../core/params';
@@ -107,6 +108,7 @@ function Avanzate({ i, salva }: { i: Imp; salva: Salva }) {
       <Pulsante variante="testuale" icona="ripristina" onClick={() => { void ripristinaAvanzate().then((ok) => mostraToast(testo(ok ? 'imp.ripristinati' : 'imp.riprovaSalva'))); }}>{testo('imp.predefiniti')}</Pulsante>
       <Voci>
         <VoceLink nome={testo('imp.analisi')} href="#/impostazioni/analisi" />
+        <li><button type="button" class="voce" onClick={rifaiPrimoAvvio}><span class="voce-nome">{testo('imp.primoAvvio')}</span></button></li>
       </Voci>
     </VoceApribile>
   );

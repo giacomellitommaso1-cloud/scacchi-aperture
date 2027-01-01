@@ -77,6 +77,17 @@ describe('due passate', () => {
     expect(r.analisi.positions.filter((p) => p.pass === 0).map((p) => p.ply)).toEqual([0, 1, 2, 3]);
   });
 
+  it('dati dell’app di motori diversi: non sono «pronta», decide il motore e l’errore diventa certo', async () => {
+    const f = finto(VALORI);
+    // Tutta la partita è coperta dai dati, ma la posizione 7 viene da un altro motore: intorno serve il motore.
+    const chiavi = new Map(TUTTE.map((i) => [positionKey(FENS[i]!), ev(VALORI[i]!, 30, i === 7 ? 'altro' : 'archivio')]));
+    const r = await analizzaPartita(partita, { motore: f.m, archivio: archivio().a, datiApp: async (k) => chiavi.get(k) });
+    expect([...new Set(f.veloci())].sort((a, b) => a - b)).toEqual([6, 7, 8]);
+    const { mosse } = valutaPartita({ moves: MOVES, result: '*', positions: r.analisi.positions });
+    expect(mosse[6]).toMatchObject({ fonte: 'motore', sicurezza: 'certo' });
+    expect(mosse[6]!.prima!.src).toBe(mosse[6]!.dopo!.src);
+  });
+
   it('le posizioni di matto sulla scacchiera non vanno al motore; partite troppo corte nemmeno', async () => {
     const matto = ['f2f3', 'e7e5', 'g2g4', 'd8h4'];
     const lunga = ['g1f3', 'g8f6', 'f3g1', 'f6g8', 'g1f3', 'g8f6', 'f3g1', 'f6g8', ...matto];

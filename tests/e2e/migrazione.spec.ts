@@ -115,3 +115,16 @@ test('backup v1 importato dalle Impostazioni', async ({ page }) => {
   for (const nome of INVARIATI) expect(perId(dopo.dati[nome]!)).toEqual(perId(STORES[nome]!));
   expect(errori).toEqual([]);
 });
+
+test('chi arriva dalla versione 1 con dei progressi, anche senza il segno del primo avvio, non lo rivede', async ({ page }) => {
+  const errori = ascolta(page);
+  await databaseV1(page); // nessun `saltaPrimoAvvio`: resta solo il database
+  await page.goto(`${BASE}#/repertorio`);
+  await expect(page.getByTestId('rep-mio').first()).toBeVisible();
+  await expect(page.locator('.primo-avvio')).toHaveCount(0);
+  await expect(page).toHaveURL(/#\/repertorio$/);
+  expect(await page.evaluate(() => localStorage.getItem('scacchi-aperture:primo-avvio'))).toBe('1');
+  const dopo = (await leggi(page)).dati;
+  for (const nome of INVARIATI) expect(perId(dopo[nome]!).length, nome).toBe(STORES[nome]!.length);
+  expect(errori).toEqual([]);
+});

@@ -15,10 +15,16 @@ export default function Partita({ dati, largo = true }: PropsRiquadro) {
   const g = p.partite.filter((x) => !x.deleted).sort((a, b) => quando(b).localeCompare(quando(a)))[0];
   if (!g) return <Riquadro etichetta={etichetta} largo={largo} href="#/partite" dato={{ tipo: 'senza', frase: testo('riquadro.importa') }} />;
   const nome = testo('riquadro.partitaNome');
+  let fen: string;
+  try {
+    fen = rigioca(g.moves).fens.at(-1)!;
+  } catch {
+    return <Riquadro etichetta={etichetta} largo={largo} href="#/partite" dato={{ tipo: 'guasto' }} />;
+  }
   return (
     <Riquadro
       etichetta={etichetta} largo={largo} nome={nome} href={`#/analisi/${encodeURIComponent(g.id)}`}
-      dato={{ tipo: 'miniatura', fen: rigioca(g.moves).fens.at(-1)!, orientamento: g.myColor === 'w' ? 'bianco' : 'nero', nome }}
+      dato={{ tipo: 'miniatura', fen, orientamento: g.myColor === 'w' ? 'bianco' : 'nero', nome }}
     />
   );
 }

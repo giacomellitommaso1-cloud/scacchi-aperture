@@ -149,7 +149,8 @@ export function valutaPartita(x: DaValutare): PartitaValutata {
     let fonte: 'dati' | 'motore' = 'motore';
     if (!coppia) {
       const [a, b] = [dati(i), dati(i + 1)];
-      if (a && b) {
+      // Anche due dati pronti si confrontano solo se hanno lo stesso `src` (SPEC 2.1).
+      if (a && b && stessoSrc(a, b)) {
         coppia = [a, b];
         fonte = 'dati';
       } else coppia = coppiaMotore(i, 1);

@@ -3,13 +3,14 @@
 // lunghezze. In più: nessun nome di fonte nel testo (SPEC 3.8, FORBIDDEN_TEXT_WORDS) e il controllo indipendente degli
 // effetti di una mossa (`effetti-indipendente.ts`, V1-075).
 import { FORBIDDEN_TEXT_WORDS } from '../../../src/core/params';
-import { FASCIA_UTENTE, loadLexicon, verifyExplanation, words } from '../../../src/core/explain';
+import { FASCIA_UTENTE, fraseDi, loadLexicon, verifyExplanation, words } from '../../../src/core/explain';
 import type { ExplainData } from '../../../src/core/explain';
 import type { Explanation } from '../../../src/core/model';
 import { idVoce, tipoDi, vociDi } from './file-tipi';
 import { indiceDi } from './indice';
 import type { Contesto, Controllo, EsitoControllo, Scarto } from './tipi';
 import { controllaEffetti } from './effetti-indipendente';
+import { controllaFrase } from './frase-indipendente';
 import { controllaFasceTesti, controllaFrequenzeScritte, giroDi } from './fasce-testi';
 import { jsonStabile } from '../segreti';
 import type { AlberoPerFascia } from './fasce-testi';
@@ -138,6 +139,7 @@ export const v6Spiegazioni: Controllo = {
     }
     const giro = giroDi(perFascia);
     let nonFasceVerificate = 0;
+    let conFrase = 0, senzaFrase = 0;
     // Un testo pubblicato è «scritto a mano» solo se testo e fatti sono quelli di `data/manual`: `author` da solo non basta.
     // Le chiavi si ordinano: la pubblicazione le riordina.
     const impronta = (x: Obj): string => jsonStabile([x['pos'], x['move'], x['base'], x['deep'], x['facts']]);
@@ -155,6 +157,13 @@ export const v6Spiegazioni: Controllo = {
         // Secondo controllo, con regole riscritte a parte (V1-075).
         motivi.push(...controllaEffetti(s.x));
         motivi.push(...controllaColore(s, x, origine));
+        // La frase del maestro (V2-032): quella scritta nel file e, per le posizioni, quella che l'app calcola dai fatti.
+        if (typeof x.move === 'string') {
+          const pubblicata = tipoDi(s.file)?.nome === 'posizioni';
+          const frase = x.frase ?? (pubblicata ? fraseDi(x) : undefined);
+          if (frase !== undefined) motivi.push(...controllaFrase(String(frase), x));
+          if (pubblicata) { if (frase === undefined) senzaFrase++; else conFrase++; }
+        } else if (x.frase !== undefined) motivi.push('frase: ammessa solo per le spiegazioni di una mossa');
         const fonti = fontiNelTesto(x);
         if (fonti.length > 0) motivi.push(`nome di fonte nel testo: ${fonti.join(', ')}`);
         // Nei testi pubblicati (non nelle bozze di data/manual, che si pubblicano solo se passano i controlli).
@@ -179,6 +188,7 @@ export const v6Spiegazioni: Controllo = {
     }
     const avvisi: string[] = [];
     if (nonFasceVerificate > 0) avvisi.push(`fasce: ${nonFasceVerificate} frequenze di mosse che non sono negli alberi: la fascia non si verifica`);
+    if (conFrase + senzaFrase > 0) avvisi.push(`frase del maestro: ${conFrase} spiegazioni di mossa ce l'hanno, ${senzaFrase} no (l'app usa il testo base)`);
     return { id: 'V6', nome: 'Spiegazioni', controllati: sorgenti.length, scarti, avvisi };
   },
 };

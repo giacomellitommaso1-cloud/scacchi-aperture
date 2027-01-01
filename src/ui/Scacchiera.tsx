@@ -22,7 +22,10 @@ export function Scacchiera(p: ProprietaScacchiera) {
     lascia.current = chiudi ? apriStrato(chiudi) : null;
     ultime.current.onPromozione?.(chiudi);
   };
-  const conRichiamo = (x: ProprietaScacchiera): ProprietaScacchiera => ({ ...x, onMossa: (m) => ultime.current.onMossa?.(m), onPromozione });
+  const conRichiamo = (x: ProprietaScacchiera): ProprietaScacchiera => ({
+    ...x, onMossa: (m) => ultime.current.onMossa?.(m), onPromozione,
+    ...(x.onCasa ? { onCasa: (c: string) => ultime.current.onCasa?.(c) } : {}),
+  });
   const [errore, setErrore] = useState(false);
 
   useEffect(() => {

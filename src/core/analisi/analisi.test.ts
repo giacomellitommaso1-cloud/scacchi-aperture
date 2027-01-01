@@ -137,7 +137,10 @@ describe('valutazione della partita', () => {
     const uno = { moves: ['e2e4'], result: '*' };
     const giudizio = (...positions: PosizioneAnalizzata[]) => valutaPartita({ ...uno, positions }).mosse[0]!;
     expect(giudizio(una(0, 0, 0, 'a'), una(1, -400, 0, 'a')).sicurezza).toBe('certo');
-    expect(giudizio(una(0, 0, 0, 'a'), una(1, -400, 0, 'b')).sicurezza).toBe('provvisorio');
+    // Due dati pronti di motori diversi non fanno una coppia: senza il motore non c'è giudizio.
+    expect(giudizio(una(0, 0, 0, 'a'), una(1, -400, 0, 'b')).giudizio).toBeNull();
+    const motore = giudizio(una(0, 0, 0, 'a'), una(1, -400, 0, 'b'), una(0, 0, 1, 'c'), una(1, -400, 1, 'c'));
+    expect([motore.fonte, motore.prima!.src, motore.dopo!.src]).toEqual(['motore', 'c', 'c']);
     expect(giudizio(una(0, 0, 2, 'a'), una(1, -400, 2, 'b')).giudizio).toBeNull();
     // Se c'è anche un'analisi meno profonda dello stesso motore, si usa quella coppia.
     const m = giudizio(una(0, 0, 2, 'a'), una(1, -400, 2, 'b'), { ply: 1, pass: 1, eval: ev(-300, 14, 'a') });

@@ -7,6 +7,7 @@ import { caloDi, giudica, valoreDa, type Valore } from '../analisi/formule';
 import type { Color, Evaluation } from '../model';
 import { LIVE_ENGINE, MATERIAL_VALUES, MIN_EVAL_DEPTH, TACTIC_GAIN, WORD_SCALE_CP } from '../params';
 import { difesaDi } from './difesa';
+import { frasePartita } from './frase';
 import { saldoQuiete } from './quiete';
 import { verificaPartita } from './verify';
 
@@ -64,8 +65,8 @@ export interface IngressoPartita {
 }
 
 export type SpiegazionePartita =
-  | { disponibile: true; base: string; deep: string; fatti: FattoPartita[] }
-  | { disponibile: false; base: string; deep: string; fatti: FattoPartita[]; motivo: string };
+  | { disponibile: true; base: string; deep: string; fatti: FattoPartita[]; frase?: string }
+  | { disponibile: false; base: string; deep: string; fatti: FattoPartita[]; motivo: string; frase?: string };
 
 /** I fatti che spiegano davvero l'errore. Vuoto = nessun motivo da dire. */
 export function motivoConcreto(fatti: readonly FattoPartita[]): FattoPartita[] {
@@ -489,7 +490,9 @@ function nonDisponibile(x: IngressoPartita, motivo: string, dati: boolean): Spie
       testo = `La mossa più forte per il motore era ${linea('P', mosse)}. ${dati ? `${SENZA_MOTIVO}.` : testo}`;
     } catch { /* linea illegale: non si mostra */ }
   }
-  return { disponibile: false, base: testo, deep: '', fatti, motivo };
+  // Con i dati ma senza un motivo certo la frase dice solo quale mossa preferiva il motore.
+  const frase = dati && testo.includes('[[l:') ? frasePartita(x, [], pv![0]) : undefined;
+  return { disponibile: false, base: testo, deep: '', fatti, motivo, ...(frase ? { frase } : {}) };
 }
 
 export function spiegaErrorePartita(x: IngressoPartita): SpiegazionePartita {
@@ -514,7 +517,8 @@ export function spiegaErrorePartita(x: IngressoPartita): SpiegazionePartita {
     // La base si scrive per prima: i suoi riferimenti hanno i primi numeri.
     const out = { disponibile: true as const, base: scrivi(base), deep: scrivi(deep), fatti: citati };
     const v = verificaPartita(out, x);
-    return v.ok ? out : nonDisponibile(x, `verifica non superata: ${v.issues.map((i) => `${i.path}: ${i.reason}`).slice(0, 3).join(' | ')}`, true);
+    const frase = frasePartita(x, fatti, x.prima.pvs[0]?.moves[0]);
+    return v.ok ? { ...out, ...(frase ? { frase } : {}) } : nonDisponibile(x, `verifica non superata: ${v.issues.map((i) => `${i.path}: ${i.reason}`).slice(0, 3).join(' | ')}`, true);
   } catch (err) {
     return nonDisponibile(x, `errore nel modello: ${(err as Error).message}`, false);
   }

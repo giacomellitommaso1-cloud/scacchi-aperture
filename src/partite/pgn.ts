@@ -70,30 +70,61 @@ export interface PgnLetto {
 
 const SAN = /^(O-O(-O)?|0-0(-0)?|[KQRBN]?[a-h]?[1-8]?[x-]?[a-h][1-8](=?[QRBNqrbn])?)$/;
 const ESITO = /^(1-0|0-1|1\/2-1\/2|\*)$/;
+/** Limiti contro i testi ostili: nessuna mossa scritta è più lunga, nessuna partita vera arriva a tante semimosse. */
+const MAX_PAROLA = 20;
+const MAX_SEMIMOSSE = 1200;
+
+/** Il testo senza commenti, righe `%` e varianti, in un solo passaggio. Lancia se qualcosa resta aperto o si chiude due volte. */
+function lineaPrincipale(corpo: string): string {
+  const pezzi: string[] = [];
+  let da = 0;
+  let varianti = 0;
+  const fino = (c: string, i: number) => {
+    const x = corpo.indexOf(c, i);
+    return x < 0 ? corpo.length : x;
+  };
+  for (let i = 0; i < corpo.length; i++) {
+    const c = corpo[i]!;
+    let fine: number; // ultimo carattere da saltare
+    if (c === '{') {
+      fine = fino('}', i);
+      if (fine === corpo.length) throw new Error('commento non chiuso');
+    } else if (c === ';' || (c === '%' && (i === 0 || corpo[i - 1] === '\n'))) fine = fino('\n', i);
+    else if (c === '(' || c === ')') fine = i;
+    else continue;
+    if (!varianti) pezzi.push(corpo.slice(da, i), ' ');
+    if (c === '(') varianti++;
+    else if (c === ')' && --varianti < 0) throw new Error('parentesi di troppo');
+    i = fine;
+    da = fine + 1;
+  }
+  if (varianti) throw new Error('variante non chiusa');
+  pezzi.push(corpo.slice(da));
+  return pezzi.join('');
+}
 
 /** Le mosse scritte, senza commenti né varianti. Lancia se c'è altro. Non controlla la legalità. */
 function mosseScritte(corpo: string): string[] {
-  let t = corpo.replace(/\{[^}]*\}|;[^\n]*|^%[^\n]*/gm, ' ');
-  for (let prima = ''; prima !== t; ) {
-    prima = t;
-    t = t.replace(/\([^()]*\)/g, ' ');
-  }
   const out: string[] = [];
-  for (const x of t.replace(/\$\d+|\d+\s*\.+|\be\.p\./g, ' ').split(/\s+/)) {
+  // Il numero di mossa comincia e finisce dove comincia e finisce la serie di cifre: nessun tentativo ripetuto.
+  for (const x of lineaPrincipale(corpo).replace(/\$\d+|(?<!\d)\d+(?!\d)\s*\.+|\be\.p\./g, ' ').split(/\s+/)) {
+    if (!x || ESITO.test(x)) continue;
+    if (x.length > MAX_PAROLA) throw new Error('non è una mossa');
     const m = x.replace(/[+#!?]+$/, '');
     if (!m || ESITO.test(m)) continue;
-    if (!SAN.test(m)) throw new Error('non è una mossa');
+    if (!SAN.test(m) || out.length >= MAX_SEMIMOSSE) throw new Error('non è una mossa');
     out.push(m.replace(/0/g, 'O'));
   }
   return out;
 }
 
-/** Rigioca le mosse con chess.js: UCI standard e orologi. */
-function rigiocaPgn(corpo: string): Mosse {
+/** Rigioca con chess.js le mosse già lette (mai il testo: le varianti costerebbero di nuovo): UCI standard e orologi. */
+function rigiocaPgn(san: readonly string[], corpo: string): Mosse {
   const g = new Chess();
-  // Le intestazioni sono già lette: a chess.js vanno solo le mosse.
-  if (corpo.trim()) g.loadPgn(corpo);
-  const moves = g.history({ verbose: true }).map((m) => `${m.from}${m.to}${m.promotion ?? ''}`);
+  const moves = san.map((x) => {
+    const m = g.move(x, { strict: false });
+    return `${m.from}${m.to}${m.promotion ?? ''}`;
+  });
   const orologi = [...corpo.matchAll(/\[%clk\s+(\d+):(\d{1,2}):(\d{1,2}(?:\.\d+)?)\]/g)].map((m) =>
     Math.round((Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3])) * 1000),
   );
@@ -129,7 +160,7 @@ export function leggiPartita(testo: string, numero?: number): PgnLetto | null {
     result: detto === '1-0' || detto === '0-1' || detto === '1/2-1/2' ? detto : '*',
     mosse() {
       try {
-        return rigiocaPgn(corpo);
+        return rigiocaPgn(san, corpo);
       } catch {
         throw partitaIlleggibile(numero);
       }
@@ -145,7 +176,7 @@ function quando(tag: Record<string, string>): string | undefined {
   return Number.isNaN(t.getTime()) ? undefined : t.toISOString();
 }
 
-const numero = (s: string | undefined) => (s && /^\d+$/.test(s) ? Number(s) : undefined);
+const numero = (s: string | undefined) => (s && /^\d{1,5}$/.test(s) ? Number(s) : undefined);
 const nome = (s: string | undefined) => (s && s !== '?' ? s : undefined);
 
 async function sha256(testo: string): Promise<string> {

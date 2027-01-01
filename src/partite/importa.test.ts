@@ -243,7 +243,8 @@ describe('elenco leggero', () => {
     expect(carica).not.toHaveBeenCalled();
     expect(muovi).not.toHaveBeenCalled();
     expect(p.partite[0]!.mosse().moves).toHaveLength(p.partite[0]!.semimosse);
-    expect(carica).toHaveBeenCalledTimes(1);
+    expect(muovi).toHaveBeenCalledTimes(p.partite[0]!.semimosse);
+    expect(carica).not.toHaveBeenCalled(); // al lettore di chess.js non va mai il testo intero
     vi.restoreAllMocks();
   });
 });
@@ -345,6 +346,28 @@ describe('salvataggio dai siti', () => {
       const testo = JSON.stringify(salvata);
       for (const n of nomi) expect(testo.toLowerCase()).not.toContain(n!.toLowerCase());
       for (const k of ['nomi', 'semimosse', 'troppoCorta']) expect(salvata).not.toHaveProperty(k);
+    }
+  });
+});
+
+describe('PGN ostile', () => {
+  const MEGA = 1_000_000;
+  // Prima: tempo quadratico (circa 4 s già con 100.000 caratteri). Ora un passaggio solo.
+  it.each([
+    ['parentesi annidate', `1. e4 ${'('.repeat(MEGA / 2)}${')'.repeat(MEGA / 2)} *`],
+    ['una serie di cifre', `1. e4 ${'1'.repeat(MEGA)} *`],
+    ['cifre e spazi', `1. e4 ${'1'.repeat(MEGA / 2)}${' '.repeat(MEGA / 2)}x *`],
+    ['graffe mai chiuse', `1. e4 ${'{'.repeat(MEGA)} *`],
+    ['segni di valutazione', `1. e4 ${'!'.repeat(MEGA)}x *`],
+  ])('%s: risponde subito', async (_nome, testo) => {
+    const da = performance.now();
+    await importaPgn(testo).catch(() => undefined);
+    expect(performance.now() - da).toBeLessThan(3000);
+  }, 20_000);
+
+  it('varianti e commenti non chiusi, o partite senza fine: illeggibile', async () => {
+    for (const testo of ['1. e4 (1. d4 *', '1. e4 ) *', '1. e4 {mai chiuso *', `${'Nf3 Nf6 Ng1 Ng8 '.repeat(400)}*`]) {
+      await expect(importaPgn(testo)).rejects.toMatchObject({ tipo: 'pgn-illeggibile' });
     }
   });
 });

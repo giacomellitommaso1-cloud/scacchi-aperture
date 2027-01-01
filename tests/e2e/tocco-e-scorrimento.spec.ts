@@ -1,6 +1,7 @@
 // Doppio tocco su comandi che si danno il posto, scorrimento con il dito e la rotella sopra il testo, parole dei pulsanti
 // al 200% e avviso di nuova versione che non copre niente.
 import { expect, test, type Locator, type Page } from './csp';
+import { premiRisolvi } from './partenza';
 import { all, ascolta, BASE, giocabile, giusta, inPiedi, muovi, scegliRepertorio, testoDoppio, seminaRipassi } from './allenare';
 import { tieniAvanzamento } from './avanzamento';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
@@ -16,7 +17,7 @@ const centroDi = async (l: Locator) => {
 async function puzzle(page: Page) {
   await saltaPrimoAvvio(page);
   await page.goto(`${BASE}#/puzzle`);
-  await page.getByTestId('puz-inizia').click();
+  await premiRisolvi(page);
   await expect(page.locator('.pz[data-fase="gioco"]')).toBeVisible();
 }
 const tentativi = (page: Page) => page.evaluate(() => new Promise<{ puzzleId: string }[]>((ok) => {
@@ -73,17 +74,18 @@ test('puzzle: un doppio clic su «Prossimo» non preme «Vedi la soluzione»', a
   await expect(page.locator('.pz [data-testid="descrizioni-segni"] li')).toHaveCount(0);
 });
 
-test('primo avvio: un doppio tocco su «Inizia» non sceglie il colore', async ({ page }, info) => {
+test('primo avvio: un doppio tocco su «Sì, so muoverli» non sceglie niente al passo dopo', async ({ page }, info) => {
   test.skip(!info.project.name.startsWith('telefono'), 'tocco');
   await page.goto(BASE);
-  const inizia = page.getByRole('button', { name: 'Inizia', exact: true });
-  const p = await centroDi(inizia);
+  const si = page.getByRole('button', { name: 'Sì, so muoverli', exact: true });
+  const p = await centroDi(si);
   await page.touchscreen.tap(p.x, p.y);
   await page.waitForTimeout(120);
   await page.touchscreen.tap(p.x, p.y);
   await page.waitForTimeout(400);
-  await expect(page.locator('.primo-avvio')).toHaveAttribute('data-passo', 'colore');
-  await expect(page.locator('input[name="colore"]:checked')).toHaveCount(0);
+  await expect(page.locator('.primo-avvio')).toHaveAttribute('data-passo', 'apertura');
+  await expect(page.locator('.pa-gruppo input:checked')).toHaveCount(0);
+  await expect(page.getByRole('radio', { name: 'Bianco' })).toHaveAttribute('aria-checked', 'true');
 });
 
 /** Somma di quanto sono scorsi la pagina e i riquadri che contengono l'elemento. */

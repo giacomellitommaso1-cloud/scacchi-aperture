@@ -216,6 +216,7 @@ export const en: Testi = {
   'imp.backup': 'Backup',
   'imp.crediti': 'Credits',
   'imp.daDoveParti': 'Starting point',
+  'imp.primoAvvio': 'Welcome setup',
   'imp.ripassi': 'Reviews',
   'imp.ripassiLinea': 'Whole line',
   'imp.ripassiPosizione': 'Position only',
@@ -707,6 +708,8 @@ export const en: Testi = {
   'puzzle.sbagliata': 'Wrong',
   'puzzle.tutte': 'All',
   'puzzle.nessuno': 'No puzzles available.',
+  'puzzle.partenza': 'Your starting rating?',
+  'puzzle.nonSo': 'Not sure',
   'puzzle.daTrovare': 'Moves to find',
 
   // Palestra
@@ -1041,12 +1044,17 @@ export const en: Testi = {
   'passi.fine': 'Now you know the moves.',
   'passi.primaApertura': 'Your first opening',
   'passi.casaSegnata': 'marked square: {casa}',
+  'passi.ancora': '{n} to go',
+  'passi.ancora.uno': 'One to go',
+  'passi.duello': 'Go to the duel',
   'avvio.benvenuto': 'Welcome',
   'avvio.colore': 'Which colour do you play?',
   'avvio.entrambi': 'Both',
   'avvio.installa': 'Install the app',
   'avvio.dopo': 'Later',
   'avvio.archivio': 'Progress stays on this device.',
+  'avvio.apertura': 'Which opening do you want to learn?',
+  'avvio.passo': 'Step {n} of {totale}',
 
   // Statistiche, corso, crediti
   'stat.titolo': 'Statistics',

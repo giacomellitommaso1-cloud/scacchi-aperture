@@ -2,6 +2,8 @@
 // i codici di Lichess distinguono le maiuscole.
 import { useEffect, useState } from 'preact/hooks';
 import { apriStorage } from '../app/archivio';
+import { rigioca } from '../core/analisi';
+import type { ImportedGame } from '../core/model/types';
 import { testo } from '../testi';
 import { Pulsante, StatoCaricamento, StatoErrore } from '../ui/Componenti';
 import { TitoloPagina } from '../ui/Titoli';
@@ -18,6 +20,16 @@ function idDaIndirizzo(): string {
   }
 }
 
+/** Una copia di sicurezza rovinata può contenere mosse illegali: la schermata lo dice invece di rompersi. */
+function siRigioca(g: ImportedGame): boolean {
+  try {
+    rigioca(g.moves);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function Partita({ id }: { id: string }) {
   const { esito, riprova } = useDati(async () => {
     const g = id ? await (await apriStorage()).games.get(id) : undefined;
@@ -25,11 +37,11 @@ function Partita({ id }: { id: string }) {
   }, []);
   if (esito.stato === 'carico') return <StatoCaricamento />;
   if (esito.stato === 'errore') return <StatoErrore frase={esito.testo} onRiprova={riprova} />;
-  if (!esito.dati) {
+  if (!esito.dati || !siRigioca(esito.dati)) {
     return (
       <div class="ana-manca">
         <TitoloPagina titolo={testo('analisi.titolo')} />
-        <p role="alert">{testo('analisi.nonTrovata')}</p>
+        <p role="alert">{testo(esito.dati ? 'partite.illeggibile' : 'analisi.nonTrovata')}</p>
         <Pulsante variante="primario" href="#/partite">{testo('partite.titolo')}</Pulsante>
       </div>
     );

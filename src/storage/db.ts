@@ -83,11 +83,13 @@ export interface Storage {
   createMistakes(nuovi: readonly NuovoErrore[], o: { maxPerGame: number }): Promise<Mistake[]>;
   /**
    * Esercizio aggiornato e risposta nella stessa transazione: o entrambi o nessuno. `undefined` se l'esercizio o la sua
-   * partita non ci sono più; se `(run, id)` ha già una risposta, l'esercizio com'è. `calcola` deve essere sincrona.
+   * partita non ci sono più; l'esercizio com'è se `(run, id)` ha già una risposta, se ne ha già una dello stesso giorno o
+   * se quel giorno si sono già fatti `maxPerDay` esercizi. `calcola` deve essere sincrona.
    */
   recordAnswer(
     id: string, run: string,
     calcola: (m: Mistake) => { mistake: Mistake; answer: Omit<ExtraAnswer, 'id' | 'deviceId' | 'run' | 'item'> },
+    o?: { maxPerDay?: number },
   ): Promise<Mistake | undefined>;
   /** Risposte di linea del giorno, sfida, maestri ed errori in partita: si aggiungono soltanto. */
   answers: {
@@ -505,7 +507,7 @@ export async function openStorage(o: OpenOptions = {}): Promise<Storage> {
       await tx.done;
       return creati;
     }),
-    recordAnswer: (id, run, calcola) => guard(async () => {
+    recordAnswer: (id, run, calcola, o) => guard(async () => {
       const t = iso(now());
       const tx = db.transaction(['games', 'mistakes', 'answers'], 'readwrite');
       tx.done.catch(() => undefined);
@@ -518,12 +520,16 @@ export async function openStorage(o: OpenOptions = {}): Promise<Storage> {
           const risposte = (await tx.objectStore('answers').getAll()) as ExtraAnswer[];
           if (!risposte.some((a) => a.run === run && a.item === id)) {
             const x = calcola(old);
-            out = { ...x.mistake, id, createdAt: old.createdAt, updatedAt: nonPrima(t, old.createdAt) };
             const answer: ExtraAnswer = conGiorno({ ...x.answer, run, item: id, id: newId(), deviceId });
-            check('mistakes', validateMistake(out));
-            check('answers', validateAnswer(answer));
-            await tx.objectStore('mistakes').put(out);
-            await tx.objectStore('answers').add(answer);
+            // Il conto del giorno si fa qui, nella transazione: due schede del browser non lo superano.
+            const fatti = new Set(risposte.filter((a) => a.kind === answer.kind && a.day === answer.day).map((a) => a.item));
+            if (!fatti.has(id) && fatti.size < (o?.maxPerDay ?? Infinity)) {
+              out = { ...x.mistake, id, createdAt: old.createdAt, updatedAt: nonPrima(t, old.createdAt) };
+              check('mistakes', validateMistake(out));
+              check('answers', validateAnswer(answer));
+              await tx.objectStore('mistakes').put(out);
+              await tx.objectStore('answers').add(answer);
+            }
           }
         }
       } catch (e) { try { tx.abort(); } catch { /* già chiusa */ } await tx.done.catch(() => undefined); throw e; }

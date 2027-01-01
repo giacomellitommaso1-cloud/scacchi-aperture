@@ -14,11 +14,12 @@ import { linguaAttiva, testo } from '../testi';
 import { Pulsante, StatoCaricamento, StatoErrore } from '../ui/Componenti';
 import { apriStrato } from '../ui/indietro';
 import { StatoVuoto } from '../ui/StatoVuoto';
+import { mostraToast } from '../ui/toast';
 import { Barra, TitoloPagina } from '../ui/Titoli';
-import { impostazioni } from '../app/impostazioni';
+import { applicaAlProfilo, impostazioni } from '../app/impostazioni';
 import type { PuzzleAttempt } from '../core/model';
 import { Gioco, nomeTema } from './puzzle/Gioco';
-import { Ingresso, Scelta } from './puzzle/Ingresso';
+import { Ingresso, Partenza, Scelta } from './puzzle/Ingresso';
 import { NOMI_TEMI } from './puzzle/temi';
 import './puzzle.css';
 
@@ -31,7 +32,7 @@ type Modo =
   | { tipo: 'sbagliati' };
 
 type Vista =
-  | { nome: 'ingresso' | 'temi' | 'aperture' | 'finiti' | 'nessuno' }
+  | { nome: 'ingresso' | 'partenza' | 'temi' | 'aperture' | 'finiti' | 'nessuno' }
   | { nome: 'errore'; senzaRete: boolean; modo?: Modo }
   | { nome: 'gioco'; modo: Modo; sessione: SessionePuzzle; giro: number };
 
@@ -40,6 +41,8 @@ interface Stato {
   storia: PuntoStoria[];
   risolti: number;
   tentativi: PuzzleAttempt[];
+  /** `profile.puzzleStart`. */
+  partenza: number | undefined;
 }
 
 /** Per questa sessione: quali puzzle sbagliati si ritrovano nei dati. */
@@ -55,6 +58,7 @@ async function leggiStato(): Promise<Stato> {
     storia: storiaPunteggio(t, profilo?.puzzleStart),
     risolti: riepilogoTentativi(t).risolti,
     tentativi: t,
+    partenza: profilo?.puzzleStart,
   };
 }
 
@@ -193,6 +197,22 @@ export function Puzzle() {
     void prossimo(modo, comando);
   };
 
+  /** La risposta alla domanda del primo «Risolvi»: la difficoltà di partenza. */
+  const parti = async (puzzleStart: number): Promise<void> => {
+    if (occupato.current) return;
+    occupato.current = true;
+    setCarico(String(puzzleStart));
+    try {
+      const st = await apriStorage();
+      await st.profile.put({ ...applicaAlProfilo(await st.profile.get(), {}), puzzleStart });
+      setStato(await leggiStato());
+    } catch {
+      mostraToast(testo('stato.nonSalvato'));
+    }
+    occupato.current = false;
+    void prossimo({ tipo: 'risolvi' }, String(puzzleStart));
+  };
+
   const apriTemi = async (): Promise<void> => {
     if (occupato.current) return;
     occupato.current = true;
@@ -232,6 +252,7 @@ export function Puzzle() {
       />
     );
   }
+  if (vista.nome === 'partenza') return <Partenza carico={carico} onIndietro={esci} onScegli={(n) => { void parti(n); }} />;
   if (vista.nome === 'temi' && temi) {
     const voci = temi.map((t) => ({ id: t, nome: nomeTema(t)! })).sort((a, b) => a.nome.localeCompare(b.nome, linguaAttiva.value));
     return <Scelta titolo={testo('puzzle.tema')} voci={voci} carico={carico} onIndietro={esci} onScegli={(tema) => inizia({ tipo: 'tema', tema }, tema)} />;
@@ -277,7 +298,11 @@ export function Puzzle() {
       sbagliati={sbagliati}
       conAperture={famiglie.length > 0}
       carico={carico}
-      onRisolvi={() => { origine.current = 'puz-inizia'; inizia({ tipo: 'risolvi' }, 'puz-inizia'); }}
+      onRisolvi={() => {
+        origine.current = 'puz-inizia';
+        // Chi non ha ancora un punteggio né una difficoltà di partenza risponde prima a una domanda (V2-036).
+        if (stato.punteggio.giocati === 0 && stato.partenza === undefined) { if (!occupato.current) setVista({ nome: 'partenza' }); } else inizia({ tipo: 'risolvi' }, 'puz-inizia');
+      }}
       onTema={() => { void apriTemi(); }}
       onAperture={() => {
         if (occupato.current) return;

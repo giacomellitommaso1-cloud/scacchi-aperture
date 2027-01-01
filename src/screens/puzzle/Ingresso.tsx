@@ -1,5 +1,5 @@
 // L'ingresso di «Puzzle» (DESIGN_V3 4.10) e le due scelte senza punteggio: un tema, le mie aperture.
-import { testo } from '../../testi';
+import { linguaAttiva, testo } from '../../testi';
 import type { PuntoStoria, PunteggioAttuale } from '../../puzzles';
 import { Pulsante } from '../../ui/Componenti';
 import { Icona } from '../../ui/Icona';
@@ -70,6 +70,31 @@ export function Ingresso(p: Props) {
           {p.sbagliati > 0 && <Voce nome={testo('puzzle.sbagliati')} dato={p.sbagliati} carico={p.carico} onClick={p.onSbagliati} testid="puz-sbagliati" />}
         </ul>
       </div>
+    </>
+  );
+}
+
+/** Le difficoltà di partenza proposte; «Non lo so» vale come 1000. */
+const PARTENZE = [600, 1000, 1400, 1800] as const;
+
+/** La sola domanda del primo «Risolvi» (V2-036). */
+export function Partenza({ carico, onScegli, onIndietro }: { carico: string | null; onScegli: (partenza: number) => void; onIndietro: () => void }) {
+  const lingua = linguaAttiva.value === 'en' ? 'en-GB' : 'it-IT';
+  const voce = (id: string, nome: string, partenza: number) => (
+    <li key={id}>
+      <button type="button" class="pz-voce" onClick={() => onScegli(partenza)} data-partenza={id} aria-disabled={carico !== null || undefined}>
+        <span class="pz-voce-nome">{nome}</span>
+        <Coda inCorso={false} />
+      </button>
+    </li>
+  );
+  return (
+    <>
+      <Barra titolo={testo('puzzle.partenza')} onIndietro={onIndietro} />
+      <ul class="pz-voci pz-scelte">
+        {PARTENZE.map((n) => voce(String(n), n.toLocaleString(lingua, { useGrouping: 'always' }), n))}
+        {voce('non-so', testo('puzzle.nonSo'), 1000)}
+      </ul>
     </>
   );
 }

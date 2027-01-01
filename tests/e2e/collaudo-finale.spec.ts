@@ -1,5 +1,6 @@
 import { TITOLO_OGGI } from './allenare';
 import { expect, test, type Page } from './csp';
+import { premiRisolvi } from './partenza';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 
 // Correzioni dal collaudo finale (V1-061).
@@ -39,18 +40,13 @@ test.describe('primo avvio: le scelte valgono subito', () => {
   test('Nero al primo avvio, poi Repertorio, Oggi, Allenamento ed Esplora senza ricaricare', async ({ page }) => {
     test.setTimeout(90_000);
     const errori = ascolta(page);
-    // Il motore completo non si scarica: il passo si salta.
-    await page.route('**/engine/full/wasm-*.gz', (r) => r.abort());
     await page.goto(BASE);
-    await pulsante(page, 'Inizia').click();
+    await page.getByTestId('pa-so').click();
     await page.getByRole('radio', { name: 'Nero' }).click();
-    await pulsante(page, 'Continua').click();
-    const fine = titolo(page, 'Conserva i tuoi progressi');
-    const motore = titolo(page, 'Analisi più forte');
-    await expect(fine.or(motore)).toBeVisible();
-    if (await motore.isVisible()) await pulsante(page, 'Più tardi').click();
-    await expect(page.getByTestId('pa-persistenza')).not.toHaveText(/Controllo/);
-    await pulsante(page, 'Vai a Oggi').or(pulsante(page, 'Più tardi')).first().click();
+    await page.getByTestId('pa-avanti').click();
+    await expect(page.locator('.primo-avvio')).toHaveAttribute('data-passo', 'tempo');
+    await page.getByTestId('pa-avanti').click();
+    await page.getByTestId('pa-fine').click();
     await expect(titolo(page, TITOLO_OGGI)).toBeVisible();
     await page.evaluate(() => { (window as unknown as { segno: boolean }).segno = true; });
 
@@ -92,13 +88,13 @@ test.describe('puzzle: Indietro', () => {
     await page.goto(`${BASE}#/oggi`);
     await expect(titolo(page, TITOLO_OGGI)).toBeVisible();
     await vai(page, '#/puzzle');
-    await page.getByTestId('puz-inizia').click();
+    await premiRisolvi(page);
     await expect(page.locator('.pz')).toBeVisible();
     await page.goBack();
     await expect(page.getByTestId('puz-inizia')).toBeVisible();
     await expect(page).toHaveURL(/#\/puzzle$/);
     // «Esci» non lascia voci in più: un solo Indietro porta a Oggi.
-    await page.getByTestId('puz-inizia').click();
+    await premiRisolvi(page);
     await expect(page.locator('.pz')).toBeVisible();
     await page.getByRole('button', { name: 'Esci' }).click();
     await expect(page.getByTestId('puz-inizia')).toBeVisible();

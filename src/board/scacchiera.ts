@@ -226,7 +226,8 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
       turnColor: tratto,
       check: inScacco(nuovaFen) ? tratto : false,
       lastMove: mossa,
-      movable: { color: bloccata ? undefined : tratto, dests: destinazioni(nuovaFen) as Map<Key, Key[]> },
+      movable: { color: bloccata || p.onCasa ? undefined : tratto, dests: destinazioni(nuovaFen) as Map<Key, Key[]> },
+      selectable: { enabled: !p.onCasa },
     });
     aggiornaCelle();
     aggiornaSegni();
@@ -616,6 +617,7 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
   /** Invio o Spazio su una casa: sceglie il pezzo, poi la casa di arrivo. */
   function attivaCasa(casa: string) {
     if ((p.bloccata ?? false) || linea) return;
+    if (p.onCasa) return p.onCasa(casa);
     const dest = destinazioni(fenMostrata);
     const sel = cg.state.selected;
     if (sel) {
@@ -641,6 +643,21 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
     } else annuncio.textContent = `${casa}: nessuna mossa possibile.`;
   }
 
+  // Un lettore di schermo «tocca» la casella con un clic: i tocchi veri non arrivano qui (il livello è trasparente).
+  griglia.addEventListener('click', (e) => {
+    const casa = (e.target as HTMLElement).dataset?.casa;
+    if (casa) attivaCasa(casa);
+  });
+  // Scacchiera che indica le case (`onCasa`): vale il tocco cominciato e finito sulla stessa casa.
+  let casaPremuta: Key | undefined;
+  tavola.addEventListener('pointerdown', (e) => {
+    casaPremuta = p.onCasa && e.button === 0 ? cg.getKeyAtDomPos([e.clientX, e.clientY]) : undefined;
+  });
+  tavola.addEventListener('pointerup', (e) => {
+    const casa = casaPremuta;
+    casaPremuta = undefined;
+    if (casa && !p.bloccata && casa === cg.getKeyAtDomPos([e.clientX, e.clientY])) p.onCasa?.(casa);
+  });
   const TASTI_DIREZIONE = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'];
   griglia.addEventListener('focusin', (e) => {
     const casa = (e.target as HTMLElement).dataset?.casa;
@@ -698,7 +715,7 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
   let focusPrimaCampo: HTMLElement | null = null;
 
   function apriCampo() {
-    if (p.bloccata || linea) return;
+    if (p.bloccata || linea || p.onCasa) return;
     for (const altro of campiAperti) if (altro !== chiudiMioCampo) altro(); // un solo campo aperto alla volta
     if (campo.hidden) {
       focusPrimaCampo = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
@@ -760,7 +777,7 @@ export function montaScacchiera(contenitore: HTMLElement, iniziali: ProprietaSca
   esterno.addEventListener('focusin', segnaAttiva);
   const tastoGlobale = (e: KeyboardEvent) => {
     if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (p.tastiera === false || p.bloccata || e.defaultPrevented) return;
+    if (p.tastiera === false || p.bloccata || p.onCasa || e.defaultPrevented) return;
     const t = e.target as HTMLElement | null;
     if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
     if (!esterno.isConnected || esterno.getClientRects().length === 0) return;

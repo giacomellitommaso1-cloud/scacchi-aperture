@@ -1,0 +1,37 @@
+/* Primi passi (DESIGN_V3 4.26). Solo token di app/stili.css. */
+.passi { display: flex; flex-direction: column; gap: var(--spazio-2); width: 100%; max-width: 640px; margin-inline: auto; }
+.passi-sopra { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--spazio-1) var(--spazio-3); }
+.passi-sopra .avanzamento { flex: 1 1 6rem; }
+.passi-sopra .pulsante { min-height: 44px; }
+.passi-testo { display: flex; flex-direction: column; gap: var(--spazio-1); min-height: 5rem; overflow-wrap: break-word; }
+.passi-testo p { margin: 0; }
+.passi-titolo { margin: 0; font-family: var(--font-titoli); font-size: 1.25rem; line-height: 1.3; }
+.passi-titolo:focus, .passi-consegna:focus { outline: none; }
+.passi-consegna { font-weight: 700; }
+.passi-campo { align-self: center; width: min(100%, 640px, max(280px, 100dvh - 22rem)); }
+.passi-piede { display: flex; flex-direction: column; align-items: center; gap: var(--spazio-2); min-height: 5rem; padding-bottom: var(--area-sicura-sotto); text-align: center; }
+.passi-piede p { margin: 0; }
+.passi-piede .pulsante { min-height: 52px; }
+.passi-bene { color: var(--colore-giusto); font-weight: 600; }
+.passi-tappe { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.passi-voce { display: flex; align-items: center; gap: var(--spazio-3); width: 100%; min-height: 52px; padding: var(--spazio-2) 0; border: 0; border-bottom: 1px solid var(--colore-bordo); background: none; color: var(--colore-testo); font: inherit; text-align: left; cursor: pointer; }
+.passi-numero { min-width: 2rem; font-family: var(--font-numeri); font-weight: 700; }
+
+/* Tablet, PC e telefono in orizzontale: scacchiera a sinistra, il resto in colonna. */
+@media (min-width: 700px), (orientation: landscape) and (max-height: 500px) {
+  .passi-gioco {
+    max-width: none;
+    display: grid;
+    grid-template-columns: max(240px, min(640px, 100dvh - 4rem, 100vw - 24rem)) minmax(14rem, 24rem);
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas: 'campo testa' 'campo sopra' 'campo testo' 'campo piede';
+    justify-content: center;
+    align-content: start;
+    column-gap: var(--spazio-5);
+  }
+  .passi-gioco > .barra-pagina { grid-area: testa; }
+  .passi-gioco > .passi-sopra { grid-area: sopra; }
+  .passi-gioco > .passi-testo { grid-area: testo; }
+  .passi-gioco > .passi-campo { grid-area: campo; width: 100%; align-self: start; }
+  .passi-gioco > .passi-piede { grid-area: piede; }
+}

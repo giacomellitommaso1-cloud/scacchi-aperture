@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { expect, test, type Page, type TestInfo } from './csp';
+import { premiRisolvi } from './partenza';
 import { applicaUci, caricaPosizione, positionKey } from '../../src/core/chess';
 import { SOUND_LOSS_CP } from '../../src/core/params';
 import type { PositionRecord, RefutationSet, AlberoUnito } from '../../src/core/model/types';
@@ -1009,7 +1010,7 @@ test('«Nuova versione pronta» durante l’allenamento non sposta la scacchiera
 test('«Nuova versione pronta» durante un puzzle non sposta la scacchiera', async ({ page }) => {
   const errori = ascolta(page);
   await page.goto(`${BASE}#/puzzle`);
-  await page.getByTestId('puz-inizia').click();
+  await premiRisolvi(page);
   await expect(page.locator('.pz[data-fase="gioco"]')).toBeVisible();
   await page.waitForTimeout(800); // la disposizione finisce di assestarsi (scambi di un pixel)
   const prima = await page.locator('.pz-campo').boundingBox();

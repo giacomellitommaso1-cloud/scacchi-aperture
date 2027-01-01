@@ -8,10 +8,11 @@ import { tornaA } from '../app/router';
 import { barraPropria } from '../app/schermo-intero';
 import { rigioca } from '../core/analisi';
 import { positionKey } from '../core/chess';
+import { localDay } from '../core/srs/day';
 import { spiegaErrorePartita } from '../core/explain/partita';
 import type { ImportedGame, Mistake } from '../core/model/types';
 import type { Motore } from '../engine';
-import { erroriDiOggi, giudicaRisposta, posizioneEsercizio, registraRisposta, type EsitoRisposta } from '../partite/errori';
+import { erroriDiOggi, esercizioValido, giudicaRisposta, posizioneEsercizio, registraRisposta, type EsitoRisposta } from '../partite/errori';
 import { testo } from '../testi';
 import { useAnteprimaLinea } from '../ui/anteprima';
 import { Pulsante, StatoCaricamento, StatoErrore } from '../ui/Componenti';
@@ -35,9 +36,13 @@ interface Esercizio { m: Mistake; partita: ImportedGame | undefined }
 async function leggi() {
   const storage = await apriStorage();
   const [mistakes, answers] = await Promise.all([storage.mistakes.list(), storage.answers.list({ kind: 'errori' })]);
-  const oggi = erroriDiOggi(mistakes, answers, new Date(), fusoOrario());
+  const ora = new Date();
+  const oggi = erroriDiOggi(mistakes, answers, ora, fusoOrario());
   const lista: Esercizio[] = await Promise.all(oggi.map(async (m) => ({ m, partita: await storage.games.get(m.gameId) })));
-  return { lista, tutti: mistakes.filter((m) => !m.deleted && !m.suspended).length };
+  return {
+    lista, giorno: localDay(ora, fusoOrario()),
+    tutti: mistakes.filter((m) => !m.deleted && !m.suspended && esercizioValido(m)).length,
+  };
 }
 
 export function ErroriMiei() {
@@ -46,7 +51,8 @@ export function ErroriMiei() {
   if (esito.stato === 'errore') {
     return <><TitoloPagina titolo={testo('errori.titolo')} /><StatoErrore frase={esito.testo} onRiprova={riprova} /></>;
   }
-  return <Sessione iniziali={esito.dati.lista} tutti={esito.dati.tutti} />;
+  // Un giorno nuovo è una sessione nuova, con la sua lista.
+  return <Sessione key={esito.dati.giorno} iniziali={esito.dati.lista} tutti={esito.dati.tutti} />;
 }
 
 function Sessione({ iniziali, tutti }: { iniziali: Esercizio[]; tutti: number }) {
@@ -57,6 +63,10 @@ function Sessione({ iniziali, tutti }: { iniziali: Esercizio[]; tutti: number })
   const motore = useRef<Motore | null>(null);
   useEffect(() => () => motore.current?.termina(), []);
   const passo = useRef(false);
+  // Tornando all'app la lista si rilegge: ciò che si è già fatto altrove (un'altra scheda) esce dai prossimi.
+  useEffect(() => {
+    setLista((l) => l.filter((x, k) => k <= i || iniziali.some((y) => y.m.id === x.m.id)));
+  }, [iniziali]);
   // Passando oltre, il fuoco va sul titolo: il lettore di schermo dice dove si è.
   useEffect(() => {
     if (passo.current) document.getElementById('titolo-pagina')?.focus({ preventScroll: true });
@@ -126,7 +136,7 @@ function Uno({ esercizio: { m, partita }, numero, totale, run, motore, onAvanti,
   const notazione = imp.notazione;
   const { fen, colore } = useMemo(() => posizioneEsercizio(m), [m]);
   const errore = useMemo(() => preparaErrore(m, partita, fen), [m]);
-  const pubblicata = usePubblicata(errore.pos, m.playedUci);
+  const pubblicata = usePubblicata(errore.pos, m.playedUci, true);
 
   const [stato, setStato] = useState<Stato>('gioco');
   const [mossa, setMossa] = useState<{ fen: string; uci: string } | null>(null);
@@ -201,6 +211,12 @@ function Uno({ esercizio: { m, partita }, numero, totale, run, motore, onAvanti,
       setNonSalvato(true);
       setTogliere(false);
     }
+  };
+
+  // Il pulsante premuto sparisce con la domanda: il fuoco torna a «Togli».
+  const annullaTogli = () => {
+    setTogliere(false);
+    document.querySelector<HTMLElement>('[data-testid="errori-togli"]')?.focus({ preventScroll: true });
   };
 
   let frase = null as ReturnType<typeof maestroErrore>['frase'];
@@ -301,7 +317,7 @@ function Uno({ esercizio: { m, partita }, numero, totale, run, motore, onAvanti,
         {togliere ? (
           <div class="err-conferma" role="group" aria-labelledby="err-domanda">
             <p id="err-domanda">{testo('errori.togliConferma')}</p>
-            <Pulsante onClick={() => setTogliere(false)}>{testo('comune.annulla')}</Pulsante>
+            <Pulsante onClick={annullaTogli}>{testo('comune.annulla')}</Pulsante>
             <Pulsante variante="primario" onClick={() => { void togli(); }} data-testid="errori-conferma">{testo('errori.togli')}</Pulsante>
           </div>
         ) : anteprima.attiva ? (

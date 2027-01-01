@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { Evaluation, ImportedGame } from '../core/model';
 import type { EsitoAnalisi, OpzioniAnalisi } from '../engine';
 import { positionKey } from '../core/chess';
+import { validateMistake } from '../core/model';
 import { openStorage } from '../storage';
 import { creaEsercizi, erroriDaProporre, erroriDiOggi, giudicaRisposta, posizioneEsercizio, registraRisposta } from './errori';
 import type { GameAnalysis } from './tipi';
@@ -361,7 +362,8 @@ describe('ripasso degli esercizi', () => {
 
   it('coda di oggi: al massimo 5, contando i fatti oggi, sul giorno locale', async () => {
     const { m } = await conUno();
-    const tanti = Array.from({ length: 8 }, (_, i) => ({ ...m, id: `${m.id}#${i}`, due: ORA.toISOString() }));
+    // Otto identificativi diversi per la stessa posizione (gli spazi in coda non la cambiano).
+    const tanti = Array.from({ length: 8 }, (_, i) => ({ ...m, id: `${m.id}${' '.repeat(i)}`, due: ORA.toISOString() }));
     expect(erroriDiOggi(tanti, [], ORA, TZ)).toHaveLength(5);
     const fatto = (item: string, ts: string) => ({ id: item, ts, kind: 'errori' as const, run: RUN, item, result: 'giusta' as const, ms: 1, deviceId: RUN });
     const oggi = [fatto(tanti[0]!.id, ORA.toISOString()), fatto(tanti[1]!.id, ORA.toISOString())];
@@ -377,5 +379,43 @@ describe('ripasso degli esercizi', () => {
     expect(erroriDiOggi([avanti], [], ORA, TZ)).toEqual([avanti]);
     expect(erroriDiOggi([{ ...m, due: ORA.toISOString(), deleted: true }], [], ORA, TZ)).toEqual([]);
     expect(erroriDiOggi([{ ...m, due: ORA.toISOString(), suspended: true }], [], ORA, TZ)).toEqual([]);
+  });
+});
+
+describe('due schede e dati rovinati', () => {
+  it('lo stesso esercizio vale un voto al giorno, anche da due sessioni', async () => {
+    const s = await archivio();
+    const [m] = await creaEsercizi(s, proposti().slice(0, 1), { now: ORA });
+    const una = await registraRisposta(s, { id: m!.id, esito: 'giusta', run: RUN, ms: 1, now: ORA });
+    const altra = await registraRisposta(s, { id: m!.id, esito: 'sbagliata', run: RUN2, ms: 1, now: new Date(ORA.getTime() + 60_000) });
+    expect(altra).toEqual(una);
+    expect(await s.answers.list({ kind: 'errori' })).toHaveLength(1);
+    // Il giorno dopo sì.
+    await registraRisposta(s, { id: m!.id, esito: 'giusta', run: RUN2, ms: 1, now: new Date(ORA.getTime() + 86_400_000) });
+    expect(await s.answers.list({ kind: 'errori' })).toHaveLength(2);
+  });
+
+  it('al massimo 5 esercizi al giorno, anche se un’altra scheda ne mostra altri', async () => {
+    const s = await archivio();
+    const [m] = await creaEsercizi(s, proposti().slice(0, 1), { now: ORA });
+    for (let i = 0; i < 5; i++) await s.answers.add({ ts: ORA.toISOString(), kind: 'errori', run: RUN, ref: PARTITA.id, item: `altro-${i}`, result: 'giusta', ms: 1 });
+    expect(await registraRisposta(s, { id: m!.id, esito: 'giusta', run: RUN2, ms: 1, now: ORA })).toEqual(m);
+    expect(await s.answers.list({ kind: 'errori' })).toHaveLength(5);
+  });
+
+  it('senza mossa del motore o con mosse illegali: non si propone, e la risposta non resta appesa', async () => {
+    const s = await archivio();
+    const [m] = await creaEsercizi(s, proposti().slice(0, 1), { now: ORA });
+    const rovinati = [
+      { ...m!, before: { ...m!.before, pvs: [{ moves: [], cp: 0 }] } },
+      { ...m!, before: { ...m!.before, pvs: [{ moves: ['a1a8'], cp: 0 }] } },
+      { ...m!, playedUci: 'a1a8' },
+    ];
+    for (const r of rovinati) {
+      expect(erroriDiOggi([r], [], ORA, TZ)).toEqual([]);
+      await expect(giudicaRisposta({ esercizio: r, uci: 'g1f3', motore: null })).resolves.toEqual({ esito: 'non-giudicata' });
+    }
+    expect(validateMistake(rovinati[0]!).map((e) => e.path)).toContain('mistake.before.pvs[0].moves');
+    expect(validateMistake(m!)).toEqual([]);
   });
 });

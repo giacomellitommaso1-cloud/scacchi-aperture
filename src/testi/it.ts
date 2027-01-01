@@ -217,6 +217,7 @@ export const it = {
   'imp.backup': 'Backup',
   'imp.crediti': 'Crediti',
   'imp.daDoveParti': 'Da dove parti',
+  'imp.primoAvvio': 'Primo avvio',
   'imp.ripassi': 'Ripassi',
   'imp.ripassiLinea': 'Tutta la linea',
   'imp.ripassiPosizione': 'Solo la posizione',
@@ -708,6 +709,8 @@ export const it = {
   'puzzle.sbagliata': 'Sbagliata',
   'puzzle.tutte': 'Tutte',
   'puzzle.nessuno': 'Nessun puzzle disponibile.',
+  'puzzle.partenza': 'Da quanti punti parti?',
+  'puzzle.nonSo': 'Non lo so',
   'puzzle.daTrovare': 'Mosse da trovare',
 
   // Palestra
@@ -1042,12 +1045,17 @@ export const it = {
   'passi.fine': 'Ora sai muovere i pezzi.',
   'passi.primaApertura': 'La prima apertura',
   'passi.casaSegnata': 'casa segnata: {casa}',
+  'passi.ancora': 'Ancora {n}',
+  'passi.ancora.uno': 'Ancora una',
+  'passi.duello': 'Vai al duello',
   'avvio.benvenuto': 'Benvenuto',
   'avvio.colore': 'Con che colore giochi?',
   'avvio.entrambi': 'Entrambi',
   'avvio.installa': 'Installa l’app',
   'avvio.dopo': 'Più tardi',
   'avvio.archivio': 'I progressi restano su questo dispositivo.',
+  'avvio.apertura': 'Che apertura vuoi imparare?',
+  'avvio.passo': 'Passo {n} di {totale}',
 
   // Statistiche, corso, crediti
   'stat.titolo': 'Statistiche',

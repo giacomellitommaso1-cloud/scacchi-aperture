@@ -73,6 +73,15 @@ export function useAnalisi(partita: ImportedGame) {
     setS((x) => ({ stato: 'ferma', positions: x.positions }));
   };
 
+  /** Chiude il motore se l'analisi è ferma (in «Riprova» ne serve un altro, e due insieme occupano troppa memoria). */
+  const libera = (): void => {
+    if (giro.current) return;
+    coda.current = coda.current.then(() => {
+      motore.current?.termina();
+      motore.current = null;
+    });
+  };
+
   const avviaUltimo = useRef(avvia);
   avviaUltimo.current = avvia;
 
@@ -109,5 +118,5 @@ export function useAnalisi(partita: ImportedGame) {
     };
   }, []);
 
-  return { ...s, avvia, ferma, motore: dammiMotore };
+  return { ...s, avvia, ferma, libera };
 }

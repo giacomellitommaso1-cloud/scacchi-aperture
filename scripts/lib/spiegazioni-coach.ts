@@ -12,6 +12,7 @@ import type { ExplainData, Lexicon } from '../../src/core/explain';
 import { validateExplanation } from '../../src/core/model';
 import type { Explanation, Fact, PositionRecord, SourceCtx } from '../../src/core/model';
 import { controllaEffetti } from './validate/effetti-indipendente';
+import { controllaFrase } from './validate/frase-indipendente';
 import { fontiNelTesto } from './validate/v6-spiegazioni';
 import { controllaFrequenzeScritte } from './validate/fasce-testi';
 import type { Level } from '../../src/core/model';
@@ -149,6 +150,7 @@ export function motiviCoach(v: VoceCoach, data: ExplainData, lessico: Lexicon, c
   return [
     ...verifyExplanation(v.x, data, lessico).issues.map((e) => `${e.path}: ${e.reason}`),
     ...controllaEffetti(v.x),
+    ...(v.x.frase !== undefined ? controllaFrase(v.x.frase, v.x) : []),
     ...controllaRegole(v.x, v.repertorio, data),
     ...controllaPosto(v.x, data),
     ...controllaFrequenzeScritte([v.x.base, v.x.deep], v.x.facts, giro?.(v.x.pos, v.x.move), data.position),

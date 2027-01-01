@@ -317,6 +317,9 @@ export function validateMistake(v: unknown, p = 'mistake'): Errors {
   userEval(o['before'], at(p, 'before'), e, GAME_ANALYSIS.deepDepth);
   userEval(o['after'], at(p, 'after'), e, GAME_ANALYSIS.deepDepth);
   const b = o['before'], a = o['after'];
+  // Senza la prima mossa del motore l'esercizio non ha una risposta.
+  const prima = isRec(b) && Array.isArray(b['pvs']) ? (b['pvs'] as unknown[])[0] : undefined;
+  if (isRec(prima) && Array.isArray(prima['moves']) && !prima['moves'].length) add(e, `${p}.before.pvs[0].moves`, 'vuota');
   if (isRec(b) && isRec(a) && b['src'] !== a['src']) add(e, at(at(p, 'after'), 'src'), 'le due valutazioni devono venire dallo stesso motore');
   fIso(o, p, 'due', e);
   fNum(o, p, 'stability', e, 0); fNum(o, p, 'difficulty', e, 0);

@@ -1,38 +1,61 @@
-// Logica del primo avvio (DESIGN 3.1): quali passi, in che ordine, che cosa si salva. Niente interfaccia qui.
+// Logica del primo avvio (SPEC_HUB 7, DESIGN_V3 4.26): quali passi, in che ordine, che cosa si ricorda. Niente interfaccia qui.
+import { signal } from '@preact/signals';
 import type { Color } from '../core/model/types';
-import type { StatoMotoreCompleto } from '../engine';
+import type { Storage } from '../storage';
 
-export type PassoId = 'benvenuto' | 'colore' | 'motore' | 'installa' | 'persistenza';
+export type PassoId = 'benvenuto' | 'apertura' | 'tempo' | 'installa' | 'archivio';
+const PASSI: readonly PassoId[] = ['benvenuto', 'apertura', 'tempo', 'installa', 'archivio'];
 
 /** Colore scelto: «entrambi» non si salva (nel profilo il colore resta vuoto). */
 export type SceltaColore = Color | 'entrambi';
 
-export interface ContestoPassi {
-  /** Il passo «Analisi più forte» si propone (stato `assente` e dispositivo idoneo). */
-  motore: boolean;
-  /** Il browser ha offerto l'installazione (`beforeinstallprompt`). */
-  installabile: boolean;
-}
+/** Dove si va quando il primo avvio finisce. `salta`: tutto saltato. */
+export type FineAvvio = 'salta' | 'oggi' | 'primi-passi' | 'da-dove-parti';
 
-/** I passi nell'ordine di DESIGN 3.1; «Analisi più forte» e «Installa» solo se possibili. */
-export function passiPrimoAvvio(c: ContestoPassi): PassoId[] {
-  const passi: PassoId[] = ['benvenuto', 'colore'];
-  if (c.motore) passi.push('motore');
-  if (c.installabile) passi.push('installa');
-  passi.push('persistenza');
-  return passi;
+/** I passi nell'ordine; «Installa» solo se il browser ha offerto l'installazione (`beforeinstallprompt`). */
+export function passiPrimoAvvio(c: { installabile: boolean }): PassoId[] {
+  return PASSI.filter((p) => p !== 'installa' || c.installabile);
 }
 
 /** Il passo dopo `corrente`; `null` alla fine. Se `corrente` non è più nell'elenco (es. «Installa» sparito) si va al primo passo successivo nell'ordine fisso. */
 export function prossimoPasso(passi: readonly PassoId[], corrente: PassoId): PassoId | null {
-  const ordine: PassoId[] = ['benvenuto', 'colore', 'motore', 'installa', 'persistenza'];
-  const dopo = ordine.slice(ordine.indexOf(corrente) + 1);
-  return dopo.find((p) => passi.includes(p)) ?? null;
+  return PASSI.slice(PASSI.indexOf(corrente) + 1).find((p) => passi.includes(p)) ?? null;
 }
 
-/** Il passo del motore si propone solo con stato `assente` e dispositivo idoneo (non con `pronto`, `in-corso`, `non-disponibile`). */
-export function propostaMotore(s: Pick<StatoMotoreCompleto, 'stato' | 'disponibile'>): boolean {
-  return s.stato === 'assente' && s.disponibile;
+// ---- Rifarlo, e chi non deve vederlo ----------------------------------------------------------
+
+/** Acceso da «Primo avvio» nelle Impostazioni: l'app lo mostra di nuovo senza toccare i progressi. */
+export const avvioDaRifare = signal(false);
+export function rifaiPrimoAvvio(): void {
+  dimenticaPasso();
+  avvioDaRifare.value = true;
+}
+
+/** Vero se sul dispositivo c'è già qualcosa di studiato: chi ha progressi non deve rivedere il primo avvio. */
+export async function haProgressi(st: Pick<Storage, 'cards' | 'reviews' | 'repertoires' | 'puzzleAttempts' | 'courseProgress'>): Promise<boolean> {
+  const elenchi = await Promise.all([st.repertoires.list(), st.cards.list(), st.reviews.list(), st.puzzleAttempts.list(), st.courseProgress.list()]);
+  return elenchi.some((e) => e.length > 0);
+}
+
+// ---- Link di un duello aperto prima del primo avvio -------------------------------------------
+
+export const CHIAVE_DUELLO = 'scacchi-aperture:duello-in-attesa';
+export const eDuello = (hash: string): boolean => /^#\/duello\/./i.test(hash);
+
+/** Il link si ricorda quando il primo avvio porta altrove (Primi passi). */
+export function salvaDuello(hash: string, m: Memoria | undefined = memoriaLocale()): void {
+  try { m?.setItem(CHIAVE_DUELLO, hash); } catch { /* senza memoria il link va riaperto */ }
+}
+export function duelloInAttesa(m: Memoria | undefined = memoriaLocale()): string | null {
+  try {
+    const h = m?.getItem(CHIAVE_DUELLO);
+    return h && eDuello(h) ? h : null;
+  } catch {
+    return null;
+  }
+}
+export function dimenticaDuello(m: Pick<globalThis.Storage, 'removeItem'> | undefined = memoriaLocale()): void {
+  try { m?.removeItem(CHIAVE_DUELLO); } catch { /* niente da fare */ }
 }
 
 // ---- Memoria del primo avvio ------------------------------------------------------------------
@@ -97,7 +120,6 @@ export function attendiConTetto<T>(promessa: Promise<T>, ms: number): Promise<T 
 // ---- Passo corrente (sopravvive alla ricarica della pagina) -----------------------------------
 
 export const CHIAVE_PASSO = 'scacchi-aperture:primo-avvio-passo';
-const PASSI: readonly PassoId[] = ['benvenuto', 'colore', 'motore', 'installa', 'persistenza'];
 
 function memoriaSessione(): globalThis.Storage | undefined {
   try {
@@ -110,8 +132,8 @@ function memoriaSessione(): globalThis.Storage | undefined {
 /** Il passo salvato prima di una ricarica; `benvenuto` se non c'è o non è valido. */
 export function passoSalvato(m: Memoria | undefined = memoriaSessione()): PassoId {
   try {
-    // Il passo «livello», salvato da una versione precedente, non c'è più: si riprende dal colore.
-    const v = m?.getItem(CHIAVE_PASSO)?.replace(/^livello$/, 'colore');
+    // I passi di una versione precedente (colore, livello, motore...) ripartono dalla scelta dell'apertura.
+    const v = m?.getItem(CHIAVE_PASSO)?.replace(/^(livello|colore|motore|persistenza)$/, 'apertura');
     return PASSI.find((p) => p === v) ?? 'benvenuto';
   } catch {
     return 'benvenuto';

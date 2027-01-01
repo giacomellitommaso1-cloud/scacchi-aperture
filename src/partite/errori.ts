@@ -10,6 +10,7 @@ import { createFsrsScheduler, gradeFor, type Scheduler } from '../core/srs';
 import { mossaLegale } from '../core/srs/giudizio';
 import type { Motore } from '../engine';
 import type { Storage } from '../storage';
+import { erroriDiOggi, esercizioValido } from './esercizi-di-oggi';
 import type { GameAnalysis, ImportedGame } from './tipi';
 
 export interface ErroreProposto {
@@ -97,7 +98,7 @@ export async function creaEsercizi(
 
 /** Ciò che serve per mostrare l'esercizio («Trova una mossa migliore»). `attesa` = prima scelta del motore. */
 export function posizioneEsercizio(m: Pick<Mistake, 'id' | 'before'>): { fen: string; colore: Color; attesa: string } {
-  return { colore: m.id[0] as Color, fen: `${m.id.slice(2)} 0 1`, attesa: m.before.pvs[0]!.moves[0]! };
+  return { colore: m.id[0] as Color, fen: `${m.id.slice(2)} 0 1`, attesa: m.before.pvs[0]?.moves[0] ?? '' };
 }
 
 export type EsitoRisposta =
@@ -120,6 +121,8 @@ export async function giudicaRisposta(o: {
   ferma?: AbortSignal;
 }): Promise<EsitoRisposta> {
   const { esercizio: m, motore, ferma } = o;
+  // Dati rovinati: nessun giudizio (e nessuna eccezione, che lascerebbe l'esercizio fermo su «controllo»).
+  if (!esercizioValido(m)) return { esito: 'non-giudicata' };
   const { fen, colore, attesa } = posizioneEsercizio(m);
   const uci = mossaLegale(fen, o.uci);
   if (!uci) return { esito: 'illegale' };
@@ -186,7 +189,8 @@ export interface RispostaEsercizio {
 }
 
 /**
- * Salva il voto (solo la prima risposta di una sessione a un esercizio), insieme alla risposta: o entrambi o nessuno.
+ * Salva il voto (solo la prima risposta di una sessione a un esercizio, una al giorno per esercizio e al massimo
+ * `maxMistakesPerDay` esercizi al giorno, anche tra due schede), insieme alla risposta: o entrambi o nessuno.
  * Restituisce l'esercizio aggiornato, o invariato se la risposta non vale un voto; `undefined` se nel frattempo è stato
  * eliminato (lui o la partita): non si ricrea. «Non giudicata» non si passa.
  */
@@ -210,7 +214,7 @@ export async function registraRisposta(
         ...(r.uci !== undefined ? { answerUci: r.uci } : {}),
       },
     };
-  });
+  }, { maxPerDay: GAME_ANALYSIS.maxMistakesPerDay });
 }
 
-export { erroriDiOggi } from './esercizi-di-oggi';
+export { erroriDiOggi, esercizioValido };

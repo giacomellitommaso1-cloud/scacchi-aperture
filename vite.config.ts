@@ -6,6 +6,7 @@ import preact from '@preact/preset-vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { BASE, BOARD_CHUNK } from './scripts/build-config.mjs';
 import { ENGINE_FULL } from './src/core/params';
+import { primiPassi } from './vite-primi-passi.mjs';
 
 const LIMITE_CACHE = 6 * 1024 * 1024; // sopra il massimo di 5 MB per file della SPEC
 
@@ -94,6 +95,7 @@ export default defineConfig({
   base: BASE,
   plugins: [
     preact(),
+    primiPassi(),
     limiteFile(),
     proveFuoriDaDist(),
     contentSecurityPolicy(),

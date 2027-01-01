@@ -113,22 +113,21 @@ test.describe('PWA e offline', () => {
 });
 
 test.describe('primo avvio offline', () => {
-  test('senza rete il passo del motore non compare e il primo avvio arriva a Oggi', async ({ page, context }) => {
+  test('senza rete il primo avvio arriva a Oggi, con le proposte di apertura', async ({ page, context }) => {
     const errori = ascolta(page);
     await page.goto(BASE);
     await aspettaPrecache(page);
     await context.setOffline(true);
     await page.reload();
     const titolo = (nome: string | RegExp) => page.getByRole('heading', { level: 1, name: nome });
-    await expect(titolo('Scacchi Aperture')).toBeVisible();
-    await page.getByRole('button', { name: 'Inizia', exact: true }).click();
-    await page.getByRole('radio', { name: 'Bianco' }).click();
-    await page.getByRole('button', { name: 'Continua', exact: true }).click();
-    await expect(titolo('Conserva i tuoi progressi')).toBeVisible(); // niente «Analisi più forte»
-    await expect(page.getByText('Analisi più forte')).toHaveCount(0);
+    await expect(titolo('Benvenuto')).toBeVisible();
+    await page.getByTestId('pa-so').click();
+    await expect(page.locator('.pa-gruppo .scheda-link').first()).toBeVisible();
+    await page.getByTestId('pa-avanti').click();
+    await expect(titolo('Minuti al giorno')).toBeVisible();
+    await page.getByTestId('pa-avanti').click();
     await expect(page.getByTestId('pa-persistenza')).not.toHaveText(/Controllo/);
-    const vai = page.getByRole('button', { name: 'Vai a Oggi', exact: true });
-    if (await vai.count()) await vai.click(); else await page.getByRole('button', { name: 'Più tardi', exact: true }).click();
+    await page.getByTestId('pa-fine').click();
     await expect(titolo(TITOLO_OGGI)).toBeVisible();
     expect(errori).toEqual([]);
   });

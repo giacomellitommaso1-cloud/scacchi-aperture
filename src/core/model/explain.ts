@@ -170,7 +170,7 @@ export function validateExplanation(v: unknown, ctx: SourceCtx, p = 'explanation
   const e: Errors = [];
   const o = obj(v, p, e);
   if (!o) return e;
-  only(o, p, e, ['pos', 'move', 'type', 'author', 'you', 'base', 'deep', 'facts', 'src', 'template']);
+  only(o, p, e, ['pos', 'move', 'type', 'author', 'you', 'base', 'deep', 'frase', 'facts', 'src', 'template']);
   fKey(o, p, 'pos', e);
   const type = fEnum(o, p, 'type', e, EXPLANATION_TYPES);
   const move = fUci(o, p, 'move', e, true);
@@ -190,6 +190,11 @@ export function validateExplanation(v: unknown, ctx: SourceCtx, p = 'explanation
   for (const k of ['base', 'deep'] as const) {
     const t = fStr(o, p, k, e);
     if (t !== undefined) checkMarkup(t, n, at(p, k), e);
+  }
+  if (o['frase'] !== undefined) {
+    const t = fStr(o, p, 'frase', e);
+    if (t !== undefined) checkMarkup(t, n, at(p, 'frase'), e);
+    if (o['move'] === undefined) add(e, at(p, 'frase'), 'ammessa solo per le spiegazioni di una mossa');
   }
   const src = fStrList(o, p, 'src', e, false, 1);
   src?.forEach((id, i) => checkSrcId(id, idx(at(p, 'src'), i), ctx, e));

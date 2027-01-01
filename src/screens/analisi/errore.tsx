@@ -3,6 +3,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { applicaUci, uciToSan } from '../../core/chess';
+import { sideToMove } from '../../core/repertoire/score';
 import type { SpiegazionePartita } from '../../core/explain/partita';
 import type { Evaluation, Explanation } from '../../core/model/types';
 import { dati } from '../../data';
@@ -19,16 +20,26 @@ export function ConMossa({ chiave, fen, uci, notazione }: { chiave: ChiaveTesto;
   return <>{prima}<span aria-hidden="true"><MossaSan san={san} notazione={notazione} /></span><span class="solo-lettori">{descriviSan(san)}</span>{dopo}</>;
 }
 
+/**
+ * Il testo pubblicato vale solo per chi ha mosso: la confutazione («La tua mossa … è un errore») per un errore mio,
+ * `errore-avversario` per uno suo. `you`, se c'è, è il colore a cui il testo dà del «tu»: deve essere il mio.
+ */
+export function eDiChiHaMosso(e: Explanation, pos: string, mia: boolean): boolean {
+  const chiMuove = sideToMove(pos);
+  const mio = mia ? chiMuove : chiMuove === 'w' ? 'b' : 'w';
+  return e.type === (mia ? 'confutazione' : 'errore-avversario') && (e.you === undefined || e.you === mio);
+}
+
 /** La spiegazione già pubblicata per un errore certo: viene prima di quella dal vivo (SPEC_ANALISI 4). */
-export function usePubblicata(pos: string | undefined, uci: string | undefined): Explanation | null {
+export function usePubblicata(pos: string | undefined, uci: string | undefined, mia: boolean): Explanation | null {
   const [x, setX] = useState<{ per: string; e: Explanation } | null>(null);
-  const per = `${pos} ${uci}`;
+  const per = `${pos} ${uci} ${mia}`;
   useEffect(() => {
     if (!pos || !uci) return;
     let vivo = true;
     dati().posizione(pos).then((r) => {
       const e = r?.explanations?.[uci];
-      if (vivo && e && (e.type === 'confutazione' || e.type === 'errore-avversario')) setX({ per, e });
+      if (vivo && e && eDiChiHaMosso(e, pos, mia)) setX({ per, e });
     }, () => undefined);
     return () => { vivo = false; };
   }, [per]);
@@ -66,7 +77,7 @@ export function maestroErrore(o: {
   notazione: Notazione;
 }): MaestroErrore {
   const { pos, uci, spiegazione: s, notazione } = o;
-  const x = o.pubblicata ?? (s.disponibile ? ({ pos, move: uci, base: s.base, deep: s.deep } as Explanation) : null);
+  const x = o.pubblicata ?? (s.disponibile ? ({ pos, move: uci, base: s.base, deep: s.deep, ...(s.frase ? { frase: s.frase } : {}) } as Explanation) : null);
   const detto = x ? testoSpiegazione(x, notazione) : null;
   if (x && detto) return { frase: detto, spiegazione: x, fraseFoglio: fraseBreve(x) ? detto : undefined };
   const fen = `${pos} 0 1`;

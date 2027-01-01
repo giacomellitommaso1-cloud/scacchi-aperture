@@ -156,9 +156,14 @@ export async function analizzaPartita(
   const daPassata1 = (): number[] => {
     const per = perPosizione(positions);
     const pronta = (i: number) => r.terminali[i] || per.get(i)?.[0];
+    // La coppia di dati pronti vale solo con lo stesso `src`; altrimenti decide il motore.
+    const stessoSrc = (i: number) => {
+      const [a, b] = [per.get(i)?.[0], per.get(i + 1)?.[0]];
+      return !a || !b || a.src === b.src;
+    };
     const out = new Set<number>();
     for (let i = 0; i < n; i++) {
-      if (pronta(i) && pronta(i + 1)) continue;
+      if (pronta(i) && pronta(i + 1) && stessoSrc(i)) continue;
       for (const k of mancanti(i, 1)) if (tentabile(k, 1)) out.add(k);
     }
     return [...out].sort((a, b) => a - b);
