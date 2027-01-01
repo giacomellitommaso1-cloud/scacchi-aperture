@@ -4,6 +4,7 @@
 import { PROVVISORIE } from '../../app/navigazione';
 import type { Rotta } from '../../app/router';
 import type { DataManifest, Run } from '../../core/model/types';
+import type { NomeGioco } from '../../giochi/partita';
 import type { ChiaveTesto } from '../../testi';
 
 export interface Gioco {
@@ -18,8 +19,8 @@ export interface Gioco {
   file?: string;
   /** Il record è il punteggio più alto nella categoria dell'ultima partita di questo gioco. */
   record?: (r: Run) => boolean;
-  /** Chiave di `localStorage` di una partita a metà (`giochi/partita`): la tessera dice «Riprendi». */
-  inCorso?: string;
+  /** Gioco con la partita a metà salvata (`giochi/partita`): con almeno una risposta la tessera dice «Riprendi». */
+  inCorso?: NomeGioco;
 }
 
 export const GIOCHI: readonly Gioco[] = [
@@ -27,8 +28,8 @@ export const GIOCHI: readonly Gioco[] = [
   { id: 'tempo', rotta: 'gara', href: '#/gara/tempo', segno: '3′', nome: 'pal.tempo', info: 'pal.infoTempo', record: (r) => r.cat.startsWith('tempo:') },
   { id: 'duello', rotta: 'duello', href: '#/duello', segno: '⇄', nome: 'pal.duello', info: 'pal.infoDuello' },
   { id: 'botta', rotta: 'botta', href: '#/botta', segno: '1·2', nome: 'pal.inDue', info: 'pal.infoInDue' },
-  { id: 'valuta', rotta: 'valuta', href: '#/valuta', segno: '±', nome: 'pal.valuta', info: 'pal.infoValuta', file: 'giochi/valuta.json.gz', record: (r) => r.cat === 'valuta', inCorso: 'gioco-in-corso:valuta' },
-  { id: 'elo', rotta: 'elo', href: '#/elo', segno: '?', nome: 'pal.elo', info: 'pal.infoElo', file: 'giochi/elo.json.gz', record: (r) => r.cat === 'elo', inCorso: 'gioco-in-corso:elo' },
+  { id: 'valuta', rotta: 'valuta', href: '#/valuta', segno: '±', nome: 'pal.valuta', info: 'pal.infoValuta', file: 'giochi/valuta.json.gz', record: (r) => r.cat === 'valuta', inCorso: 'valuta' },
+  { id: 'elo', rotta: 'elo', href: '#/elo', segno: '?', nome: 'pal.elo', info: 'pal.infoElo', file: 'giochi/elo.json.gz', record: (r) => r.cat === 'elo', inCorso: 'elo' },
   { id: 'maestri', rotta: 'maestri', href: '#/maestri', segno: '!', nome: 'pal.indovina', info: 'pal.infoIndovina', file: 'maestri/' },
   { id: 'linea', rotta: 'linea', href: '#/linea', segno: '1.', nome: 'pal.linea', info: 'pal.infoLinea' },
 ];

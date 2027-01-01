@@ -15,6 +15,7 @@ import { FoglioInferiore } from '../../ui/Sovrapposti';
 import { Timbro } from '../../ui/Timbro';
 import { Avanzamento, Barra } from '../../ui/Titoli';
 import type { ProprietaScacchiera } from '../../board';
+import '../../testi/giochi';
 import './giochi.css';
 
 export type StatoAperto<D, E> = Extract<StatoGioco<D, E>, { fase: 'domanda' | 'esito' }>;
@@ -175,16 +176,16 @@ export function SchermataGioco<D, R, E>({ nome, info, avvia, fine, Vista }: Prop
 }
 
 /** La scacchiera ferma del gioco, con la posizione detta a parole quando la si chiede. */
-export function Campo(p: Pick<ProprietaScacchiera, 'fen' | 'ultimaMossa' | 'frecce'> & { turno: string }) {
+export function Campo({ orientamento = 'bianco', ...p }: Pick<ProprietaScacchiera, 'fen' | 'ultimaMossa' | 'frecce'> & { turno: string; orientamento?: 'bianco' | 'nero' }) {
   // Ciò che è stato letto vale solo per quella posizione.
   const [letta, setLetta] = useState('');
   return (
     <div class="gioco-campo">
       <button type="button" class="gioco-leggi" onClick={() => setLetta(p.fen)}>{descrivi().leggi}</button>
       <Scacchiera
-        fen={p.fen} orientamento="bianco" bloccata tastiera={false} latoMassimo={960}
+        fen={p.fen} orientamento={orientamento} bloccata tastiera={false} latoMassimo={960}
         ultimaMossa={p.ultimaMossa} frecce={p.frecce ?? []}
-        etichetta={testo('scacchiera.nome', { colore: testo('colore.bianco').toLowerCase() })}
+        etichetta={testo('scacchiera.nome', { colore: testo(orientamento === 'bianco' ? 'colore.bianco' : 'colore.nero').toLowerCase() })}
       />
       <p class="solo-lettori" role="status" data-testid="gioco-letta">{letta === p.fen ? `${p.turno} ${pezziDi(p.fen)}` : ''}</p>
     </div>

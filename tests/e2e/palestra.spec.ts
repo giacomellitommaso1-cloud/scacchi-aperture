@@ -44,7 +44,7 @@ test.describe('palestra', () => {
     await expect(page.getByTestId('pal-tempo')).toBeVisible();
     await expect(page.getByTestId('pal-corso')).toBeVisible();
     for (const id of ['duello', 'botta', 'maestri', 'linea']) await expect(page.getByTestId(`pal-${id}`)).toHaveCount(0);
-    await expect(page.getByText('Sfida del giorno')).toHaveCount(0);
+    await expect(page.locator('.pal-giorno').getByRole('link', { name: 'Gioca' })).toBeVisible();
     const p = await parole(page);
     expect(p.length, p.join(' ')).toBeLessThanOrEqual(20);
     expect(await laterale(page)).toBeLessThanOrEqual(0);

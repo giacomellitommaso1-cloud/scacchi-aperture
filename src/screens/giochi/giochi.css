@@ -45,6 +45,7 @@
 .valuta-scelte .gioco-colore { width: 1.5rem; height: 1.5rem; }
 .valuta-esito { display: flex; flex-direction: column; align-items: center; gap: var(--spazio-1); width: 100%; }
 .valuta-numero { font: 700 var(--t-grande) / 1.1 var(--font-numeri); }
+.valuta-chi { margin-left: var(--spazio-3); font-family: system-ui, sans-serif; font-size: 1.25rem; font-weight: 700; }
 .valuta-barra { width: 100%; }
 .valuta-barra .barra-val-pista { flex: 1; }
 .valuta-azioni { display: flex; flex-direction: column; align-items: center; gap: var(--spazio-1); width: 100%; margin-top: auto; padding-bottom: var(--spazio-2); }

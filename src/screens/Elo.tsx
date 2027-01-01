@@ -7,6 +7,7 @@ import { caricaElo } from '../giochi/carica';
 import { avviaElo, type DomandaElo, type EsitoElo } from '../giochi/elo';
 import { testo } from '../testi';
 import { descrivi } from '../testi/descrivi';
+import '../testi/giochi';
 import { Pulsante, PulsanteIcona } from '../ui/Componenti';
 import { apriStrato } from '../ui/indietro';
 import { descriviSan } from '../ui/notazione';

@@ -67,6 +67,8 @@ test('domanda e risposta: niente indizi, scacchiera ferma, tutto senza scorrere 
 
   await page.getByTestId(`valuta-${v.classe}`).click();
   await expect(page.getByTestId('valuta-esito')).toContainText('Giusto');
+  // Vicino al numero, a parole.
+  await expect(page.getByTestId('valuta-chi')).toHaveText({ bianco: 'Bianco', pari: 'Pari', nero: 'Nero' }[v.classe]);
   await expect(page.getByTestId('gioco-annuncio')).toContainText('Giusto. Valutazione');
   // La linea di pos/ arriva dopo, come freccia.
   await expect(page.getByTestId('descrizioni-segni')).toContainText('Freccia');
@@ -107,7 +109,13 @@ test('solo tastiera fino alla fine, record, «Ancora», informazioni e posizione
   await expect(page.locator('.gioco-fine')).toHaveText('10 giuste su 10');
   await expect(page.getByRole('button', { name: 'Ancora' })).toBeFocused();
   await page.keyboard.press('Enter');
-  await pronta(page);
+  const prima = await pronta(page);
+  // Senza nessuna risposta non è «a metà».
+  await page.goto(`${BASE}#/palestra`);
+  await expect(page.getByTestId('pal-valuta')).not.toContainText('Riprendi');
+  await page.getByTestId('pal-valuta').click();
+  expect((await pronta(page)).key).toBe(prima.key);
+  await page.keyboard.press(giusto[prima.classe]);
   await page.goto(`${BASE}#/palestra`);
   await expect(page.getByTestId('pal-valuta')).toContainText('Riprendi');
   expect(errori).toEqual([]);

@@ -18,5 +18,6 @@
 @media (max-width: 22em) { .pal-griglia { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 @media (min-width: 1024px) {
+  .contenuto > .pal:has(.pal-con-giorno) { max-width: 1040px; }
   .pal-con-giorno { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); align-items: start; }
 }

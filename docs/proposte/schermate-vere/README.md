@@ -88,3 +88,7 @@ Sul PC:
 ## Primo avvio e Primi passi
 
 ![Primo avvio e Primi passi](primo-avvio.png)
+
+## Sfida del giorno
+
+![Sfida del giorno](sfida-del-giorno.png)

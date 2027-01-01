@@ -701,7 +701,7 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [x] H09 (edizione A congelata; manca revisione)
 - [x] H10
 - [x] H11 (V16, V11, V12; manca revisione)
-- [~] H12 (Valuta ed Elo fatti; resta il giorno, in corso con H31)
+- [x] H12 (manca revisione del giorno)
 - [x] H13
 - [x] H14
 - [ ] H15
@@ -725,7 +725,7 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [x] H28 (rivista e corretta; manca collaudo; prove da stabilizzare: «mossa cambiata» di Oggi su tablet e PC, «tutte le linee ferme» su tablet)
 - [x] H29 (manca revisione e collaudo)
 - [x] H30 (rivista e corretta; manca collaudo; prove dei puzzle in `tocco-e-scorrimento.spec.ts` da aggiornare dopo H28)
-- [~] H31 (Palestra fatta; resta la sfida del giorno, dopo H08-H09)
+- [x] H31 (manca revisione del giorno e collaudo; «Aiuto» nascosto con CSS: deve diventare una proprietà di `puzzle/Gioco`)
 - [x] H32 (manca revisione e collaudo)
 - [x] H33 (manca revisione e collaudo)
 - [x] H34 (rivista; manca collaudo; Chess.com dal telefono dell'utente ancora non verificato)
@@ -733,7 +733,7 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [x] H36 (rivista e corretta; manca collaudo; `useLayoutEffect` in `ui/Scacchiera.tsx`: la scacchiera si sblocca un fotogramma tardi e perde un tasto)
 - [ ] H37
 - [x] H38 (revisione in corso; manca collaudo; a 360x640 la tappa 1 scorre di circa 60 px)
-- [ ] H39
+- [~] H39 (prima Palestra, gare e giochi)
 - [ ] H40
 - [ ] H41 (il link di un duello deve sopravvivere al primo avvio)
 - [x] H42 (anticipato alla prima pubblicazione; manca revisione e collaudo)
@@ -747,7 +747,7 @@ Richieste: `docs/VISION.md` punto 4 e indicazioni dell'utente in `docs/DECISIONS
 - [x] V2-036 Partenza dei puzzle: al primo «Risolvi» una sola domanda con quattro livelli (600, 1.000, 1.400, 1.800) e «Non lo so» = 1.000, che scrive `puzzleStart`. Senza, chi vale 1.800 impiega 37 puzzle ad arrivare al suo livello (simulazione) — responsabile: puzzle-dev
 - [ ] V2-037 Rilettura delle 7 frasi sulle frequenze riscritte dal data-engineer: `w2-three-knights-opening` n. 3 e 8, `b2-king-s-pawn-game-e2e4` n. 5, 7, 10, 11, 19 — responsabile: coach-writer
 - [ ] V2-038 Prova instabile `tocco-e-scorrimento` «spiegazione: Puzzle» (dipende dal puzzle estratto): causa e correzione — responsabile: test-engineer
-- [ ] V2-039 Correzioni della revisione delle gare e dei giochi, dopo la sfida del giorno: due `h1` e fuoco perso in «rivedi» (`gara/Partita.tsx:274,316`); timbro rosso «errore» in una gara finita senza errori (`:319`); puzzle finiti detti «analisi non disponibile» (`gara/Scelta.tsx:125`); Elo letto come «Posizione» (`giochi/Comune.tsx:168`); gara che parte con l'app in secondo piano (`gara/Partita.tsx:58`) — responsabile: frontend-dev
+- [~] V2-039 Correzioni della revisione delle gare e dei giochi, dopo la sfida del giorno: due `h1` e fuoco perso in «rivedi» (`gara/Partita.tsx:274,316`); timbro rosso «errore» in una gara finita senza errori (`:319`); puzzle finiti detti «analisi non disponibile» (`gara/Scelta.tsx:125`); Elo letto come «Posizione» (`giochi/Comune.tsx:168`); gara che parte con l'app in secondo piano (`gara/Partita.tsx:58`) — responsabile: frontend-dev
 - [ ] V2-034 Nomi italiani delle varianti: il glossario copre 285 aperture su 3.865, negli elenchi quelle più comuni restano in inglese («Sicilian Defense: Open»). Regola proposta: famiglia dal glossario e variante originale («Difesa Siciliana: Open»), mai traduzioni inventate; estendere il glossario solo con nomi verificabili — responsabile: researcher (fonti), frontend-dev
 - [x] V2-035 `tests/e2e/csp.spec.ts:99` instabile: il tema messo solo in `localStorage` è sovrascritto dal profilo; impostarlo nel profilo — responsabile: test-engineer
 - [ ] V2-015 Collaudo completo, controlli finali e pull request — dipende da: tutti i precedenti

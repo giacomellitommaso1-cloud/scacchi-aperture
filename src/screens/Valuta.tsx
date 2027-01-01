@@ -1,11 +1,13 @@
 // «Valuta la posizione» (DESIGN_V3 4.17): `#/valuta`. Regole, dati e punteggio sono di `src/giochi`.
 // Prima della risposta non c'è niente che la riveli: né valutazione, né linea, né freccia.
-import { useEffect, useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ClasseValuta } from '../core/model/types';
 import { dati } from '../data';
 import { caricaValuta } from '../giochi/carica';
 import { avviaValuta, type DomandaValuta, type EsitoValuta } from '../giochi/valuta';
 import { testo, type ChiaveTesto } from '../testi';
+import '../testi/giochi';
 import { BarraValutazione } from '../ui/BarraValutazione';
 import { Pulsante } from '../ui/Componenti';
 import { pannelloAperto } from '../ui/pila';
@@ -50,21 +52,48 @@ function useApertura(id: string | null): string | null {
 function Vista({ s, gioco, barra }: PropsVista<DomandaValuta, ClasseValuta, EsitoValuta>) {
   const esito = s.fase === 'esito' ? s.esito : null;
   const analisi = esito?.analisi;
-  const uci = analisi?.linea[0];
   const apertura = analisi?.apertura ?? null;
   const nome = useApertura(apertura);
-  const muove = testo(s.domanda.tocca === 'w' ? 'colore.muoveBianco' : 'colore.muoveNero');
+  return (
+    <>
+      {barra()}
+      <DomandaDaValutare
+        domanda={s.domanda} esito={esito}
+        uci={analisi?.linea[0]}
+        nota={!esito ? '' : analisi === null ? testo('stato.analisiMancante') : analisi === undefined ? testo('stato.caricamento') : ''}
+        collegamento={nome && <Pulsante variante="testuale" href={`#/esplora/${apertura}`}>{testo('valuta.apri', { nome })}</Pulsante>}
+        onRispondi={(classe) => gioco.rispondi(classe)} onAvanti={() => gioco.avanti()}
+      />
+    </>
+  );
+}
+
+/** Una posizione da valutare, prima e dopo la risposta: la usano «Valuta» e la sfida del giorno. */
+export function DomandaDaValutare({ domanda, esito, uci, nota = '', collegamento, onRispondi, onAvanti }: {
+  domanda: DomandaValuta;
+  /** `null` = ancora aperta. */
+  esito: Pick<EsitoValuta, 'chiave' | 'risultato' | 'giusta' | 'cp'> | null;
+  /** La prima mossa della linea del motore: si vede solo dopo la risposta. */
+  uci: string | undefined;
+  nota?: string;
+  collegamento?: ComponentChildren;
+  onRispondi: (classe: ClasseValuta) => void;
+  onAvanti: () => void;
+}) {
+  const muove = testo(domanda.tocca === 'w' ? 'colore.muoveBianco' : 'colore.muoveNero');
+  const rispondi = useRef(onRispondi);
+  rispondi.current = onRispondi;
 
   // Tastiera (DESIGN_V3 4.28): 1, 2, 3.
   useEffect(() => {
     const giu = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || pannelloAperto()) return;
       const scelta = RISPOSTE[['1', '2', '3'].indexOf(e.key)];
-      if (scelta) gioco.rispondi(scelta[0]);
+      if (scelta) rispondi.current(scelta[0]);
     };
     window.addEventListener('keydown', giu);
     return () => window.removeEventListener('keydown', giu);
-  }, [gioco]);
+  }, []);
 
   const valore = esito ? testoValutazione({ cp: esito.cp }) : '';
   // La frase per chi legge lo schermo segue la classe del gioco: +0,2 qui è «pari».
@@ -77,19 +106,18 @@ function Vista({ s, gioco, barra }: PropsVista<DomandaValuta, ClasseValuta, Esit
 
   return (
     <>
-      {barra()}
       <Campo
-        fen={s.domanda.fen} turno={`${muove}.`}
-        frecce={uci ? [{ da: uci.slice(0, 2), a: uci.slice(2, 4), tipo: 'maestro' }] : []}
+        fen={domanda.fen} turno={`${muove}.`}
+        frecce={esito && uci ? [{ da: uci.slice(0, 2), a: uci.slice(2, 4), tipo: 'maestro' }] : []}
       />
       <div class="gioco-sotto">
         {!esito ? (
           <>
-            <p class="gioco-turno" data-testid="valuta-turno"><span class={`gioco-colore gioco-colore-${s.domanda.tocca}`} aria-hidden="true" />{muove}</p>
+            <p class="gioco-turno" data-testid="valuta-turno"><span class={`gioco-colore gioco-colore-${domanda.tocca}`} aria-hidden="true" />{muove}</p>
             <h2 class="gioco-domanda">{testo('valuta.domanda')}</h2>
             <div class="valuta-scelte" role="group" aria-label={testo('valuta.domanda')}>
               {RISPOSTE.map(([classe, chiave], i) => (
-                <button key={classe} type="button" aria-keyshortcuts={String(i + 1)} onClick={() => gioco.rispondi(classe)} data-testid={`valuta-${classe}`}>
+                <button key={classe} type="button" aria-keyshortcuts={String(i + 1)} onClick={() => onRispondi(classe)} data-testid={`valuta-${classe}`}>
                   <span class={`gioco-colore gioco-colore-${classe}`} aria-hidden="true" />
                   {testo(chiave)}
                 </button>
@@ -100,22 +128,30 @@ function Vista({ s, gioco, barra }: PropsVista<DomandaValuta, ClasseValuta, Esit
           <>
             <div class="valuta-esito" data-testid="valuta-esito">
               <Timbro tipo={TIMBRI[esito.risultato]} parola={testo(esito.chiave)} />
-              <p class="valuta-numero" aria-hidden="true">{valore}</p>
+              <Valore cp={esito.cp} classe={esito.giusta} />
               <div class="valuta-barra" aria-hidden="true">
                 <BarraValutazione valutazione={{ cp: esito.cp }} direzione="orizzontale" sottile numero={false} />
               </div>
-              <p class="gioco-nota" role="status" data-testid="valuta-nota">
-                {analisi === null ? testo('stato.analisiMancante') : analisi === undefined ? testo('stato.caricamento') : ''}
-              </p>
+              <p class="gioco-nota" role="status" data-testid="valuta-nota">{nota}</p>
             </div>
             <div class="valuta-azioni">
-              {nome && <Pulsante variante="testuale" href={`#/esplora/${apertura}`}>{testo('valuta.apri', { nome })}</Pulsante>}
-              <Pulsante variante="primario" largo onClick={() => gioco.avanti()} data-principale="">{testo('comune.avanti')}</Pulsante>
+              {collegamento}
+              <Pulsante variante="primario" largo onClick={onAvanti} data-principale="">{testo('comune.avanti')}</Pulsante>
             </div>
           </>
         )}
         <p class="solo-lettori" role="status" data-testid="gioco-annuncio">{annuncio}</p>
       </div>
     </>
+  );
+}
+
+/** Il numero e, a parole, chi sta meglio: chi comincia il numero non lo legge. */
+export function Valore({ cp, classe }: { cp: number; classe: ClasseValuta }) {
+  return (
+    <p class="valuta-numero">
+      <span aria-hidden="true">{testoValutazione({ cp })}</span>
+      <span class="valuta-chi" data-testid="valuta-chi">{testo(RISPOSTE.find(([c]) => c === classe)![1])}</span>
+    </p>
   );
 }

@@ -6,6 +6,7 @@ import type { FrecciaScacchiera, LineaScacchiera } from '../../board';
 import { hashAllenamento } from '../allenamento-dati';
 import { apriStorage } from '../../app/motore-completo';
 import { testo } from '../../testi';
+import '../../testi/giochi';
 import type { EsitoSfida, StatoSfida } from '../../sfida';
 import { Pulsante, PulsanteIcona } from '../../ui/Componenti';
 import { FoglioSpiegazione } from '../../ui/FoglioSpiegazione';

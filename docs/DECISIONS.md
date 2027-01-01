@@ -1652,3 +1652,22 @@ Quando il motore conosce la mossa più forte ma nessun fatto verificato spiega p
 - Scacchiera che indica le case (`onCasa`): dopo il tocco il mouse simulato dal browser è spento, altrimenti «Avanti» perdeva il fuoco.
 - Primo avvio: il fuoco va al titolo del passo prima del disegno, così non lo toglie a chi sta già usando i comandi.
 - A 360x640 la prima tappa può scorrere di circa 60 px; scacchiera e consegna restano in vista e, risolta la prova, la pagina porta ad «Avanti».
+
+## 2027-01-01 — frontend-dev: correzioni dalla revisione (primo avvio, scacchiera, puzzle, «imparata») — DA RIVEDERE
+- **«Imparata»:** una sola funzione (`core/srs/linee` `posizioneImparata`): scheda con la mossa del repertorio, in ripasso, ultima risposta non sbagliata. Vale per albero, linee, traguardi, statistiche e «Linea imparata» in allenamento. I voti salvati non cambiano. Le schede create dall'app sono subito in ripasso: cambia qualcosa solo per schede in altro stato (per esempio da un backup modificato). SPEC_MEMORIA 1 non cita lo stato: da allineare.
+- **Primo avvio:** senza il segno sul dispositivo si aspetta l'archivio senza tetto di tempo; dopo 4 s si dice «Sto cercando i tuoi progressi» con «Riprova». Se il salvataggio non esiste proprio (navigazione privata) il primo avvio si mostra.
+- **Duello messo da parte:** vale 24 ore e si toglie uscendo da Primi passi in qualunque modo. Chiudendo l'app senza uscire resta fino alla scadenza. I link salvati nel formato di prima non valgono più.
+- **Parole della scacchiera:** in `testi/scacchiera.ts`, caricate con la scacchiera. In inglese cambiano anche le descrizioni delle mosse (`ui/notazione`) e della valutazione.
+- **Testi ancora scritti nel codice** (solo italiano): Corso ed esercizi del corso, Statistiche, Crediti; le frasi di `app/filtro-partite` («Contate solo le partite…»). L'elenco è in `testi/nel-codice.test.ts` e può solo accorciarsi.
+- **Partenza dei puzzle:** 600 Principiante, 1.000 Gioco ogni tanto, 1.400 Gioco spesso, 1.800 Esperto.
+- **Primi passi su telefono basso:** testo un poco più piccolo e scacchiera di 272 px; testi invariati.
+
+## 2027-01-01 — puzzle-dev e frontend-dev: sfida del giorno (H12, H31) e ritocchi a Valuta — DA RIVEDERE
+- **Giorno:** quello locale preso all'apertura; la mezzanotte non interrompe la schermata aperta. Rientrando il giorno dopo c'è la sfida nuova e quella lasciata a metà si abbandona. Un solo risultato per data, anche se cambia l'edizione. `answers.ref` = `runs.ref` = "A:AAAA-MM-GG".
+- **Orologio spostato:** indietro su un giorno già giocato si vede il risultato; avanti si gioca la sfida di quel giorno (senza server non si può impedire).
+- **Edizione:** prima di `dal` «non è ancora cominciata»; dopo 365 giorni ricomincia in un altro ordine (SPEC_HUB 5); file mancante o una domanda che non torna: «Sfida non disponibile», nessun rimpiazzo. Una partita cominciata va avanti con la sua edizione.
+- **Puzzle:** la schermata è quella di «Puzzle» senza «Aiuto» (un tentativo, uguale per tutti); «Soluzione» senza aver mosso = `mostrata`. Punti = sole risposte esatte; `vicina` è «≈».
+- **Scritture:** solo `answers` e, alla quinta, `runs`: niente punteggio dei puzzle, `cards`, `reviews`. Per la serie contano i tre puzzle (SPEC_HUB 2.1).
+- **Schermate:** «Rivedi» mostra le soluzioni mossa per mossa senza rifare. In Palestra il pulsante dice «Gioca», «Riprendi» o «Fatta». In Oggi resta il riquadro «Sfida del giorno» di «Completa», già presente.
+- **Valuta:** dopo la risposta, accanto al numero «Bianco», «Pari» o «Nero». Palestra: «Riprendi» solo con almeno una risposta data.
+- **Testi dei giochi** (`valuta.*`, `elo.*`, `giorno.*`, `gioco.*`) in `testi/giochi.ts`, nelle due lingue, caricati con i giochi; `giorno.titolo` resta in `it.ts` perché serve al menù.

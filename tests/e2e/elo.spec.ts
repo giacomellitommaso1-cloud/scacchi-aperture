@@ -5,7 +5,7 @@ import { gunzipSync } from 'node:zlib';
 import { Chess } from 'chess.js';
 import { ELO } from '../../src/core/params';
 import type { FileElo, PartitaElo } from '../../src/core/model/types';
-import { it } from '../../src/testi/it';
+import { itGiochi as it } from '../../src/testi/giochi';
 import { expect, test, type Page } from './csp';
 import { saltaPrimoAvvio } from './salta-primo-avvio';
 

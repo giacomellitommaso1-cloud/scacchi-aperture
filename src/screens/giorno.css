@@ -1,0 +1,22 @@
+/* Sfida del giorno (DESIGN_V3 4.12). Solo token; le domande usano gli stili di «Puzzle» e di «Valuta». */
+.giorno-puzzle { display: contents; }
+/* Un solo tentativo, uguale per tutti: niente «Aiuto». */
+.giorno-puzzle [data-testid="puz-aiuto"] { display: none; }
+.giorno-posto { margin: 0; font-weight: 700; }
+.giorno-punti { margin: 0; font: 700 var(--t-grande) / 1.1 var(--font-numeri); }
+.giorno-caselle { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--spazio-2); margin: 0; padding: 0; list-style: none; }
+.giorno-casella { display: grid; place-items: center; width: 44px; height: 44px; border: 2px solid currentColor; background: var(--colore-superficie); }
+.giorno-casella span { display: grid; place-items: center; }
+.giorno-casella-giusto { color: var(--colore-giusto); }
+.giorno-casella-avviso { color: var(--colore-avviso); }
+.giorno-casella-errore { color: var(--colore-errore); }
+.giorno-copia { display: flex; flex-direction: column; gap: var(--spazio-2); padding-inline: var(--spazio-2); }
+.giorno-copia textarea { box-sizing: border-box; width: 100%; padding: var(--spazio-2); border: 1.5px solid var(--colore-bordo-controlli); background: var(--colore-superficie); color: var(--colore-testo); font: inherit; font-size: var(--t-piccolo); resize: vertical; }
+.giorno-copiato { margin: 0; font-weight: 600; text-align: center; }
+.giorno-copiato:empty { display: none; }
+.giorno-passi { display: flex; align-items: center; justify-content: center; gap: var(--spazio-3); width: 100%; }
+.giorno-passi .pulsante-icona { flex: none; width: 48px; height: 48px; border: 1.5px solid var(--colore-bordo-controlli); background: var(--colore-superficie); }
+.giorno-mosse { display: flex; flex: 1; flex-wrap: wrap; justify-content: center; gap: var(--spazio-1) var(--spazio-3); min-width: 0; margin: 0; padding: 0; list-style: none; font-size: var(--t-frase); }
+.giorno-mosse li { border-bottom: 3px solid transparent; }
+.giorno-mosse li[aria-current] { border-bottom-color: var(--colore-primario); font-weight: 700; }
+.giorno-rivedi .gioco-azioni { justify-content: space-between; }
